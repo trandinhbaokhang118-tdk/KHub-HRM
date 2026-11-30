@@ -136,21 +136,21 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
         onTouchCancel={() => setPageTouchStart(null)}
       >
         <div className="ma-page-track" style={{ transform: `translateX(-${accountPage * 100}%)` }}>
-          <section className="ma-page-panel" aria-label={accountPages[0].label} aria-hidden={accountPage !== 0}>
+          <section className="ma-page-panel" aria-label={accountPages[0].label} aria-hidden={accountPage !== 0} inert={accountPage !== 0}>
             <div className="ma-group">
               <Link className="ma-row" to="/profiles"><span>{t("Hồ sơ cá nhân", "Personal profile")}</span><ChevronRight /></Link>
               <Link className="ma-row" to="/account/security"><ShieldCheck /><span>{t("Bảo mật", "Security")}</span><ChevronRight /></Link>
               <button className="ma-row" onClick={() => open("notifications")}><Bell /><span>{t("Cài đặt thông báo", "Notification settings")}</span><ChevronRight /></button>
             </div>
           </section>
-          <section className="ma-page-panel" aria-label={accountPages[1].label} aria-hidden={accountPage !== 1}>
+          <section className="ma-page-panel" aria-label={accountPages[1].label} aria-hidden={accountPage !== 1} inert={accountPage !== 1}>
             <div className="ma-group">
               <button className="ma-row" onClick={() => open("appearance")}><Palette /><span>{t("Giao diện", "Appearance")}</span><ChevronRight /></button>
               <button className="ma-row" onClick={() => open("language")}><span>{t("Ngôn ngữ", "Language")}</span><small>{en ? "🇬🇧 English" : "🇻🇳 Tiếng Việt"}</small><ChevronRight /></button>
               <div className="ma-row"><span>{t("Phiên bản", "Version")}</span><small>1.0.0</small></div>
             </div>
           </section>
-          <section className="ma-page-panel" aria-label={accountPages[2].label} aria-hidden={accountPage !== 2}>
+          <section className="ma-page-panel" aria-label={accountPages[2].label} aria-hidden={accountPage !== 2} inert={accountPage !== 2}>
             <div className="ma-group">
               <button className="ma-row" onClick={() => open("referral")}><Gift className="ma-gift" /><span>{t("Giới thiệu và nhận thưởng", "Refer and earn")}</span><ChevronRight /></button>
               <button className="ma-row" onClick={() => open("feedback")}><Headphones /><span>{t("Đóng góp ý kiến, báo lỗi", "Feedback and bug reports")}</span><ChevronRight /></button>
