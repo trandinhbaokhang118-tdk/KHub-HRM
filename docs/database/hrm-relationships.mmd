@@ -1,0 +1,112 @@
+flowchart LR
+  %% Metadata/FK only; no operational rows or credentials.
+  subgraph Tep_va_hop_dong
+    private_files["private_files"]
+    contract_revisions["contract_revisions"]
+    contracts["contracts"]
+    signed_contract_pdfs["signed_contract_pdfs"]
+    branch_signing_certificates["branch_signing_certificates"]
+    staff_tasks["staff_tasks"]
+  end
+  subgraph Dang_nhap_Google
+    google_identities["google_identities"]
+    google_flows["google_flows"]
+    auth_sessions["auth_sessions"]
+  end
+  subgraph Duyet_nhieu_buoc
+    approval_definitions["approval_definitions"]
+    approval_cases["approval_cases"]
+    approval_case_events["approval_case_events"]
+  end
+  subgraph Cham_cong
+    attendance_policies["attendance_policies"]
+    attendance_credentials["attendance_credentials"]
+    attendance_challenges["attendance_challenges"]
+    attendance_sessions["attendance_sessions"]
+    attendance_events["attendance_events"]
+    attendance_faces["attendance_faces"]
+    work_corrections["work_corrections"]
+    approved_work["approved_work"]
+  end
+  subgraph Luong
+    wage_rates["wage_rates"]
+    payroll_policies["payroll_policies"]
+    payroll_policy_executions["payroll_policy_executions"]
+    payroll_vouchers["payroll_vouchers"]
+    payrolls["payrolls"]
+    payroll_payments["payroll_payments"]
+  end
+  approval_case_events -->|"actor_id"| users
+  approval_case_events -->|"case_id"| approval_cases
+  approval_cases -->|"branch_id"| branches
+  approval_cases -->|"definition_id"| approval_definitions
+  approval_cases -->|"employee_id"| employees
+  approval_definitions -->|"actor_id"| users
+  approval_definitions -->|"branch_id"| branches
+  approved_work -->|"approved_by"| users
+  approved_work -->|"branch_id"| branches
+  approved_work -->|"correction_id"| work_corrections
+  approved_work -->|"employee_id"| employees
+  assignments -->|"employee_id"| employees
+  attendance_challenges -->|"assignment_id"| assignments
+  attendance_challenges -->|"auth_session_id"| auth_sessions
+  attendance_challenges -->|"branch_id"| branches
+  attendance_challenges -->|"policy_id"| attendance_policies
+  attendance_challenges -->|"user_id"| users
+  attendance_challenges -->|"attendance_session_id"| attendance_sessions
+  attendance_credentials -->|"branch_id"| branches
+  attendance_credentials -->|"user_id"| users
+  attendance_events -->|"actor_id"| users
+  attendance_events -->|"challenge_id"| attendance_challenges
+  attendance_events -->|"credential_id"| attendance_credentials
+  attendance_events -->|"session_id"| attendance_sessions
+  attendance_faces -->|"branch_id"| branches
+  attendance_faces -->|"employee_id"| employees
+  attendance_faces -->|"reviewer_id"| users
+  attendance_faces -->|"user_id"| users
+  attendance_policies -->|"actor_id"| users
+  attendance_policies -->|"branch_id"| branches
+  attendance_sessions -->|"assignment_id"| assignments
+  attendance_sessions -->|"branch_id"| branches
+  attendance_sessions -->|"correction_id"| work_corrections
+  attendance_sessions -->|"employee_id"| employees
+  attendance_sessions -->|"user_id"| users
+  auth_sessions -->|"user_id"| users
+  branch_signing_certificates -->|"branch_id"| branches
+  branch_signing_certificates -->|"updated_by"| users
+  contract_revisions -->|"actor_id"| users
+  employees -->|"branch_id"| branches
+  employees -->|"user_id"| users
+  google_flows -->|"session_id"| auth_sessions
+  google_flows -->|"user_id"| users
+  google_identities -->|"user_id"| users
+  payroll_payments -->|"payroll_id"| payrolls
+  payroll_payments -->|"recorded_by"| users
+  payroll_policies -->|"branch_id"| branches
+  payroll_policies -->|"created_by"| users
+  payroll_policy_executions -->|"created_by"| users
+  payroll_policy_executions -->|"policy_id"| payroll_policies
+  payroll_vouchers -->|"branch_id"| branches
+  payroll_vouchers -->|"created_by"| users
+  payroll_vouchers -->|"employee_id"| employees
+  payrolls -->|"approved_by"| users
+  payrolls -->|"branch_id"| branches
+  payrolls -->|"created_by"| users
+  payrolls -->|"employee_id"| employees
+  private_files -->|"branch_id"| branches
+  private_files -->|"contract_revision_id"| contract_revisions
+  private_files -->|"created_by"| users
+  private_files -->|"employee_id"| employees
+  private_files -->|"task_id"| staff_tasks
+  signed_contract_pdfs -->|"actor_id"| users
+  signed_contract_pdfs -->|"branch_id"| branches
+  signed_contract_pdfs -->|"revision_id"| contract_revisions
+  staff_tasks -->|"branch_id"| branches
+  staff_tasks -->|"created_by"| users
+  staff_tasks -->|"employee_id"| employees
+  users -->|"branch_id"| branches
+  wage_rates -->|"branch_id"| branches
+  wage_rates -->|"created_by"| users
+  wage_rates -->|"employee_id"| employees
+  work_corrections -->|"branch_id"| branches
+  work_corrections -->|"employee_id"| employees

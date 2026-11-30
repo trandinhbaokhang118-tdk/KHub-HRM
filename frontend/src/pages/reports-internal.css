@@ -1,0 +1,98 @@
+.report-filter-bar {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.report-filter-bar .field {
+  margin: 0;
+  flex: 1 1 180px;
+  max-width: 300px;
+  min-width: 0;
+}
+.report-filter-count {
+  font-size: 13px;
+  color: #536874;
+  margin: 14px 0;
+}
+.report-result-table table {
+  border-collapse: collapse;
+  min-width: 680px;
+  width: 100%;
+  font-size: 14px;
+}
+.report-result-table th {
+  background: #f5f8fa;
+  white-space: nowrap;
+}
+.report-result-table th,
+.report-result-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e4eaee;
+  text-align: left;
+}
+.internal-results {
+  min-width: 0;
+  overflow: hidden;
+}
+.internal-results-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #e4eaee;
+}
+.internal-results-heading h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.internal-results-heading span {
+  color: #60717a;
+  font-size: 13px;
+}
+.internal-content-row {
+  padding: 20px;
+  border-bottom: 1px solid #e4eaee;
+}
+.internal-content-row:last-child {
+  border: 0;
+}
+.internal-content-row h2 {
+  font-size: 17px;
+}
+.internal-content-row .branch-card-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.internal-content-row .recruitment-copy {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 90ch;
+}
+.internal-content-row .section-heading {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .report-filter-bar .field {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .report-filter-bar button {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .internal-results-heading {
+    flex-direction: column;
+    padding: 14px;
+  }
+  .internal-content-row {
+    padding: 14px;
+  }
+  .internal-content-row button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

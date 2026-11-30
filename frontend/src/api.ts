@@ -1,0 +1,136 @@
+let token = "";
+const branchStorage =
+  typeof sessionStorage === "undefined" ? null : sessionStorage;
+let activeBranch = branchStorage?.getItem("khub-branch") || "";
+export const setActiveBranch = (value: string) => {
+  activeBranch = value;
+  if (value) branchStorage?.setItem("khub-branch", value);
+  else branchStorage?.removeItem("khub-branch");
+};
+let refreshPromise: Promise<boolean> | null = null;
+let sessionVersion = 0;
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public fields: { field: string; message: string }[] = [],
+    public retryAfter?: number,
+    public code?: string,
+  ) {
+    super(message);
+  }
+}
+export const setToken = (value: string) => {
+  sessionVersion += 1;
+  token = value;
+};
+export async function refreshSession() {
+  if (!refreshPromise) {
+    const version = sessionVersion;
+    refreshPromise = fetch("/api/v1/auth/refresh", {
+      method: "POST",
+      credentials: "include",
+      signal: AbortSignal.timeout(15000),
+    })
+      .then(async (r) => {
+        if (version !== sessionVersion) return false;
+        if (!r.ok) {
+          token = "";
+          return false;
+        }
+        const data = await r.json();
+        if (version !== sessionVersion) return false;
+        if (typeof data.access_token !== "string" || !data.access_token) {
+          token = "";
+          return false;
+        }
+        token = data.access_token;
+        return true;
+      })
+      .catch(() => {
+        if (version === sessionVersion) token = "";
+        return false;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+export async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  retry = true,
+  idempotencyKey?: string,
+): Promise<T> {
+  const version = sessionVersion;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (activeBranch && !path.startsWith("/auth/"))
+    headers["X-Branch-ID"] = activeBranch;
+  if (
+    !idempotencyKey &&
+    method === "POST" &&
+    (path.includes("/publish") ||
+      path.includes("/swap-requests/") ||
+      path.includes("/optimization-jobs"))
+  )
+    headers["Idempotency-Key"] = crypto.randomUUID();
+  let response: Response;
+  try {
+    response = await fetch("/api/v1" + path, {
+      method,
+      headers,
+      credentials: "include",
+      signal: AbortSignal.timeout(30000),
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(
+      "Không kết nối được máy chủ. Kiểm tra kết nối và thử lại.",
+      0,
+    );
+  }
+  if (
+    response.status === 403 &&
+    typeof window !== "undefined" &&
+    path !== "/me"
+  )
+    window.dispatchEvent(new Event("khub-permissions-changed"));
+  if (response.status === 401 && retry && !path.startsWith("/auth/")) {
+    if (version !== sessionVersion)
+      throw new ApiError("Phiên đăng nhập đã thay đổi. Vui lòng tải lại.", 401);
+    if (await refreshSession())
+      return api<T>(path, method, body, false, headers["Idempotency-Key"]);
+    if (version === sessionVersion)
+      window.dispatchEvent(new Event("khub-session-expired"));
+  }
+  const data = await response.json().catch(() => ({
+    message: "Máy chủ đang không khả dụng. Vui lòng thử lại.",
+  }));
+  if (!response.ok) {
+    const wait = Number(response.headers.get("Retry-After"));
+    const retryAfter =
+      Number.isFinite(wait) && wait > 0 ? Math.ceil(wait) : undefined;
+    throw new ApiError(
+      (data.message || "Không thể thực hiện thao tác.") +
+        (response.status === 429 && retryAfter
+          ? ` Thử lại sau ${retryAfter} giây.`
+          : ""),
+      response.status,
+      data.field_errors || [],
+      retryAfter,
+      data.code,
+    );
+  }
+  return data;
+}
+
+export function selectBranch(id: string) {
+  setActiveBranch(id);
+  window.location.assign("/app");
+}

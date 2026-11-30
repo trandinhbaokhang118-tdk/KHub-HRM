@@ -1,0 +1,484 @@
+.weekly-attendance,
+.registration-review {
+  color: #49566a;
+  font-size: 14px;
+}
+.weekly-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.weekly-filter {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  background: #f2f2f4;
+  padding: 6px;
+  border-radius: 9px;
+  max-width: 100%;
+}
+.weekly-filter > select,
+.weekly-filter > input {
+  width: 180px;
+  min-width: 0;
+  min-height: 38px;
+  height: 38px;
+  padding: 7px 10px;
+  background: white;
+  border: 1px solid #cbd5e2;
+  font-size: 14px;
+}
+.weekly-attendance .button,
+.registration-review .button {
+  background: #0868ab;
+  color: white;
+  border: 1px solid #0868ab;
+  border-radius: 6px;
+  font-size: 14px;
+  min-height: 38px;
+  padding: 8px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.weekly-attendance .button.secondary {
+  background: #f3f4f6;
+  color: #49566a;
+  border-color: #e5e8ed;
+}
+.weekly-view-buttons {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  background: #f2f2f4;
+  border-radius: 9px;
+}
+.weekly-view-buttons .button {
+  background: transparent;
+  color: #49566a;
+  border-color: transparent;
+}
+.weekly-view-buttons .button[aria-pressed="true"] {
+  background: white;
+  border-color: #e1e5eb;
+  box-shadow: 0 2px 4px #24344715;
+}
+.weekly-picker {
+  position: relative;
+}
+.weekly-picker > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  min-width: 210px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e2;
+  background: white;
+  border-radius: 7px;
+  color: #64748b;
+  font-size: 14px;
+}
+.weekly-options {
+  position: absolute;
+  left: 0;
+  top: 45px;
+  width: 360px;
+  max-width: calc(100vw - 50px);
+  background: white;
+  padding: 10px;
+  border: 1px solid #e1e7ef;
+  border-radius: 10px;
+  box-shadow: 0 9px 25px #15253640;
+  z-index: 40;
+}
+.weekly-options > button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 12px;
+  border-radius: 7px;
+  background: white;
+  color: #49566a;
+  font-size: 14px;
+  text-align: left;
+}
+.weekly-options > button[aria-pressed="true"] {
+  background: #0871b9;
+  color: white;
+}
+.weekly-options small {
+  color: inherit;
+  opacity: 0.8;
+}
+.weekly-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+}
+.weekly-nav button {
+  background: transparent;
+  color: #73869a;
+  padding: 4px;
+}
+.weekly-table-wrap {
+  border: 1px solid #e1e7ef;
+  border-radius: 9px;
+  overflow: auto;
+  background: white;
+  min-height: 280px;
+}
+.weekly-table {
+  width: 100%;
+  min-width: 1600px;
+  border-collapse: collapse;
+}
+.weekly-table th,
+.weekly-table td {
+  padding: 15px;
+  border: 1px solid #edf0f4;
+  text-align: left;
+  font-size: 14px;
+  min-width: 170px;
+  vertical-align: top;
+}
+.weekly-table th {
+  color: #0868ab;
+  background: #f7f8fa;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.weekly-table th:first-child,
+.weekly-table td:first-child {
+  min-width: 40px;
+  width: 40px;
+}
+.weekly-table th:nth-child(2),
+.weekly-table td:nth-child(2) {
+  min-width: 220px;
+}
+.weekly-table td small {
+  display: block;
+  margin-top: 5px;
+  color: #758399;
+}
+.weekly-person {
+  color: #0868ab;
+}
+.weekly-add-work {
+  width: 100%;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: #52647a;
+  border: 1px dashed #9ca8b6;
+  border-radius: 6px;
+  margin-top: 8px;
+}
+.work-cell {
+  width: 100%;
+  display: block;
+  text-align: left;
+  padding: 9px;
+  border: 0;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.work-approved {
+  background: #e3f2e6;
+  color: #2b843b;
+}
+.work-pending {
+  background: #e0f5f8;
+  color: #168fa0;
+}
+.work-rejected,
+.work-cancelled {
+  background: #fce7e8;
+  color: #cf3941;
+}
+.weekly-legend {
+  position: relative;
+  margin-left: auto;
+}
+.legend-dots {
+  color: #27a541;
+  letter-spacing: -4px;
+  margin-right: 8px;
+}
+.weekly-legend > div {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 8px 22px #18304740;
+  width: 350px;
+  max-width: calc(100vw - 36px);
+  z-index: 35;
+}
+.weekly-legend p {
+  padding: 10px;
+  border-radius: 6px;
+}
+.weekly-legend strong {
+  color: #94a3b8;
+}
+.weekly-legend small {
+  line-height: 1.6;
+}
+.weekly-pagination {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.weekly-empty {
+  padding: 50px;
+  text-align: center;
+  color: #7a8899;
+}
+.modal.wide:has(.work-addition),
+.modal.wide:has(.registration-policy) {
+  width: min(1100px, calc(100vw - 24px));
+  max-width: 1100px;
+  padding: 0;
+  overflow: hidden;
+}
+.modal:has(.work-addition) > .modal-heading,
+.modal:has(.registration-policy) > .modal-heading {
+  padding: 20px;
+  border-bottom: 1px solid #edf0f4;
+  margin: 0;
+}
+.work-addition form,
+.registration-policy form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: calc(90dvh - 110px);
+}
+.work-addition .form-fields,
+.registration-policy .form-fields {
+  overflow-y: auto;
+  padding: 20px;
+  display: grid;
+  gap: 20px;
+}
+.work-addition .form-footer,
+.registration-policy .form-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 20px;
+  border-top: 1px solid #edf0f4;
+}
+.work-addition .field,
+.registration-policy .field {
+  margin: 0;
+  font-size: 14px;
+  gap: 8px;
+  color: #49566a;
+}
+.work-addition input,
+.work-addition select,
+.work-addition textarea,
+.registration-policy input,
+.registration-policy select {
+  font-size: 14px;
+  background: white;
+  border: 1px solid #cbd5e2;
+  border-radius: 7px;
+  padding: 10px;
+  min-height: 42px;
+}
+.work-time-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+}
+.work-evidence {
+  max-width: 240px;
+  max-height: 220px;
+  object-fit: contain;
+}
+.registration-notice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  border-radius: 9px;
+  background: #e5f0f6;
+  margin-bottom: 18px;
+  line-height: 1.6;
+}
+.weekly-review-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.registration-week-table {
+  min-width: 1000px;
+}
+.registration-week-table th:first-child,
+.registration-week-table td:first-child,
+.registration-week-table th:nth-child(2),
+.registration-week-table td:nth-child(2) {
+  min-width: 140px;
+  width: auto;
+}
+.registration-week-table article {
+  padding: 10px;
+  border-radius: 7px;
+  background: #eef6fc;
+  margin-bottom: 8px;
+}
+.registration-week-table article p {
+  margin: 8px 0;
+}
+.registration-policy-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  border-top: 1px solid #edf0f4;
+  padding-top: 20px;
+}
+.weekly-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.weekly-switch input {
+  appearance: none;
+  width: 36px;
+  min-width: 36px;
+  height: 20px;
+  min-height: 20px;
+  border-radius: 20px;
+  background: #b9bfcc;
+  padding: 2px;
+  position: relative;
+  cursor: pointer;
+}
+.weekly-switch input:after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.15s;
+}
+.weekly-switch input:checked {
+  background: #0871b9;
+}
+.weekly-switch input:checked:after {
+  transform: translateX(16px);
+}
+.main-content:has(.weekly-attendance),
+.main-content:has(.registration-review) {
+  padding: 16px;
+  max-width: none;
+}
+@media (max-width: 700px) {
+  .weekly-filter {
+    width: 100%;
+  }
+  .weekly-filter > select,
+  .weekly-filter > input {
+    flex: 1 1 130px;
+    width: 140px;
+  }
+  .weekly-picker {
+    width: 100%;
+  }
+  .weekly-picker > button {
+    width: 100%;
+  }
+  .weekly-options {
+    width: 100%;
+  }
+  .work-time-grid {
+    grid-template-columns: 1fr;
+  }
+  .registration-policy-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .weekly-review-actions {
+    width: 100%;
+  }
+  .weekly-review-actions .button {
+    width: 100%;
+  }
+  .weekly-legend {
+    margin-left: 0;
+  }
+  .weekly-legend > div {
+    left: 0;
+    right: auto;
+  }
+  .registration-notice {
+    font-size: 13px;
+  }
+  .weekly-table th,
+  .weekly-table td {
+    padding: 12px;
+  }
+  .weekly-filter .sw-week-picker {
+    max-width: 100%;
+  }
+}
+.modal:has(.work-addition) .button,
+.modal:has(.registration-policy) .button {
+  background: #0868ab;
+  color: white;
+  border: 1px solid #0868ab;
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+.modal:has(.work-addition) .button.secondary,
+.modal:has(.registration-policy) .button.secondary {
+  background: #f3f4f6;
+  color: #49566a;
+  border-color: #e3e7ed;
+}
+.app-shell:has(.weekly-attendance),
+.app-shell:has(.registration-review) {
+  background: #f8f9fb;
+}
+.work-addition input[type="checkbox"] {
+  min-height: 16px;
+  height: 16px;
+  width: 16px;
+  padding: 0;
+}
+.weekly-filter {
+  justify-content: flex-start;
+}
+.weekly-attendance .weekly-toolbar {
+  justify-content: flex-start;
+}
+.weekly-attendance .weekly-filter {
+  flex: 1 1 auto;
+}
+.weekly-legend {
+  flex-shrink: 0;
+}

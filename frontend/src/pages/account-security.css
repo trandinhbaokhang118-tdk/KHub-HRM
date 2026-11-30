@@ -1,0 +1,194 @@
+.account-security {
+  background: #fff;
+  border: 1px solid #e4e8ee;
+  border-radius: 10px;
+  min-width: 0;
+  min-height: 70vh;
+  color: #344358;
+}
+.account-security > h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 24px;
+  margin: 0;
+  font-size: 22px;
+  border-bottom: 1px solid #e8edf2;
+}
+.security-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 62vh;
+}
+.security-layout > nav {
+  border-right: 1px solid #e4e8ee;
+  padding-top: 8px;
+}
+.security-layout > nav button {
+  width: 100%;
+  text-align: left;
+  padding: 18px;
+  border: 0;
+  background: #fff;
+  color: #40516a;
+  font-size: 14px;
+  cursor: pointer;
+}
+.security-layout > nav button:hover {
+  background: #f1f7fc;
+}
+.security-layout > nav button[aria-current] {
+  color: #0069b5;
+  background: #eaf4ff;
+}
+.security-content {
+  padding: 20px 24px;
+  min-width: 0;
+}
+.security-session {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 24px 12px;
+  border-bottom: 1px solid #e8ebef;
+}
+.security-session > div {
+  flex: 1;
+  min-width: 0;
+}
+.security-session h3 {
+  font-size: 16px;
+  margin: 0 0 7px;
+  overflow-wrap: anywhere;
+}
+.security-session p {
+  font-size: 13px;
+  margin: 5px 0;
+}
+.security-session .button {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.security-current {
+  color: #25812c;
+  font-size: 13px;
+}
+.security-revoke-all {
+  display: flex;
+  justify-content: center;
+  margin: 30px 0;
+}
+.account-security .security-revoke-all .button {
+  background: #d82f36;
+  border-color: #d82f36;
+  color: #fff;
+}
+.account-security .security-revoke-all .button:hover:not(:disabled) {
+  background: #b62229;
+}
+.security-password {
+  max-width: 800px;
+  padding: 4px 0;
+}
+.security-password-row {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+.security-password-row > label {
+  font-size: 14px;
+  font-weight: 500;
+}
+.security-password-input {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid #cbd5df;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.security-password-input:focus-within {
+  outline: 2px solid #87b8dc;
+}
+.security-password-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  width: 100%;
+}
+.security-password-input .button {
+  border: 0;
+  border-radius: 0;
+  background: #e7edf2;
+  color: #40516a;
+  min-width: 48px;
+}
+.security-password .form > .button {
+  margin-left: 240px;
+  justify-self: start;
+  background: #0867aa;
+  border-color: #0867aa;
+  color: #fff;
+}
+.security-password-help {
+  margin-left: 240px;
+  font-size: 12px;
+  color: #657286;
+}
+@media (max-width: 900px) {
+  .security-layout {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+  .security-password-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .security-password .form > .button,
+  .security-password-help {
+    margin-left: 0;
+  }
+}
+@media (max-width: 600px) {
+  .security-layout {
+    grid-template-columns: 1fr;
+  }
+  .security-layout > nav {
+    display: flex;
+    border-right: 0;
+    border-bottom: 1px solid #e4e8ee;
+  }
+  .security-layout > nav button {
+    padding: 14px 10px;
+    font-size: 13px;
+  }
+  .security-content {
+    padding: 16px;
+  }
+  .security-session {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 0;
+  }
+  .security-session > div {
+    flex-basis: calc(100% - 40px);
+  }
+  .security-session > .button {
+    margin-left: 37px;
+  }
+  .account-security > h1 {
+    padding: 18px;
+    font-size: 20px;
+  }
+}
+.modal .security-password-row {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.modal .security-password .form > .button,
+.modal .security-password-help {
+  margin-left: 0;
+}

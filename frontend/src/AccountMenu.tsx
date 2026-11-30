@@ -1,0 +1,220 @@
+import { useEffect, useRef, useState } from "react";
+import { NavLink } from "react-router-dom";
+import {
+  LogOut,
+  ShieldCheck,
+  UserRound,
+  Globe,
+  Gift,
+  ReceiptText,
+  History,
+  Building2,
+  Cookie,
+  Download,
+  ChevronDown,
+} from "lucide-react";
+import { api } from "./api";
+import { Avatar, Button, ErrorBox, Modal } from "./components";
+import { installApp, canInstall } from "./pwa";
+import { useWorkspace } from "./workspace";
+import "./account-menu.css";
+export function LogoutControl({
+  onLogout,
+  admin = false,
+}: {
+  onLogout: () => void;
+  admin?: boolean;
+}) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const inFlight = useRef(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={admin ? "button secondary" : undefined}
+        disabled={pending}
+        aria-busy={pending}
+        onClick={async () => {
+          if (inFlight.current) return;
+          inFlight.current = true;
+          setPending(true);
+          setError(null);
+          try {
+            await api("/auth/logout", "POST");
+            onLogout();
+          } catch (failure) {
+            setError(failure);
+          } finally {
+            inFlight.current = false;
+            setPending(false);
+          }
+        }}
+      >
+        {!admin && <LogOut size={19} />}
+        {pending ? "Đang đăng xuất…" : "Đăng xuất"}
+      </button>
+      {!!error && <ErrorBox error={error} />}
+    </>
+  );
+}
+
+export function EmployeeAccountMenu({
+  name,
+  login,
+  onLogout,
+}: {
+  name: string;
+  login?: string;
+  onLogout: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const { me } = useWorkspace();
+  const [details, setDetails] = useState<"cookies" | "download" | null>(null);
+  const region = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (!region.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  return (
+    <div className="employee-account" ref={region}>
+      <button
+        type="button"
+        ref={trigger}
+        className="employee-avatar-trigger"
+        aria-label="Mở menu tài khoản"
+        aria-expanded={open}
+        aria-controls="employee-account-panel"
+        onClick={() => setOpen(!open)}
+      >
+        <Avatar name={name} />
+      </button>
+      {open && (
+        <div id="employee-account-panel" className="employee-account-panel">
+          <div className="account-menu-identity">
+            <Avatar name={name} />
+            <div>
+              <strong>{name}</strong>
+              {login && <span>{login}</span>}
+            </div>
+          </div>
+          <NavLink to="/profiles" onClick={() => setOpen(false)}>
+            <UserRound size={18} /> Thông tin cá nhân
+          </NavLink>
+          <NavLink to="/account/security" onClick={() => setOpen(false)}>
+            <ShieldCheck size={18} /> Bảo mật tài khoản
+          </NavLink>
+          <div className="account-menu-language">
+            <Globe size={18} /> Ngôn ngữ{" "}
+            <span
+              className="account-language-choice"
+              title="Hiện hỗ trợ Tiếng Việt"
+            >
+              🇻🇳 <ChevronDown size={14} />
+            </span>
+          </div>
+          <button
+            className="account-unavailable"
+            disabled
+            title="Chưa có chương trình giới thiệu và nhận thưởng"
+          >
+            <Gift size={18} /> Giới thiệu và nhận thưởng{" "}
+            <small>Chưa hỗ trợ</small>
+          </button>
+          <button
+            className="account-unavailable"
+            disabled
+            title="Chưa kết nối mua bản quyền"
+          >
+            <ReceiptText size={18} /> Lịch sử mua bản quyền{" "}
+            <small>Chưa hỗ trợ</small>
+          </button>
+          <button
+            className="account-unavailable"
+            disabled
+            title="Chưa có trang lịch sử thao tác cá nhân"
+          >
+            <History size={18} /> Lịch sử thao tác <small>Chưa hỗ trợ</small>
+          </button>
+          {me.role === "owner" && (
+            <NavLink to="/catalog/branches" onClick={() => setOpen(false)}>
+              <Building2 size={18} /> Đổi công ty / chi nhánh
+            </NavLink>
+          )}
+          <button
+            className="account-action"
+            onClick={() => {
+              setOpen(false);
+              setDetails("cookies");
+            }}
+          >
+            <Cookie size={18} /> Cài đặt cookie
+          </button>
+          <button
+            className="account-action"
+            onClick={async () => {
+              if (canInstall()) await installApp();
+              else {
+                setOpen(false);
+                setDetails("download");
+              }
+            }}
+          >
+            <Download size={18} /> Tải ứng dụng{" "}
+            <small className="account-app-badge">Web</small>
+          </button>
+          <LogoutControl onLogout={onLogout} />
+        </div>
+      )}
+      {details && (
+        <Modal
+          open
+          title={
+            details === "cookies" ? "Cài đặt cookie" : "Cài đặt ứng dụng KHub"
+          }
+          onClose={() => setDetails(null)}
+        >
+          {details === "cookies" ? (
+            <>
+              <p>
+                KHub sử dụng cookie phiên đăng nhập cần thiết để duy trì tài
+                khoản và bảo vệ phiên. Không thể tắt cookie này khi đang đăng
+                nhập.
+              </p>
+              <p>
+                Chưa có tùy chọn cookie quảng cáo hoặc phân tích trong ứng dụng.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                Bạn có thể cài KHub từ menu trình duyệt bằng “Cài đặt ứng dụng”
+                hoặc “Thêm vào màn hình chính” khi trình duyệt hỗ trợ.
+              </p>
+              <p>
+                Trên iPhone/iPad, mở bằng Safari → Chia sẻ → Thêm vào màn hình
+                chính. Chưa có bản tải ứng dụng native.
+              </p>
+            </>
+          )}
+          <Button onClick={() => setDetails(null)}>Đã hiểu</Button>
+        </Modal>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,150 @@
+/* Keep native form state, validation and keyboard behavior; style its top-layer picker. */
+select:not([multiple]):not([size]) {
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  min-width: 0;
+}
+
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple]):not([size]) {
+    cursor: pointer;
+    align-items: center;
+    gap: 8px;
+  }
+
+  select:not([multiple]):not([size])::picker-icon {
+    color: currentColor;
+    opacity: 0.6;
+    transition: rotate 140ms ease;
+    flex-shrink: 0;
+  }
+
+  select:not([multiple]):not([size]):open::picker-icon {
+    rotate: 180deg;
+  }
+
+  select:not([multiple]):not([size])::picker(select) {
+    border: 1px solid #d1dbe7;
+    border-radius: inherit;
+    padding: 5px;
+    margin-block: 5px;
+    background: #fff;
+    color: #3e5067;
+    font: inherit;
+    box-shadow:
+      0 8px 24px #263b5526,
+      0 2px 6px #263b550d;
+    max-block-size: min(340px, 55dvh);
+    max-inline-size: calc(100vw - 24px);
+    min-inline-size: anchor-size(width);
+    overflow: auto;
+    scrollbar-width: thin;
+    opacity: 0;
+    transition:
+      opacity 140ms ease,
+      display 140ms allow-discrete,
+      overlay 140ms allow-discrete;
+  }
+
+  select:not([multiple]):not([size]):open::picker(select) {
+    opacity: 1;
+  }
+
+  select:not([multiple]):not([size]) option {
+    padding: 10px 12px;
+    min-height: 38px;
+    border-radius: 5px;
+    background: #fff;
+    color: #3e5067;
+    font: inherit;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    cursor: pointer;
+  }
+
+  select:not([multiple]):not([size]) option:checked {
+    background: #086db7;
+    color: #fff;
+    font-weight: 600;
+  }
+
+  select:not([multiple]):not([size]) option:hover,
+  select:not([multiple]):not([size]) option:focus-visible {
+    background: #eaf3fc;
+    color: #145e98;
+    outline: none;
+  }
+
+  select:not([multiple]):not([size]) option:checked:hover,
+  select:not([multiple]):not([size]) option:checked:focus-visible {
+    background: #07578f;
+    color: #fff;
+  }
+  select:not([multiple]):not([size]) option:disabled {
+    color: #8b96a6;
+    background: #f5f7fa;
+    cursor: not-allowed;
+  }
+  select:not([multiple]):not([size]) option::checkmark {
+    display: none;
+  }
+  .app-shell:not(.employee-shell) .topbar .period-select select option:checked {
+    background: #086db7;
+    color: #fff;
+  }
+  .app-shell:not(.employee-shell) .topbar .period-select select option:hover {
+    background: #eaf3fc;
+    color: #145e98;
+  }
+  select:not([multiple]):not([size]):disabled {
+    cursor: not-allowed;
+  }
+
+  @starting-style {
+    select:not([multiple]):not([size]):open::picker(select) {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    select:not([multiple]):not([size])::picker(select),
+    select:not([multiple]):not([size])::picker-icon {
+      transition: none;
+    }
+  }
+}
+
+/* Existing button menus also retain a rounded panel and individually rounded rows. */
+.employee-add-menu > div {
+  padding: 4px;
+  border-radius: 8px;
+}
+.employee-add-menu > div > button {
+  border-radius: 5px;
+  border-bottom: 0;
+}
+.employee-account .employee-account-panel > a,
+.employee-account .employee-account-panel > button {
+  border-radius: 5px;
+}
+.employee-directory-more-panel,
+.approval-advanced-filters {
+  border-radius: 8px;
+}
+.sidebar-collapsed .sidebar .sidebar-flyout {
+  border-radius: 8px;
+  padding: 4px;
+}
+.sidebar-collapsed .sidebar .sidebar-flyout a {
+  border-radius: 5px;
+}
+.sidebar-flyout-title {
+  border-radius: 5px;
+}

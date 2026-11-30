@@ -1,0 +1,563 @@
+import base64
+import json
+import hashlib
+import secrets
+import struct
+from datetime import timedelta
+from concurrent.futures import ThreadPoolExecutor
+import cbor2
+import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives import hashes
+from sqlalchemy import select, func, text
+from sqlalchemy.exc import DBAPIError
+from conftest import post, assign_all, PASSWORD
+from backend.app import (
+    models as m,
+    attendance_face_provider as provider,
+)
+from backend.app.db import SessionLocal
+
+REASON = "Đã đối chiếu công thực và sự kiện độc lập"
+
+
+def enc(b):
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+
+def dec(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+class Authenticator:
+    def __init__(self):
+        self.key = ec.generate_private_key(ec.SECP256R1())
+        self.id = secrets.token_bytes(32)
+        self.counter = 0
+
+    def response(
+        self, options, register=False, origin="http://localhost:5173", uv=True
+    ):
+        client = json.dumps(
+            {
+                "type": "webauthn.create" if register else "webauthn.get",
+                "challenge": options["challenge"],
+                "origin": origin,
+            }
+        ).encode()
+        self.counter += 1
+        auth = (
+            hashlib.sha256(b"localhost").digest()
+            + bytes([0x41 if register else 0x01 | (0x04 if uv else 0)])
+            + struct.pack(">I", self.counter)
+        )
+        if register:
+            # UP + UV + AT for a standards-compliant none attestation.
+            auth = auth[:32] + bytes([0x45 if uv else 0x41]) + auth[33:]
+            pub = self.key.public_key().public_numbers()
+            cose = {
+                1: 2,
+                3: -7,
+                -1: 1,
+                -2: pub.x.to_bytes(32, "big"),
+                -3: pub.y.to_bytes(32, "big"),
+            }
+            auth += (
+                bytes(16)
+                + struct.pack(">H", len(self.id))
+                + self.id
+                + cbor2.dumps(cose)
+            )
+            response = {
+                "clientDataJSON": enc(client),
+                "attestationObject": enc(
+                    cbor2.dumps({"fmt": "none", "attStmt": {}, "authData": auth})
+                ),
+                "transports": ["internal"],
+            }
+        else:
+            response = {
+                "clientDataJSON": enc(client),
+                "authenticatorData": enc(auth),
+                "signature": enc(
+                    self.key.sign(
+                        auth + hashlib.sha256(client).digest(),
+                        ec.ECDSA(hashes.SHA256()),
+                    )
+                ),
+                "userHandle": None,
+            }
+        return {
+            "id": enc(self.id),
+            "rawId": enc(self.id),
+            "type": "public-key",
+            "response": response,
+        }
+
+
+def configure(f, face=False):
+    data = {
+        "version": 0,
+        "active": True,
+        "latitude": 10.0,
+        "longitude": 106.0,
+        "radius_m": 100,
+        "accuracy_m": 30,
+        "early_minutes": 30,
+        "max_hours": 24,
+        "require_face": face,
+        "notice": "Thông báo thử nghiệm xử lý vị trí và camera có consent rõ ràng.",
+        "password": PASSWORD,
+        "reason": REASON,
+    }
+    r = f["clients"]["manager"].put("/api/v1/attendance-device/policy", json=data)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def register(f, auth=None):
+    auth = auth or Authenticator()
+    c = f["clients"]["alice"]
+    r = post(c, "/attendance-device/devices/options", {"password": PASSWORD})
+    assert r.status_code == 200, r.text
+    data = r.json()
+    r = post(
+        c,
+        "/attendance-device/devices",
+        {
+            "challenge_id": data["challenge_id"],
+            "credential": auth.response(data["options"], True),
+            "label": "Passkey thử nghiệm",
+        },
+    )
+    assert r.status_code == 201, r.text
+    return auth
+
+
+def setup(f, monkeypatch, face=False):
+    published = assign_all(f)
+    assignment = next(
+        a for a in published["assignments"] if a["employee_id"] == f["employees"][0]
+    )
+    with SessionLocal() as db:
+        start = db.scalar(
+            select(m.ActiveAssignment.start_at).where(
+                m.ActiveAssignment.assignment_id == assignment["id"]
+            )
+        )
+    clock = [start + timedelta(minutes=1)]
+    monkeypatch.setattr(m, "now", lambda: clock[0])
+    configure(f, face)
+    auth = register(f)
+    return assignment["id"], clock, auth
+
+
+def options(f, aid, action="in", sid=None):
+    r = post(
+        f["clients"]["alice"],
+        "/attendance-device/challenge",
+        {
+            "action": action,
+            "assignment_id": aid if action == "in" else None,
+            "session_id": sid,
+            "consent": "attendance-policy-v1",
+        },
+    )
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def proof(f, data, auth, clock, **extra):
+    return {
+        "challenge_id": data["challenge_id"],
+        "credential": auth.response(data["options"], **extra),
+        "location": {
+            "latitude": 10.0,
+            "longitude": 106.0,
+            "accuracy": 5,
+            "timestamp": clock[0].isoformat(),
+        },
+    }
+
+
+def test_real_webauthn_server_session_checkout_review_and_replay(fixture, monkeypatch):
+    f = fixture
+    aid, clock, auth = setup(f, monkeypatch)
+    c = f["clients"]["alice"]
+    data = options(f, aid)
+    payload = proof(f, data, auth, clock)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        r = list(
+            pool.map(lambda _: post(c, "/attendance-device/proof", payload), range(2))
+        )
+    assert sorted(x.status_code for x in r) == [201, 409]
+    record = next(x.json() for x in r if x.status_code == 201)
+    assert record["start_at"] == clock[0].isoformat().replace("+00:00", "Z")
+    assert (
+        post(
+            c, "/attendance-device/challenge", {"action": "in", "assignment_id": aid}
+        ).status_code
+        == 409
+    )
+    assert (
+        f["clients"]["bob"].get("/api/v1/attendance-device/sessions").json()["total"]
+        == 0
+    )
+    clock[0] += timedelta(hours=2)
+    out = options(f, aid, "out", record["id"])
+    out_proof = proof(f, out, auth, clock)
+    out_proof.update(
+        break_start=(clock[0] - timedelta(hours=1)).isoformat(),
+        break_end=(clock[0] - timedelta(minutes=30)).isoformat(),
+    )
+    response = post(c, "/attendance-device/proof", out_proof)
+    assert response.status_code == 201, response.text
+    result = response.json()
+    assert result["status"] == "pending"
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(m.ApprovedWork)) == 0
+    assert (
+        post(
+            c,
+            f"/attendance/corrections/{result['correction_id']}/approve",
+            {"version": 1, "reason": REASON},
+        ).status_code
+        == 403
+    )
+    approved = post(
+        f["clients"]["manager"],
+        f"/attendance/corrections/{result['correction_id']}/approve",
+        {"version": 1, "reason": REASON},
+    )
+    assert approved.status_code == 200, approved.text
+    report = (
+        f["clients"]["manager"].get("/api/v1/hr-reports/devices?month=2030-01").json()
+    )
+    assert report["availability"] == "available" and len(report["items"]) == 2
+    work = f["clients"]["manager"].get("/api/v1/attendance/work?month=2030-01").json()
+    assert work["seconds"] == 5400
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(m.ApprovedWork)) == 1
+        assert db.scalar(select(func.count()).select_from(m.AttendanceEvent)) == 2
+        with pytest.raises(DBAPIError):
+            db.execute(text("UPDATE attendance_events SET kind='tamper'"))
+            db.commit()
+        db.rollback()
+    assert (
+        c.get("/api/v1/attendance-device/sessions").json()["items"][0]["status"]
+        == "approved"
+    )
+
+
+def test_origin_uv_signature_gps_expiry_scope_and_revoke_fail_closed(
+    fixture, monkeypatch
+):
+    f = fixture
+    aid, clock, auth = setup(f, monkeypatch)
+    c = f["clients"]["alice"]
+    data = options(f, aid)
+    for args in [{"origin": "https://evil.invalid"}, {"uv": False}]:
+        assert (
+            post(
+                c, "/attendance-device/proof", proof(f, data, auth, clock, **args)
+            ).status_code
+            == 422
+        )
+    payload = proof(f, data, auth, clock)
+    payload["location"]["longitude"] = 107
+    assert post(c, "/attendance-device/proof", payload).status_code == 422
+    payload = proof(f, data, auth, clock)
+    payload["location"]["timestamp"] = (clock[0] - timedelta(seconds=61)).isoformat()
+    assert post(c, "/attendance-device/proof", payload).status_code == 422
+    payload = proof(f, data, auth, clock)
+    payload["location"]["accuracy"] = 31
+    assert post(c, "/attendance-device/proof", payload).status_code == 422
+    assert (
+        post(f["clients"]["bob"], "/attendance-device/proof", payload).status_code
+        == 404
+    )
+    assert (
+        post(
+            c,
+            f"/attendance-device/devices/{enc(auth.id)}/revoke",
+            {"password": PASSWORD},
+        ).status_code
+        == 200
+    )
+    assert (
+        post(c, "/attendance-device/proof", proof(f, data, auth, clock)).status_code
+        == 403
+    )
+    # Invalid attempts have not created work or opened a session.
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(m.AttendanceSession)) == 0
+    auth = register(f)
+    data = options(f, aid)
+    clock[0] += timedelta(minutes=4)
+    assert (
+        post(c, "/attendance-device/proof", proof(f, data, auth, clock)).status_code
+        == 409
+    )
+
+
+def test_abandon_preserves_event_without_creating_work_and_policy_stale(
+    fixture, monkeypatch
+):
+    f = fixture
+    aid, clock, auth = setup(f, monkeypatch)
+    c = f["clients"]["alice"]
+    data = options(f, aid)
+    with SessionLocal.begin() as db:
+        old = db.scalar(select(m.AttendancePolicy))
+        db.add(
+            m.AttendancePolicy(
+                branch_id=f["branch"],
+                version=2,
+                config=old.config,
+                actor_id=f["users"][0],
+                reason=REASON,
+            )
+        )
+    assert (
+        post(c, "/attendance-device/proof", proof(f, data, auth, clock)).status_code
+        == 409
+    )
+    data = options(f, aid)
+    r = post(c, "/attendance-device/proof", proof(f, data, auth, clock))
+    assert r.status_code == 201, r.text
+    record = r.json()
+    clock[0] += timedelta(hours=25)
+    assert (
+        post(
+            c,
+            "/attendance-device/challenge",
+            {"action": "out", "session_id": record["id"]},
+        ).status_code
+        == 409
+    )
+    assert (
+        post(
+            f["clients"]["bob"],
+            f"/attendance-device/sessions/{record['id']}/abandon",
+            {"version": 1, "reason": REASON},
+        ).status_code
+        == 404
+    )
+    r = post(
+        c,
+        f"/attendance-device/sessions/{record['id']}/abandon",
+        {"version": 1, "reason": REASON},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "abandoned"
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(m.WorkCorrection)) == 0
+
+
+def test_face_missing_provider_consent_enroll_owner_review_and_erase(
+    fixture, monkeypatch
+):
+    f = fixture
+    aid, clock, auth = setup(f, monkeypatch, face=True)
+    c = f["clients"]["alice"]
+    monkeypatch.setattr(provider, "configured", lambda: False)
+    assert (
+        post(
+            c, "/attendance-device/challenge", {"action": "in", "assignment_id": aid}
+        ).status_code
+        == 409
+    )
+    assert (
+        post(
+            c,
+            "/attendance-device/face/enroll",
+            {"password": PASSWORD, "consent": "wrong"},
+        ).status_code
+        == 422
+    )
+    assert (
+        post(
+            c,
+            "/attendance-device/face/enroll",
+            {"password": PASSWORD, "consent": "attendance-policy-v1"},
+        ).status_code
+        == 503
+    )
+    monkeypatch.setattr(provider, "configured", lambda: True)
+    monkeypatch.setattr(
+        provider,
+        "start",
+        lambda token: {
+            "session_id": "provider-" + token,
+            "region": "test",
+            "credentials": {},
+        },
+    )
+    image = b"provider-reference-test-only"
+    calls = []
+
+    def face_result(sid, reference=None):
+        calls.append(reference)
+        return image
+
+    monkeypatch.setattr(provider, "result", face_result)
+    r = post(
+        c,
+        "/attendance-device/face/enroll",
+        {"password": PASSWORD, "consent": "attendance-policy-v1"},
+    )
+    assert r.status_code == 200, r.text
+    cid = r.json()["challenge_id"]
+    assert post(c, "/attendance-device/face/start/" + cid).status_code == 200
+    r = post(
+        c,
+        "/attendance-device/face/enroll/finish",
+        {"challenge_id": cid, "consent": "attendance-policy-v1"},
+    )
+    assert r.status_code == 201, r.text
+    fid = r.json()["id"]
+    with SessionLocal() as db:
+        assert db.get(m.AttendanceFace, fid).image_encrypted != image.decode()
+    data = {"version": 1, "password": PASSWORD, "reason": REASON}
+    assert post(c, f"/attendance-device/faces/{fid}/approve", data).status_code == 403
+    assert (
+        f["clients"]["bob"]
+        .get(f"/api/v1/attendance-device/faces/{fid}/reference")
+        .status_code
+        == 403
+    )
+    assert (
+        f["clients"]["manager"]
+        .get(f"/api/v1/attendance-device/faces/{fid}/reference")
+        .status_code
+        == 200
+    )
+    assert (
+        post(
+            f["clients"]["manager"], f"/attendance-device/faces/{fid}/approve", data
+        ).status_code
+        == 200
+    )
+    r = post(c, "/attendance-device/challenge", {"action": "in", "assignment_id": aid})
+    assert r.status_code == 422
+    options_in = options(f, aid)
+    assert (
+        post(
+            c, "/attendance-device/face/start/" + options_in["challenge_id"]
+        ).status_code
+        == 200
+    )
+    assert (
+        post(
+            c, "/attendance-device/proof", proof(f, options_in, auth, clock)
+        ).status_code
+        == 201
+    )
+    assert calls[-1] == image
+    assert (
+        post(
+            c, f"/attendance-device/faces/{fid}/revoke", {**data, "version": 2}
+        ).status_code
+        == 200
+    )
+    with SessionLocal() as db:
+        assert db.get(m.AttendanceFace, fid).image_encrypted is None
+
+
+def test_aws_adapter_checks_server_results_and_match(monkeypatch):
+    monkeypatch.setenv("ATTENDANCE_AWS_REGION", "ap-southeast-1")
+    monkeypatch.setenv(
+        "ATTENDANCE_STREAM_ROLE_ARN", "arn:aws:iam::123456789012:role/test"
+    )
+    confidence = [99]
+    matches = [99]
+
+    class Provider:
+        def create_face_liveness_session(self, **kwargs):
+            assert kwargs["Settings"]["AuditImagesLimit"] == 0
+            return {"SessionId": "provider-session"}
+
+        def get_face_liveness_session_results(self, **kwargs):
+            return {
+                "Status": "SUCCEEDED",
+                "Confidence": confidence[0],
+                "ReferenceImage": {"Bytes": b"valid-image"},
+            }
+
+        def compare_faces(self, **kwargs):
+            return {"FaceMatches": [{"Similarity": matches[0]}]}
+
+        def assume_role(self, **kwargs):
+            assert (
+                json.loads(kwargs["Policy"])["Statement"][0]["Action"]
+                == "rekognition:StartFaceLivenessSession"
+            )
+            return {
+                "Credentials": {
+                    "AccessKeyId": "fixture",
+                    "SecretAccessKey": "fixture",
+                    "SessionToken": "fixture",
+                    "Expiration": m.now(),
+                }
+            }
+
+    monkeypatch.setattr(provider, "client", lambda name: Provider())
+    assert provider.start("nonce")["session_id"] == "provider-session"
+    assert provider.result("provider-session", b"reference") == b"valid-image"
+    confidence[0] = 80
+    with pytest.raises(Exception) as exc:
+        provider.result("provider-session", b"reference")
+    assert exc.value.status_code == 422
+    confidence[0] = 99
+    matches[0] = 80
+    with pytest.raises(Exception) as exc:
+        provider.result("provider-session", b"reference")
+    assert exc.value.status_code == 422
+
+
+def test_challenge_bound_to_login_and_retention_erases_payload(fixture, monkeypatch):
+    from fastapi.testclient import TestClient
+    from backend.app.main import app
+    from backend.app.attendance_device import purge_once
+    from backend.app.mfa import cipher
+
+    f = fixture
+    aid, clock, auth = setup(f, monkeypatch)
+    data = options(f, aid)
+    with TestClient(app) as other:
+        r = post(other, "/auth/login", {"login": "alice", "password": PASSWORD})
+        assert r.status_code == 200, r.text
+        other.headers["Authorization"] = "Bearer " + r.json()["access_token"]
+        other.headers["Origin"] = "http://localhost:5173"
+        assert (
+            post(
+                other, "/attendance-device/proof", proof(f, data, auth, clock)
+            ).status_code
+            == 404
+        )
+    with SessionLocal.begin() as db:
+        row = m.AttendanceFace(
+            user_id=f["users"][1],
+            employee_id=f["employees"][0],
+            branch_id=f["branch"],
+            consent="attendance-policy-v1",
+            image_encrypted=cipher().encrypt(b"fixture-only").decode(),
+            expires_at=clock[0] + timedelta(hours=1),
+        )
+        db.add(row)
+        db.flush()
+        fid = row.id
+    clock[0] += timedelta(days=2)
+    assert purge_once() == 1
+    with SessionLocal() as db:
+        row = db.get(m.AttendanceFace, fid)
+        assert (
+            row.status == "expired" and row.image_encrypted is None and row.version == 2
+        )
+        assert db.get(m.AttendanceChallenge, data["challenge_id"]).nonce == b""
+    assert (
+        f["clients"]["manager"]
+        .get(f"/api/v1/attendance-device/faces/{fid}/reference")
+        .status_code
+        == 410
+    )

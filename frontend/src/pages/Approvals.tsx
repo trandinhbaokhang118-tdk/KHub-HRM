@@ -1,0 +1,474 @@
+import { WorkflowBadge } from "../ApprovalWorkflows";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useSearchParams } from "react-router-dom";
+import { MoreHorizontal, RefreshCw } from "lucide-react";
+import {
+  useApprovalSummary,
+  visibleApprovalCategories,
+} from "../approval-categories";
+import "./approvals-inbox.css";
+import { api, ApiError } from "../api";
+import type { Approval, ApprovalInbox, ApprovalKind } from "../types";
+import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
+import { clock, date } from "../time";
+import { useWorkspace } from "../workspace";
+
+const labels: Record<ApprovalKind, string> = {
+  leave: "Nghỉ phép",
+  attendance: "Bổ sung công",
+  swap: "Đổi ca",
+  profile: "Chỉnh sửa hồ sơ",
+  task: "Hoàn thành công việc",
+};
+const paths: Record<ApprovalKind, string> = {
+  leave: "/leave-requests",
+  attendance: "/attendance/corrections",
+  swap: "/swap-requests",
+  profile: "/profile-requests",
+  task: "/staff-tasks",
+};
+const pages: Record<ApprovalKind, string> = {
+  leave: "/leave",
+  attendance: "/attendance",
+  swap: "/swaps",
+  profile: "/profiles",
+  task: "/tasks",
+};
+
+function Details({ item }: { item: Approval }) {
+  if (item.kind === "profile" || item.kind === "task")
+    return (
+      <>
+        <p>
+          <strong>{item.name}</strong> · {item.label}
+        </p>
+        <p>
+          {item.kind === "task" ? "Hạn hoàn thành" : "Gửi đề nghị"}:{" "}
+          {date(item.end_at)} {clock(item.end_at)}
+        </p>
+        <p>{item.reason}</p>
+      </>
+    );
+  return (
+    <>
+      <p>
+        <strong>
+          {item.name}
+          {item.recipient_name ? ` ↔ ${item.recipient_name}` : ""}
+        </strong>
+      </p>
+      <p>
+        {item.label} · {date(item.start_at)} {clock(item.start_at)} →{" "}
+        {date(item.end_at)} {clock(item.end_at)}
+      </p>
+      {item.target_start_at && item.target_end_at && (
+        <p>
+          {item.target_label} · {date(item.target_start_at)}{" "}
+          {clock(item.target_start_at)} → {date(item.target_end_at)}{" "}
+          {clock(item.target_end_at)}
+        </p>
+      )}
+      <p className="muted">Lý do: {item.reason}</p>
+    </>
+  );
+}
+
+export function ApprovalsPage() {
+  const { me } = useWorkspace();
+  const categories = visibleApprovalCategories(me);
+  const [params, setParams] = useSearchParams();
+  const requestedCategory = params.get("category");
+  const category =
+    requestedCategory && requestedCategory !== "all"
+      ? requestedCategory
+      : categories.find((c) => "kind" in c)?.id || categories[0]?.id || "none";
+  const selectedCategory = categories.find((c) => c.id === category);
+  const available = selectedCategory && "kind" in selectedCategory;
+  const summary = useApprovalSummary();
+  const client = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("");
+  const [advanced, setAdvanced] = useState(false);
+  const [dates, setDates] = useState({ from: "", to: "" });
+  const [appliedDates, setAppliedDates] = useState({ from: "", to: "" });
+  const [pageSize, setPageSize] = useState(20);
+  const [page, setPage] = useState(1);
+  const [decision, setDecision] = useState<{
+    item: Approval;
+    action: "approve" | "reject";
+  } | null>(null);
+  const [stale, setStale] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setPage(1);
+    setDecision(null);
+  }, [category, me.branch.id]);
+  const query = useQuery({
+    queryKey: [
+      "approvals",
+      "inbox",
+      me.branch.id,
+      category,
+      filter,
+      page,
+      pageSize,
+      appliedDates,
+    ],
+    queryFn: () =>
+      api<ApprovalInbox>(
+        `/approvals?category=${encodeURIComponent(category)}&q=${encodeURIComponent(filter)}&page=${page}&page_size=${pageSize}${appliedDates.from ? `&date_from=${appliedDates.from}` : ""}${appliedDates.to ? `&date_to=${appliedDates.to}` : ""}`,
+      ),
+    enabled: !!available,
+    refetchInterval: 15000,
+  });
+  const counts = summary.data?.category_counts || {};
+  const total = query.data?.total || 0;
+  const pagesCount = Math.max(1, Math.ceil(total / pageSize));
+  function selectCategory(id: string) {
+    setParams({ category: id });
+    setPage(1);
+    setFilter("");
+    setSearch("");
+    setDecision(null);
+  }
+  return (
+    <div className="approval-inbox">
+      <aside
+        className="approval-categories"
+        aria-label="Loại yêu cầu cần duyệt"
+      >
+        <h1>Yêu cầu chờ duyệt</h1>
+        {categories.map((c) => (
+          <button
+            key={c.id}
+            className={category === c.id ? "selected" : ""}
+            aria-current={category === c.id ? "page" : undefined}
+            onClick={() => selectCategory(c.id)}
+          >
+            <span>{c.label}</span>
+            {(counts[c.id] || 0) > 0 && (
+              <span
+                className="approval-dot"
+                aria-label={`${counts[c.id]} yêu cầu chờ duyệt`}
+              />
+            )}
+          </button>
+        ))}
+      </aside>
+      <section
+        className="approval-content"
+        aria-label={selectedCategory?.label || "Tất cả yêu cầu"}
+      >
+        <form
+          className="approval-filters"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setFilter(search.trim());
+            setAppliedDates(dates);
+            setAdvanced(false);
+            setPage(1);
+          }}
+        >
+          <label>
+            <span className="sr-only">Chi nhánh hiện tại</span>
+            <select value={me.branch.id} onChange={() => {}}>
+              <option value={me.branch.id}>{me.branch.name}</option>
+            </select>
+          </label>
+          <select
+            className="approval-status"
+            aria-label="Trạng thái yêu cầu"
+            value="pending"
+            onChange={() => {}}
+          >
+            <option value="pending">Chưa duyệt</option>
+          </select>
+          <input
+            aria-label="Tìm nhân viên"
+            placeholder="Tìm nhân viên"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <div className="approval-more-wrapper">
+            <Button
+              className="approval-more"
+              variant="secondary"
+              aria-label="Bộ lọc nâng cao"
+              aria-expanded={advanced}
+              aria-controls="approval-advanced-filters"
+              onClick={() => setAdvanced(!advanced)}
+            >
+              <MoreHorizontal size={20} />
+              {(appliedDates.from || appliedDates.to) && (
+                <span className="approval-filter-count">1</span>
+              )}
+            </Button>
+            {advanced && (
+              <div
+                id="approval-advanced-filters"
+                className="approval-advanced-filters"
+              >
+                <strong>Thời gian gửi yêu cầu</strong>
+                <Field label="Từ ngày">
+                  <input
+                    type="date"
+                    value={dates.from}
+                    max={dates.to || undefined}
+                    onChange={(e) =>
+                      setDates({ ...dates, from: e.target.value })
+                    }
+                  />
+                </Field>
+                <Field label="Đến ngày">
+                  <input
+                    type="date"
+                    value={dates.to}
+                    min={dates.from || undefined}
+                    onChange={(e) => setDates({ ...dates, to: e.target.value })}
+                  />
+                </Field>
+                <small>Theo giờ Việt Nam. Bấm Lọc để áp dụng.</small>
+              </div>
+            )}
+          </div>
+          <Button
+            className="approval-filter-submit"
+            type="submit"
+            disabled={!available}
+          >
+            Lọc
+          </Button>
+          <Button
+            variant="secondary"
+            className="approval-filter-reset"
+            aria-label="Đặt lại và tải lại yêu cầu"
+            onClick={() => {
+              setSearch("");
+              setFilter("");
+              setDates({ from: "", to: "" });
+              setAppliedDates({ from: "", to: "" });
+              setAdvanced(false);
+              setPage(1);
+              if (available) void query.refetch();
+              void summary.refetch();
+            }}
+          >
+            <RefreshCw size={17} />
+          </Button>
+        </form>
+        {summary.error && (
+          <ErrorBox error={summary.error} retry={() => summary.refetch()} />
+        )}
+        {!available ? (
+          <div className="approval-unavailable">
+            <h2>{selectedCategory?.label || "Không tìm thấy loại yêu cầu"}</h2>
+            <p>
+              Chưa có luồng gửi và duyệt riêng cho mục này. Yêu cầu không được
+              giả lập hoặc tự động áp dụng vào lịch, chấm công hay lương.
+            </p>
+            <p>
+              Các mục đã có dữ liệu gồm nghỉ, đổi ca, duyệt chấm công, cập nhật
+              hồ sơ và hoàn thành công việc.
+            </p>
+          </div>
+        ) : query.isLoading ? (
+          <Loading variant="table" label="Đang tải yêu cầu…" />
+        ) : query.error ? (
+          <ErrorBox error={query.error} retry={() => query.refetch()} />
+        ) : (
+          <>
+            <div
+              className="approval-table-scroll"
+              tabIndex={0}
+              aria-label="Danh sách yêu cầu chờ duyệt"
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Nhân viên</th>
+                    <th>Ngày làm việc & ca / Nội dung</th>
+                    <th>Thời gian xin</th>
+                    <th>Lý do / Ghi chú</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {query.data?.items.map((item, i) => (
+                    <tr key={`${item.kind}:${item.id}`}>
+                      <td>{(page - 1) * pageSize + i + 1}</td>
+                      <td>
+                        <strong>{item.name}</strong>
+                        {item.recipient_name && (
+                          <small>↔ {item.recipient_name}</small>
+                        )}
+                      </td>
+                      <td>
+                        <strong>{item.label}</strong>
+                        <small>{labels[item.kind]}</small>
+                        {item.target_label && (
+                          <small>Đổi với: {item.target_label}</small>
+                        )}
+                      </td>
+                      <td>
+                        {date(item.start_at)} {clock(item.start_at)}
+                        <small>
+                          → {date(item.end_at)} {clock(item.end_at)}
+                        </small>
+                      </td>
+                      <td>
+                        <span className="approval-reason">
+                          {item.reason || "—"}
+                        </span>
+                        <WorkflowBadge workflow={item.workflow} />
+                        <small>
+                          Gửi {date(item.created_at)} {clock(item.created_at)}
+                        </small>
+                      </td>
+                      <td>
+                        <div className="approval-row-actions">
+                          <Button
+                            onClick={() => {
+                              setStale(false);
+                              setDecision({ item, action: "approve" });
+                            }}
+                          >
+                            {item.workflow
+                              ? `Duyệt bước ${item.workflow.step}/${item.workflow.total}`
+                              : "Duyệt"}
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            onClick={() => {
+                              setStale(false);
+                              setDecision({ item, action: "reject" });
+                            }}
+                          >
+                            {item.kind === "task" ? "Trả lại" : "Từ chối"}
+                          </Button>
+                          <Link to={pages[item.kind]}>Xem chi tiết</Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!query.data?.items.length && (
+                <div className="approval-empty">
+                  {page > 1
+                    ? "Không còn yêu cầu ở trang này"
+                    : "Chưa có dữ liệu"}
+                </div>
+              )}
+            </div>
+            <footer className="approval-pagination">
+              <select
+                aria-label="Số yêu cầu mỗi trang"
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+              >
+                {[10, 20, 50].map((n) => (
+                  <option key={n} value={n}>
+                    {n} / trang
+                  </option>
+                ))}
+              </select>
+              <span role="status">Tổng {total}</span>
+              <Button
+                variant="secondary"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Trước
+              </Button>
+              <span>
+                {page} / {pagesCount}
+              </span>
+              <Button
+                variant="secondary"
+                disabled={page >= pagesCount}
+                onClick={() => setPage(page + 1)}
+              >
+                Sau
+              </Button>
+            </footer>
+          </>
+        )}
+      </section>
+      <Modal
+        open={!!decision}
+        onClose={() => {
+          if (!busy) setDecision(null);
+        }}
+        title={
+          decision?.action === "approve" ? "Duyệt yêu cầu" : "Từ chối yêu cầu"
+        }
+        description="Hệ thống kiểm tra lại quyền, trạng thái và dữ liệu trước khi ghi quyết định."
+      >
+        {decision && (
+          <Form
+            key={`${decision.item.kind}:${decision.item.id}:${decision.action}`}
+            label="Xác nhận quyết định"
+            disabled={stale}
+            onSubmit={async (data) => {
+              setBusy(true);
+              try {
+                await api(
+                  `${paths[decision.item.kind]}/${decision.item.id}/${decision.item.kind === "task" && decision.action === "reject" ? "return" : decision.action}`,
+                  "POST",
+                  decision.item.kind === "swap"
+                    ? { version: decision.item.version }
+                    : {
+                        version: decision.item.version,
+                        reason: String(data.get("reason")),
+                      },
+                );
+              } catch (error) {
+                if (error instanceof ApiError && error.status === 409)
+                  setStale(true);
+                throw error;
+              } finally {
+                setBusy(false);
+              }
+              setDecision(null);
+              await client.invalidateQueries();
+            }}
+          >
+            <Details item={decision.item} />
+            {decision.item.kind !== "swap" && (
+              <Field label="Lý do quyết định">
+                <textarea
+                  name="reason"
+                  required
+                  minLength={10}
+                  maxLength={500}
+                />
+              </Field>
+            )}
+            {stale && (
+              <div role="alert">
+                <p>
+                  Yêu cầu hoặc dữ liệu liên quan đã thay đổi. Tải lại danh sách
+                  và kiểm tra trước khi xử lý lại.
+                </p>
+                <Button
+                  variant="secondary"
+                  onClick={async () => {
+                    await query.refetch();
+                    setDecision(null);
+                  }}
+                >
+                  Tải lại danh sách
+                </Button>
+              </div>
+            )}
+          </Form>
+        )}
+      </Modal>
+    </div>
+  );
+}

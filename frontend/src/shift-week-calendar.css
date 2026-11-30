@@ -1,0 +1,308 @@
+.shift-calendar {
+  border: 1px solid #e5e7df;
+  border-radius: 16px;
+  background: white;
+  overflow: hidden;
+}
+.shift-calendar-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  border-bottom: 1px solid #eceee7;
+}
+.shift-calendar-toolbar > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shift-calendar-toolbar > span,
+.shift-calendar-hint {
+  font-size: 12px;
+  color: #697165;
+}
+.shift-calendar-hint {
+  padding: 0 20px;
+  line-height: 1.6;
+}
+.shift-calendar-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.shift-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(155px, 1fr));
+  min-width: 1085px;
+  align-items: stretch;
+}
+.shift-calendar-day {
+  min-width: 0;
+  border-right: 1px solid #eceee7;
+  background: #fdfdfa;
+}
+.shift-calendar-day:last-child {
+  border-right: 0;
+}
+.shift-calendar-day > header {
+  padding: 14px 10px;
+  min-height: 76px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: center;
+  background: #f6f7f3;
+  border-bottom: 1px solid #eceee7;
+}
+.shift-calendar-day > header > span {
+  font-size: 12px;
+  color: #6c7568;
+}
+.shift-calendar-day > header > strong {
+  font-size: 16px;
+  color: #374635;
+}
+.shift-calendar-day > header > small {
+  font-size: 10px;
+  color: #705034;
+}
+.shift-calendar-day.is-today > header {
+  background: #e6f0ff;
+}
+.shift-calendar-day.is-today {
+  background: #f8fbff;
+}
+.shift-calendar-cards {
+  padding: 10px 8px;
+  min-height: 260px;
+}
+.shift-calendar-card {
+  padding: 12px 10px;
+  border: 1px solid #d8e3d2;
+  border-left: 3px solid #7a9671;
+  border-radius: 9px;
+  margin-bottom: 10px;
+  background: #eff5eb;
+  color: #344930;
+}
+.shift-calendar-card.shift-tone-afternoon {
+  background: #fff4e5;
+  border-color: #ead7b7;
+  border-left-color: #b88e4e;
+  color: #654d29;
+}
+.shift-calendar-card.shift-tone-evening {
+  background: #eef0f8;
+  border-color: #d5d9eb;
+  border-left-color: #828eb8;
+  color: #414c70;
+}
+.shift-calendar-card h3 {
+  font-size: 14px;
+  margin: 8px 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.shift-calendar-card > strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+.shift-calendar-card p {
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.shift-calendar-state {
+  font-size: 10px;
+  opacity: 0.85;
+}
+.shift-calendar-card .button {
+  min-height: 32px;
+  font-size: 11px;
+  padding: 6px 8px;
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+  background: #ffffffa6;
+  color: inherit;
+  border-color: #00000012;
+}
+.shift-calendar-card .button:hover:not(:disabled) {
+  background: #fff;
+  border-color: #71836b;
+}
+.shift-calendar-free {
+  text-align: center;
+  font-size: 11px;
+  color: #8b9286;
+  padding: 24px 6px;
+  line-height: 1.7;
+}
+.shift-calendar-legend {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  border-top: 1px solid #eceee7;
+  font-size: 11px;
+}
+.shift-calendar-legend span:nth-child(1) {
+  color: #526e47;
+}
+.shift-calendar-legend span:nth-child(2) {
+  color: #8a6835;
+}
+.shift-calendar-legend span:nth-child(3) {
+  color: #626e98;
+}
+.shift-calendar-legend small {
+  margin-left: auto;
+  color: #777e71;
+}
+@media (max-width: 700px) {
+  .shift-calendar-grid {
+    grid-template-columns: repeat(7, 180px);
+    min-width: 1260px;
+  }
+  .shift-calendar-toolbar {
+    padding: 14px;
+  }
+  .shift-calendar-hint {
+    padding: 0 14px;
+  }
+  .shift-calendar-legend {
+    gap: 10px;
+    padding: 12px;
+  }
+  .shift-calendar-legend small {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+.employee-shell .next-shift {
+  background: #f3e4d7;
+  color: #65432f;
+  padding: 18px 24px;
+  min-height: 0;
+  margin-bottom: 18px;
+}
+.employee-shell .next-shift h2 {
+  font-size: 22px;
+  margin: 8px 0;
+}
+.employee-shell .next-shift p {
+  color: #735b48;
+}
+.employee-shell .next-shift > .lucide {
+  width: 38px;
+  height: 38px;
+  color: #9b7555;
+}
+.employee-shell .next-shift .badge {
+  background: #e8d0bd;
+  color: #65432f;
+}
+
+.shift-calendar-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+.shift-calendar-people > span {
+  width: 100%;
+  font-size: 10px;
+}
+.shift-calendar-people > button {
+  font-size: 11px;
+  border-radius: 6px;
+  padding: 5px 7px;
+  background: #ffffffba;
+  border: 1px solid #71836b33;
+  color: inherit;
+  text-align: left;
+}
+.shift-calendar-people > button:hover {
+  background: white;
+  border-color: #71836b;
+}
+.shift-calendar-no-team {
+  opacity: 0.7;
+}
+
+.shift-calendar-day.is-today > header > span {
+  color: #376194;
+}
+.shift-calendar-day.is-today > header > strong {
+  color: #20558f;
+}
+
+.shift-calendar-grid {
+  grid-template-rows: auto repeat(3, auto);
+  align-items: stretch;
+}
+.shift-calendar-day {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+}
+.shift-session {
+  border-bottom: 1px solid #e4e8df;
+  min-height: 142px;
+  padding: 0;
+  min-width: 0;
+  background: #fff;
+}
+.shift-session:last-child {
+  border-bottom: 0;
+}
+.shift-session-heading {
+  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  background: #f2f6ee;
+  border-bottom: 1px solid #e5eadf;
+}
+.shift-session-heading strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4e6744;
+}
+.shift-session-heading span {
+  font-size: 9px;
+  color: #788271;
+  white-space: nowrap;
+}
+.shift-session-afternoon .shift-session-heading {
+  background: #fff6e9;
+}
+.shift-session-afternoon .shift-session-heading strong {
+  color: #89683c;
+}
+.shift-session-evening .shift-session-heading {
+  background: #f0f2fa;
+}
+.shift-session-evening .shift-session-heading strong {
+  color: #5c678f;
+}
+.shift-session .shift-calendar-cards {
+  min-height: 100px;
+  padding: 8px;
+}
+.shift-session .shift-calendar-free {
+  padding: 18px 4px;
+  margin: 0;
+  font-size: 11px;
+}
+.shift-session .shift-calendar-card:last-child {
+  margin-bottom: 0;
+}

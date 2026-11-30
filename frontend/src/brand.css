@@ -1,0 +1,177 @@
+.khub-logo {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+.khub-wordmark {
+  display: block;
+  width: 164px;
+  height: auto;
+  max-width: 100%;
+}
+.khub-logo--light {
+  padding: 3px 7px;
+  border-radius: 12px;
+  background: #fffaf5;
+}
+.khub-logo--compact .khub-wordmark {
+  width: 128px;
+}
+.khub-mark {
+  display: block;
+  object-fit: contain;
+}
+:is(.brand, .public-brand, .portal-brand) > .khub-logo {
+  width: auto;
+  height: auto;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  display: inline-flex;
+  padding: 0;
+}
+.portal-brand > .khub-logo--light {
+  padding: 3px 7px;
+  background: #fffaf5;
+  border-radius: 12px;
+}
+.public-site {
+  --public-ink: #352d28;
+  --public-muted: #70635c;
+  --public-paper: #fff8f1;
+  --public-amber: #e7ad71;
+  --public-line: #ecdfd4;
+}
+.portal-scene {
+  background: radial-gradient(
+    ellipse at 75% 60%,
+    #875343 0%,
+    #462c25 48%,
+    #241b18 100%
+  );
+}
+@media (max-width: 400px) {
+  .khub-wordmark {
+    width: 142px;
+  }
+}
+/* KHub auth chrome; semantic success/error colors remain distinct. */
+.auth-portal {
+  --portal-ink: #342e2b;
+}
+.portal-entry {
+  background:
+    radial-gradient(ellipse at 100% 0, #f8e8d9, transparent 48%), #fffaf5;
+}
+.portal-account-nav {
+  background: #f6ebe1;
+  border-color: #ecdfd6;
+}
+.portal-account-nav a {
+  color: #75675f;
+}
+.portal-account-nav a[aria-current="page"] {
+  color: #923015;
+  box-shadow: 0 3px 10px #92301510;
+}
+.portal-mode-icon {
+  background: #fae8db;
+  border-color: #efd8c8;
+  color: #b63d1c;
+}
+.portal-heading :is(p, .portal-eyebrow),
+.portal-privacy {
+  color: #75675f;
+}
+.auth-portal .field > label {
+  color: #5e4c42;
+}
+.auth-portal input {
+  color: #342e2b;
+  border-color: #dfcfc4;
+  box-shadow: 0 2px 0 #f7eee7;
+}
+.auth-portal input:focus {
+  border-color: #b63d1c;
+  box-shadow: 0 0 0 2px #b63d1c18;
+}
+.auth-portal .form > .button,
+.portal-primary-link {
+  background: linear-gradient(135deg, #b63d1c, #923015);
+  border-color: #923015;
+  color: #fff;
+  box-shadow: 0 8px 20px #92301518;
+}
+.auth-portal .form > .button:hover:not(:disabled),
+.portal-primary-link:hover {
+  background: linear-gradient(135deg, #a93618, #802810);
+  box-shadow: 0 8px 20px #92301524;
+}
+.auth-portal :is(a, button, summary):focus-visible {
+  outline-color: #b63d1c;
+}
+.portal-forgot,
+.portal-secondary a,
+.portal-entry-footer,
+.portal-entry-footer a,
+.portal-entry-header a,
+.portal-password-eye {
+  color: #79513d;
+}
+.portal-password-eye:hover {
+  background: #f6ebe1;
+}
+.portal-mfa,
+.portal-secondary {
+  border-color: #ecdfd6;
+  color: #75675f;
+}
+.portal-info {
+  background: #fff0e4;
+  border-color: #ecdfd6;
+  color: #755444;
+}
+.portal-visual-title em {
+  color: #f6d6b9;
+}
+.portal-glass-note {
+  background: #342b25;
+  border-color: #80634e;
+}
+.portal-glass-note small,
+.portal-art-caption,
+.portal-scene-footer {
+  color: #e1cebe;
+}
+.brand > .khub-logo {
+  color: #302b29;
+}
+.admin-brand {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: 12px;
+}
+.admin-brand > strong {
+  font-size: 15px;
+  color: #352d28;
+}
+.sidebar nav a.active {
+  background: #fae8db;
+  color: #923015;
+}
+.sidebar nav a.active:after {
+  background: #b63d1c;
+}
+.sidebar nav a:hover,
+.sidebar-bottom > a:hover,
+.sidebar-bottom > button:hover:not(:disabled) {
+  background: #fff1e7;
+}
+.sidebar nav a.active:hover {
+  background: #fae8db;
+  color: #923015;
+}
+.portal-editorial .portal-visual-title em {
+  color: #f6d6b9;
+}

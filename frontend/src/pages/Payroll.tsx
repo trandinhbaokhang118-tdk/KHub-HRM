@@ -1,0 +1,1026 @@
+import "./payroll-table.css";
+import { MoreHorizontal, RotateCcw, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { PayrollActions } from "./PayrollActions";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "../api";
+import type { Employee } from "../types";
+import { useWorkspace } from "../workspace";
+import {
+  Badge,
+  Button,
+  ErrorBox,
+  Field,
+  Form,
+  Loading,
+  Modal,
+  PageHeading,
+} from "../components";
+import { localInput, toISO, hours, date, clock } from "../time";
+
+type Payslip = {
+  department_name?: string | null;
+  level_name?: string | null;
+  employment_status?: string;
+  id: string;
+  employee_id: string;
+  name: string;
+  month: string;
+  version: number;
+  status: "draft" | "approved";
+  delivery_status?: "sent" | "confirmed" | "cancelled" | null;
+  total_vnd: number;
+  paid_vnd: number;
+  remaining_vnd: number;
+  snapshot: {
+    base_vnd?: number;
+    credits_vnd?: number;
+    deductions_vnd?: number;
+    statutory_vnd?: number;
+    statutory_confirmed?: boolean;
+    employer_insurance_vnd?: number;
+    employer_union_vnd?: number;
+    formula?: string;
+    adjustments?: {
+      id: string;
+      kind: string;
+      reference: string;
+      reason: string;
+      amount_vnd: number;
+      employer_vnd: number;
+    }[];
+    seconds: number;
+    days: {
+      day: string;
+      seconds: number;
+      hourly_vnd: number | null;
+      monthly_vnd?: number;
+      factor_policy?: { version: number; config: { multiplier: string } };
+      standard_policy?: {
+        version: number;
+        config: { days: string; hours: string };
+      };
+      amount_vnd: number;
+    }[];
+  };
+};
+type Payment = {
+  cancelled?: boolean;
+  id: string;
+  amount_vnd: number;
+  method: string;
+  reference: string;
+  reason: string;
+  paid_at: string;
+};
+type Rate = {
+  id: string;
+  effective_day: string;
+  hourly_vnd: number | null;
+  monthly_vnd?: number | null;
+  reason: string;
+};
+const money = (n: number) =>
+  new Intl.NumberFormat("vi-VN", {
+    style: "currency",
+    currency: "VND",
+    maximumFractionDigits: 0,
+  }).format(n);
+
+export function PayrollPage({
+  outstanding = false,
+}: {
+  outstanding?: boolean;
+}) {
+  const { me } = useWorkspace();
+  const [filterName, setFilterName] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [filters, setFilters] = useState({ name: "", status: "all" });
+  const [advanced, setAdvanced] = useState(false);
+  const [upgrade, setUpgrade] = useState(false);
+  const access = useQuery({
+    queryKey: ["payroll-access"],
+    queryFn: () =>
+      api<{ enabled: boolean; plan_name: string }>("/payroll/access"),
+    enabled: me.role === "owner",
+  });
+  const startCalculation = () => {
+    if (access.data?.enabled) setPicker(true);
+    else if (access.data) setUpgrade(true);
+  };
+  const [displaySettings, setDisplaySettings] = useState(false);
+  const [hiddenColumns, setHiddenColumns] = useState<number[]>([]);
+
+  const [basis, setBasis] = useState("hourly");
+  const client = useQueryClient();
+  const [month, setMonth] = useState(
+      new URLSearchParams(window.location.search).get("month") ||
+        localInput(new Date().toISOString()).slice(0, 7),
+    ),
+    [page, setPage] = useState(1);
+  const [picker, setPicker] = useState(false),
+    [search, setSearch] = useState(""),
+    [employeePage, setEmployeePage] = useState(1),
+    [selected, setSelected] = useState<Employee | null>(null);
+  const [detail, setDetail] = useState<Payslip | null>(null),
+    [approving, setApproving] = useState<Payslip | null>(null),
+    [regenerating, setRegenerating] = useState<Payslip | null>(null);
+  const [payment, setPayment] = useState<{ item: Payslip; key: string } | null>(
+    null,
+  );
+  const list = useQuery({
+    queryKey: ["payroll", month, page, outstanding, filters],
+    queryFn: () =>
+      api<{ items: Payslip[]; total: number }>(
+        `/payroll${outstanding ? "/outstanding" : ""}?month=${month}&page=${page}${!outstanding ? `&q=${encodeURIComponent(filters.name)}&status=${filters.status}` : ""}`,
+      ),
+    enabled: !!month,
+  });
+  const staff = useQuery({
+    queryKey: ["payroll-employees", search, employeePage],
+    queryFn: () =>
+      api<{ items: Employee[]; total: number }>(
+        `/employees?q=${encodeURIComponent(search)}&page=${employeePage}&page_size=30`,
+      ),
+    enabled: picker && me.role === "owner",
+  });
+  const rates = useQuery({
+    queryKey: ["wage-rates", selected?.id],
+    queryFn: () => api<Rate[]>(`/payroll/rates?employee_id=${selected!.id}`),
+    enabled: !!selected,
+  });
+  const payments = useQuery({
+    queryKey: ["payroll-payments", detail?.id],
+    queryFn: () => api<Payment[]>(`/payroll/${detail!.id}/payments`),
+    enabled: !!detail,
+  });
+  const reload = () =>
+    client.invalidateQueries({
+      predicate: (q) =>
+        [
+          "payroll",
+          "wage-rates",
+          "payroll-payments",
+          "payroll-deliveries",
+          "payroll-action-slips",
+          "payroll-action-receipts",
+        ].includes(String(q.queryKey[0])),
+    });
+  return (
+    <>
+      <PageHeading
+        eyebrow="LƯƠNG · ĐỐI SOÁT VÀ GHI NHẬN"
+        title={
+          outstanding
+            ? "Lương còn phải trả"
+            : me.role === "owner"
+              ? "Bảng lương theo chi nhánh"
+              : "Phiếu lương của tôi."
+        }
+        description="Đơn giá theo ngày hiệu lực, công theo ngày Việt Nam và số tiền đã trả được đối soát trong cùng kỳ tháng."
+        action={
+          me.role === "owner" && !outstanding ? (
+            <Button disabled={!access.data} onClick={startCalculation}>
+              Đơn giá và lập bảng lương
+            </Button>
+          ) : undefined
+        }
+      />
+      {me.role === "owner" && access.error && (
+        <ErrorBox error={access.error} retry={() => access.refetch()} />
+      )}
+      <Modal
+        open={upgrade}
+        title="Cần nâng cấp gói dịch vụ"
+        onClose={() => setUpgrade(false)}
+      >
+        <p>Tính năng tính lương chưa có trong gói của bạn.</p>
+        <div className="payroll-upgrade-card">
+          <small>Thông tin gói hiện tại</small>
+          <strong>{me.branch.name}</strong>
+          <span>
+            {access.data?.plan_name || "Gói miễn phí"} · Giới hạn tính năng
+          </span>
+        </div>
+        <div className="payroll-upgrade-footer">
+          <Button variant="secondary" onClick={() => setUpgrade(false)}>
+            Để sau
+          </Button>
+          <Link
+            className="button"
+            to={`/branches/${me.branch.id}/subscription`}
+          >
+            Nâng cấp gói
+          </Link>
+        </div>
+      </Modal>
+      <section className="payroll-workbench">
+        <div className="payroll-toolbar">
+          <div className="payroll-filters">
+            <Field label="Chi nhánh">
+              <select
+                aria-label="Chi nhánh bảng lương"
+                title={me.branch.name}
+                value={me.branch.id}
+                disabled
+              >
+                <option value={me.branch.id}>{me.branch.name}</option>
+              </select>
+            </Field>
+            <Field label="Tháng lương">
+              <input
+                type="month"
+                value={month}
+                required
+                onChange={(e) => {
+                  setMonth(e.target.value);
+                  setPage(1);
+                  setDetail(null);
+                }}
+              />
+            </Field>
+            {!outstanding && (
+              <Field label="Tìm nhân viên">
+                <input
+                  value={filterName}
+                  placeholder="Tìm nhân viên"
+                  onChange={(e) => setFilterName(e.target.value)}
+                />
+              </Field>
+            )}
+            {!outstanding && (
+              <Button
+                variant="secondary"
+                aria-label="Bộ lọc mở rộng"
+                onClick={() => setAdvanced(!advanced)}
+              >
+                <MoreHorizontal size={18} />
+                {filterStatus !== "all" && <span>1</span>}
+              </Button>
+            )}
+            {!outstanding && (
+              <Button
+                onClick={() => {
+                  setFilters({ name: filterName, status: filterStatus });
+                  setPage(1);
+                }}
+              >
+                Lọc
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              aria-label="Đặt lại bộ lọc"
+              onClick={() => {
+                setFilterName("");
+                setFilterStatus("all");
+                setFilters({ name: "", status: "all" });
+                setPage(1);
+                void reload();
+              }}
+            >
+              <RotateCcw size={17} />
+            </Button>
+          </div>
+          {me.role === "owner" && (
+            <div className="payroll-actions">
+              {!outstanding && (
+                <Button disabled={!access.data} onClick={startCalculation}>
+                  <RefreshCw size={17} /> Tính lại lương
+                </Button>
+              )}
+              <PayrollActions
+                key={month}
+                month={month}
+                reload={reload}
+                onDisplay={() => setDisplaySettings(true)}
+                onPayment={async (id) => {
+                  const rows = await api<{ items: Payslip[] }>(
+                    `/payroll?month=${month}&status=approved&page=1`,
+                  );
+                  let item = rows.items.find((r) => r.id === id);
+                  for (let p = 2; !item; p++) {
+                    const more = await api<{ items: Payslip[] }>(
+                      `/payroll?month=${month}&status=approved&page=${p}`,
+                    );
+                    item = more.items.find((r) => r.id === id);
+                    if (!more.items.length)
+                      throw new Error("Phiếu đã thay đổi. Vui lòng tải lại.");
+                  }
+                  setPayment({ item, key: crypto.randomUUID() });
+                }}
+              />
+            </div>
+          )}
+        </div>
+        {advanced && (
+          <div className="payroll-extra">
+            <Field label="Trạng thái phiếu">
+              <select
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+              >
+                <option value="all">Tất cả trạng thái</option>
+                <option value="draft">Bản nháp</option>
+                <option value="approved">Đã chốt</option>
+              </select>
+            </Field>
+          </div>
+        )}
+        <p className="payroll-source-note">
+          Lương từ công thực đã duyệt; chỉ tính lại bản nháp. Phiếu đã chốt giữ
+          nguyên. Bộ phận/level theo hồ sơ hiện tại. Chuyển cơ sở bằng bộ chọn
+          cơ sở của ứng dụng.
+        </p>
+        {list.isLoading ? (
+          <Loading variant="table" label="Đang tải các kỳ lương…" />
+        ) : list.error ? (
+          <ErrorBox error={list.error} retry={() => void list.refetch()} />
+        ) : (
+          <div
+            className="payroll-table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Bảng lương cuộn ngang"
+          >
+            <table className="payroll-grid">
+              <thead>
+                <tr>
+                  {[
+                    "#",
+                    "Nhân viên",
+                    "Bộ phận",
+                    "Level",
+                    "Loại nhân viên",
+                    "Lương cơ bản",
+                    "Số ca",
+                    "Tổng số giờ",
+                    "Số giờ thường",
+                    "Số giờ tăng ca",
+                    "Khoản cộng",
+                    "Khấu trừ",
+                    "Tổng lương",
+                    "Đã trả",
+                    "Còn phải trả",
+                    "Trạng thái",
+                    "Thao tác",
+                  ].map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {!list.data?.items.length ? (
+                  <tr>
+                    <td colSpan={17} className="payroll-empty">
+                      Chưa có dữ liệu
+                    </td>
+                  </tr>
+                ) : (
+                  list.data.items.map((item, index) => (
+                    <tr key={item.id}>
+                      <td>{(page - 1) * 30 + index + 1}</td>
+                      <td>
+                        <strong>{item.name}</strong>
+                      </td>
+                      <td>{item.department_name || "—"}</td>
+                      <td>{item.level_name || "—"}</td>
+                      <td>
+                        {(
+                          {
+                            probation: "Thử việc",
+                            permanent: "Chính thức",
+                            part_time: "Bán thời gian",
+                          } as Record<string, string>
+                        )[item.employment_status || ""] || "Chưa xác định"}
+                      </td>
+                      <td>
+                        {money(
+                          item.snapshot.base_vnd ??
+                            item.snapshot.days.reduce(
+                              (sum, d) => sum + d.amount_vnd,
+                              0,
+                            ),
+                        )}
+                      </td>
+                      <td>—</td>
+                      <td>{hours(item.snapshot.seconds / 60)}</td>
+                      <td>—</td>
+                      <td>—</td>
+                      <td>{money(item.snapshot.credits_vnd ?? 0)}</td>
+                      <td>
+                        {money(
+                          (item.snapshot.deductions_vnd ?? 0) +
+                            (item.snapshot.statutory_vnd ?? 0),
+                        )}
+                      </td>
+                      <td>
+                        <strong>{money(item.total_vnd)}</strong>
+                      </td>
+                      <td>{money(item.paid_vnd)}</td>
+                      <td>{money(item.remaining_vnd)}</td>
+                      <td>
+                        <Badge
+                          tone={item.status === "approved" ? "green" : "amber"}
+                        >
+                          {item.status === "approved" ? "Đã chốt" : "Bản nháp"}
+                        </Badge>
+                        {item.delivery_status && (
+                          <small className="payroll-delivery-status">
+                            {
+                              {
+                                sent: "Đã gửi phiếu",
+                                confirmed: "Nhân viên đã xác nhận",
+                                cancelled: "Đã hủy gửi",
+                              }[item.delivery_status]
+                            }
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        <div className="payroll-row-actions">
+                          <Button
+                            variant="secondary"
+                            onClick={() => setDetail(item)}
+                          >
+                            Chi tiết và chứng từ
+                          </Button>
+                          {me.role === "owner" &&
+                            (item.status === "draft" ? (
+                              <>
+                                <Button
+                                  variant="secondary"
+                                  onClick={() => {
+                                    if (access.data?.enabled)
+                                      setRegenerating(item);
+                                    else setUpgrade(true);
+                                  }}
+                                >
+                                  Tính lại bản nháp
+                                </Button>
+                                <Button onClick={() => setApproving(item)}>
+                                  Kiểm tra và chốt kỳ
+                                </Button>
+                              </>
+                            ) : (
+                              <Button
+                                disabled={item.remaining_vnd === 0}
+                                onClick={() =>
+                                  setPayment({ item, key: crypto.randomUUID() })
+                                }
+                              >
+                                Ghi nhận đã trả
+                              </Button>
+                            ))}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {list.data && list.data.total > 30 && (
+          <div className="section-heading">
+            <Button
+              variant="secondary"
+              disabled={page === 1}
+              onClick={() => setPage(page - 1)}
+            >
+              Trang trước
+            </Button>
+            <span>
+              Trang {page} / {Math.ceil(list.data.total / 30)}
+            </span>
+            <Button
+              variant="secondary"
+              disabled={page * 30 >= list.data.total}
+              onClick={() => setPage(page + 1)}
+            >
+              Trang sau
+            </Button>
+          </div>
+        )}
+      </section>
+      <Modal
+        open={displaySettings}
+        title="Cài đặt hiển thị bảng lương"
+        onClose={() => setDisplaySettings(false)}
+      >
+        <p>
+          Giữ cột nhân viên và thao tác; chọn các cột bổ sung muốn hiển thị.
+        </p>
+        {[
+          "#",
+          "Nhân viên",
+          "Bộ phận",
+          "Level",
+          "Loại nhân viên",
+          "Lương cơ bản",
+          "Số ca",
+          "Tổng số giờ",
+          "Số giờ thường",
+          "Số giờ tăng ca",
+          "Khoản cộng",
+          "Khấu trừ",
+          "Tổng lương",
+          "Đã trả",
+          "Còn phải trả",
+          "Trạng thái",
+          "Thao tác",
+        ].map(
+          (name, index) =>
+            index !== 1 &&
+            index !== 16 && (
+              <label key={name} className="payroll-column-option">
+                <input
+                  type="checkbox"
+                  checked={!hiddenColumns.includes(index)}
+                  onChange={(e) =>
+                    setHiddenColumns((old) =>
+                      e.target.checked
+                        ? old.filter((i) => i !== index)
+                        : [...old, index],
+                    )
+                  }
+                />
+                {name}
+              </label>
+            ),
+        )}
+        <Button variant="secondary" onClick={() => setHiddenColumns([])}>
+          Hiện tất cả cột
+        </Button>
+      </Modal>
+      <style>
+        {hiddenColumns
+          .map(
+            (i) =>
+              `.payroll-grid tr:not(:has(.payroll-empty)) > :nth-child(${i + 1}){display:none}`,
+          )
+          .join("\n")}
+      </style>
+      {picker && (
+        <Modal open title="Chọn nhân viên" onClose={() => setPicker(false)}>
+          <Field label="Tìm nhân viên tính lương">
+            <input
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setEmployeePage(1);
+              }}
+              placeholder="Tên hoặc mã nhân viên…"
+            />
+          </Field>
+          {staff.isLoading ? (
+            <Loading variant="list" label="Đang tải nhân viên…" />
+          ) : staff.error ? (
+            <ErrorBox error={staff.error} />
+          ) : (
+            staff.data?.items.map((emp) => (
+              <div className="section-heading" key={emp.id}>
+                <span>
+                  {emp.code} · {emp.name}
+                </span>
+                <Button
+                  variant="secondary"
+                  disabled={!emp.has_account}
+                  onClick={() => {
+                    setSelected(emp);
+                    setPicker(false);
+                  }}
+                >
+                  Đơn giá / lập kỳ
+                </Button>
+              </div>
+            ))
+          )}
+          {staff.data && staff.data.total > 30 && (
+            <div className="section-heading">
+              <Button
+                variant="secondary"
+                disabled={employeePage === 1}
+                onClick={() => setEmployeePage(employeePage - 1)}
+              >
+                Trước
+              </Button>
+              <span>{employeePage}</span>
+              <Button
+                variant="secondary"
+                disabled={employeePage * 30 >= staff.data.total}
+                onClick={() => setEmployeePage(employeePage + 1)}
+              >
+                Sau
+              </Button>
+            </div>
+          )}
+        </Modal>
+      )}
+      {selected && (
+        <Modal
+          open
+          title={`Đơn giá · ${selected.name}`}
+          onClose={() => setSelected(null)}
+        >
+          <p>
+            Đơn giá đã lưu giữ nguyên; thay đổi bằng ngày hiệu lực mới. Không
+            sửa kỳ đã chốt.
+          </p>
+          {rates.isLoading ? (
+            <Loading variant="table" label="Đang tải đơn giá lương…" />
+          ) : rates.error ? (
+            <ErrorBox error={rates.error} />
+          ) : (
+            rates.data?.map((r) => (
+              <p key={r.id}>
+                {r.effective_day} ·{" "}
+                <strong>
+                  {r.monthly_vnd
+                    ? `${money(r.monthly_vnd)}/tháng`
+                    : `${money(r.hourly_vnd || 0)}/giờ`}
+                </strong>{" "}
+                · {r.reason}
+              </p>
+            ))
+          )}
+          <Form
+            label="Lưu đơn giá mới"
+            onSubmit={async (f) => {
+              await api("/payroll/rates", "POST", {
+                employee_id: selected.id,
+                effective_day: f.get("effective_day"),
+                ...(basis === "monthly"
+                  ? { monthly_vnd: Number(f.get("hourly_vnd")) }
+                  : { hourly_vnd: Number(f.get("hourly_vnd")) }),
+                reason: f.get("reason"),
+              });
+              await reload();
+            }}
+          >
+            <Field label="Ngày hiệu lực đơn giá">
+              <input type="date" name="effective_day" required />
+            </Field>
+            <Field label="Hình thức lương">
+              <select value={basis} onChange={(e) => setBasis(e.target.value)}>
+                <option value="hourly">Theo giờ thực</option>
+                <option value="monthly">
+                  Lương tháng theo công thực / công chuẩn
+                </option>
+              </select>
+            </Field>
+            <Field
+              label={
+                basis === "monthly"
+                  ? "Lương tháng thỏa thuận VND"
+                  : "Đơn giá VND mỗi giờ"
+              }
+            >
+              <input
+                name="hourly_vnd"
+                type="number"
+                min={1}
+                max={basis === "monthly" ? 1000000000000 : 100000000}
+                step={1}
+                required
+              />
+            </Field>
+            <Field label="Căn cứ đơn giá">
+              <textarea name="reason" minLength={10} maxLength={500} required />
+            </Field>
+          </Form>
+          <PayrollDraftForm
+            employeeId={selected.id}
+            month={month}
+            version={0}
+            saved={async (target) => {
+              setMonth(target);
+              setPage(1);
+              setSelected(null);
+              await reload();
+            }}
+          />
+        </Modal>
+      )}
+      {regenerating && (
+        <Modal
+          open
+          title="Tính lại bản nháp"
+          description="Lấy công và đơn giá mới nhất; bản nháp cũ được cập nhật trước khi chốt."
+          onClose={() => setRegenerating(null)}
+        >
+          <PayrollDraftForm
+            employeeId={regenerating.employee_id}
+            month={regenerating.month}
+            version={regenerating.version}
+            saved={async () => {
+              setRegenerating(null);
+              await reload();
+            }}
+          />
+        </Modal>
+      )}
+      {approving && (
+        <Modal
+          open
+          title="Kiểm tra và chốt kỳ lương"
+          description="Chỉ chốt tháng đã kết thúc và không còn yêu cầu công chờ duyệt. Kỳ đã chốt sẽ không sửa trực tiếp."
+          onClose={() => setApproving(null)}
+        >
+          <p>
+            {approving.name} · {approving.month} ·{" "}
+            <strong>{money(approving.total_vnd)}</strong>
+          </p>
+          <Form
+            label="Xác nhận chốt kỳ"
+            onSubmit={async () => {
+              await api(`/payroll/${approving.id}/approve`, "POST", {
+                version: approving.version,
+              });
+              setApproving(null);
+              await reload();
+            }}
+          >
+            <p>
+              Đối soát chi tiết công, đơn giá và xác nhận số tiền lương cơ bản
+              trước khi chốt.
+            </p>
+          </Form>
+        </Modal>
+      )}
+      {payment && (
+        <Modal
+          open
+          title="Ghi nhận thanh toán lương"
+          description="Chỉ ghi tiền đã trả thật. Thao tác này không thực hiện chuyển khoản."
+          onClose={() => setPayment(null)}
+        >
+          <p>
+            {payment.item.name} · còn {money(payment.item.remaining_vnd)}
+          </p>
+          <Form
+            label="Lưu chứng từ thanh toán"
+            onSubmit={async (f) => {
+              await api(
+                `/payroll/${payment.item.id}/payments`,
+                "POST",
+                {
+                  amount_vnd: Number(f.get("amount_vnd")),
+                  method: f.get("method"),
+                  reference: f.get("reference"),
+                  reason: f.get("reason"),
+                  paid_at: toISO(String(f.get("paid_at"))),
+                },
+                true,
+                payment.key,
+              );
+              setPayment(null);
+              await reload();
+            }}
+          >
+            <Field label="Số tiền đã trả VND">
+              <input
+                name="amount_vnd"
+                type="number"
+                min={1}
+                max={payment.item.remaining_vnd}
+                step={1}
+                required
+              />
+            </Field>
+            <Field label="Phương thức trả">
+              <select name="method">
+                <option value="bank_transfer">Chuyển khoản</option>
+                <option value="cash">Tiền mặt</option>
+              </select>
+            </Field>
+            <Field label="Thời điểm đã trả">
+              <input
+                name="paid_at"
+                type="datetime-local"
+                max={localInput(new Date().toISOString())}
+                defaultValue={localInput(new Date().toISOString())}
+                required
+              />
+            </Field>
+            <Field label="Mã giao dịch hoặc chứng từ">
+              <input name="reference" minLength={3} maxLength={120} required />
+            </Field>
+            <Field label="Ghi chú đối soát">
+              <textarea name="reason" minLength={10} maxLength={500} required />
+            </Field>
+          </Form>
+        </Modal>
+      )}
+      {detail && (
+        <Modal
+          open
+          wide
+          title={`Phiếu lương · ${detail.name}`}
+          description={`${detail.month} · ${money(detail.total_vnd)} · theo nguồn đã chốt`}
+          onClose={() => setDetail(null)}
+        >
+          <p>
+            Làm tròn đến VND gần nhất cho từng ngày, từ giây công thực đã duyệt
+            × đơn giá /3600. Tổng tháng là tổng các ngày; không cộng tiền ngày
+            thêm lần nữa.
+          </p>
+          {detail.snapshot.formula && (
+            <p className="muted">Công thức: {detail.snapshot.formula}</p>
+          )}
+          {detail.snapshot.employer_union_vnd !== undefined && (
+            <p>
+              Chi phí công đoàn doanh nghiệp:{" "}
+              {money(detail.snapshot.employer_union_vnd)} (không trừ vào tiền
+              nhân viên).
+            </p>
+          )}
+          {detail.snapshot.adjustments && (
+            <section className="panel padded">
+              <h3>Đối chiếu khoản tiền</h3>
+              <p>
+                Lương giờ: {money(detail.snapshot.base_vnd || 0)} · Cộng/thưởng:{" "}
+                {money(detail.snapshot.credits_vnd || 0)}
+              </p>
+              <p>
+                Bảo hiểm/thuế đã đối chiếu:{" "}
+                {money(detail.snapshot.statutory_vnd || 0)} · Bồi thường đã
+                duyệt: {money(detail.snapshot.deductions_vnd || 0)}
+              </p>
+              <p>
+                Phần bảo hiểm doanh nghiệp:{" "}
+                {money(detail.snapshot.employer_insurance_vnd || 0)} (không trừ
+                vào lương nhân viên).
+              </p>
+              {!detail.snapshot.statutory_confirmed && (
+                <p>Chưa có số liệu bảo hiểm/thuế được xác nhận cho kỳ này.</p>
+              )}
+              {detail.snapshot.adjustments.map((source) => (
+                <p key={source.id}>
+                  {source.reference} · {money(source.amount_vnd)} ·{" "}
+                  {source.reason}
+                </p>
+              ))}
+            </section>
+          )}
+          <div
+            className="table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Bảng dữ liệu, có thể cuộn ngang để xem đầy đủ"
+          >
+            <p className="mobile-table-hint">Vuốt ngang để xem đầy đủ bảng →</p>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Ngày</th>
+                  <th>Giờ</th>
+                  <th>Đơn giá/giờ</th>
+                  <th>Tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                {detail.snapshot.days.map((d) => (
+                  <tr key={d.day}>
+                    <td>{d.day}</td>
+                    <td>{hours(d.seconds / 60)}</td>
+                    <td>
+                      {d.monthly_vnd
+                        ? `${money(d.monthly_vnd)}/tháng`
+                        : money(d.hourly_vnd || 0)}
+                      {d.factor_policy && (
+                        <small> × {d.factor_policy.config.multiplier}</small>
+                      )}
+                      {d.standard_policy && (
+                        <small>
+                          {" "}
+                          / ({d.standard_policy.config.days} ngày ×{" "}
+                          {d.standard_policy.config.hours} giờ)
+                        </small>
+                      )}
+                    </td>
+                    <td>{money(d.amount_vnd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h3>Chứng từ đã trả</h3>
+          {payments.isLoading ? (
+            <Loading variant="list" label="Đang tải lịch sử thanh toán…" />
+          ) : payments.error ? (
+            <ErrorBox error={payments.error} />
+          ) : !payments.data?.length ? (
+            <p>Chưa ghi nhận thanh toán.</p>
+          ) : (
+            payments.data.map((p) => (
+              <article className="panel padded" key={p.id}>
+                <strong>
+                  {money(p.amount_vnd)} {p.cancelled ? "· Đã hủy chứng từ" : ""}{" "}
+                  · {p.method === "cash" ? "Tiền mặt" : "Chuyển khoản"}
+                </strong>
+                <p>
+                  {date(p.paid_at)} {clock(p.paid_at)} · {p.reference}
+                </p>
+                <p>{p.reason}</p>
+              </article>
+            ))
+          )}
+        </Modal>
+      )}
+    </>
+  );
+}
+
+function PayrollDraftForm({
+  employeeId,
+  month,
+  version,
+  saved,
+}: {
+  employeeId: string;
+  month: string;
+  version: number;
+  saved: (month: string) => Promise<void>;
+}) {
+  const [target, setTarget] = useState(month),
+    [preview, setPreview] = useState<{
+      fingerprint: string;
+      snapshot: Payslip["snapshot"] & { total_vnd: number };
+    } | null>(null);
+  return (
+    <Form
+      label={preview ? "Xác nhận ghi bản nháp" : "Xem trước bảng lương"}
+      onSubmit={async () => {
+        const data = { employee_id: employeeId, month: target, version };
+        if (!preview) {
+          setPreview(await api("/payroll/preview", "POST", data));
+          return;
+        }
+        try {
+          await api("/payroll/generate", "POST", {
+            ...data,
+            fingerprint: preview.fingerprint,
+          });
+          await saved(target);
+        } catch (error) {
+          setPreview(null);
+          throw error;
+        }
+      }}
+    >
+      <Field label="Tháng lập bảng lương">
+        <input
+          type="month"
+          value={target}
+          required
+          disabled={version > 0}
+          onChange={(e) => {
+            setTarget(e.target.value);
+            setPreview(null);
+          }}
+        />
+      </Field>
+      {preview && (
+        <>
+          <h3>Xem trước · {money(preview.snapshot.total_vnd)}</h3>
+          <p>
+            {preview.snapshot.seconds / 3600} giờ công thực đã duyệt. Kiểm tra
+            nguồn và công thức trước khi ghi.
+          </p>
+          <p className="muted">{preview.snapshot.formula}</p>
+          {preview.snapshot.employer_union_vnd !== undefined && (
+            <p>
+              Chi phí công đoàn doanh nghiệp:{" "}
+              {money(preview.snapshot.employer_union_vnd)}, không trừ nhân viên.
+            </p>
+          )}
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ngày</th>
+                  <th>Giờ thực</th>
+                  <th>Tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.snapshot.days.map((day) => (
+                  <tr key={day.day}>
+                    <td>{day.day}</td>
+                    <td>{day.seconds / 3600}</td>
+                    <td>{money(day.amount_vnd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Button variant="secondary" onClick={() => setPreview(null)}>
+            Xem trước lại
+          </Button>
+        </>
+      )}
+    </Form>
+  );
+}

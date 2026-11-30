@@ -1,0 +1,1143 @@
+# Sổ lỗi và hướng dẫn sửa nhanh
+
+Cập nhật: 12/10/2026. Phạm vi: workspace `D:\KLTN`. Đây là sổ tích lũy lỗi thực tế, gồm lỗi sản phẩm, môi trường và lỗi thao tác của Agent. Bằng chứng lịch sử không chứng nhận môi trường hiện tại đã hoạt động.
+
+## Cách dùng khi làm tính năng hoặc gặp lỗi
+
+1. Trước khi làm tính năng, đọc mục lục và mục liên quan đến tầng sẽ sửa.
+2. Khi lỗi xuất hiện, ghi ngay triệu chứng, command, thời điểm và task vào mục có sẵn hoặc tạo ID mới; trạng thái `đang điều tra`. Không đợi sửa xong mới ghi.
+3. Tìm theo thông báo lỗi, module và ID. Đối chiếu môi trường/log hiện tại với điều kiện của hướng sửa; không áp dụng chỉ vì triệu chứng giống nhau.
+4. Sửa nguyên nhân với thay đổi nhỏ nhất. Nếu thao tác trước có thể đã ghi dữ liệu, đọc trạng thái trước khi gửi lại mutation.
+5. Chạy bước xác nhận trong mục đó; ghi command/result thực, cập nhật trạng thái và biện pháp tránh lặp. Liên kết biên bản chi tiết, cập nhật `plans/STATUS.md`.
+6. Lỗi tái diễn: giữ ID và lịch sử cũ, thêm một dòng vào phần **Lần gặp**. Nếu cùng triệu chứng nhưng nguyên nhân khác, tạo ID riêng và liên kết chéo.
+
+Không lưu password/token/cookie/connection URL có credential/PII vào sổ. Không chép toàn bộ log có dữ liệu nhạy cảm. Không coi skip, timeout của công cụ, request đã dispatch hoặc health200 là bằng chứng toàn workflow pass. Không dùng reset Docker/xóa volume/khôi phục đè database như cách sửa mặc định.
+
+## Tra cứu nhanh
+
+| ID | Triệu chứng / từ khóa | Mục |
+|---|---|---|
+| ERR-074 | UTF16/BOM và CRCRLF khi đổi tên | [Encoding](#err-074-đổi-tên-gặp-tệp-văn-bản-utf16) |
+| ERR-001 | Docker thiếu `dockerDesktopLinuxEngine`, CLI treo | [Engine chưa sẵn sàng](#err-001-docker-engine-chưa-sẵn-sàng) |
+| ERR-002 | `Inference manager`, `dockerInference`, `engine.sock` | [Socket Docker cũ](#err-002-docker-socket-runtime-cũ) |
+| ERR-003 | Redis `NOPERM`, TTL không đọc được | [ACL Redis](#err-003-redis-acl-thiếu-quyền-ttl) |
+| ERR-004 | pytest hàng loạt setup errors, PG no response | [PostgreSQL/cổng](#err-004-postgresql-chưa-chạy-hoặc-sai-cổng) |
+| ERR-005 | API dùng DB superuser, runtime không đúng quyền | [Role runtime](#err-005-runtime-database-dùng-superuser) |
+| ERR-006 | Migration không tìm được Alembic hoặc thiếu DDL | [Migration/PATH](#err-006-migration-path-và-tách-kết-nối) |
+| ERR-007 | Login403 tại127.0.0.1, localhost lại được | [Origin](#err-007-login-bị-chặn-do-origin) |
+| ERR-008 | Refresh muộn khôi phục phiên đã logout | [Race phiên](#err-008-race-refreshlogoutđổi-tài-khoản) |
+| ERR-009 | Refresh test mong401 nhưng nhận429 | [Hạn mức](#err-009-test-rate-limit-quên-lần-gọi-thành-công) |
+| ERR-010 | Payload/count/response assertion sai contract | [Contract test](#err-010-test-sai-contract-api) |
+| ERR-011 | Search nhập nhưng không lọc, search/q | [Query parameter](#err-011-search-dùng-sai-query-parameter) |
+| ERR-012 | Tabbit `--code` unsupported | [CLI/stdin](#err-012-tabbit-cli-không-nhận---code) |
+| ERR-013 | Browser chờ form/heading/status sai | [Locator/state](#err-013-browser-assertion-không-đúng-trạng-thái) |
+| ERR-014 | Checklist `.check()` chưa đổi ngay | [Controlled checkbox](#err-014-checkbox-cập-nhật-chậm) |
+| ERR-015 | Modal mất sau reload, retry payment | [Mutation không rõ kết quả](#err-015-modalreload-và-mutation-không-rõ-kết-quả) |
+| ERR-016 | Build pass nhưng dist vẫn là code cũ | [Build cuối](#err-016-build-thành-công-nhưng-chưa-chứa-sửa-cuối) |
+| ERR-017 | Ruff không nhận command; pip-audit flag lỗi | [Cwd/flags](#err-017-sai-working-directory-hoặc-tool-flags) |
+| ERR-018 | Mobile mất nút logout, search có hai viền focus | [UI](#err-018-mobile-sidebar-và-focus-input) |
+| ERR-019 | Validator đếm cả heading trong code block mẫu | [Kiểm tra Markdown](#err-019-validator-đếm-cả-mẫu-trong-code-block) |
+| ERR-020 | Patch lặp target hoặc hunks sai thứ tự | [Patch](#err-020-patch-không-hợp-lệ) |
+| ERR-023 | Branding còn tên cũ/primary xanh | [Đồng bộ KHub](#err-023-branding-chưa-đồng-bộ) |
+| ERR-022 | Ảnh Windows dùng /C:/ bị error123 | [Đường dẫn ảnh](#err-022-đường-dẫn-ảnh-windows-có-slash-trước-ổ-đĩa) |
+| ERR-024 | Landing 3D chồng CTA mobile | [Scene mobile](#err-024-landing-scene-chồng-cta-mobile) |
+| ERR-025 | CUA mở tab localhost hết thời gian | [Browser QA timeout](#err-025-cua-mở-tab-localhost-hết-thời-gian) |
+| ERR-026 | Vite build ở transforming hơn 30 phút | [Build chậm](#err-026-vite-build-vượt-thời-gian-chờ) |
+| ERR-027 | Auth laptop dài/cắt nội dung | [Auth viewport](#err-027-auth-không-vừa-viewport-laptop) |
+| ERR-028 | Đường đi SVG vượt nền sa bàn | [Đường đi](#err-028-đường-đi-vượt-nền-sa-bàn) |
+| ERR-036 | Form gửi trùng, mất kỹ năng/bộ phận/draft | [Form và dữ liệu phụ](#err-036-form-gửi-trùng-và-mất-quan-hệ-khi-dữ-liệu-phụ-chưa-sẵn-sàng) |
+| ERR-037 | Đọc thông báo lỗi không phản hồi | [Thông báo](#err-037-thông-báo-đọc-thất-bại-không-có-phản-hồi) |
+| ERR-038 | Đăng xuất local dù server lỗi | [Đăng xuất](#err-038-đăng-xuất-báo-thành-công-cục-bộ-dù-server-chưa-thu-hồi-phiên) |
+| ERR-039 | Đổi tuần giữ đối tượng cũ | [Ngữ cảnh tuần](#err-039-đổi-tuần-giữ-lựa-chọn-đối-tượng-tuần-trước) |
+| ERR-040 | Modal Escape không trả focus | [Focus modal](#err-040-đóng-modal-không-trả-focus-về-nút-mở) |
+| ERR-041 | Phản hồi mã mời muộn sai nhân viên | [Đối tượng bất đồng bộ](#err-041-kết-quả-mã-mời-của-nhân-viên-cũ-xuất-hiện-ở-hộp-thoại-nhân-viên-khác) |
+| ERR-042 | Công cụ từ chối mở tiến trình | [Start-Process](#err-042-công-cụ-từ-chối-start-process-khi-mở-website) |
+| ERR-043 | Màu nút/hover xung đột | [Cascade](#err-043-màu-nút-và-hover-xung-đột-cascade) |
+| ERR-044 | Vite không nghe cổng | [Frontend local](#err-044-frontend-local-ngừng-nghe-cổng5173) |
+| ERR-045 | Dashboard empty báo đủ người | [Tổng quan](#err-045-tổng-quan-báo-đủ-người-khi-chưa-có-ca) |
+| ERR-046 | Notify dùng nhầm user ID | [Thông báo hợp đồng](#err-046-sai-id-người-nhận-khi-nối-thông-báo-hợp-đồng) |
+| ERR-047 | Ngày hợp đồng thiếu năm | [Kỳ hợp đồng](#err-047-kỳ-hợp-đồng-không-hiển-thị-năm) |
+| ERR-048 | Thiếu người/validation stale | [Lịch](#err-048-tổng-thiếu-người-và-validation-cũ-trên-màn-hình-lịch) |
+| ERR-049 | Rule tắt nhận nhân viên ngoài scope | [Task rule](#err-049-quan-hệ-người-nhận-của-quy-tắc-tắt-chưa-được-kiểm-tra-scope) |
+| ERR-050 | Không lưu lý do nội bộ | [Lịch sử nội dung](#err-050-lý-do-phát-hành-hoặc-lưu-trữ-nội-bộ-chưa-được-lưu) |
+| ERR-051 | DTO cap4000 lệch form dài | [Giới hạn text](#err-051-giới-hạn-text-chung-không-khớp-form-nội-dung-dài) |
+| ERR-052 | Nút phụ submit form | [Button default](#err-052-nút-phụ-trong-form-có-thể-submit-ngoài-ý-muốn) |
+| ERR-053 | Preview dereference policy chưa hiệu lực | [Effective guard](#err-053-preview-cấu-hình-trước-ngày-hiệu-lực-thiếu-currentpolicy) |
+| ERR-054 | Gỡ nhầm liên kết phân loại | [Classification](#err-054-gỡ-phân-loại-danh-mục-không-được-xóa-liên-kết-khác) |
+| ERR-055 | Revision mới đi với input cũ | [Settings snapshot](#err-055-form-policy-gắn-revision-mới-vào-giá-trị-nhập-cũ) |
+| ERR-056 | Thiếu entry MFA owner/employee | [Cài đặt MFA](#err-056-chủ-cơ-sởnhân-viên-thiếu-đường-thiết-lập-mfa-trong-cài-đặt) |
+| ERR-057 | Subprocess ACL chuẩn bị pgAdmin lỗi | [Tệp kết nối](#err-057-chuẩn-bị-kết-nối-pgadmin-dừng-ở-subprocess) |
+| ERR-058 | pgAdmin chưa có SQLite cấu hình | [Khởi tạo desktop](#err-058-pgadmin-chưa-khởi-tạo-sqlite-cấu-hình) |
+| ERR-059 | Snapshot datetime không JSON serializable | [Snapshot quyền](#err-059-a01-bộ-kiểm-thử-quyền-mới-có-failure) |
+| ERR-060 | Ghi sau thu hồi phiên khi chờ khóa | [Live session](#err-060-phiên-bị-thu-hồi-trong-lúc-chờ-mutation) |
+| ERR-061 | Mã mời dùng được sau mất quyền mời | [Issuer capability](#err-061-mã-mời-còn-dùng-được-khi-người-cấp-mất-quyền-mời) |
+| ERR-062 | Người nhận không từ chối được đổi ca | [Personal fallback](#err-062-gate-quyền-chặn-người-nhận-từ-chối-đổi-ca-của-mình) |
+| ERR-063 | Xem lịch thiếu quyền đọc danh sách | [Dependency](#err-063-trang-xem-lịch-cần-danh-sách-nhân-viên-nhưng-thiếu-quyền-phụ-thuộc) |
+| ERR-064 | Picker dùng scope đọc rộng hơn giao | [Purpose](#err-064-bộ-chọn-người-nhận-dùng-phạm-vi-đọc-thay-hành-động-giao) |
+| ERR-065 | CSV whitespace/biểu đồ0/0 | [Báo cáo](#err-065-thống-kê-phân-công-có-csv-whitespace-và-biểu-đồ-00) |
+| ERR-066 | Bộ chọn cơ sở thiếu grant mới | [Branch switcher](#err-066-bộ-chọn-cơ-sở-thiếu-phân-công-quyền-chi-tiết) |
+| ERR-067 | Legacy manager đọc mẫu ca403 | [Template read gate](#err-067-mẫu-ca-bị-gate-đọc-cá-nhân-xóa-quyền-quản-lý) |
+| ERR-068 | Worker chưa reload authorization mới | [Worker runtime](#err-068-worker-local-chưa-được-nạp-lại-sau-thay-authorization) |
+| ERR-069 | POST ảnh bị route action bắt nhầm | [Thứ tự route](#err-069-post-ảnh-công-việc-bị-route-action-tổng-quát-bắt-nhầm) |
+| ERR-070 | SDK camera/dependency audit và fixture mạng | [Camera SDK](#err-070-dependency-camera-báo-audit) |
+| ERR-071 | Checkout autoflush/version và audit ID dài | [Chấm công](#err-071-chấm-công-thiết-bị-chưa-hoàn-tất-checkout) |
+| ERR-072 | Python audit certifi/OpenTelemetry cần patch | [Dependency Python](#err-072-python-dependency-audit-có-cảnh-báo-mới) |
+| ERR-073 | Mobile panel cắt nút, root overflow check bỏ sót | [Thẻ quy trình](#err-073-thẻ-quy-trình-duyệt-bị-cắt-trên-màn-hình360) |
+
+## ERR-028 Đường đi vượt nền sa bàn
+
+- 14/10 sửa văn phòng: ảnh desktop mô hình lớn hơn cho thấy đầu đường màu kem thò khỏi cạnh trái nền. Đường SVG bắt đầu172,398 nằm ngoài cạnh nền tại cùng y; đang sửa điểm đầu/lối nối vào trong nền, không che SVG overflow. Evidence sẽ ở AUTH-OFFICE-2026-10-14.md.
+
+## ERR-027 Auth không vừa viewport laptop
+
+- 14/10/2026: người dùng báo login/register không hiển thị hết, cuộn cuối vẫn bị cắt. Đang xử lý, chưa xác minh chính xác viewport người dùng.
+- Code hiện tại: scene min-height100dvh, hero + map + story có chiều cao tối thiểu lớn; form có padding32px và khoảng cách rộng, đăng ký bốn field dọc. Đối chiếu browser1366x768/1280x720/1366x650 trước/sau; không dùng overflow:hidden để che field hoặc scale toàn trang.
+- Phạm vi sửa: CSS Auth desktop bố cục theo chiều cao, model chia vùng map/story; đăng ký password hai cột. Giữ tương tác, form/error/MFA/keyboard và mobile fallback.
+
+## ERR-026 Vite build vượt thời gian chờ
+
+- Lần gặp 14/10/2026, landing public metrics; trạng thái đang điều tra.
+- Command: `npm run build` tại `D:/KLTN/frontend`. TypeScript qua bước đầu, Vite6.4.3 báo transforming rồi không có output mới hơn30phút. Tiến trình node vẫn responding và CPU tăng; chưa xác minh nguyên nhân, không gọi là deadlock hoặc lỗi code.
+- Đã dừng riêng exec session98685 bằng Ctrl+C, exit1. Không dừng dev server/backend hoặc process của task khác; không sửa dependency/config để đoán lỗi. Không có build production pass hoặc dist acceptance cho lượt này.
+- Xác nhận chức năng riêng: typecheck/lint exit0, PostgreSQL2passed, browser local desktop/mobile pass; không thay thế build.
+- Tiếp theo: chẩn đoán build với timing/resource logging trước khi chạy lại; không lặp build không giới hạn khi chưa có bằng chứng mới. Liên quan [ERR-016](#err-016-build-thành-công-nhưng-chưa-chứa-sửa-cuối); [evidence](../verification/BRAND-LANDING-2026-10-14.md).
+
+## ERR-025 CUA mở tab localhost hết thời gian
+
+- **Loại/trạng thái:** công cụ QA; gặp 14/10/2026 trong task logo, đã thay bằng Playwright local.
+- **Triệu chứng:** `cua.getTab({url:'http://localhost:5173/welcome'}, {browser:'iab'})` chờ 35s rồi báo `js execution timed out; kernel reset`.
+- **Nguyên nhân:** chưa xác minh; port 5173 có listener nhưng timeout CUA không chứng minh app hỏng.
+- **Kết quả:** `node scripts/verify-brand.mjs` tải `/welcome` desktop/mobile và `/login` desktop HTTP200, ảnh logo decode và screenshot lưu trong `docs/verification/branding`; kiểm tra trực quan thực hiện trên ảnh. Không coi timeout CUA là UI pass; kết luận dựa trên Playwright và ảnh.
+
+## ERR-001 Docker engine chưa sẵn sàng
+
+- **Loại/trạng thái:** môi trường; đã phục hồi engine12/10 16:01; chưa kiểm chứng Compose app lượt này.
+- **Lần gặp:** 06–08/10 thiếu pipe;12/10 thiếu pipe, sau launch Desktop hai `docker version` không trả kết quả và được ngắt.
+- **Tái diễn12/10, người dùng chạy thủ công:** `docker compose up -d --build` báo unable to get image camoc-worker vì thiếu dockerDesktopLinuxEngine pipe; đang điều tra log hiện tại, chưa quy lỗi cho image hoặc kết luận socket stale.
+- **Kết quả12/10 16:01:** log mới xác nhận ERR-002; engine29.1.3/WSLRunning2/dockerps exit0 sau xử lý socket; chưa gửi ComposeupCaMộc.
+- **Triệu chứng:** `open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified`; `docker info/version` treo.
+- **Nguyên nhân:** pipe chưa tồn tại nghĩa engine chưa sẵn sàng. Riêng08/10 log xác định socket stale (ERR-002). Lượt12/10 chưa đọc được bằng chứng nguyên nhân mới; không tự kết luận socket stale.
+- **Sửa nhanh:** chạy một lần `docker version --format '{{.Server.Version}}'` và `wsl --list --verbose`. Nếu Desktop chưa chạy, mở Docker Desktop bình thường. Nếu CLI treo, giới hạn thời gian chờ, ngắt đúng command do mình mở; đọc log host mới nhất để xác định lỗi khởi động. Nếu log khớp ERR-002, dùng hướng sửa của mục đó. Không lặp launch/poll liên tục và không factory reset.
+- **Xác nhận:** phải có Server.Version thực và WSL backend running; sau đó Redis/container mục tiêu healthy. `docker compose config --quiet` chỉ kiểm tra config, không chứng minh engine chạy.
+- **Tránh lặp:** kiểm tra runtime trước Docker-dependent tests; đọc ERR-002 trước khi coi lỗi này là blocker mới. Có thể tiếp phần độc lập trên PG native, ghi rõ Redis skip.
+- **Nguồn:** [08/10](../verification/SECURITY-REDIS-2026-10-08.md), [12/10](../verification/WORKFLOW-SECURITY-2026-10-12.md).
+
+## ERR-002 Docker socket runtime cũ
+
+- **Loại/trạng thái:** môi trường; cách sửa đã kiểm chứng08/10, áp dụng có điều kiện.
+- **Lần gặp:**08/10 Inference manager lỗi trước; sau xử lý tiếp tục gặp Secrets Engine `engine.sock` stale.
+- **Tái diễn12/10 15:58–15:59:** log mới xác nhận lại Inference manager/dockerInference inaccessible; docker version timeout20s. Dừng đúng Docker processes, xác minh run chỉ có hai socket0byte dockerInference/userAnalyticsOtlpHttp.sock rồi đổi tên giữ backup `Docker/run-stale-20261012-155915`, tạo lại run và mở Desktop. Đang xác nhận engine; không reset/xóa dữ liệu.
+- **Tiếp16:00–16:01:** log mới chỉ SecretsEngine/engine.sock inaccessible. Xác minh Secretsdir chỉ engine.sock0byte; giữ backup cả run mới/Secrets tại `Docker/run-stale-20261012-160016` và `docker-secrets-engine-stale-20261012-160016`, tạo lại và mởDesktop. Engine29.1.3/WSLRunning2/dockerps exit0. Không reset/settings/volume/DB; container khác tự restart giữ nguyên. Sau restart lỗi, kiểm tra run mới cùngSecrets để không tái mắc socketInference.
+- **Triệu chứng:** log crash `initializing Inference manager ... dockerInference ... The file cannot be accessed by the system`; log Secrets Engine chỉ đúng `engine.sock`.
+- **Nguyên nhân đã xác minh:** socket runtime cũ khiến Docker không khởi động trên máy này.
+- **Hướng sửa đã dùng:**
+  1. Đọc log để xác định đúng socket và thư mục runtime bị lỗi; không suy đường dẫn từ tên gần giống.
+  2. Dừng đúng Docker processes bị kẹt, kiểm tra thư mục đích chỉ chứa socket runtime; nếu chứa dữ liệu khác hoặc chưa xác minh được, dừng bước di chuyển.
+  3. Xác minh đường dẫn tuyệt đối nằm trong thư mục runtime Docker được chỉ ra trong log. Đổi tên thư mục đó thành bản dự phòng có timestamp, giữ nguyên dữ liệu. Tạo lại thư mục runtime rồi mở Desktop hidden.
+  4. Đọc log mới. Nếu Inference đã qua nhưng Secrets Engine báo socket cũ khác, xác minh riêng thư mục thứ hai rồi xử lý tương tự; không di chuyển cả cây Docker.
+- **Bản dự phòng lịch sử:** dưới LocalAppData: `Docker/run-stale-20261008-185118`, `Docker/run-stale-20261008-185259`, `docker-secrets-engine-stale-20261008-185259`. Đây là tên backup đã tạo, không phải các target để tự động xóa/di chuyển lần tới.
+- **Xác nhận08/10:** Docker29.1.3, WSLdocker-desktop Running; Redis integration12tests pass không skip; Nginx `-t` pass. Chưa chứng minh2API/load/publicTLS.
+- **Tránh lặp:** giữ backup; tuyệt đối không xóa VHDX, volume, DB, settings hoặc chạy `wsl --unregister` để chữa socket. Nếu không khớp log, quay ERR-001 và ghi nguyên nhân mới.
+- **Nguồn:** [biên bản khôi phục](../verification/SECURITY-REDIS-2026-10-08.md), [STATUS](../../plans/STATUS.md).
+
+## ERR-003 Redis ACL thiếu quyền TTL
+
+- **Loại/trạng thái:** cấu hình; đã sửa08/10.
+- **Triệu chứng:** real Redis tests có11pass1fail, query TTL bị ACL từ chối dù Lua/cache hoạt động.
+- **Nguyên nhân:** app ACL chưa cho phép lệnh read-only `TTL` trên key `camoc:*`.
+- **Sửa:** đối chiếu `infra/redis-entrypoint.sh`; cấp đúng `+ttl` trong ACL hiện hữu, giữ key scope và không cấp `+@all`/CONFIG/admin để làm test pass. Tạo lại Redis test riêng qua script.
+- **Xác nhận:** `scripts/test-security-redis.ps1 -TestDatabaseUrl <URL_database_test_riêng>`; truyền URL từ biến môi trường an toàn, không ghi credential vào sổ.08/10:12pass7.45s,10accepted/22denied,TTL<=60s,CONFIG vẫn bị chặn.
+- **Tránh lặp:** bổ sung lệnh Redis mới phải cập nhật ACL tương ứng và test negative quyền quản trị. Không nới ACL production theo phỏng đoán.
+- **Nguồn:** [Redis thực](../verification/SECURITY-REDIS-2026-10-08.md).
+
+## ERR-004 PostgreSQL chưa chạy hoặc sai cổng
+
+- **Loại/trạng thái:** môi trường/thao tác; sửa12/10.
+- **Triệu chứng:** pytest hàng loạt errors tại migration fixture; `pg_isready`55432 no response. Lần khởi động đầu server thực chạy5432.
+- **Nguyên nhân:** PG native chưa chạy; `pg_ctl start` không truyền options nên dùng default5432.
+- **Sửa:** từ workspace chạy `.run/pgsql/bin/pg_isready.exe -h 127.0.0.1 -p 55432`; đọc `.run/pgdata/postmaster.opts`,4dòng đầu `postmaster.pid` và đuôi `.run/postgres.log`. Nếu cluster chưa chạy:
+
+```powershell
+& .run/pgsql/bin/pg_ctl.exe -D D:/KLTN/.run/pgdata -l D:/KLTN/.run/postgres.log -o '-p 55432 -h 127.0.0.1' -w start
+```
+
+Nếu chính cluster workspace mình vừa mở chạy sai cổng, dùng cùng command với `restart` sau khi xác minh target và không có công việc khác đang dùng. Không restart PostgreSQL của project khác; không initdb lại cluster hiện hữu.
+
+- **Xác nhận:** pg_isready55432 accepting connections; pytest trên DB tên kết thúc `_test` vượt migration setup và có kết quả tests thật.
+- **Tránh lặp:** kiểm tra cổng/options trước suite. Database test bị TRUNCATE, không dùng URL vận hành; không in URL có credential.
+- **Nguồn:** [12/10](../verification/WORKFLOW-SECURITY-2026-10-12.md).
+
+- **Lần gặp13/10/2026:** 13/10 rebrand: targeted pytest 5 setup errors ConnectionTimeout (hai attempts); TCP55432 false, không có process/service postgres. Đọc postmaster.opts/log xác nhận cluster workspace, pg_ctl start cổng55432 không initdb/reset. pg_isready accepting; test_account_security 5 passed/2warnings. Resolved.
+
+## ERR-005 Runtime database dùng superuser
+
+- **Loại/trạng thái:** bảo mật cấu hình; sửa12/10.
+- **Triệu chứng:** connection theo DATABASE_URL local trả current_usercamoc, superuser/createdb/createrole/CREATEpublictrue.
+- **Nguyên nhân:** local runtime dùng URL migration dù rolecamoc_app giới hạn quyền đã tồn tại.
+- **Sửa:** xác thực camoc_app bằng credential trong .env, kiểm tra đọc bảng/schema; chuyển DATABASE_URL sang runtime, tách MIGRATION_DATABASE_URL. Không đổi credential/grant nếu chưa cần. Dùng `scripts/run-local.ps1 -Migrate` khi migrate: helper cập nhật quyền bảng mới, API khôi phục runtime và bỏ credential migration khỏi environment. ComposeAPI/worker cũng ghi đè URLmigration rỗng.
+- **Xác nhận:** current_usercamoc_app; CREATEpublicfalse và quyền ghi alembic_versionfalse; payroll đọc được; health200. `backend/tests/test_database_security.py` kiểm tra production startup từ chối privileged role.
+- **Tránh lặp:** giữ production lifespan guard; không chữa PermissionDenied bằng đổi API về superuser. Kiểm tra migration/grants đúng bảng mới.
+- **Nguồn:** [12/10](../verification/WORKFLOW-SECURITY-2026-10-12.md), [vận hành](SECURITY-REDIS-LOAD-BALANCE.md).
+
+## ERR-006 Migration PATH và tách kết nối
+
+- **Loại/trạng thái:** độ tin cậy; PATH được phòng ngừa bằng code12/10, không ghi nhận một lần migration PATH failure đã tái hiện.
+- **Triệu chứng để tra cứu:** subprocess không tìm `alembic`, hoặc migrate bằng camoc_app bị thiếuDDL.
+- **Nguyên nhân có thể:** shell không có `.venv/Scripts` trên PATH; runtime URL không phải migration URL.
+- **Sửa hiện hữu:** `backend/app/migrate.py` gọi `sys.executable -m alembic`, giữ đúng interpreter; run-local chỉ đặt DATABASE_URL=URLmigration trong bước migration/provision rồi khôi phục runtime. Không chạy migration trực tiếp với runtime role.
+- **Xác nhận12/10:** `./scripts/run-local.ps1 -Migrate` thực chạy thành công, API startup/health200 và role đúng; không chỉ syntax check.
+- **Nguồn:** [12/10](../verification/WORKFLOW-SECURITY-2026-10-12.md).
+
+## ERR-007 Login bị chặn do Origin
+
+- **Loại/trạng thái:** thao tác; sửa07/10.
+- **Triệu chứng:** login tại127.0.0.1:5173 bị403; APP_ORIGIN là http://localhost:5173.
+- **Nguyên nhân:** hai hostname tạo hai origin khác nhau; bảo vệ đang hoạt động đúng.
+- **Sửa:** mở URL đúng APP_ORIGIN, quan sát session hiện tại trước tìm form/login lại. Không thêm wildcard hoặc bỏ origin_check để QA pass.
+- **Xác nhận:** login/refresh đúng origin thành công, origin lạ vẫn403.
+- **Nguồn:** [QA cơ sở](../verification/IPOS-RESEARCH-UI-2026-10-07.md).
+
+- **Lần gặp13/10/2026:** 13/10 rebrand: run-local lấy APP_ORIGIN localhost:8080 từ .env trong khi QA tại5173, login403 Nguồn truy cập không được phép. Giữ .env, khởi động lại đúng process QA với APP_ORIGIN localhost:5173; login demo thành công /app, không nới origin policy. Resolved.
+
+## ERR-008 Race refresh/logout/đổi tài khoản
+
+- **Loại/trạng thái:** rủi ro code tìm qua review; sửa và regression test12/10, không ghi nhận exploit thực tế.
+- **Triệu chứng có thể:** refresh muộn đặt lại token sau logout;401 của request account cũ kích hoạt refresh account mới.
+- **Nguyên nhân:** refresh/request không đối chiếu generation phiên.
+- **Sửa:** `frontend/src/api.ts` kiểm tra sessionVersion trước ghi token và xử lý401; `App.tsx` xóa token khi session expired cùng query cache. Không cất access token vào persistent storage để né race.
+- **Xác nhận:** `npm test` ở frontend; `api.test.ts` có deferred-response tests cho logout và đổi account.12/10 bộfrontend12pass.
+- **Nguồn:** [12/10](../verification/WORKFLOW-SECURITY-2026-10-12.md).
+
+## ERR-009 Test rate limit quên lần gọi thành công
+
+- **Loại/trạng thái:** lỗi test; sửa12/10.
+- **Triệu chứng:** test replay refresh mong401 nhưng nhận429 sớm1lần.
+- **Nguyên nhân:** lần rotation thành công đã tiêu tốn1attempt trên token cũ; hạn mức10/60s còn9lần replay trước429.
+- **Sửa:** sửa expectation9lần401 rồi429; giữ nguyên limiter. Phân biệt limiterIP với account/token scope và không gửi bừa requests trước assertion.
+- **Xác nhận:** `.venv/Scripts/python -m pytest backend/tests/test_request_security.py -q`; target12pass1skip, skipRedis không làpass.
+- **Nguồn:** [12/10](../verification/WORKFLOW-SECURITY-2026-10-12.md).
+
+## ERR-010 Test sai contract API
+
+- **Loại/trạng thái:** lỗi test; sửa08/10.
+- **Triệu chứng:** employees expected list nhưng response là pagination; requirement gửi count và nhận422.
+- **Nguyên nhân:** test dựa trên contract tự suy, chưa đọc schema/endpoint.
+- **Sửa:** kiểm tra employees.items/total; requirement dùng label/headcount/skills đúng schema. Đọc `backend/app/schemas.py`, implementation và OpenAPI trước sửa test; không đổi API đúng để hợp thức hóa payload sai.
+- **Xác nhận:** request security target rồi fullsuite;08/10 target11pass1skip, full67pass1skip trước Redis runtime.
+- **Nguồn:** [08/10](../verification/SECURITY-REDIS-2026-10-08.md).
+
+## ERR-011 Search dùng sai query parameter
+
+- **Loại/trạng thái:** lỗi sản phẩm; sửa07/10.
+- **Triệu chứng:** Profiles/Tasks gửi search nhưng backend nhận q, danh sách không lọc đúng.
+- **Sửa:** đối chiếu route/schema; sửa callsite dùng q và encodeURIComponent, giữ pagination/reset trang khi search đổi. Không lọc client trên một page rồi coi là toàn dataset.
+- **Xác nhận lịch sử:** browser Profiles tìmNV001 trả đúng1dòng; xem STATUS07/10. Không suy mọi filter đã pass từ một case.
+- **Nguồn:** [STATUS](../../plans/STATUS.md), frontend/pages/Profiles.tsx và Tasks.tsx.
+
+## ERR-012 Tabbit CLI không nhận --code
+
+- **Loại/trạng thái:** thao tác tool; sửa12/10.
+- **Triệu chứng:** CLI trả Usage/REQUEST_FAILED trước dispatch.
+- **Nguyên nhân:** launcher nhận chương trình qua stdin, không có flag--code.
+- **Sửa:** đọc skill Tabbit/CLI hiện hành; gửi JavaScript qua stdin (multiline dùng recipe UTF-8 của skill). Dùng task/request ID phù hợp, đọc receipt trước retry khi dispatch chưa rõ. Không dùng internal runtime/endpoint để bypass.
+- **Xác nhận:** receipt status=succeeded và kết quả assertion;12/10 stdin chạy được owner/employee/public route smoke.
+- **Nguồn:** [12/10](../verification/WORKFLOW-SECURITY-2026-10-12.md).
+
+## ERR-013 Browser assertion không đúng trạng thái
+
+- **Tái diễn13/10 storytelling:** locator `.product-preview img` khớp cả ảnh chính và ảnh trong dialog sau khi thêm zoom; strict mode violation. Những thao tác trước (canvas screenshot khác nhau) đã chạy; không lặp mutation nghiệp vụ. Sửa scope `.product-preview-surface img`; motion-boundary-fixed xác nhận tilt matrix3d và scroll dọc ở boundary pass; resolved, ghi evidence.
+
+- **Loại/trạng thái:** lỗi automation; nhiều lần06–12/10, đã sửa các attempts được ghi.
+- **Triệu chứng:** chờ form login khi đã authenticated; mong Profiles sau login nhưng app về Tổng quan; role=status không về0 ở Cơ sở; button/heading trùng; ảnh giữa transition.
+- **Nguyên nhân:** locator/expected-state dựa vào giả định. Role=status còn dùng cho count “1 / 1 cơ sở”, không chỉ loading.
+- **Sửa:** observe mới; dùng role/name/exact và scope đúng vùng; chờ URL rồi heading/sidebar của workspace ổn định. Chờ `.content-skeleton` biến mất thay vì mọi role=status. Chờ animation xong bằng trạng thái liên quan trước screenshot; không dùng fixed sleep thay assertion.
+- **Xác nhận:** assertion trên route/state thật và không có alert/error.12/10 owner14route/employee11route đã chạy lại pass; attempts sai không tính pass.
+- **Nguồn:** [12/10](../verification/WORKFLOW-SECURITY-2026-10-12.md), [STATUS](../../plans/STATUS.md).
+
+- **Lần gặp13/10/2026:** 13/10 rebrand: ảnh desktop auth/workspace chụp giữa transition (mờ); ảnh chỉ dùng khi đã xem bằng thị giác, chụp lại workspace ổn định. Chờ link workspace20s timeout do login403; đọc alert trước retry, nguyên nhân ERR-007. Không suy timeout là login đã thành công.
+
+## ERR-014 Checkbox cập nhật chậm
+
+- **Loại/trạng thái:** UX/automation; sửa07/10.
+- **Triệu chứng:** checkbox controlled chờ API mới đổi, Playwright.check() báo chưa đổi ngay dù đọc lại đã lưu.
+- **Sửa:** optimistic state, khóa khi đang lưu, rollback khi lỗi; đọc state đã lưu trước retry. Không tạo lại task/checklist để chữa automation timeout.
+- **Xác nhận:** employee checklist→submit→owner approve→reload, desktop/mobile; frontendtests/checks pass lịch sử.
+- **Nguồn:** [HRM07/10](../verification/HRM-2026-10-07.md).
+
+## ERR-015 Modal/reload và mutation không rõ kết quả
+
+- **Loại/trạng thái:** browser workflow/retry; đã xử lý07/10.
+- **Triệu chứng:** frontendreload làm modal thanh toán mất; automation thất bại giữa luồng.
+- **Sửa:** đọc danh sách/trạng thái thanh toán và ledger trước mở lại modal; nếu retry cùng nghiệp vụ, giữ key và body, không sinh key mới để vượt chống trùng. Không suy timeout nghĩa chưa commit. Không gửi lại create/approve/payment chỉ để lấy screenshot.
+- **Xác nhận:** payment idempotency/concurrency tests, frontend giữ key/body sau tokenrefresh; browser lịch sử xem receipt/slip sau reload.
+- **Nguồn:** [work/payroll](../verification/WORK-PAYROLL-2026-10-07.md), frontend/api.test.ts.
+
+## ERR-016 Build thành công nhưng chưa chứa sửa cuối
+
+- **Loại/trạng thái:** thao tác release; gặp06–12/10, đã rebuild tương ứng.
+- **Triệu chứng:** dev đã sửa nhưng preview/dist vẫn behavior cũ;12/10 bundle đầu còn /availability khôngguard.
+- **Nguyên nhân:** source đổi sau khi build đã đọc module; dùng kết quả build trước cho code sau.
+- **Sửa:** hoàn tất edits/checks rồi build lại; không sửa source trong lúc build đang chạy. Kiểm tra dist/preview chứa hành vi cuối trước ghi acceptance.
+- **Xác nhận12/10:** buildcuối1775modules4m51s exit0; đọc dist có employee_idguard cho2route. LazyThree746.95KB là warning còn lại, không là buildfailure và chưa có FPSbenchmark.
+- **Nguồn:** [12/10](../verification/WORKFLOW-SECURITY-2026-10-12.md).
+
+- **Lần gặp13/10/2026:** 13/10 rebrand: build đầu pass11m29s nhưng có sửa brand tiếp. Hai build trung gian bị chủ động dừng sau khi QA phát hiện palette/sidebar cần sửa; chỉ build cuối sau mọi sửa nguồn dùng nghiệm thu. Xem KHUB-BRAND-2026-10-13.md.
+
+## ERR-017 Sai working directory hoặc tool flags
+
+- **Tái diễn 14/11/2026, auth sạch:** `git status --short` báo workspace không có repository; `rg --files` báo không có executable trong PATH. Không đổi file sản phẩm. Dừng dùng Git và chuyển tìm file bằng `Get-ChildItem`/`Select-String`, đọc UTF-8 rõ ràng. Kiểm chứng frontend trực tiếp; evidence tại `docs/verification/AUTH-CLEAN-2026-11-14.md`.
+- **14/11 auth asset:** helper tải ảnh reference thất bại `hosted apps tools/list request failed: DNS`; helper materialize từ transfer trực tiếp cũng `download failed`. Không có file ảnh được tạo; chưa xác minh nguyên nhân mạng. Tiếp tục tạo minh họa qua image generation; không gọi ảnh tham chiếu đã tải thành công.
+
+- **Tái diễn 14/10, public metrics:** `git diff --stat` tại `D:/KLTN` exit1, báo không phải Git repository. Workspace không có checkout Git theo các lần xác minh trước; dừng kiểm tra Git, dùng file/evidence và checks trực tiếp. Không khởi tạo repo hoặc thay đổi dữ liệu. Tránh lặp bằng đối chiếu mục này trước lệnh Git.
+
+- **Lần gặp 14/10:** lệnh kiểm tra trong task logo dùng tên plan `27-BRAND-KHUB.md` và glob `plans/27*` trên Windows, đều không tồn tại/không hợp lệ; `git status` tại `D:\KLTN` báo không phải Git repository. Đây là lỗi thao tác đọc, không phải lỗi sản phẩm. Đã đối chiếu `rg --files plans` để tìm `27-KHUB-BRAND.md`, dùng đường dẫn chính xác và tiếp tục. Tránh suy đoán tên file/glob PowerShell và không dựa vào Git khi workspace này không có `.git`.
+- **Lặp lại 14/10:** `rg` được truyền đường dẫn `frontend/src/public*` không tồn tại do wildcard thư mục trên Windows; phần tìm trong các đường dẫn hợp lệ vẫn cho kết quả. Từ lượt sau chỉ truyền thư mục thật và dùng `--glob` của rg nếu cần giới hạn file.
+
+- **Tái diễn14/10 logo:** `.venv/Scripts/python.exe` đọc metadata PNG lỗi ModuleNotFoundError: PIL; không có file nào thay đổi. Đọc width/height từ PNG header bằng built-in JS/PowerShell, không cài thêm dependency chỉ để đọc ảnh.
+
+- Tái diễn13/10 xác nhận dist storytelling: rg với positional `Public-*.css/js` trên Windows báo error123; `Get-Item` vẫn xác nhận ảnh dist141429bytes. Sửa dùng thư mục `frontend/dist/assets` với `-g 'Public-*.css' -g 'Public-*.js'`; không suy pass từ command glob lỗi.
+
+- **Tái diễn13/10 landing storytelling:** `git status --short` tại workspace không có Git; tiếp đọc file trực tiếp. Lệnh copy ảnh dùng cwd frontend nhưng path root tạo nhầm thư mục rỗng frontend/frontend; lần sửa đầu thiếu thư mục đích. Sửa bằng absolute paths và tạo đích trước copy; chỉ dọn ba thư mục rỗng do lượt này tạo, không recursive delete. Typecheck exit0. Asset141429bytes và browser naturalWidth1280 xác nhận; resolved local, xem evidence storytelling.
+
+- **Lần gặp 13/10/2026, mô hình nhân viên:** gọi `git status --short` khi chưa xác minh checkout, nhận `fatal: not a git repository`. Chưa có Git repository ở workspace này theo checkpoint hiện hữu; không dùng Git để suy trạng thái file, không khởi tạo repo tự động. Các lệnh đọc/check tiếp theo dùng `workdir: D:/KLTN` hoặc `D:/KLTN/frontend` rõ ràng và kiểm tra trực tiếp file. Đây là lỗi thao tác, không phải lỗi sản phẩm.
+
+- **Tái diễn13/10 logo:** `Remove-Item frontend/khub-mark-audit.mjs -LiteralPath` thiếu giá trị vì trộn positional path và switch; SVG copy + PNG render trước đó đã hoàn thành. Xóa đúng file với `Remove-Item -LiteralPath frontend/khub-mark-audit.mjs`, kiểm tra chỉ file tạm, không xóa asset sản phẩm.
+
+- Tái diễn13/10 branding: interpreter relative .venv được gọi từ frontend; không có edits chạy. Đã gọi lại từ D:/KLTN. Npm giữ cwd frontend; không dùng interpreter relative trong cùng command khác cwd.
+
+- **Loại/trạng thái:** thao tác; sửa12/10.
+- **Triệu chứng:** `.venv/Scripts/ruff` không nhận khi cwdfrontend; pip_audit--disable-pip bị từ chối với lock chưa hashed.
+- **Sửa:** backend commands ởD:/KLTN, frontend npm ởD:/KLTN/frontend; gọi interpreter venv. Audit dùng `.venv/Scripts/python -m pip_audit -r backend/requirements.lock`; không thêm flag chưa phù hợp định dạng lock.
+- **Xác nhận12/10:** Ruffrootpass, command audit chuẩn exit0/No known vulnerabilities found. Không biến lỗi CLI thành lỗi package/app.
+- **Nguồn:** [12/10](../verification/WORKFLOW-SECURITY-2026-10-12.md).
+
+- **Lần gặp13/10/2026:** 13/10 rebrand: rg pattern -- thiếu delimiter, glob Windows và guessed Loading.tsx/test-pwa.py/backend/alembic/env.py/usePageMotion.ts không tồn tại. Sửa tìm path bằng rg --files. Gọi Python từ frontend cwd sai path; chạy lại root. Script .run/khub-verify.py thiếu workspace sys.path, thêm root rồi OpenAPI export thành công. Không phải lỗi ứng dụng; xác minh paths/cwd trước command.
+
+- 13/10 kiểm tra metadata: assertion manifest name == KHub sai vì name có mô tả; đọc file xác nhận short_name KHub, name KHub · Quản lý đội ngũ. Sửa assertion theo field đúng, không đổi manifest để khớp test.
+
+## ERR-018 Mobile sidebar và focus input
+
+- **Loại/trạng thái:** UI; sửa06/10.
+- **Triệu chứng:** menu quản lý ở360px không cuộn tới logout; hai card lịch quá chật; search có2khung focus lệch.
+- **Nguyên nhân:** sidebar thiếu cuộn độc lập; grid breakpoint chưa đủ; outline chung vẽ thêm quanh input con.
+- **Sửa đã dùng:** sidebar overflow-y và sizing đúng; lịch<=400px1cột; composite search dùng focus-within một khung, input con bỏ outline/shadow, giữ focus-visible rõ cho keyboard/nút.
+- **Xác nhận:** xem ảnh và keyboard ở viewport tương ứng; không chữa bằng overflow-x:hidden toàn document che mất nội dung.06/10 ảnh thực xác nhận;12/10 employee11route360 không documentoverflow (không thay UATphone).
+- **Nguồn:** [visualQA](../verification/VISUAL-QA-2026-10-06.md), [STATUS](../../plans/STATUS.md).
+
+## ERR-019 Validator đếm cả mẫu trong code block
+
+- **Loại/trạng thái:** lỗi công cụ kiểm tra tài liệu; gặp và sửa12/10 khi tạo sổ này.
+- **Triệu chứng:** assertion so18ID mục lục với19heading thất bại, heading dư đến từ mẫu Markdown trong fenced code block; command kiểm tra exit1.
+- **Nguyên nhân:** regex quét toàn file mà không loại fenced blocks, nên coi ví dụ là mục lỗi thật.
+- **Sửa:** trước so mục lục/heading, bỏ fenced blocks khỏi dữ liệu validator; không xóa mẫu hữu ích hoặc tăng số mục giả để làm check pass.
+- **Xác nhận:** chạy lại kiểm tra ID duy nhất/mục lục/headings/anchors/file links sau khi bỏ fenced blocks, ghi kết quả ở STATUS.
+- **Tránh lặp:** parser/regex kiểm tra tài liệu cần phân biệt ví dụ code với cấu trúc tài liệu thật.
+- **Nguồn:** command validator và kết quả trong phiên12/10; chính file này.
+
+## Mẫu ghi lỗi mới
+
+## ERR-020 Patch không hợp lệ
+
+- **Lần gặp 14/10 task logo:** thử `Delete File` và `Add File` cùng đường dẫn trong một apply_patch để thay toàn bộ tài liệu thương hiệu; công cụ từ chối `multiple operations target ...`. Chưa sửa tệp. Dùng một thao tác ghi lại nội dung/tách patch và xác nhận file sau đó; không lặp cùng patch.
+
+- Tái diễn13/10 storytelling: patch docs đặt hunk ERR-017 trước ERR-013 dù source có thứ tự ngược; verification failed. Đọc rg dòng180/220, sắp hunk lại theo source và gọi lại; không dùng shell ghi file. Không thay đổi application code từ lỗi này.
+
+- **Loại/trạng thái:** thao tác tool; gặp12/10 cập nhật kết quả Docker, đã sửa.
+- **Triệu chứng:** patch bị từ chối vì multipleoperationssametarget, tiếp đó không tìm hunk dù text tồn tại.
+- **Nguyên nhân:** hai UpdateFile cùng path; lần sau hunks không theo thứ tự dòng trong file.
+- **Sửa/xác nhận:** mỗi file một operation, hunks theo thứ tự source; patch tiếp thành công. Hai attempts trước chưa ghi được kết quả.
+- **Tránh lặp:** đọc đúng source và giữ thứ tự hunk.
+
+### Mẫu sao chép
+
+```markdown
+## ERR-021 Tên lỗi cụ thể
+
+- Loại/trạng thái: sản phẩm | môi trường | test | thao tác | rủi ro review; đang điều tra | đã sửa local | tái diễn | chưa kiểm chứng.
+- Lần gặp: ngày/giờ Asia/Ho_Chi_Minh, task/tính năng; thêm dòng khi tái diễn.
+- Triệu chứng: thông báo đã che secret, command, actor/route, expected/actual.
+- Môi trường: cwd, runtime/cổng, version/schema, database test hay vận hành.
+- Nguyên nhân: đã xác minh bằng gì; ghi giả thuyết riêng nếu chưa rõ.
+- Đã thử: thao tác và kết quả, kể cả thất bại; mutation đã gửi/chưa rõ/chưa gửi.
+- Sửa: file và bước theo thứ tự; điều kiện áp dụng; giữ dữ liệu/backup cần thiết.
+- Xác nhận: command/assertion/ảnh và kết quả thực; failed/skip/pending phải ghi đúng.
+- Tránh lặp: regression test/guard/check trước thao tác, khi phù hợp.
+- Nguồn: link biên bản/evidence; bước tiếp nếu chưa xong.
+```
+
+Giữ mục lục đồng bộ. Với lỗi chưa rõ nguyên nhân, điền phần chưa biết và bước điều tra tiếp, không viết hướng sửa suy đoán như cách đã kiểm chứng.
+
+## ERR-022 Đường dẫn ảnh Windows có slash trước ổ đĩa
+
+- Lần gặp13/10/2026: attachment loader báo os error123 với /C:/.../exec-6b428e26-f2c0-465d-9a16-3e7fa359c2c2.png.
+- Nguyên nhân xác nhận: cú pháp đường dẫn /C:/ không hợp lệ cho loader Windows; file tồn tại ở C:/... cùng tên.
+- Sửa/xác nhận: tools.view_image với C:/Users/DELL/.codex/generated_images/01a10b3d-4b90-7ae3-b69b-41bbb9ae62a0/exec-6b428e26-f2c0-465d-9a16-3e7fa359c2c2.png đã trả ảnh đúng. Trạng thái: resolved.
+- Tránh lặp: dùng đường dẫn ổ đĩa C:/... cho tool Windows; không thêm slash đầu hoặc đổi file nguồn.
+
+
+- ERR-022 tái diễn13/10/2026: attachment exec-ecdfdbe9-bac5-4637-874a-ee5cd6a3d170.png có prefix /C:/ gây error123. Dùng lại đường dẫn C:/ hợp lệ, không đổi ảnh nguồn; xác nhận bằng view_image trong lượt preview logo.
+
+- Tái diễn13/10: attachment logo được chọn exec-fdc21e0b-d175-4713-a277-5b3b0ed8cc5c.png có /C:/; view_image với C:/ đọc đúng, resolved.
+
+## ERR-023 Branding chưa đồng bộ
+
+- **Tái diễn 14/10:** người dùng gửi ảnh KHub có wordmark `Hub` cách điệu và app icon, báo logo web chưa đúng. Kiểm tra `Brand.tsx` xác nhận web vẫn dựng chữ Hub bằng font cạnh SVG K; đây là nguyên nhân đã xác minh cho khác biệt nhìn thấy.
+- **Sửa 14/10:** `BrandLogo` dùng ảnh wordmark chung dựa trên mẫu người dùng; icon app, favicon/PWA đồng bộ. SVG tự dựng cũ rời thư mục public. Đối chiếu bằng mắt screenshot Playwright desktop/mobile/login trong [biên bản](../verification/KHUB-LOGO-2026-10-14.md). Nội dung hiển thị do app kiểm soát là KHub; khóa dữ liệu/phiên cũ chỉ dùng cho tương thích.
+
+
+- **Tái diễn theo phản hồi người dùng 13/10:** logo K trên website đã mất cảm giác dải gấp so với ảnh KHUB-APPROVED-REFERENCE.png; ảnh người dùng cho thấy bản hiện tại. Nguyên nhân quan sát từ SVG: đường gấp và chuyển sáng quá mảnh ở kích thước header, path trên/dưới phẳng; đang sửa vector K và icon PWA cùng một cấu trúc lớp, sẽ đối chiếu trực quan tại 48px/256px trước khi gọi pass.
+- **Sửa/xác nhận 13/10:** vẽ lại phần nếp gấp và lớp sáng trong khub-mark.svg, đồng bộ khub-app.svg/brand.svg và PNG180/192/512; xem ảnh thực tại /welcome và /login ở docs/verification/branding/khub-logo-*-after.png. PWA cache tăng v3, test5pass, XML/PNG/hashes source-dist pass. Bản này cải thiện độ trung thành hình khối; ảnh nguồn gốc vẫn là tham chiếu.
+
+
+- Loại: giao diện; phát hiện bằng ảnh QA13/10/2026, đã sửa local.
+- Triệu chứng: CA MỘC viết hoa còn ở footer/auth/about/contact; primary auth xanh; wordmark sidebar kế thừa màu primary.
+- Nguyên nhân: replacement phân biệt hoa/thường; override palette đầu nhắm classes auth-panel cũ thay vì auth-portal/portal-* hiện dùng. Sidebar .brand > span có specificity cao hơn màu logo.
+- Đã thử: replacement ban đầu/override cũ chưa đủ; ảnh mobile xác nhận lỗi còn, không ghi pass.
+- Sửa: đổi labels viết hoa, bỏ override không dùng; map đúng selectors đọc từ Auth.tsx; đặt màu charcoal cho .brand > .khub-logo và coral cho active navigation.
+- Xác nhận: rg case-insensitive frontend/backend không còn brand cũ dạng tên hiển thị; Tabbit mobile360 focus coral, hover không đổi kích thước; desktop workspace logo charcoal rgb(48,43,41), ảnh đã xem.
+- Tránh lặp: dùng shared Brand.tsx, đọc selectors đang render, kiểm tra hoa/thường và CSS computed cùng thị giác.
+- Evidence: [KHub13/10](../verification/KHUB-BRAND-2026-10-13.md).
+
+## ERR-024 Landing scene chồng CTA mobile
+
+- Loại: UI; phát hiện qua Tabbit screenshot mobile360 ngày13/10; đang xác nhận sửa.
+- Triệu chứng: ly 3D nằm phía sau liên kết tính năng và nhãn ở hero.
+- Nguyên nhân xác nhận: scene absolute bắt đầu310px trong khi copy/CTA dài hơn trên360px; không do sidebar như ERR-018.
+- Sửa: hero mobile360 có chiều cao690px, scene top350/bottom60, copy gọn và bỏ detail/link lặp trên mobile; copy và cảnh có vùng riêng. Desktop giữ cảnh full-bleed.
+- Xác nhận: screenshot cuối đã xem, CTA phía trên scene, phần kế tiếp hé trong viewport360x800; vùng scene643màu khác nhau. Resolved local; [evidence](../verification/STORYTELLING-2026-10-13.md). Hai build trước chủ động ngắt do nguồn còn thay đổi, không tính là pass; liên quan ERR-016.
+- Tránh lặp: kiểm tra mobile thật trong browser sau mỗi đổi chiều cao scene/copy.
+
+### Lịch sử bổ sung 13/10/2026 — mô hình nhân viên
+
+- ERR-013: mock login503 dùng detail rồi chờ chuỗi QA thất bại; alert thực là “Không thể thực hiện thao tác.”. Đọc frontend/src/api.ts xác minh frontend đọc data.message, nên mock/assertion sai contract. Login đã intercept, không gửi API thật. Kiểm tra trạng thái trước cleanup, không retry mutation.
+- ERR-020: hai patch ghi lịch sử dùng heading rút gọn ERR-013/ERR-020 không khớp heading đầy đủ, verification failed, không có file nào thay đổi. Ghi bổ sung bằng PowerShell Add-Content; tránh dùng heading đoán, đọc nguyên dòng trước patch.
+
+- ERR-013, 14/10 mô hình tương tác: Tabbit /login chờ .village-story 5s không thấy; đang điều tra trạng thái trang/asset hiện hành trước retry. Chưa gọi lỗi UI hoặc pass, không có mutation backend.
+
+- ERR-013 xác nhận 14/10 mô hình tương tác: lần đọc tiếp thấy .village-story và toàn scene trong DOM, script nguồn /src/main.tsx qua Vite dev; không overlay lỗi. App tải chậm hơn 5s assertion ban đầu. Dùng chờ component tối đa20s rồi kiểm tra tương tác; không sửa sản phẩm theo timeout công cụ.
+
+- ERR-013, 14/10 wheel boundary: expect scrollY tăng thất bại tại72.8px vì chưa đưa trang về đầu, đang đối chiếu scrollHeight/clientHeight. Sáu quầy và keyboard tới/lùi/Escape đã qua trước assertion; không replay toàn script. Xác minh trạng thái rồi scroll đầu để kiểm tra boundary/opt-out.
+
+- ERR-017, 14/10 mô hình tương tác: rg vào auth-portal.css đoán tên và glob frontend/src/*.css không được Windows expand; exit1. Không đổi file. Tìm trong frontend/src với -g '*.css' và đọc đường dẫn thực.
+
+- ERR-013, 14/10 giảm chuyển động: click Đóng thông tin quầy timeout sau scrollIntoView; không force/retry. Đang đọc bounding boxes và computed styles để xác định clipping hoặc công cụ; chưa có phase/reduced checks nào chạy trong request này.
+
+- ERR-026, 14/10 mô hình tương tác: build API Vite có root frontend nhưng command cwd D:/KLTN chỉ ghi transforming modules0, không có heartbeat30s hơn vài phút. Đã ngắt riêng session27103 bằng Ctrl+C, exit1 để sửa CSS mobile cuối. Cwd có thể ảnh hưởng quét nguồn Tailwind (giả thuyết, chưa nguyên nhân xác minh); retry có bằng chứng mới: chạy cùng instrument từ cwd D:/KLTN/frontend. Không đổi dependency/config, không dừng dev/backend.
+- ERR-013, 14/10 mô hình tương tác: focus + Enter nút đóng vẫn còn sau5s. Bounding box nút x299.2..343.2 trong viewport360; chưa xác minh lỗi công cụ hay event runtime, đang kiểm tra sau reload. CSS card được thu hẹp12px hai bên để tránh sát mép mobile, chưa kết luận đây là nguyên nhân timeout.
+
+- ERR-013 xác nhận cuối 14/10: opt-out đã fail vì scrollY72.8 gần max73 (boundary cuối trước đó đã pass), đưa về0 rồi wheel scroll/pass phase giữ nguyên. Sau reload không pageerror, click đóng bằng chuột/rút gọn thẻ và reduced-motion đổi phase/pause/resume/offscreen/formfocus đều pass. Nguyên nhân timeout click/Enter trước reload chưa xác minh; không gọi là clipping đã sửa. Evidence: ../verification/AUTH-WORKFORCE-INTERACTION-2026-10-14.md.
+
+- ERR-026 bổ sung 14/10: đọc styles.css thấy Tailwind source("./") đã giới hạn nguồn tại src, nên không có bằng chứng cwd là nguyên nhân. Retry từ frontend process28332 CPU130.94s/RSS~2493MB rồi CPU240.44s/RSS~2720MB tăng trong transforming; heartbeat event-loop chưa chạy, chưa xác minh plugin nào giữ CPU. Không gọi deadlock, chưa production pass.
+
+- ERR-026 xác nhận lượt mô hình tương tác 14/10: node ../.run/workforce-build.mjs từ frontend exit0,1782modules/9m18s. Rendering556.5s/RSS2798MB/CPU582s; complete559.5s/RSS2833MB/CPU583s. Dist chứa tương tác cuối đã kiểm tra. Vẫn chưa xác minh nguyên nhân transforming chậm; pass lượt này không giải thích lượt landing30phút trước. Giữ trạng thái điều tra nguyên nhân, không retry thêm khi build đã pass. Evidence: ../verification/AUTH-WORKFORCE-INTERACTION-2026-10-14.md.
+
+- ERR-027 xác nhận 14/10: CSS mới và browsermatrix login/register1366x768/1280x720/1366x650 pass doc-height/element-bounds. 1024x600 register còn document638px; đang sửa mức height thấp, không che overflow. Evidence cuối sẽ tại docs/verification/AUTH-LAPTOP-2026-10-14.md.
+
+- ERR-027,14/10: matrix bốn laptop/login-register mặc định pass sau CSS thấp; register mismatch-password hiển thị ErrorBox làm document646px ở1024x600. Mutation bị chặn trước API. Ngắt build riêng session97872 để sửa trạng thái lỗi rồi build cuối; không coi default-layout pass là form-error pass.
+
+- ERR-027 sửa/xác nhận14/10: auth-viewport.css chia100dvh bằng flex/grid thay vì giữ map/story minheight; compact form, register4input2cột, error margin0. Matrix8cases cuối doc đúng viewport768/720/650/600, bounds mọi input/submit/footer/map/story trong màn hình. Registererror600/loginMFA600/mini-storekeyboard/mobile360 pass; ảnh và evidence ../verification/AUTH-LAPTOP-2026-10-14.md. Trạng thái đã sửa local; chưa đối chiếu laptop vật lý. Không dùng overflow:hidden trên form để giả pass.
+
+- ERR-017,14/10 liveness build: Get-Process -Id23704 báo không tồn tại vì build đã kết thúc giữa các lượt đọc; write_stdin session70451 ngay sau trả exit0. Không kill/restart theo PID cũ, dùng kết quả session. Đây là race thao tác đọc process, không lỗi app/build.
+- ERR-027 đóng xác nhận local: build cuối1783modules/9m30s exit0, AuthCSS10.16KB chứa responsive100dvh/register2cột, dist kiểm tra pass; evidence AUTH-LAPTOP-2026-10-14.md. ERR-026 nguyên nhân build chậm vẫn chưa xác minh; không chạy build thêm khi đã pass.
+
+- ERR-027 phản hồi tiếp14/10: ép100dvh làm người dùng không cuộn khi fullscreen. Yêu cầu mới thay cách trình bày: thông tin chỉ mở khi bấm dot, có dot quy trình nhân viên, văn phòng trung tâm, bỏ gà rán. Sửa bỏ height cố định/cho document mở rộng khi panel hiện; không coi yêu cầu mới là regression logic đăng nhập.
+
+- ERR-02714/10 xác nhận yêu cầu tiếp: defaultpanelđóng/doc768 tại1366x768; khi mởworkflowdoc986 vànativewheelcuộn được,1024x600doc845/footerreachable; không giữ fixedheight. Build5m6s/distheightauto pass.
+- ERR-02814/10 sửa đầu đường từ172,398 sang245,398 và nối lại đoạn đường; DOM đọc đúng d mới, ảnh cuối đã xem/lưu tại AUTH-OFFICE-2026-10-14.md. Build/dist pass; resolved local cho tọa độ đường, không dùng overflow:hidden để che model/trang.
+
+- ERR-01714/10 auth cleanup: đọc guessed backend/app/errors.py và plans/19-ACCOUNT-SECURITY.md không tồn tại; dùng rg chỉ ra HTTPException handler ởmain.py và plan19-COMPLETION-WORKSTREAM.md. Không đổi app theo path đoán.
+- ERR-02814/10 phản hồi đường vẫn thừa: screenshot người dùng có nhánh không tới tòa nhà. Thay đường bằng mạng hub→cửa từng quầy/văn phòng, bỏ nhánh trống; xác nhận lại ảnh. Văn phòng kín theo yêu cầu mới.
+
+- ERR-01714/10 thêm: rg đoán frontend/src/pages/Account.tsx không tồn tại; không đổi file. Chỉ dùng path tìm từ rg --files cho lần đọc tiếp.
+
+- ERR-01314/10 loginmobile: screenshot chụp ngay sau goto và assertion OTPcount0 thấy loadingcoffee, chưa phải authmobile pass. Đợi heading/loginform visible rồi chụp và đo lại; không dùng count0 khi page chưaready.
+
+- ERR-01314/10 centerregister: assert lệch<3px nhận10px ngay sau route transition; login đãpass. Form có portal-form-in animation transform; chờ animation finished rồi đo lại, chưa gọi lỗi căn giữa. Không sửa spacing theo frame giữa animation.
+
+- ERR-02814/10 kết quả cuối: bỏ đườngdashed/nhánh trống; SVG roadgraph hub426420 nối250315(nước),450295(đồăn),655322(kho),635455(thu ngân), văn phòng kín códoor/roof. Ảnhclean-login-desktop đã xem, bundle chứa roadgraph mới; build5m27s pass. Không gọi sa bàn là bản mô phỏng định tuyến nghiệp vụ thật.
+- ERR-01314/10 xác nhậncenterregister sauanimationfinished=383.99999 tạiheight768; mobile chờ heading/form đúng, ảnh cuối khôngloading vànooverflowx. Evidence AUTH-CLEAN-MFA-2026-10-14.md.
+
+- ERR-004 tái diễn09/11/2026: full pytest backend/tests bắt đầu thất bại ở session migration,76setup errors/1skip/20.64s; chưa có business test chạy. Đang kiểm tra PostgreSQL55432 trước retry; không reset/xóa DB và không gọi product regression theo hàng loạt setup errors.
+
+- ERR-010 tái diễn09/11 incidents UI: typecheck thiếu required PageHeading.eyebrow và Modal.open, chưa runtimepass. Đọc component contract rồi bổ sung, không đổi sharedcontract để hợp thức callsite.
+- ERR-00409/11 xác nhận: workspace cluster opts55432/log shutdown, pg_ctl đúng cluster start khôngreset; pg_isready accepting. Fullsuite sau phục hồi76passed1skippedRedis2warnings117.06s. Attempt evaluator độc lập trước start vẫn1setup error, không gọi là productfailure.
+`n- ERR-02009/11 patch incidents guessed Modal indentation failed, no mutation. Read exact lines then edit.
+
+- ERR-004 tái diễn13/11: pytest -x dừng1setup error ConnectionTimeout; pg_isready55432 noresponse/no postgres process, opts vẫn clusterworkspace. Khởi động đúngcluster trước retry, không initdb/reset. Tool wait g5:23 cũ stalehostgeneration, đọc fileartifact và chạy checks mới thay vì giả kết quả session cũ.
+
+- ERR-00413/11 xác minh startup: pg_ctl cảnh báoPIDfile cũ, sau đó log mới postgres30028 listen55432/startup12424 báo interrupted lastup09/11 và syncing fsync20–70s. Không xóa postmaster.pid/khởi tạo lại hoặc ngắt recovery đang có tiến triển. Frontend12tests/typecheck/lint pass; PGfull mới chưa chạy do đang recovery.
+
+- ERR-01713/11 npmdev strictPort5173 đã có listener, attempt exit1. Giữ server sẵn có, không kill process/đổi port ngẫu nhiên; browser sẽ dùng5173.
+
+- ERR-01713/11 follow-up: browser goto5173 refused sau npmdev báoportbusy; chưa mutationUI. Khởi động lại dev khilistener khôngcòn. Lệnhghi log chạy cwdfrontend nên relativepath thất bại; chạy lại đúngroot. AI smoke configprobe not_configured, khôngproviderrequest/onlinepass.
+
+- ERR-01013/11 incidents selector: đọc contract /employees xác nhận page_size tối đa100, limit=200 không phải queryfield. Đổi q/page/page_size30 và controls tìm kiếm/phân trang để không mất nhân viên ngoài trang đầu. Chưa claimbrowserpass.
+
+- ERR-01313/11 UIQA taskexpired90s làm mất routefixture, /incidents nhận401 refresh nên headingnotfound. Đọc receipt xác nhận expired, cài lại mock trướcgoto; đâychỉUIfixture không E2Ebackend. Build68081 dừng để bổ sung employee selector cuối, khôngpass artifact cũ.
+
+- ERR-01313/11 incidents mobileảnh chụp trong animation modal opacity/transform, nhìn xuyên nền nên không dùng làm evidencefinal. Chờ animationsfinished rồi chụplại; DOMnooverflow không thay ảnh cuối.
+
+- ERR-02613/11 build cuối có timing exit0/1784modules/11m10s; rendering668s/rss2706MB/cpu723s; sourcefinal selector trong dist verified. Không chạy lại khi đãpass, chưa xác minh nguyên nhân transforming lâu. ERR-013mobileảnh final sauanimationsettled đã xem/khôngtràn, mockroutesgỡ/taskfinishconfirmed.
+
+## ERR-029 Windows PowerShell script encoding
+
+- Encountered 13/11/2026: user ran scripts/run-local.ps1 -Reload; ParserError at Vietnamese throw text, followed by cascading regex/bracket errors. PostgreSQL reported accepting connections on 55432.
+- Status: investigating. Script has non-ASCII messages without a Windows PowerShell-safe encoding marker; verify byte encoding and parser behavior before fixing. No database changes required.
+- ERR-029 resolution 13/11: confirmed run-local.ps1 was UTF-8 without BOM and contained Vietnamese messages; user Windows PowerShell decoded messages incorrectly and failed parsing. Current host parser accepted original, so verification also targeted powershell.exe. Replaced only three exception messages with ASCII; retained startup/migration logic. ASCII byte check and host Parser::ParseFile passed; Windows PowerShell parser passed. No API service started in this repair. Prevention: keep ASCII-only PowerShell scripts or use UTF-8 BOM for Windows PowerShell 5.1.
+## ERR-030 Local availability diagnosis blocked by socket permissions
+
+- 14/11/2026: user reports login message server unavailable. Cause of product symptom remains unverified.
+- Diagnostic Invoke-WebRequest to 127.0.0.1:8000/api/health and localhost:5173/api/health failed with socket access forbidden by permissions in agent environment. This does not establish that the user's services are offline. Get-NetTCPConnection returned no usable listener evidence.
+- Status: investigation pending user backend startup log or health response from their terminal. Do not change firewall, credentials or database based on this diagnostic restriction.
+- ERR-017 14/11/2026 landing route: `rg` unavailable in this PowerShell session; used Get-ChildItem/Select-String successfully. No application failure; check command availability before reuse.
+
+- ERR-017 14/11 landing verification: initial Select-String used duplicated frontend path and inline node quoting failed. Corrected cwd-relative path and piped literal JS via here-string; source inspection passed.
+
+## ERR-030 Playwright browser executable missing
+
+- 14/11/2026 landing route verification: chromium.launch failed because the sandbox Playwright Chromium executable is absent. Browser QA not completed; no application failure established. Typecheck/lint passed independently. Next: provide an available browser executable/cache and rerun route/redirect checks. No browser download or external configuration change attempted.
+
+- ERR-025 14/11/2026 landing audit: browser local5173 timed out ; initial listener inspection returned no rows, but `npm run dev` subsequently reported port in use (ERR-017). No confirmed root cause for timeout. Using isolated local5174 for this audit without stopping the existing listener; verification pending. External iPOS page readable and screenshots inspected.
+
+- ERR-017 14/11/2026 audit: npm PowerShell forwarding interpreted `--port` as npm config and passed `5174` as Vite root; stopped only that task session. Restart via explicit `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5174 --strictPort`. Browser127.0.0.1:5173 refused; do not infer healthy app from an earlier port-busy response.
+
+## ERR-031 Local socket access denied in current sandbox
+
+- 14/11/2026 landing audit: Vite5174 reported ready, but `Invoke-WebRequest http://127.0.0.1:5174/quan-ly-nhan-su-khub -TimeoutSec 10` returned socket access forbidden. Browser extension reported timeout/refused for local5173/5174. State: blocked environment; current sandbox restricts local sockets. No verified application failure. Related symptom ERR-025; different observed permission error, no firewall/security change or sandbox bypass attempted. Typecheck/lint passed independently; build pending. Next: run responsive browser checks in an environment that permits access to the existing local dev server.
+
+## ERR-032 Vitest temporary SSR cache rename denied
+
+- 14/11/2026 landing regression checks: `npm test` failed before collecting tests in all three suites, EPERM rename under sandbox Temp SSR cache. Typecheck/lint completed first. State: investigating environment, no business assertion ran. Trying process-only TEMP/TMP under workspace `.run/vitest-landing-temp` and a single worker; do not change tests to mask this error.
+
+- ERR-032 14/11 resolved for test run: process-local TEMP/TMP set to `D:/KLTN/.run/vitest-landing-temp`, `node node_modules/vitest/vitest.mjs run --maxWorkers 1` exit0, 3 suites / 12 tests passed, 2.39s. No test changes. Verified workaround is workspace temporary directory; worker count also changed, so do not assert it alone caused/fixed the issue.
+
+## ERR-033 Library helper xattrs unsupported on Windows
+
+- 14/11/2026: rules Markdown create succeeded. Required local apply-xattrs helper then failed because Python os.setxattr is unavailable on Windows. User-facing document remains saved successfully; local xattrs not persisted. Retained returned identity/version in a private `.run/library-landing-20261114/identity.json` checkpoint rather than claiming xattrs applied. No upload retry/duplicate file created.
+
+- ERR-026 14/11 landing product: build cuối có timing exit0, 1773modules, 475.4s, transforming473.3s, RSS2693MB, cpu520s; không xác nhận nguyên nhân build chậm. Dist source markers verified; không dùng build pass thay browserQA bị chặn ERR-031.
+
+## ERR-034 Auth illustration missing from public assets
+
+- 14/11/2026: screenshot shows broken image and alt text on login. Auth.tsx references `/images/auth-team.png`; filesystem search found no matching image in frontend/public. Status: fixing missing asset. Preserve auth/MFA logic; validate asset existence and decode before claiming fixed.
+
+- ERR-017 14/11 auth asset verification: workspace venv has no PIL; initial command exited before writing asset. Used Python stdlib PNG signature/chunk CRC/zlib decompression checks instead; successful. No dependency installed.
+- ERR-034 resolution 14/11: generated dedicated illustration, installed frontend/public/images/auth-team.png, validated PNG chunks and decompression; copied identical static asset to existing dist/images, SHA256 matched. Browser verification still unavailable; reload needed to retry failed image request.
+
+## ERR-035 Auth text overlap and orange hover
+
+- 14/11: user reports illustration obscures text and submit hover turns orange. Source: image uses cover/65% crop while editorial font up to76px; brand.css hover:not(:disabled) has higher specificity than auth-clean hover. Fixing layout and scoped hover specificity. Google OAuth absent from backend search; do not expose a working OAuth claim.
+
+- ERR-035 source correction complete: contain/bottom image, compact editorial spacing, scoped hover specificity above brand rule. Typecheck/lint exit0. Browser unavailable; do not claim measured layout/hover pass. Google button present but disabled/not configured; full OAuth not implemented.
+
+- 14/11/2026 branch onboarding: ERR-017 tái diễn, rg không có trong PATH; dùng Get-ChildItem/Select-String để tìm code. Không đổi PATH hệ thống.
+
+- ERR-017 14/11 onboarding: các path ui.tsx/alembic/versions/test_branches.py đoán sai; đã xác định components.tsx/migrations/versions/test_branch_scope.py bằng directory inventory trước sửa.
+
+- ERR-004 14/11 onboarding: pg_isready127.0.0.1:55432 no response trước tests. Kiểm tra opts/log và quyền socket trước khởi động; chưa coi là lỗi sản phẩm.
+
+- ERR-031 14/11 onboarding: pytest test_branch_scope.py -x -q dừng migration fixture1error; psycopg socket10013 Permission denied tại55432. Đã đọc opts/log, không chứng minh DB offline và không restart/reset DB. PG tests/migration runtime bị chặn bởi quyền socket. ERR-004 noresponse là triệu chứng liên quan, không nguyên nhân DB đã xác nhận.
+- ERR-017 onboarding: lệnh đọc models dùng root-relative path trong cwdfrontend; đọc lại đúngroot thành công.
+
+- ERR-017 14/11 onboarding UI harness: esbuild chưa khai báo public absolute font URLs external nên8resolve errors, không phải font sản phẩm thiếu. Sửa harness giữ /fonts external và serve từpublic; chưabrowserpass.
+
+- ERR-017 onboarding harness đã sửa external/publicfont, SVG/logo served từpublic, fonts.ready/blur/scroll trước ảnh. ChromeUI1440/360 qua vớiAPI mô phỏng; không thayPG/E2E. Ruffformatcheck banđầubáo3file cầnformat, đãformat và check lại exit0. Chưa xác nhận PG runtime do ERR-031.
+
+- ERR-026/016 onboarding14/11: build cuối exit0/1776modules/7m40s, distmarkers đúng mã mới. ChromeUIQA cuối dùng chính ViteproductionJS/CSS thật và API mô phỏng1440/360 pass. Không gọi APImock là lưuDB thật; ERR-031 vẫn chặn ápmigration0018 và PGtests. Không restart/reset/bypass quyền socket.
+
+- ERR-004 tái diễn15/11/2026: người dùng chạy scripts/run-local.ps1 -Migrate -Reload, migration dừng ConnectionTimeout. Đã đối chiếu cấu hình an toàn: runtime/migration đều127.0.0.1:55432, cùngDBcamoc, không ghi credential. Logcluster kết thúc bằng database system is shut down ngày14/11 lúc16:07:04+07. Khác socket10013củaagent (ERR-031). Đang kiểm tra/khởi động đúngcluster bằng start-db.ps1, khôngreset/initdb.
+
+- ERR-004 cập nhật15/11: start-db.ps1/pg_ctl xác nhận no server running rồi server started. Logmới06:02:22+07 xác nhận listen127.0.0.1:55432 và database system is ready to accept connections. Script exit1 vì pg_isready từagent noresponse; không gọi làDBkhởitạo thấtbại theo tín hiệu này, không có chứng nhận kết nối/migration từagent. Đã bổ sung start-db vào hướng dẫn onboarding; người dùng chạy lại migration từterminal thật. Khôngreset/initdb/đổicredential/firewall.
+
+- ERR-017 tái diễn 15/11/2026, đợt rà soát thao tác: workspace hiện không có metadata Git (`git status --short`: not a git repository); `rg` không có trong PATH, dùng Get-ChildItem/Select-String. Không tạo repository hoặc thay PATH. Get-NetTCPConnection không cung cấp listener đáng tin cậy trong sandbox; dùng probe trực tiếp, không suy ra app offline.
+- ERR-004 tái diễn 15/11/2026, rà soát thao tác: pg_ctl đúng cluster workspace báo no server running; pg_isready55432 no response. Log cuối ghi ready06:08 và checkpoint06:13, chưa có log shutdown mới. Đang khởi động đúng cluster hiện hữu; không initdb/reset/xóa PID hoặc dữ liệu. Phân biệt quyền socket ERR-031 nếu probe bị từ chối.
+- ERR-031 tái diễn 15/11 rà soát: `python -m pytest backend/tests -x -q` dừng1setup error/9.16s tại Alembic, psycopg10013 Permission denied127.0.0.1:55432; chưa có business assertion chạy. Node HTTP probe của browser agent cũng EACCES ở5173/8000/5174/8001. Không retry PG hoặc thay bảo vệ socket. `start-db.ps1` trả lỗi không mở được postgres.log Permission denied; không sửa ACL/khởi động lại vòng lặp. Chưa xác nhận trạng thái DB từsandbox.
+- ERR-017 15/11 dev startup: Vite strictPort5173 báo port already in use. Giữ process có sẵn; không kill hoặc chọn port mới vì HTTP probe đang bị quyền socket chặn.
+
+## ERR-036 Form gửi trùng và mất quan hệ khi dữ liệu phụ chưa sẵn sàng
+
+- 15/11/2026, rà soát thao tác T03/T11/T24: Form dùng chung không kiểm tra disabled trong submit handler, không khóa đồng bộ trong lúc promise đang chạy. Có thể gọi mutation nhiều lần trước render pending. Trạng thái đang sửa, kiểm thử tái hiện qua browser.
+- Employees editor dựng skills từ danh sách query mặc định rỗng, cho lưu khi query chưa tải/lỗi; sửa thông tin khác có thể gửi skills=[] và xóa kỹ năng. Profiles editor chỉ có option phòng ban active; nhân viên ở phòng ban archived bị default sang rỗng, có thể xóa quan hệ khi lưu. Đã xác nhận từ code; đang bổ sung tái hiện và sửa prerequisites/options.
+
+## ERR-037 Thông báo đọc thất bại không có phản hồi
+
+- 15/11/2026: App.tsx Notifications dùng async click PATCH không catch hoặc pending guard; API lỗi tạo unhandled rejection, không thông báo thất bại cho người dùng. Trạng thái đang sửa; cần browser kiểm tra lỗi503, retry và đọc thành công.
+- ERR-036 bổ sung15/11: AvailabilityPage đồng bộ rows vô điều kiện khi query.data refetch; chọn ca mong muốn gọi refresh toàn workspace có thể ghi đè giờ rảnh chưa lưu. Đang sửa dirty guard và reset theo kỳ, thêm browser regression.
+
+## ERR-038 Đăng xuất báo thành công cục bộ dù server chưa thu hồi phiên
+
+- 15/11/2026: cả sidebar và admin chạy onLogout trong finally sau POSTlogout; khi network/503, token/UI bị xóa nhưng cookie refresh có thể vẫn hoạt động và promise rejection không được xử lý. Đang sửa hiển thị lỗi, giữ trạng thái để người dùng retry, chỉ xác nhận logout sau server thành công; không thay chính sách session backend.
+- ERR-01715/11 root audit: đọc backend/pyproject.toml không tồn tại; không sửa theo path đoán, dùng directory inventory. No product failure.
+
+## ERR-039 Đổi tuần giữ lựa chọn đối tượng tuần trước
+
+- 15/11/2026: Shell giữ cùng instance ShiftsPage/SchedulePage khi period đổi. SchedulePage giữ selection/jobId/preview/validation của tuần cũ nhưng query/current cập nhật tuần mới; có thể hiển thị vị trí hoặc kết quả solver sai ngữ cảnh và gửi yêu cầu nhầm đối tượng. Đang sửa remount các trang quản lý ca/lịch theo period.id. Backend vẫn phải tự kiểm tra scope/version; không sửa luật scheduler.
+
+## ERR-040 Đóng modal không trả focus về nút mở
+
+- 15/11/2026 browser QA API mô phỏng: mở sửa nhân viên rồi Escape đóng modal nhưng opener không nhận focus, toBeFocused timeout. Dialog controlled không có Dialog.Trigger để Radix biết opener. Đã sửa components.tsx lưu HTMLElement ở onOpenAutoFocus, onCloseAutoFocus chỉ override khi opener vẫn connected. Đang chạy lại browser desktop/mobile và mở/đóng nhiều lần; chưa gọi pass theo code.
+- Lượt trước exec-server transport disconnected/recovery timed out45s, rồi environment unavailable; patch focus chưa thực hiện lúc đó. Sau kết nối lại đã đọc source và áp patch; không dùng session/PID cũ để điều khiển tiến trình.
+- ERR-031 cập nhật lượt tiếp tục15/11: Python socket.create_connection tới5173/8000/55432 đều PermissionError13. Không chạy lại migration/fullPG khi không có bằng chứng mới về quyền socket. Các kiểm tra độc lập tiếp tục bình thường.
+- ERR-036–040 xác nhận15/11 lượt tiếp tục: Chrome source1440/360/APIfixtures21checks mỗi viewport pass, pageErrors=[]; typecheck/lint/Vitest13pass. ERR-036 form duplicate/disabled/giữ kỹ năng/bộ phận/draft và ERR-037 thông báo/ERR-038 logout đã có browser hồi quy. ERR-040 Escape trả focus pass sau capture opener ở open autofocus; tránh lặp bằng regression giữ assertion thật. ERR-039 đang thêm fullApp week-switch regression. [Evidence](../verification/OBJECT-ACTIONS-2026-11-15.md). Không suy E2E/database từ API mô phỏng; build cuối còn đang chạy.
+
+## ERR-041 Kết quả mã mời của nhân viên cũ xuất hiện ở hộp thoại nhân viên khác
+
+- 15/11/2026 browser QA source với API delay: mở mã mời nhân viênA, gửi yêu cầu, Escape đóng, mởB, resolve requestA; textarea chứa mãA hiển thị trong dialogB. Assertion expected0 nhận1 trong5s, là lỗi kết quả async sai đối tượng đã tái hiện.
+- Nguyên nhân source: Employees.tsx gọi setInvitation vô điều kiện sau await, không đối chiếu lượt mở dialog/đối tượng còn hiện tại. Đang sửa bằng generation guard; không retry mutationA vì có thể đã tạo mã.
+- Build đang chạy đã được yêu cầu ngắt riêng session15670 để tích hợp sửa cuối; không coi artifact cũ là bản cuối. Cần rerun browser/source/static và build sau fix. Không thay backend/cấp mã cho tài khoản thật.
+- ERR-041 biến thể sửa hồ sơ đã tái hiện browser15/11: PATCHnhânviênA delay, Escape, mởB/gõ draft, resolveA; dialogB biến mất (expected1 received0). Cùng nguyên nhân kết quả async không đối chiếu phiên dialog; đang sửa generation cho edit và xác nhận mã mời sau fix đã pass. Không đổi assertion để che mất draft.
+- ERR-041 sửa/xác nhận source15/11: Employees.tsx generation+employeeId cho mã mời/clipboard; editor/archive generation riêng, keyed Form; đóng/mở dialog invalidate lượt cũ; refresh toàn cục vẫn thực hiện nhưng chỉ đóng dialog đúng lượt. Chrome1440/360 source27checks pass gồm A→B, cùngAđóng/mở lại, lưuA→draftB và archiveA→confirmB. Typecheck/lint/Vitest13pass sau sửa. Ngăn tái diễn: giữ các delayed-response browser tests; không dùng captured state cũ làm kiểm tra đối tượng hiện tại. Production QA chờ build36748.
+- ERR-016/02615/11 build cuối object-actions: node ../.run/workforce-build.mjs từfrontend exit0/1776modules/333.1s; transforming331.5s/RSS2655MB/CPU370s, complete333.1s. NămsourceSHA256 trước/sau khớp; distmarkers+manifest6assets xác nhận bản cuối. Không kết luận nguyên nhân build chậm đã giải quyết. Onboardingproduction sau build1440/360/API mô phỏng pass; objectproduction đang chạy. Evidence OBJECT-ACTIONS-2026-11-15.md.
+- ERR-036–041 xác nhận cuối15/11: node scripts/verify-object-actions.mjs --production trên dist cuối36748:24checks mỗi viewport1440/360/APIfixtures pass; sourceStrictMode27checks mỗi viewport pass; nooverflow/pageErrors=[]. Form guards/quan hệ/draft/thông báo/logout/ngữ cảnhtuần/focus và responseA→dialogB đã có browserregression. Typecheck/lint13unit/PWA5pass/Ruff/compile pass. Ngăn lặp bằng source+production UI scripts, prerequisite guards và generation scoping; PG10013 vẫnchặn, không E2E/backendclaim. [Evidence](../verification/OBJECT-ACTIONS-2026-11-15.md).
+- ERR-035 xác nhậnproduction15/11: normalrgb9,106,170/#096aaa/backgroundImage=none, hoverrgb7,81,138/#07518a; desktopcopy nằm trên hình, mobilekhôngoverflow. Sourceharness normalcam do thứ tự importCSS tĩnh khác lazyproduction, không sửa sản phẩm theo artifact harness. Googlebuttondisabledđúng nhãn chưacấuhình; chưa OAuthonline.
+- ERR-031 tái kiểm tra16/11/2026: người dùng báo health chạy OK từ Terminal của họ. Agent probe socket5173/8000/55432 vẫn PermissionError13, không có bằng chứng giới hạn của agent đã gỡ. Không retry fullPG/migration trực tiếp hoặc thay firewall/quyền. Chuẩn bị scripts/verify-postgres.ps1 chạy trong Terminal người dùng có kết nối, kiểm tra health+DBtest riêng, xuất JUnit/resultJSON. Parser/ASCII/config-validation và từ chối URLcamoc (không_test) đãpass; không phải DBassertionpass.
+- ERR-03116/11 kết quả runner từAgent: scripts/verify-postgres.ps1 dừng blocked_health, database=not_checked/pytest_exit_code=null; report test-results/postgres-20261116-004824-830-24452/result.json đãđọc. ValidateOnly trên WindowsPowerShell exit0, URLcamoc bịguardtừchốiexit3trướcsocket. [Evidence](../verification/POSTGRES-VERIFICATION-2026-11-16.md). Tiếp chạy cùng script trong Terminal người dùng có kết nối, đọc JUnit trước gọiPGpass hoặc sửa lỗi; không bypass sandbox.
+- ERR-03116/11 sau ảnh cài đặt: ảnh người dùng xác nhận Work network access đang bật. Agent chạy lại socket5173/8000/55432 vẫn PermissionError/errno13; urllib health URLError. Không kết luận người dùng chưa bật quyền, không xác nhận firewallWindows là nguyên nhân, không xem công tắc publicnetwork là bằng chứng quyềnloopback của runtime đã đổi. Không thay firewall/ACL hoặc resetWork. Cơ chế từ chối cụ thể còn chưa xác minh; giữ phương án Terminalngườidùng+report.
+
+- ERR-031 tái kiểm tra theo yêu cầu người dùng, 16/11/2026 02:05 Asia/Ho_Chi_Minh (19:05 UTC ngày15/11): Python socket.create_connection tới127.0.0.1:5173/8000/55432 đều PermissionError errno13/winerror10013; urllib.request tới /api/health trên8000 trả URLError chứa10013. Trạng thái vẫn blocked từ môi trường Agent; chưa xác minh lớp từ chối cụ thể hoặc dịch vụ offline. Không đổi firewall/ACL, không retry migration/fullPG; tiếp tục dùng runner trong Terminal người dùng có kết nối. Evidence: docs/verification/POSTGRES-VERIFICATION-2026-11-16.md.
+
+- ERR-031 điều tra cấu hình16/11: CODEX_SANDBOX_NETWORK_DISABLED=1; config người dùng windows.sandbox=unelevated, KLTNtrusted, không có sandbox_workspace_write.network_access. Không thấy requirements tại hai vị trí đã kiểm tra; không loại trừ policyhost. CIMlistener/firewall bị từ chối nên không quy lỗi firewall. Logmới không thêm nguyên nhân. Đã đối chiếu tài liệu OpenAI: nạp lại client/phiên rồi probe; cấu hình workspace-write network chỉ áp dụng client đọc nó, chưa chứng minh Workhost sẽ nhận. Không đổi bảo vệ hoặc chạyPG. Evidence POSTGRES-VERIFICATION-2026-11-16.md.
+- ERR-01716/11 chẩn đoán: Get-ChildItem .codex báo không tồn tại; sau đó dùng pathlib.is_file/is_dir trước đọc. Webfetch hai URL tài liệu .md trả DisabledError; đã đọc bản HTML chính thức thành công, không retry đường dẫn thất bại.
+
+## ERR-042 Công cụ từ chối Start-Process khi mở website
+- Lần gặp17/11/2026: command Start-Process Node hidden kèm mở URL bị blocked by policy, chưa thực thi. Nguyên nhân xác minh: policy công cụ từ chối command; chưa xác định rule cụ thể.
+- Đã xử lý: chạy node Vite trực tiếp (session78060), mở URL qua open_in_codex. HTTP frontend200, API health ok. Tránh lặp: dùng process trực tiếp và công cụ mở preview chuyên dụng.
+
+
+- ERR-017 17/11/2026 mobile loading: rg với wildcard trong đối số path trên Windows trả error123; git status báo workspace không có .git. Dùng rg trên thư mục với -g và kiểm chứng file trực tiếp; không suy ra trạng thái Git. Không ảnh hưởng sản phẩm.
+- ERR-017 cùng lượt: thư mục public/brand không tồn tại; rg --files xác nhận asset ở public/branding và public/icons. Đã đọc Brand.tsx và dùng đúng asset, không tạo bản sao thay logo nguồn.
+- ERR-017 17/11 mobile loading: npm run typecheck chạy nhầm workspace root báo ENOENT package.json; sửa cwd frontend rồi chạy lại. Không đổi dependency.
+
+## ERR-043 Màu nút và hover xung đột cascade
+- 17/11/2026: người dùng báo lỗi màu chữ/nền/hover toàn giao diện; đang xử lý. Đọc CSS xác nhận .public-nav > a:hover thắng màu trắng .public-nav-login; .danger ghi đè chữ trắng .button.danger; hover icon/slot/sidebar thiếu guard disabled. Kiểm chứng trình duyệt trước/sau sẽ ghi ở docs/verification/BUTTON-COLORS-2026-11-17.md. Không đổi hành vi nghiệp vụ.
+- ERR-017 tái diễn17/11: rg với đường dẫn frontend/src/*.css trên Windows báo123; sửa dùng rg frontend/src -g '*.css', exit0.
+
+- ERR-030 17/11 mobile loading: Playwright không tìm thấy Chrome tại Program Files/Google/Chrome/Application/chrome.exe (đường dẫn harness cũ). Typecheck/lint pass; đang tìm executable cài hiện tại trước browser QA.
+
+- ERR-017 tái diễn17/11 audit màu: đường dẫn Chrome của script cũ không còn tồn tại; browser launch thất bại trước truy cập. Inventory xác nhận Edge có sẵn, chuyển channel msedge; không cài/thay cấu hình trình duyệt.
+
+
+- ERR-017 audit17/11: PowerShell không hỗ trợ brace expansion danh sách path và wildcard path rg tự mở rộng; chuyển tìm thư mục với -g. Không ảnh hưởng app.
+
+
+- ERR-017 tái diễn 17/11 auth: rg đọc đường dẫn Auth.css và glob component đoán sai trả lỗi path; inventory xác nhận Auth.tsx import auth-clean.css, đã đọc đúng file trước chỉnh. Không ảnh hưởng sản phẩm.
+
+- ERR-010 tái diễn17/11 audit màu: đối chiếu code phát hiện fixture dùng /tasks thay /staff-tasks (contract paginated). Dừng lượt mở rộng để sửa fixture đúng endpoint, không thay sản phẩm để hợp thức hóa mock. Lượt105controls trước vẫn giữ bằng chứng riêng. Tối ưu audit lấy DOM document một lần mỗi trang.
+
+
+- ERR-013 tái diễn17/11 audit: mobile sidebar tồn tại nhưng mặc định hidden đúng thiết kế; wait visible timeout30s. Sửa harness đợi attached rồi mở menu bằng nút trước audit; không sửa app theo locator sai. Lượt đang chạy trước sửa được dừng, chưa có report mở rộng pass.
+
+
+- ERR-017 17/11 auth focus: typecheck TS2367 do biểu thức locale login được thay cả trong nhánh register đã narrow. Sửa nhánh register về nhãn gốc; kiểm tra lại bên dưới evidence auth focus.
+- ERR-03017/11 mobile loading đã xử lý: Edge cài sẵn tại Program Files (x86)/Microsoft/Edge/Application/msedge.exe; harness bốn viewport/motion cases exit0. QA_CHROME_PATH cho phép chọn executable. ERR-026: build cuối có timing hoàn tất559.4s/1776modules, exit0; không khẳng định đã giải quyết nguyên nhân build chậm.
+
+- ERR-043 kiểm tra mở rộng1258controls: liên kết portal-secondary ở register/forgot/activate có contrast3.7:1 trong4states, desktop+mobile (24failure records); disabledChanges/focusFailures/pageErrors đều0. Sửa màu nhóm liên kết và thêm hover rõ; cập nhật lại bundle cuối sau sửa.
+
+
+- ERR-016 tái diễn17/11: build1 exit0/1776modules/7m54s nhưng source auth-clean sửa sau khi module đã transform; Auth-Cn2wgHcQ.css vẫn #728196/thiếu hover portal-secondary. Đã xác minh bundle rồi chạy build cuối, không dùng build1 làm acceptance cuối.
+
+
+- ERR-043 đã xử lý17/11: source1258control occurrences×4states exit0; sourcepublic+menu251×4 exit0; buildcuối1776modules/5m9s exit0; browserdist251×4 exit0, không contrast/disabled/focus/pageErrors. Ảnh cuối đã xem, evidence BUTTON-COLORS-2026-11-17.md. Tránh lặp: khai báo cặp foreground/background theo variant, guard disabled, kiểm tra specificity và bundle cuối; giữ selectednavigation và ngoại lệ auth/onboarding.
+- ERR-016 xác nhận17/11: Auth-lQlWtbIo.css có secondary#53647b+hover, teal#147568/#0e594f và không #728196; browserproductionpass251cases. Không dùng kết quả build1 thay kết quả cuối.
+
+
+## ERR-044 Frontend local ngừng nghe cổng5173
+- 17/11/2026 người dùng báo website ngừng chạy sau lượt sửa. Get-NetTCPConnection xác nhận API8000/PG55432 còn listener, frontend5173 không còn. Đang khôi phục frontend; chưa xác minh nguyên nhân tiến trình kết thúc. Không restart/resetDB hoặc API.
+
+
+- ERR-017 17/11 locale: đường dẫn backend/app/routers/auth.py đoán sai; rg inventory xác nhận auth routes ở backend/app/api.py. Đã đọc contract thật trước ánh xạ lỗi.
+
+- ERR-044 khôi phục17/11: Start-Process node Vite hidden với stdout/stderr tại .run/vite-runtime.*.log, PID30820; Vite ready2685ms. GET landingHTTP200, APIhealthok, process còn sống qua command kiểm tra riêng. Nguyên nhân shutdown trước chưa xác minh; tránh gắn devserver vào phiên command tương tác ngắn, dùng tiến trình nền và log. Không đổiapp/DB/API.
+
+
+- ERR-013 17/11 auth-language: browser script timeout chờ Two-step verification sau quay lại từ recovery. Đang điều tra DOM/request và fixture; chưa kết luận lỗi app hay locator.
+
+- ERR-017 17/11 locale harness edit: Python read_text mặc định cp1252 gây UnicodeDecodeError trước sửa script; dùng encoding UTF-8 rõ ràng.
+ERR-017 17/11 copy banner: Add-Content dùng dấu ngoặc kép cong làm PowerShell tách argument; đổi chuỗi single-quoted, ghi lại docs thành công. JSX đã sửa đúng.
+
+- ERR-013 auth-language17/11: diagnostic request xác nhận fixture MFA_REQUIRED/MFA_INVALID; lần chạy sau pass1440/360, không thay app theo timeout. Nguyên nhân lần timeout đầu chưa xác minh; giữ script diagnostic để tránh kết luận sai. Evidence AUTH-LANGUAGE-2026-11-17.md. ERR-017 encoding/path đã phục hồi, checks cuối pass.
+
+- ERR-035 17/11 banner: probecomputed15px dù sửa clamp; waitfontsize timeout30s. Đã xác minh rule uniform typography cuối auth-clean.css font-size15px!important ghi đè h2. Thêm ngoại lệ scoped h2 sau rule; Edge1440/1366/1024 đo57.6/54.64/40.96px, khôngoverflow. Giữ font form15px. Evidence auth-language-2026-11-17/banner-size.json. Tránh chỉ kiểm tra declaration mà bỏ computed cascade.
+
+- ERR-035 17/11 starlight: ảnh contain nằm trong phần tử fullwidth khiến mask mép phần tử không trùng mép bitmap, ảnh QA còn vạch dọc. Sửa width min(100%,80dvh)/height auto/căn giữa đáy để mask đúng mép ảnh; chụp lại1440/1366 và xem, vạch cắt hết. Evidence AUTH-STARLIGHT-2026-11-17.md.
+
+- ERR-010 18/11 register-reference: harness đếm cả POST auth/refresh nên mismatchguard kỳ vọng0 nhận1. Sửa chỉ đếm mutation /auth/register; không đổi app theo assertion sai.
+
+- ERR-013 18/11 register-reference: Playwright click nút Google aria-disabled chờ enabled rồi timeout. Dùng dispatchEvent để kiểm tra callback chỉ hiện nhãn chưa cấu hình; giữ aria-disabled đúng trạng thái sản phẩm.
+
+- ERR-004/031 18/11 owner signup: pg_isready127.0.0.1:55432 noresponse; đang đối chiếu cluster/log trước kiểm chứngPG, chưa DBpass.
+
+- ERR-006 18/11 signup migration: gọi Alembic chưa nạp .env nên JWT_SECRET configguard dừng trước DB; sửa nạp env theo run-local, dùng MIGRATION_DATABASE_URL không in giá trị. ERR-013 signupUI timeout chờ headingTạochinhánh, đang lấy DOM/request trước kết luận.
+
+- ERR-010 18/11 signupUI: diagnosticpageErrors query.data?.some is not a function; fixture /notifications trả itemsobject thay vì array theo contract. Sửa fixture, không sửa app theo dữ liệu giả.
+
+- ERR-004 18/11 ownersignup resolved: đúngcluster native55432 no server, start tiến hành automatic recovery từ shutdown trước, log00:23:13ready/pg_isreadyaccepting; targetedPG15pass. Khôngreset/xóadữliệu. ERR-006 nạp .env theo run-local dùng migrationDSNprocess, python-mbackend.app.migrate exit0 áp0019/quyềnruntime. ERR-010 fixture /notifications sửa array, ownerUI1440/360pass; ERR-013 timeout liên quan resolved. Evidence OWNER-SIGNUP-2026-11-18.md.
+- ERR-017 tái diễn18/11 sidebar: git status báo workspace không có .git; dừng dùng Git, kiểm chứng file trực tiếp. Không thay repository hay cấu hình ngoài workspace.
+
+## ERR-045 Tổng quan báo đủ người khi chưa có ca
+- 18/11/2026, S01 plan32: code inspection xác nhận missing=[] được hiển thị “Các ca đã đủ nhân sự” cả khi tuần chưa có ca; thanh tải chia target_minutes=0 tạo NaN/Infinity. Đã sửa phân biệt chưa có tuần/chưa có ca/đủ người, CTA tạo ca/xem lịch, nhãn nháp/công bố và guard target>0. Đang kiểm chứng; chưa kết luận browser pass.
+- ERR-010 18/11 S01 browser: harness cắt /api thay vì /api/v1 nên refresh trả [] và về login, heading timeout. Đã đối chiếu api.ts, sửa prefix fixture; không sửa sản phẩm theo lỗi harness.
+- ERR-020 18/11 S01: patch STATUS dùng anchor # không tồn tại; verification failed, không sửa application. Chuyển append checkpoint với UTF-8 rõ ràng.
+- ERR-045 xác nhận18/11: typecheck/lint exit0; browser fixture8cases1440/360 pass empty/no-week/target0/error và CTA. Chưa nghiệm thu toàn S01/backend; giữ gate mở. Tránh lặp: phân biệt không có nhu cầu và đủ nhân sự; guard mẫu số trước tỷ lệ.
+- ERR-010 S01 18/11 mở rộng: pytest 1failed3passed vì employee /schedules là manager-only403 trước objectscope404; test kỳ vọng sai, giữ API contract. Browser fixture Invalid time value sau CTA: đang xác định trường thời gian thiếu, chưa gọi appbug.
+- ERR-045 S01 complément18/11: inspection du retry constate refetch des queries désactivées sans period, dont queryFn utilise period.id. Corriger le retry conditionnel avant validation no-week+error. Aucun résultat inventé.
+- ERR-020 tái diễn S02: patch docs dùng anchor # cho plan04 chưa đọc header, verification failed. Không thay file sản phẩm; bỏ hunk đoán và dùng append. Không lặp anchor chưa xác minh.
+- ERR-010 S03 18/11 regression object-actions: luồng nhân viên đã qua nhưng assertion authhover cũ mong rgb(7,81,138), nhận teal rgb(14,89,79) đúng yêu cầu17/11. Không sửa UI về màu cũ; cập nhật expected theo AUTH-FOCUS/BUTTON-COLORS rồi chạy lại. Không ghi toàn harness pass từ lượt này.
+- ERR-010 S03 follow-up: giữ regression auth ngoài scope chưapass; thêm --employees-only với output riêng để kiểm chứng đúng phần nhân viên/late-response/error-retry, không ghi đè report full cũ hay giả claim authpass. Expected cũ chưa đổi vì cần cập nhật toàn bộ registercontract ở task auth riêng.
+- ERR-017 S04 18/11 typecheck: thêm type Candidate trùng Candidate của AI scheduler, TS2300/TS2339. Đang đổi tên domain mới thành RecruitmentCandidate/RecruitmentCandidateDetail; không đổi contract AI hay code Schedule để che lỗi.
+
+## ERR-046 Sai ID người nhận khi nối thông báo hợp đồng
+- 18/11 S05, code inspection trước test: contracts.publish truyền user_id vào svc.notify(db, employee_id, message), có thể bỏ thông báo. Đã đối chiếu services.py và sửa dùng row.employee_id. Sẽ xác nhận bằng test phát hành→own notification; không gửi thông báo bên ngoài.
+
+## ERR-047 Kỳ hợp đồng không hiển thị năm
+- 18/11 S05 visualQA: card dùng date() mặc định dd-MM, hợpđồng2030→2031 có cùng ngày/tháng trông như cùng thờiđiểm. Sửa format riêng hợpđồng đủ ngày/tháng/năm; exportISO đãcó năm. Xácnhận bằng browser2030/2031 và screenshotcuối, không đổi format toànapp.
+
+## ERR-048 Tổng thiếu người và validation cũ trên màn hình lịch
+- 18/11 S06 inspection: thiếu người dùng total-assignment không theo từng requirement; validation không gắn schedule/version/inputrevision. Sửa tổng thiếu theo từngvịtrí và gate Review theo snapshot hiện tại, clearvalidation khi thao tác. Thêm singleflight cho run() và tải đủ employee pagination thay cap100 để không mất tênngười. Backend vẫn validate lại mọi ghi. Đang kiểm chứng PG+browser, chưaclaimpass.
+- ERR-010 S06 browser18/11: fixture tái dùng jobid cho hai lần tối ưu, ReactQuery giữ jobstale theo đúng cachekey nên applydisabled và timeout. API thật tạo jobid mới; sửa fixture counter/id riêng mỗi job, không bật forceapply hoặc đổi cache sản phẩm để làm testpass.
+- ERR-017 S08 inventory18/11: đường dẫn infra/compose.yaml đoán sai (SilentlyContinue), commandexit1; không dùng nội dung giả, dùng rg --files để tìm compose khi cần. Không sửa cấu hình ngoài workspace.
+
+## ERR-049 Quan hệ người nhận của quy tắc tắt chưa được kiểm tra scope
+- 18/11 S08 inspection: PUT taskrule chỉ gọi recipient() khi active=true, có thể gán employee_id khác cơ sở lúc tắt rồi output tên ngoài scope. Chưa có rule vận hành được tạo. Sửa luôn scoped employee trước mọi update, activecheck riêng; worker recheck employee.branch_id. Thêm PGtest inactiveforeign422/404 và không lộ tên.
+- ERR-020 S08 runversion: patch testline không khớp Ruffformat, cảpatchverificationfailed nên chưa thay code. Đọc vùng thực rồi patch đúng, không retry hunk đoán.
+- ERR-010 S08visualfixture: next_run_at dùng tomorrow timestamp bấtkỳ khôngkhớp giờ08:00 và edit giữlast_resultcũ. Sửa fixturetime08HCM/last_result theoAPI, không đổithuậttoánworker đãpass timezone.
+- ERR-020 S09 auditreason: patch dựa trên bố cục audit chưa đọc sauRuff nên verificationfailed, chưa thayfiles. Đọc đúngdòng trước sửa, giữ cùngID lỗi thao tác.
+
+## ERR-050 Lý do phát hành hoặc lưu trữ nội bộ chưa được lưu
+- 18/11 S09 inspection trước migration/test: Decision.reason nhận nhưng Audit chỉ lưu action/resource, mất lý do publish/archive. Thêm InternalPostEvent append-only cùngversion và reason, APIhistory chỉ manager thấy. Migration0023 chưaáp dụng khi sửa, khôngsửa migration đãrelease. ChờPGassert lýdo/history và trigger.
+
+## ERR-051 Giới hạn text chung không khớp form nội dung dài
+- 18/11 S10 reread Schema phát hiện safe_text hardcap4000 trong khi S04description10000/S05body100000/S09body100000. Các case ngắn đãpass nhưng inputdài sẽbịreject trước fieldvalidator. Đang sửa override rõ theo DTOfield, giữ mặcđịnh4000/controlchar/1MBrequestguard cho phầnkhác; thêm boundary4001/max/max+1 test và rerun3domain trước tiếpS10. Khôngsuy UImaxlength thành APIacceptance.
+- ERR-017 18/11 continuation: execsession46887 không còn trong host sau toolupdate, wait báo Unknownprocess; đã đọc JUnit long-content-postgres.xml thay vì bịa sessionexit. Artifact23tests/0fail/0error/1skip/33.256s; không chạy lại vôcớ.
+- ERR-051 đã sửa scoped text_limits ClassVar cho body100000/description10000, default4000 và controlchar/extra-forbid giữ. JUnit long-content-postgres.xml:22pass1skip/0fail/0error33.256s (23tests); routeboundaries4001/100000/100001, longdoc persistence, controlchar và clientoverride bịchặn; regression3domain+requestsecurity. Rủiro skip ghi trong evidence, khôngclaimskip làpass.
+- ERR-006 S10 18/11: pytest payroll/incidents6setuperrors ở migration0024, đang điều traSQL thực; chưa áp local0024, chưa reset DB. Chạy mộtcase với loggọn để lấy nguyênnhân trước sửa, không gọi là lỗi quyền/socket.
+- ERR-006 S10 nguyênnhânSQLđãxácđịnh: PL/pgSQL IF với CASE chưa ngoặc tại guard_payroll_voucher, SyntaxError vịtrí CASE/THEN; thêm ngoặc cho biểu thức CASE. Migrationtesttransaction rollback, khôngresetdatabase. Xácnhận lại migration+payroll/incidents.
+
+## ERR-052 Nút phụ trong Form có thể submit ngoài ý muốn
+- 18/11 S10 rà Button: component không đặt type mặc định, HTML coi nút phụ trong form là submit. Ảnh hưởng áp dụng mẫu, phân trang người nhận, quay lại trong các form mới khi trường đã hợp lệ. Đã kiểm tra chỉ có2nativeform: Form dùng Button type=submit rõ ràng, contact dùng nativebutton type=submit. Đổi Button mặcđịnh type=button, giữ explicitSubmit; thêm browser applytemplate khiđủfield phải0writes trước nútLưu và regressionform/employee/task. Không đổi style/quyền.
+- ERR-017 S10 Ruff F401 test_payroll_finance.py unused selectimport; migrationlocal0024 vẫnexit0. Bỏ import thừa và checklại, không sửa ứngdụng theo linttest.
+- ERR-052 xácnhận: contracts1440/360 pass gồm áp dụng mẫu khiformđủfield vẫn0writes trướcLưu; object-actions--employees-only/Formguard pass1440/360. NútSubmit explicit vẫn gửiđúng, defaultsecondarykhôngsubmit.
+
+ERR-017 lần gặp18/11 S11: Get-Content backend/app/reports.py báo không tồn tại (hai lần cùng batch đọc). Chưa đổi sản phẩm; dùng rg tìm route thực trước đọc, không giả định tên module từ frontend.
+
+ERR-017 lần gặp18/11 S11: typecheck TS6133 HrReportsPage import chưa dùng trong lúc nối từng patch. Bổ sung Route ngay trước check lại; không xem trạng thái biên dịch trung gian là pass.
+
+ERR-017 lần gặp18/11 S11: Ruff F401 datetime.timedelta thừa trong test_hr_reports.py; xóa import không dùng, chạy Ruff lại. PostgreSQL3tests đã pass trước staticcheck, không suy staticpass từ pytest.
+
+ERR-017 S11 lint warning ReactRefresh do export constants chung component; chuyển reportLinks sang report-links.ts, sourcecheck lại.
+
+## ERR-053 Preview cấu hình trước ngày hiệu lực thiếu currentpolicy
+18/11 S12 codeinspection: allowanceeffective giữa tháng nhưng preview tháng đó gọi effective_policy(firstday).id có thể None. Đang sửa guard rõ ràng trả409, bổ sung PGboundary; chưa coi là đã kiểm chứng.
+
+ERR-020 S12 patch recipients khôngkhớp dòng if đãPrettierwrap, toànpatchkhôngáp. Đọc anchor chínhxác rồi táchpatch, khôngcoi phầnbackend đãsửa.
+
+ERR-017 S12/S13 inventory rg báo frontend/src/pages/Shifts.tsx khôngtồntại; chuyển rg--files trước đọc, khôngđoán tênfile từmenu. Chưa đổi scope S13 trước gateS12.
+
+ERR-013 S12 browser getByLabel Ngàyhiệulực match cả checkboxbật vìsubstring; dùng exact:true đúngdatecontrol. Khônglỗiứngdụng, chạyharnesslạisaufix.
+
+ERR-053 resolved18/11: currentpolicy None đượcguard409; test_versions_effective kiểmtra giữa-tháng preview vàdisable/superseded. CombinedPG8pass21.17s, không500. Tránhlặp: khôngdereference optional hiệu lực trướcguard.
+
+## ERR-054 Gỡ phân loại danh mục không được xóa liên kết khác
+18/11 S13 codeinspection: form Gỡ phân loại này đang gửi null theo kind ngay cả khi nhân viên thuộc entrykhác, nhấtlà entryarchived. Đang giới hạn nútgỡ chỉhồsơ liênkếtđúngentry; backendthêm expectedcurrent guard đểracekhôngxóaquan hệkhác. Chưabrowserpass.
+
+ERR-013 S13 browser timeout Sửadanhmục: Escape gửi ngay khi formbiếnmất nhưngrefresh cònpending/closeguardđúngchặn. Form đãclearselected trước awaitrefresh, gây khoảngchuyểntiếp thiếu phản hồi. Chuyểnclearselected saurefresh đểformpending tồn tại đếnxong, rồi chạyharnesslại. Khôngforceclick/waitsleep.
+
+ERR-013 S13 táidiễn cùngtimeout sauđổithứtựrefresh; giảthuyếtclearselectedsớm chưađủ bằngchứng. Giữchưaresolved, bổsungharnessscreenshot/DOMstate khi lỗi đểxácminh trước đổithêm hoặc lặp cáchcũ.
+
+ERR-013 S13 screenshot/DOM xácnhận modalvẫnmở lúc timeout dù mainđãcóSửa; Escape thờiđiểmpendingkhôngđượcđóngtheoguard. Thêm nútHoàntấtphânloại disabledtheobusy đểuser/harness có readinessrõ; harnesstoBeEnabled rồiđóngvàassertdialog0, khôngđợi sleep. Chưakếtluậnpass trước chạy.
+
+ERR-054 resolved18/11: UIdisables gỡ khi selectedkhôngđúngentry và chặn submit entryarchivedkhôngphảithamchiếucũ. Backendversionguardhiệncó đãchặnrace nên khôngthêmexpectedcurrentfield thừa; PGstale409/crossscopeSQL pass. Browser1440/360 gán→archive→lọc đúngngười→gỡ pass; giữ trườngkhác trongrequest. ERR013readiness: Hoàntất disabledđếnhếtpending,harnesswaitenabled vàdialog0, cả2viewportpass.
+
+## ERR-055 Form policy gắn revision mới vào giá trị nhập cũ
+18/11 S14 codeinspection: SettingsPage uncontrolleddefaultValues nhưng onSubmit lấy me.branch.revision mới sau refresh, cóthểghiđèpolicybằnggiátrịcũ màkhông409. Đang giữ snapshotrevision/vàgiátrịcùnglúc, explicitreload, PG+browser stalecheck.
+
+## ERR-056 Chủ cơ sở/nhân viên thiếu đường thiết lập MFA trong cài đặt
+18/11 S14 codeinspection: MFA API hỗtrợmọirole nhưngMfaSetup chỉrenderadminshell; SettingsPagekhôngcóentry. Đangnốicomponenthiệncó chotàikhoảnnghiệpvụ, khôngtựbậtMFAthậtchouser; kiểmchứngPGvàbrowserfixture.
+
+ERR-010 S14 harness đếm submenu51 sai phép cộng; cấu trúcthật2+3+2+3+3+2+8+10+9+8=50. Sửaassert50, không thêm menuthừa đểkhớptest.
+
+ERR-017 S14 rg frontend/src/*.css truyềnwildcardliteralPowerShell gâyoserror123. Dùng rg -g '*.css' frontend/src, khôngđườngdẫnwildcard trực tiếp.
+
+ERR-013 S14 hồi quy schedule-sidebar line90 sauclick Phụcvụ1/1 khôngcó dialog Gợiýnhânviên; DOMcho thấy manualdraft vẫnđúng route và nút, chưaxácminh ngườidùngclick chưa hay drawer bịđóng. Đọc script/code trướcfix, khôngclaimfullbrowserpass. Cácsuite khác vẫnchạy độc lập.
+
+ERR-013 S14 schedule: harnessclick slotngaysauclicknavigation, chưađợimanualheading, cóthểclickslotcủaautomaticcũrồiunmount. ThêmwaitheadingLịchlàmviệc đúngcontext trướcclickslot; DOMfailuređãchứngminhđếnmanualsauđó nhưngkhôngcònselection. Chạyisolatedđểxácnhận, khôngđổiproductionscheduler.
+
+ERR-030 lần gặp18/11 S14 runtimehealth: Invoke-RestMethod127.0.0.1:8000/api/health trả activelyrefused (không10013). Chưaxácminhnguyênnhân tiếntrìnhAPI dừng; đangđọc listener/log/script đểkhôiphụcriêngAPI, khôngresetDB/volumes. BrowserfixturevàtestDBpass khôngthaythếruntimehealth.
+
+ERR-055/056 resolved18/11 source: GETsettings-snapshot branchlock lấypolicy+registrationcùngrevision, formcapturedrevision vàexplicitreload; MFAcomponentnốichủ/nhânviên. PG9passed2warnings22.77s(settings/accountsecurity/loginmfa), browser1440/360staleoldrev1→409→reloadrev2→save, MFAsuccess/employeeownpolicyhidden, errors=[]. KhôngbậtMFAthật chotàikhoảnvậnhành.
+ERR-013 schedule hồi quy cuối: waitmanualheadingrồiclickslot, isolated1440/360pass toàn3route/validation/solver/101employees; khôngđổisource scheduler. ERR010submenu50assert chạy lạipass.
+ERR-030 runtime18/11 restored: hidden API launcher25768, reloader25420/server8112; log startupcomplete, GET127.0.0.1:8000/api/health200 statusok/version1.0.0. Chưaxácminh nguyênnhân tiếntrìnhcũdừng; khôngreset/restartDB. scripts/run-local.ps1 dùngruntimecredentials vàbỏmigrationenv.
+
+ERR-013 S14 cuốivisualQA: ảnhpayrollbundle360 chụpngaysauclicklinkcredits từoutstanding nên chỉskeleton; cácassertluồngtrướcđópass nhưngảnhkhôngchứngminhtrangđãtải. Thêmwaitheading+referenceCTcredit saunavigationtrướcchụp, rerunharnesssource/bundle. Khôngđổisourceapp/rebuild.
+
+ERR-013 cuốivisualpayroll: productionharnessrerun sauwaitheading+CTcredit exit0 ở1440/360, ảnhready360đãxem; sourceappkhôngđổi, buildmanifestgiữđúng. Ảnhsidebarproductionđọclạiriêng hiểnthịđúng (tooloutputgộptrướcđókhôngđủđểkếtluậnsaiảnh).
+
+ERR-017 18/11 đối chiếu quyền/pgAdmin: lệnh PowerShell dùng braceexpansion backend/app/{...}.py gâyParserError trước thựcthi. Sửa dùng -g hoặc liệt kêpath riêng; chưacómutationdatabase hoặcpgAdmin.
+
+## ERR-057 Chuẩn bị kết nối pgAdmin dừng ở subprocess
+18/11: python scripts/setup-pgadmin.py trả CalledProcessError (đãẩntraceback/DSN đểkhônglộsecret). Đangxácđịnh ACLfile haypg_dump, đọcstatemutationtrướcrerun. Khôngresetdatabase.
+
+ERR-057 resolved18/11: ACLsubprocess -Command khôngnhậnpath qua args0, filevẫn0byte vàtransactionchưaCREATE ROLE. Truyền riêngpath quaenvKHUB_PGADMIN_PASSFILE, đặtACLtrướcghi; setup rerunpass:68bảng150FK,viewerwrite/create/authselectfalse. Khônglộpassword.
+
+## ERR-058 pgAdmin chưa khởi tạo SQLite cấu hình
+18/11 load-servers officialCLI trả pgadmin4.db doesnotexists; pgAdmin9.19 mới cài chưa từngchạy. Chưaimportserver, khôngliênquanDBPostgreSQL. Đangchạysetup-dbchodesktopexistinginstall rồiimportbổsung khôngreplace.
+
+ERR-058 resolved18/11: setup.pysetup-dbDESKTOPmodeexit0 tạo configSQLite mới, load-serversbổsung1group+1serverkhôngreplace; dump-serversxácnhận1server. DriverPython/libpqcủapgAdminđọcconfigexport+passfilekếtnốicamoc:55432OK; write/authselectbị42501. Dependencywarning unnamedCHECKcủapgAdminsetup đãghi,khôngphảilỗiappKHub. Evidence permissions-pgadmin-2026-11-18/pgadmin-connection.json.
+
+ERR-017 18/11 RBACaudit: importmainđểliệtkêroutethấubootstrap.envnênJWT_SECRETguarddừng. Khônghạguard; nạpenvprocess-onlynhưrun-localrồidùnginventoryschema, khônginsecret.
+
+ERR-017 RBAC A01: Ruff F401 cácimport BranchOwnership/BranchManagement/manages_branch sauchuyểnsangresolver. Xóaimportkhôngdùng vàchecklại, chưaclaimPG/browserpass.
+
+## ERR-059 A01 bộ kiểm thử quyền mới có failure
+18/11 pytest test_action_permissions+management+branch_scope xuất F đầu suite; đang đợi traceback để phân loại, chưa xác nhận nguyên nhân. Không đánh gate A01 pass hoặc chạy migration DB vận hành trước kết quả.
+
+ERR-059 xácminh traceback:4failure đềueventgrant snapshotchứa updated_at datetime chưaencodeJSONB, TypeErrordatetimenotJSONserializable; transactionrollbackkhônglưugrant. Sửa event dùng jsonable_encoder;khônghạaudit hoặc bỏsnapshot. 8testlegacy/scopeđãpass tronglầnđầunhưngchưaA01done.
+
+## ERR-060 Phiên bị thu hồi trong lúc chờ mutation
+A01codeinspection: actor kiểmtrasessionđầurequest nhưnglock_branch/chốtquyền chỉđọclạiaccount/grant, chưarechecksession sauchờlock. Giảthuyếtrequest cóthểghi sauđăngxuất/thu hồiphiên; đangthêmPGregression đểxácminhtrướcsửa.
+
+ERR-060 đãtáihiệnPG: test_session_revoked_between_actor_and_locked_write mong401nhưngtrả201vàtạotasktest. Nguyênnhânxácnhậnsessionkhôngđọclạitronglock. Sửa lưu sid/exp từJWTvàrecheck session/MFA dưới transaction trước ghi; khôngđổiJWTpayloadquyền.
+ERR-020 A01 patchtestmớiđặttrướcnửacuốitestworker; phát hiệnkhiđọctail, chuyểnfunctionmớixuốngcuốifile trướcchạylại, khôngbỏtestcũ.
+
+ERR-010 A01 account_securityregression:403thay404chotài khoảnemployee tự gọi recovery-grants do gatequyềnmớitừchốitrướctraobject. Đây là hợp đồngdenyauthorization mới, giữnguyênowner/adminrecovery, khônghạgateđểkhớptest. Cậpnhậtassert403vàbổsunggiảUUIDcũng403đểkhôngenumobject. ERR060testsession401đãpass trongsuite10pass, còngateA01chờsuitecuối.
+
+ERR-010 A01 browser: fixture409 dùng detail thay message của envelope KHub nên UI hiện lỗi chung, assertion Tải lại thất bại. Sửa fixture theo handler thật; không đổi API client để hợp fixture sai.
+
+ERR-010 A01 role lifecycle: sửa vai trò đang có grant bộ phận sang quyền toàn cơ sở trả409 đúng xung đột trạng thái; test mới mong422 sai contract. Giữ409 và bổ sung kiểm chứng role không đổi, sửa test theo API.
+
+ERR-017 A01 thao tác: python -c với quote lồng PowerShell bị parser từ chối trước sửa file. Chuyển apply_patch trực tiếp, không lặp shell quoting.
+
+ERR-010 A01 frontend fixture: typecheck từ chối ép object thiếu trường sang Me. Điền đầy đủ fixture và dùng satisfies Me; unit pass trước đó không thay typecheck.
+
+ERR-059 resolved A01: jsonable_encoder snapshot;23test quyền/regression và7lifecycle mới pass trênPG thật. Không bỏ audit. ERR-060 resolved A01: revoked session dưới branch/account lock bị401 trướcwrite;23test regressionpass. Browserfixture lỗi envelope ERR010 đã sửa và1440/360pass; không coi là backendE2E.
+
+## ERR-061 Mã mời còn dùng được khi người cấp mất quyền mời
+A03 code inspection: register kiểm tra issuer còn quản lý bất kỳ hành động, chưa kiểm tra employees.invite và bộ phận hiện tại. Đang thêm PG regression cho issuer còn tasks.read nhưng mất invite; chưa gọi nguyên nhân tái hiện trước kết quả.
+
+ERR-061 tái hiện PG: mất employees.invite nhưng còn tasks.read, claim trả201 thay422. Đã thay kiểm tra bằng permits_employee đúng action + bộ phận, giữ lock và kiểm tra issuer active. Đang chạy regression.
+
+ERR-017 A06 đọc source: đoán tên scheduling/Availability/Swaps và wildcard trong argv rg trên Windows gây missingfile/error123; dùng inventory rg --files và file Employee.tsx đúng. Không có mutation từ các lệnh đọc lỗi.
+
+## ERR-062 Gate quyền chặn người nhận từ chối đổi ca của mình
+A06 inspection: policy /swap-requests/*/reject yêu cầu swaps.review nhưng domain cho người nhận từ chối. Đang thêm PG regression để xác minh trước sửa.
+
+ERR-062 tái hiện: recipient Bob trả403 thay200; policy gate từ chối trước domain. Sửa reject có personal fallback, domain tiếp tục chặn người không tham gia/không có review. Đang regression.
+
+## ERR-063 Trang xem lịch cần danh sách nhân viên nhưng thiếu quyền phụ thuộc
+A06 inspection xác nhận SchedulePage luôn tải /employees để hiển thị assignment nhưng schedule.read chưa kèm employees.read. Bổ sung phụ thuộc đọc công khai trong catalog/role response và resolver, không thêm quyền ghi; đang kiểm chứng PG/UI read-only.
+
+## ERR-064 Bộ chọn người nhận dùng phạm vi đọc thay hành động giao
+A08 inspection: nhiều role có thể xem toàn cơ sở nhưng chỉ giao một bộ phận; picker dùng employees.read nên đề xuất cả người không được giao. Backend write đã chặn404, không lộ thêm dữ liệu ngoài quyền đọc. Thêm purpose whitelist và filter theo cap trước count/page; task/rule/invite pickers dùng đúng action, đang PG/UI regression.
+
+ERR-010 A08 browser: central route guard mới đưa employee từ /tasks/automatic về /app, harness cũ mong /tasks/mine. Cả hai không mở quyền, nhưng chọn fallback về công việc cá nhân để giữ đúng luồng công việc cũ; đang sửa guard và chạy lại.
+
+
+## ERR-065 Thống kê phân công có CSV whitespace và biểu đồ 0/0
+A11 inspection: Reports.tsx CSV chỉ chặn công thức ở đầu trực tiếp, chưa xét whitespace; width chart tính0/0 khi phút phân công và target đều0. HRReports/Attendance đã có regex whitespace riêng. Sửa ReportsPage cùng boundary browser CSV/zero; chưa xác nhận Excel provider.
+
+ERR-060 lần gặp A14: các mutation dùng lock riêng (branch edit/Wi-Fi/status, legacy management, admin provisioning) chưa gọi recheck session mới. Đang mở rộng cùng sửa đã xác minh sang các lock đó, giữ thứ tự khóa và kiểm tra role/scope; PG regression riêng cho legacy grant đang tái hiện trước sửa.
+
+## ERR-066 Bộ chọn cơ sở thiếu phân công quyền chi tiết
+A14 inspection: GET/branches chỉ chọn home và BranchManagement cũ, chưa thêm BranchAccessGrant nên delegate không chọn được cơ sở được giao qua vai trò mới. employee_count cũng đếm toàn cơ sở thay phạm vi đọc. Đang thêm PG regression cho custom grant ở cơ sở thứ hai và thu hồi; chưa gọi pass từ health200.
+
+ERR-020 A14 testappend anchor tên function đã được formatter xuống dòng nên patch không match. Đọc tail thật và dùng body cuối làm anchor, patch kế tiếp áp thành công; không có mutation từ patch thất bại.
+
+ERR-016 A14: phát hiện bổ sung refresh branch selector sau checkpoint build36821. Dừng đúng PID32804 (commandline Vite build đã xác minh), không dừng Vite dev server/API/DB; build này không được nghiệm thu. Sau sửa App sẽ tạo manifest mới và build lại từ source cuối. FullPG94565 đang chạy code backend trước bổ sung branchlist ERR066, nên cần regression/final suite sau sửa.
+
+ERR-020 A14 docs: patch chung có anchor '#' không khớp title nên toàn patch bị từ chối, kiểm tra file xác nhận chưa đổi; đọc title thật rồi áp lại đúng ngữ cảnh. Không dùng placeholder hunk cho file chưa đọc.
+
+ERR-059 A14 full suite: sau hơn100test xuất F trước Redis skip; chưa có traceback, chưa phân loại. Đang đợi kết quả đầy đủ, không claim fullPG pass; giữ nguyên test và backend guards đến khi có nguyên nhân.
+
+## ERR-067 Mẫu ca bị gate đọc cá nhân xóa quyền quản lý
+FullPG A14:134pass1fail1Redis skip438.53s. test_cache_revision_branch_isolation_and_live_permission xác nhận grant legacy active vẫn GET/shift-templates403 thay200. Nguyên nhân policyGET nhóm ca chỉ personal, không nhận capability nên manager dependency thấy false. Sửa GET nhận schedule.read cùng personal fallback; handler manager tiếp tục chặn nhân viên thường ở mẫu ca. Không sửa assertion để bỏ quyền legacy hợp lệ. Cần full suite cuối sau sửa và ERR066.
+
+ERR-060 resolved bổ sung A14: legacygrant owner sau revoke trả401 thay200, không ghi grant; owner/admin regression11pass33.11s. ERR066 branch switch/count regressionpass (2test cùng template7.93s), role/grant tắt loại cơ sở khỏi selector và X-Branch-ID403. ERR067 sửa gate mẫu ca: legacyactive200, revoke403 và không đọc cache sau revoke; regressionpass, full cuối đang chạy. Build47754 Vite PID11208 khởi20:03 vẫn transforming, chưa kết luận treo hoặc pass; frontend source giữ nguyên từ manifest mới.
+
+ERR-013 A14 ảnh quyền: fullPage chụp sau modal/keyboard focus đang ở skip-link nên link hiển thị đè vùng đầu trong ảnh fullPage; chức năng/viewport assertions đều pass. Cho focus heading và scrolltop trước ảnh, không đổi source app/build; chạy lại riêng harness quyền source+bundle để ảnh ready nhất quán.
+
+## ERR-068 Worker local chưa được nạp lại sau thay authorization
+A14 runtime inspection: launcher22724/Python25572+28440 khởi01:40 trước các sửa quyền mới, script không autoreload. Chưa có bằng chứng worker đang nạp task_rules/authorization hiện tại. Đã xác minh commandline đúng worker dự án; nạp lại riêng các PID đó, giữ nguyên API/DB/volume, không reset job. Lease/dedupe xử lý công việc còn dở theo logic đã test.
+
+Kết thúc A14: ERR059–067 resolved_local, full-final PostgreSQL136pass1Redis skip0fail/0error;15production suites1440/360pass, source/dist hashes không đổi. ERR013 ảnh quyền rerun source/bundle pass sau focusheading/scrolltop; không sửa app/build. ERR068 resolved_runtime_reload: worker mới30244/11880/33736 khởi20:20:15,stderrtrống, API/proxyhealth200; không claim tạo job mới. Chưa Redis thật/providerUAT/deploy. Xem acceptance.json và STRICT-PERMISSIONS-PAGES-2026-11-18.md.
+
+ERR-017 B01 static check: private_files.py còn import Query không dùng, RuffF401. Xóa đúng import và chạy lại; không gọi gatepass trước PG/UI.
+
+## ERR-069 POST ảnh công việc bị route action tổng quát bắt nhầm
+B01 PG3fail1pass: POST/staff-tasks/{id}/files trả422 trước handler upload; hợp đồng uploadpass. Kiểm tra route cho thấy /staff-tasks/{tid}/{action} đã đăng ký trước route files, đòi version/reason. Sửa thứ tự đăng ký route cụ thể trước route tổng quát; không hạ validation Action. Đang regression.
+
+ERR-017 B02 Ruff: hai import thừa và lambda gán trong formatter ngày. Xóa import, đổi thành def local; typecheck đãpass nhưng chưaclaimPDF/cryptoPGpass.
+
+ERR-013 B03 browser19/11: trường hợp Google chưa cấu hình cố click nút aria-disabled=true nên Playwright chờ enabled rồi timeout; các bước trước đã chạy nhưng chưa có artifact kết quả cuối. Sửa kiểm thử trạng thái thiếu cấu hình bằng kiểm tra aria-disabled và thông báo, không force-click hoặc giả provider đã cấu hình.
+
+ERR-020 B04: patch models dùng anchor trước formatter không match, toàn patch bị từ chối; kiểm tra ADR chưa tạo. Đọc tail và vị trí Identity thật, chuyển thêm model ở cuối file sau Identity thay vì chèn đầu file.
+
+ERR-010 B04 PG:5pass1fail, test swap dùng helper quyết định gửi thêm reason nhưng schema swap chỉ nhận version, vì vậy422 trước handler. Sửa helper payload đúng hợp đồng swap, không nới extra-forbid của API. Chưa claim B04gatepass.
+
+ERR-020 B04 nối UI: hunk filter permission không khớp dòng đãformat, tool từ chối toàn patch. Đọc dòng thật rồi áp lại; không dùng force hoặc bỏ chức năng lọc.
+ERR-017 B04/B05 19/11: Ruff báo hai import test không dùng, đã xóa và check toàn backend pass. Lệnh đọc đoán tên payroll_configs.py/PayrollConfigs.tsx không tồn tại; dùng rg --files để tìm đúng payroll_policy.py/PayrollPolicy.tsx, không suy thiếu module từ tên đoán.
+ERR-010 B04 inbox 5 loại: suite21pass1fail do test_action_permissions còn so exact counts3loại. Cập nhật hợp đồng expected profile/task0, giữ assertion department và tổngcount. Không thay scope để làm test pass.
+ERR-017 B04 style lookup: rg với frontend/src/*.css bị Windows error123; dùng rg -g *.css trên thư mục, không truyền wildcard path. Không có thay đổi app do lệnh đọc thất bại.
+ERR-013 B05 browser: harness tìm nút Chọn nhưng UI thực tế là Đơn giá / lập kỳ; dừng lượt chờ, đối chiếu source và sửa locator đúng, không force hoặc đổi UI theo test.
+ERR-017 B06 static: chạy Ruff trước formatter trên mã mới phát hiện113 lỗi style/import (E701/E702/F401), chưa phải pass. Format rồi sửa đúng import; đồng thời đọc source phát hiện access_context không chứa session_id, dùng user._session_id đã được actor xác minh.
+
+## ERR-070 Dependency camera báo audit
+B06 npm cài Amplify liveness3/Amplify6 thành công, nhưng audit báo9moderate1high và peer override. Đang điều tra npm audit tree; không chạy force-upgrade hoặc báo production an toàn khi chưa xử lý. Không gửi credential cloud.
+
+ERR-017 B06 typecheck: Amplify onAnalysisComplete yêu cầu Promise<void>, wrapper callback trả void. Chuyển async callback theo type SDK, chưa gọi camera provider pass. ERR070 audit resolved_local sau patch Vite6.4.6/Vitest4.1.12/typescript-eslint8.73.0: npm0vulnerabilities; upstream xstate3 peerReact18 vẫn báo vớiReact19, cần ghi giới hạn UAT camera thật, không force đổi major.
+
+## ERR-071 Chấm công thiết bị chưa hoàn tất checkout
+B06 PG2fail3pass: checkout409 integrity cần xác minh constraint; revoke passkey lỗi audit.resource_id varchar36 do credentialID43ký tự. Đang điều tra checkout, không hạ constraint hoặc coi giờ giả2030 là công thật. Revoke audit dùng UUID challenge/user thay credential raw. ERR017 tái diễn rg wildcardpath0014*/0015* Windows123; dùng -g trên thư mục.
+
+ERR071 xác minh: nested create_correction gọi lock_branch→expire_all làm record.version hết cache; sửa end/status rồi đọc version gây autoflush nửa chuyển trạng thái nên guard chặn. Đọc next_version trước khi dirty record, giữ nguyên trigger bất biến. Revoke audit dùng UUIDv5 của credentialID thay chuỗi dài, không nới auditcolumn. Đang regression.
+ERR071 checkout đãpass sau thứ tự next_version; còn testlistown rỗng: helper employee_condition với permission không có trả false trước personal fallback. Sửa query session bằng OR user_id chính mình và scope attendance.read, không nới delegate scope. ERR010 report test exact totals còn3khóa sau thêm2chi phí doanh nghiệp, cập nhật contract expected0 có căn cứ.
+ERR013 B06 browser: bước đăng kýpasskey/đi vào-ra/GPS/pending/thiếu camera/retry đã qua, chờ nút Cấu hình chấm công trên Settings timeout. Đang đọc body/pageerror để phân biệt fixture thiếu settings-snapshot với lỗi sản phẩm; chưa claim browserpass.
+ERR013 B06 Settings: fixture fallback [] cho settings-snapshot không đúng DTO{policy,registration}, React setPolicySnapshot(undefined) gây render lỗi sau effect. Bổ sung fixture đúng hợp đồng cho snapshot/certificate, không sửa ứng dụng để nhận payload sai.
+ERR070 B06 SDK mount test: consent→mởcamera nhưng wrapper không hiện trong60giây, không claim camera UIpass; đang thu pageerror/body/network để tìm lazyimport/runtime. Tất cả externalnetwork đã chặn, không có cloudUAT.
+ERR070 SDK diagnostics: wrapper thật đã mount, không pageerrorReact19; SDK kết nối stream trước intro nên khi harness cố ý đóng mọi WSS, callback lỗi đóng modal đúng fail-closed. Đổi assertion kiểm chứng nhánh mạng bị chặn + không hoàn tất chấm công, không giả một stream thành công. Provider/camera thật vẫn cần UAT.
+ERR020 B07 consistency: patch công đoàn/tăng lương tháng chưa match if đãformat nên toàn patch bị từ chối; đọc đúng context rồi áp lại, không bỏ guard. ERR017 đọc script run-api-local.ps1 không tồn tại; inventory xác nhận run-local.ps1 là entry đúng.
+ERR017 B07 lookup: các lần đoán tên verify-dashboard.mjs/production-page-suites và wildcardpath PGADMIN*/verify*.mjs bị notfound/Windows123; inventory đã xác nhận tên thật, runner cuối dùng danh sách explicit đã tồn tại. Không coi lookup lỗi là module thiếu. ERR020 B07 env-validation hunk retention không khớp định dạng một dòng; đã đọc đúng rồi áp lại, Ruffpass.
+ERR020 B07 harnesscopy: nguồn7suitepass, settingsrunner mkdir ENOENT vì regexrewrite path cắt dở template string có quote trong ${...}. Sửa regex toàn newURL theo delimiter/backref, giữlogattempt và resume sau7suite đãpass; không đổi app/sourcebuild.
+ERR013 B07 payroll-policy fixture chưa chọn người cho công đoàn sau khi triển khai scope nhân viên nên nút lưu đúng là disabled. Bổ sung chọn người và bật opt-in union/factor trong test, không force-click và không hạ guard. ERR017 đọc README database không tồn tại sauinventory; tên đúng KHUB-PGADMIN.md, đã liên kết hướng dẫn thống nhất.
+
+## ERR-072 Python dependency audit có cảnh báo mới
+B07 pip-audit khóa requirements báo4mục ở2package; certifi2026.7.22 chứaCAroot bị ảnh hưởng, cần bản vá2026.10.19+; đang đọc package còn lại và cập nhật patch có kiểm chứng. Không bỏ qua audit hoặc gọi toàn bộfinalpass. ERR017 đọc JSON audit consolecp1252 lỗiUnicode khi in description; chỉ in ID/fixversions an toànASCII.
+
+ERR072 đã xác minh advisory GHSA6q48(certifiCA), GHSAxcq7/GHSAmf5v(OpenTelemetryparser); patch certifi2026.10.19/OTAPI1.45.2 cài thành công và requirements.lock cập nhật. Chỉ lockPython đổi, frontend/appcode giữ nguyên. Giữ full164pass trước audit riêng và chạy lại fullPG sau patch; không coi advisory là false-positive.
+ERR013 SDK fixture lần cuối: component mount rồi lỗi WSS nhanh nên modal transient đóng trước locator text, snapshot có cảnh báo fail-closed. Dùng MutationObserver ghi nhận DOM .liveness-detector đã mount + kiểm tra callback lỗi/không phiên, không tăng timeout hoặc fake stream thành công. Source app giữ nguyên.
+
+## ERR-073 Thẻ quy trình duyệt bị cắt trên màn hình360
+B07 kiểmtra ảnh phát hiện row-actions khôngwrap, buttonnowrap và paneloverflowhidden làm trình duyệt cuộn ngang nội bộ khi focus; root scrollWidth vẫn pass nên assertion cũ bỏ sót. Sửa scoped completed-feature cho các panel mới (wrap/actions/text/minwidth), thêm assertion nội bộ. Chụp lại khi focusheading/scrolltop để không hiện skiplink do focus của harness. Build trước sửa giữ candidate, cần build và browserbundle mới.
+
+ERR001 B07 19/11: docker version --format Server.Version trảexit1 trong<8s, CLIcómặt nhưngserverkhôngverified. Chưa xác minh log khớp socketERR002 nên không reset/đổi runtime ngoàiworkspace. Redis thật giữskip chính xác; hướng dẫn test riêng trong manualmục10. Các kiểm tra PostgreSQL/UI/build độc lập tiếp tục.
+
+ERR072 resolved_local: auditPython0knownvuln, pipcheckpass, fullafterpatch164passed1Redisskip389.78s; API/workerđãreloadsaupatch. ERR069routeorderregressionvàfullsuitepass. ERR071checkout/race/ownscope/revokeaudituuid/retention đều vàofullsuitepass. ERR073sourcefixpass cả1440/360và23source suites, internaloverflowempty vàảnh360đãxem; chờbundlebuild89629vàtargetedproductionchốt.
+ERR073 resolved_local_final19/11: scopedmobilewrap/minwidth, internaloverflow=[] vàảnh360đãxem từsource/bundlecuối. Build4632/12m56pass,6productionaffected suites1440/360pass;23sourcepostfixpass. Hashsource180/distkhôngđổi. Dev/preview đãreloadVite6.4.6; worker/APIđãreloadPythonpatch. Các lỗi harnessattempt giữ riêng, khôngtínhthànhpassprovider. Redis/DockerERR001 giới hạnngoàiruntimeđãghi manualmục10.
+ERR017 manual-reset19/11: lookup provisioning.py không tồn tại; inventory xác nhận admin_bootstrap.py/bootstrap.py, đã đọc file thật trước hướng dẫn. Không chạy seed hoặc tự tạo tài khoản mới.
+
+## ERR-074 Đổi tên gặp tệp văn bản UTF16
+19/11 đổi namespace KHub: batch đọc active text bị UnicodeDecodeError byteFF do tệp cóBOMUTF16, một số tệp trước đó có thể đã được đổi. Dừng batch, không giả hoàn tất. Dùng kiểm traBOM để đọc đúng encoding, thực hiện thay thế idempotent và scan lại toàn bộ phạm vi. Không đọc/sửa binary hoặc bằng chứng lịch sử.
+
+ERR017 KHub rename static19/11: RuffE402 ở conftest sau thêm đọc TEST_DATABASE_URL riêng. Thứ tự cố ý phải cấu hình testDB trước import app; thêm chú thích file-level E402 cho fixture bootstrap, giữ guard *_test và không dùng runtimeURL. Chưa gọi Ruffpass trước chạy lại.
+ERR074 bổ sung: đọc rawbytes rồi write_text trênWindows làm một số CRLF thành CRCRLF. Đã phát hiện qua đọcsource, chuẩn hóa đúng doubleCR vềLF và ép shellscriptLF; không đổi nội dung nghiệp vụ. Kiểmtra rawbytes, Ruff vàPWA sau sửa; không gọi Docker shell chạy thật khi engine chưa sẵn sàng.
+
+ERR074 resolved_local: batch BOM-aware hoàn tất; rawbytes không còn CRCRLF trong active source, Ruff/PWA pass; quét 281 tệp không còn namespace cũ. ERR017 conftest E402 đã xác nhận Ruff pass. Không sửa tài liệu nguồn hoặc evidence lịch sử.
+
+ERR017 20/11 monitoring: đọc nhầm tên plan34 sau khi đã có evidence đầy đủ; Get-Content báo không tồn tại. Dùng rg --files plans -g '34*' để lấy tên thật, không coi là thiếu chức năng. Không chạy test/DB hoặc sửa mã nghiệp vụ.
+
+- ERR-004 lần gặp 23/11/2026: yêu cầu tạo hai tài khoản local; probe SQLAlchemy vào postgres tại55432 trả OperationalError, chưa xác minh nguyên nhân. Đang kiểm tra cluster hiện hữu, không reset dữ liệu.
+- ERR-004 xác nhận 23/11/2026: pg_ctl start exit0; log xác nhận phục hồi sau shutdown không đúng cách và ready; pg_isready55432 accepting. Query pg_database thành công, chỉ có postgres; database khub chưa tồn tại. Không tạo database/schema hoặc tài khoản. Tránh lặp: kiểm tra pg_isready trước kết nối.
+
+- ERR-006 lần gặp23/11/2026: import SQL schema hoàn tất, query không schema vào alembic_version trả UndefinedTable do SQL dump đặt search_path rỗng trên cùng connection. Dùng public.alembic_version hoặc connection mới; không import lại schema. Một lệnh đọc nhầm backend/app/auth.py (không tồn tại), đã tìm route bằng rg tại api.py. git check-ignore không khả dụng vì workspace không có .git; không lưu credential trong workspace.
+- ERR-004/ERR-017 thao tác23/11: HTTP probe cổng8000 trước khi uvicorn ready trả WinError10061; đang chờ startup thực, không kết luận lỗi đăng nhập.
+- ERR-006 xác nhận23/11: connection mới đọc public.alembic_version=0034; provisioning transaction commit, hash verify3/3, API login/me cả3vai trò200. Probe8000 chỉ chạy sau startup complete đã thành công.
+
+ERR017 23/11 sidebar summary: rg đọc pages/Settings.tsx không tồn tại. Tra inventory/import App.tsx để xác định trang cài đặt thực tế; không coi tên file đoán sai là chức năng thiếu. Không thay đổi mã ứng dụng.
+
+- ERR-010 lần gặp23/11/2026: seed-local-demo POST /payroll-policies trả422 vì effective_day đầu tháng đã qua; API đúng rule không lùi ngày. Sửa seed dùng ngày hôm nay; các request trước đã checkpoint để không tạo trùng. Đang xác nhận lại. OpenAPI local trả404 theo cấu hình không công khai docs; tra source thay vì gọi lại. Đọc nhầm staff_tasks.py thành tasks.py đã sửa qua rg.
+- ERR-074 lần gặp23/11/2026: seed checkpoint UTF8 đọc mặc định cp1252 gây UnicodeDecodeError; đã chỉ định encoding=utf-8 cho read_text. Không thay encoding dữ liệu PostgreSQL.
+
+## ERR-075 Công cụ biên soạn báo cáo Word trên Windows
+
+- 23/11/2026, task chuyển báo cáo sang KHub. Đang xử lý: render_docx.py reference báo `LibreOffice soffice.exe was not found on PATH`; máy có Microsoft Word, đang kiểm tra xuất PDF bằng Word COM. Không thay cấu hình ngoài workspace.
+- Trích xuất source ban đầu đã ghi UTF-8 nhưng print console báo UnicodeEncodeError cp1252; xác nhận do stdout encoding, đặt PYTHONIOENCODING=utf-8 cho command sau.
+- Đọc backend/pyproject.toml thất bại vì file không tồn tại; đã đối chiếu backend/requirements.txt. Tránh suy cấu trúc dependency trước khi liệt kê.
+- PDF kế hoạch trong Google Drive chưa đọc được qua web preview; đã đọc trang thông báo và trang quy định biểu mẫu công khai. Chưa xác nhận nội dung riêng của PDF.
+
+ERR017 23/11 admin: rg wildcard frontend/src/*.css trên Windows báo123; dùng rg -g với directory thay wildcard literal. Không suy là thiếu CSS.
+
+## ERR-076 Không mở được bộ chọn cơ sở khi chỉ có một cơ sở
+
+23/11/2026, đang sửa: App.tsx disabled select khi số cơ sở active <2; không có lối tạo mới trong bộ chọn. Kiểm tra thêm luồng Branches/onboarding và phân biệt với ERR-066 (scope API). Acceptance: một cơ sở vẫn mở selector, owner mở tạo mới, tạo một lần và chuyển sang cơ sở mới; employee không có hành động tạo.
+
+ERR-017 23/11 branch harness: inspection phát hiện dùng biến viewport không tồn tại (loop dùng width). Đã sửa width trước lần chạy xác nhận tiếp theo; không đổi app theo fixture.
+ERR-017 23/11 branch: đọc nhầm tsconfig.app.json không tồn tại; không cần thay cấu hình để sửa luồng cơ sở, giữ typecheck qua npm script hiện có.
+
+ERR017 admin23/11: bỏ import MfaSetup cũ ở App sau khi chuyển sang AdminWorkspace; kiểm tra type/lint đang chạy, chưa gọi pass.
+
+ERR-017 branch harness: lượt đầu đã nạp source trước sửa biến và kết thúc ReferenceError viewport. Lượt xác nhận dùng width và bundle từ cùng source app; không tính lượt lỗi là pass.
+
+ERR017 admin23/11 lookup: tsconfig.app.json không có; đọc inventory frontend/tsconfig* thay đoán tên. Typecheck dùng script npm hiện có, không tự tạo tsconfig mới.
+
+ERR-013 branch live: assertion enabled chạy trước GET branches hoàn tất; cần đợi option của response và loading hết trước kiểm tra. Không bỏ trạng thái disabled khi tải trong app.
+
+ERR-017 kiểm tra chức năng23/11: rg dùng đường dẫn backend/app/routers không tồn tại; main.py dùng module trực tiếp. Chuyển inventory backend/app và đọc route thực, không suy thiếu chức năng từ tên thư mục. resolved_lookup.
+
+## ERR-076 Nhân viên không đọc được khoảng rảnh cá nhân
+- 23/11/2026 kiểm tra UI dữ liệu PostgreSQL thật: GET /periods/{id}/availability trả403 cho employee thường, trang Đăng ký ca hiện error-box. route_policy chỉ yêu cầu schedule.read dù handler đã lọc own employee. Đang bổ sung personal fallback cho GET và lọc scope bộ phận khi có grant; không cấp quyền schedule.read cho employee. Evidence docs/verification/local-demo-2026-11-23/browser.json. Các lệnh đọc test ban đầu nhầm tests/ thay backend/tests/; đã xác định bằng rg. ERR074 stdout cp1252 khi in kết quả Unicode: dùng JSON ensure_ascii cho output chẩn đoán.
+
+ERR017 admin23/11 lint: lượt đầu báo import MfaSetup cũ chưa dùng ở App.tsx; đã bỏ import sau chuyển component, chạy lại lint/typecheck trên source cuối.
+
+ERR-010 kiểm tra chức năng23/11: scripts/check-basic-runtime.py có3 GET422 ở attendance/work và payroll-policies; đang đối chiếu query bắt buộc, chưa kết luận lỗi sản phẩm. Không ghi response nghiệp vụ/credential.
+ERR010 xác minh: work bắt buộc month và payroll-policies bắt buộc kind; sửa query harness theo source, không đổi API. Đang chạy lại.
+
+ERR073 admin23/11: browser1440 pass nhưng390 root scrollWidth vượt viewport, chưa gọi responsivepass. Đang đo phần tử vượt mép để sửa đúng nguyên nhân; không dùng overflow hidden toàn body.
+
+ERR017 kiểm tra23/11: lookup frontend/src/pages/Availability.tsx không tồn tại; dùng inventory/source route thay tên đoán. resolved_lookup. ERR010 runtime inventory đã chạy lại54/54pass sau bổ sung query bắt buộc.
+
+ERR-013 branch regression: luồng desktop tạo/SSID/QR/chuyển cơ sở đã qua nhưng chờ heading chấm công cũ timeout; source hiện tại là Bảng chấm công. Cập nhật locator theo source, không đổi app. ERR-017 wildcard Attendance* được thay bằng rg directory -g.
+
+ERR-004 kiểm tra chức năng23/11: sau lượt54/54pass, chạy lại scripts/check-basic-runtime.py dừng ngay GET /api/health với WinError10061. Chưa xác minh nguyên nhân API dừng; không quy lỗi DB hoặc reset/restart dịch vụ đang được thao tác ở chat khác. Lưu bằng chứng thành công trước đó và ghi runtime chưa sẵn sàng ở lượt cuối.
+
+ERR017 admin continuation23/11: session tool id cũ không còn sau tiếp tục; đọc results.json đã lưu thay suy phiên còn chạy. Không chạy lại thay đổi dữ liệu.
+
+ERR073 admin resolved23/11: overflow390 do nhãn ac-sr absolute trong th không có containing block; đặt position:relative tại .ac-table th, không che overflow body. Browser1440/390 rootoverflowfalse, search/filter/detail/Escape/CSV/roles/report pass; ảnh390 đã xem. ERR017 lượt kiểm tra cũ đọc source trước bỏ import; finalchecks chạy lại.
+- ERR-010/ERR-076 xác nhận23/11: test own availability pass; test grant bộ phận trả422 đúng policy schedule.read toàn cơ sở. Sửa test dùng grant toàn cơ sở, không đổi policy để chiều test. Exec session cũ không còn sau tiếp tục chat; đọc XML thay vì giả định tiến trình vẫn chạy.
+
+ERR-010 branch regression: fixture trang attendance hiện tại thiếu DTO, phát sinh undefined.length sau nhánh QR login. Giới hạn harness lần này vào yêu cầu đổi/tạo cơ sở, giữ assertion pageErrors và tất cả create/setup/switch; không chứng nhận QR login/chấm công.
+
+ERR-076 resolved_local: typecheck/lint exit0; targeted browser1440/360 pass, một cơ sở vẫn enabled, owner mở tạo mới, creates1, đổi X-Branch-ID qua sessionStorage đúng, pageErrors=[]; evidence BRANCH-SWITCH-2026-11-23.md. Tránh lặp: regression một cơ sở + tạo mới từ sidebar, không dùng số cơ sở để khóa lối thao tác. Không chứng nhận DB/production/QR login.
+- ERR-013 lần gặp23/11: browser admin mobile chờ selector .admin-workspace cũ nhưng UI admin hiện dùng .ac-gate khi chưa MFA. Sửa harness nhận gate thực; giữ MFA bắt buộc, không giả trạng thái xác minh. ERR017 rg Windows wildcard path không expand; dùng rg --files -g để xác định tên.
+- ERR-025 lần gặp23/11: rerun browser page.goto localhost/branches vượt30s khi cold-start Vite; chưa có bằng chứng lỗi sản phẩm. Tăng timeout navigation90s, chạy lại focused availability/admin/branches; giữ evidence toàn trang trước đó, không gọi lượt timeout là pass.
+- Bổ sung ERR-075 ngày23/11: bundled Python không có fitz; đã dùng pypdf để đọc và pypdfium2 render thành công16trang mẫu. Word COM không mở đường dẫn slash có Unicode; bản sao tên ASCII và đường dẫn Windows xuất PDF thành công. Builder gặp KeyError style Bang, đối chiếu mẫu xác nhận tên TableCaption và sửa đúng tên; chưa có đầu ra trước lỗi. Tránh gọi renderer trước builder hoàn tất.
+- ERR-076 resolved_local23/11: personal fallback GET availability và scope filter; PostgreSQL isolated2passed14deselected, own-only/foreign404/reader scope xác nhận. Focused browser employee availability1440/360 không403/error. ERR010 ngày policy dùng today, seed checkpoint hoàn tất không duplicate; ERR074 UTF8 checkpoint đọc lại thành công. Evidence docs/verification/LOCAL-DEMO-2026-11-23.md.
+- ERR-025 chốt23/11: focused browser ghi8/8 kết quả và assertionspass nhưng browser.close chưa trả; không coi process exit0. Tool open_in_codex dispatch không trả trong thời gian chờ, dừng orchestration; không kết luận website lỗi. Ruff/typecheck/lint exit0.
+- ERR-075 tiếp: Word COM render lần đầu bản cuối báo80080005 Server execution failed; không có WINWORD process lúc chẩn đoán tiếp. Đang thử lại tuần tự, không song song hai phiên Word. Quét package phát hiện tên cũ trong docProps/app.xml TitlesOfParts, đã thêm bước xóa metadata cũ trước render.
+- ERR075 xác nhận: dùng Word COM trực tiếp từ PowerShell host thay tiến trình WindowsPowerShell con đã xuất PDF và cập nhật PAGEREF thành công. Thay thế renderer bằng Word16→PDF→pypdfium2 PNG, không cài/đổi cấu hình hệ thống. Đã phát hiện mission template bảng rộng vượt lề khi ghép; thu chiều rộng bảng về15.5cm và rút gọn câu nhiệm vụ, không giảm font; đang render cuối. Quét toàn XML đầu ra không còn tên/stack dự án cũ.
+
+- ERR-017 đăng ký ca23/11: lookup Planning.tsx/access.py/rbac.py và wildcard Windows không tồn tại; đã dùng inventory và đọc Schedule.tsx/security.py/authorization.py. Inspection phát hiện Shift không có branch_id; endpoint admin đã join Period để lọc cơ sở trước kiểm thử. Không coi lookup là lỗi sản phẩm.
+- ERR-004 đăng ký ca23/11: `.venv/Scripts/python.exe -m pytest backend/tests/test_direct_registration.py -q` dừng setup migration: PostgreSQL55432 trả database khub_test does not exist. Chưa chạy assertion; không tạo testDB theo quyết định tạo DB thủ công trước đó, không đổi runtimeDB/reset dữ liệu. Chạy lại sau khi testDB được chuẩn bị.
+
+- ERR-017 xin nghỉ23/11: đọc workspace.tsx không tồn tại; inventory xác nhận workspace.ts và đã đọc export WorkspaceContext trước harness. Không thay source vì lookup sai.
+
+- ERR-017 form nghỉ23/11: harness esbuild write:false thiếu outfile khi import skeleton.css, dừng trước browser. Thêm outfile cho bundle trong bộ nhớ, không sửa component để né CSS. Đang chạy lại.
+
+- ERR-017 form nghỉ resolved23/11: outfile bộ nhớ đã thêm, harness Edge1440/360 exit0, mỗi lượt1POST/pageErrors[], evidence leave-request-form-2026-11-23/results.json. Đây APIfixture không chứng nhận DB hoặc layout CSS thật.
+
+- ERR-017 payroll-table23/11: typecheck/lint báo Empty import thừa sau đổi cards→table; bỏ import. Inspection metadata phát hiện dto cần khai báo employee/department/level trước return, đã bổ sung; chưa gọi runtimepass.
+
+- ERR-025/ERR-017 iPOS23/11: CUA click link chi nhánh/công ty báo CDP dispatch timeout nhưng getAXState sau xác nhận đã tới đúng URL/title. Không lặp click hoặc suy navigationfail; khảo sát read-only tiếp tục. Payroll Empty import đã bỏ, Ruff và typecheck/lint lượt sửa trước exit0.
+
+- ERR-017 subpages23/11: đọc KHUB-PGADMIN.md nhầm docs/operations; inventory xác nhận docs/database/KHUB-PGADMIN.md, đã đọc đúng. Người dùng mới đã cho phép thiết lập DB/pgAdmin; tạo riêng khub_test thành công, giữ khub và khub_ui_scope_test hiện hữu. Đang chạy migration/tests riêng.
+
+- ERR-017 subpages23/11: policy eslint từ root không thấy config; catalog eslint lặp frontend path khi cwd frontend. Sửa cwd/path đúng, không sửa config để né. Root poll guessed session không tồn tại; đọc JUnit đã lưu thay đoán trạng thái.
+- ERR-025 pgAdmin23/11: launch qua CUA báo chưa có window target, process pgAdmin4 tồn tại. Đang kiểm tra listWindows/log ứng dụng, không mở nhiều phiên hoặc thay cấu hình bảo mật.
+
+- ERR-017 banner28/11: rg dùng wildcard đường dẫn khub* trênWindows báo123; tìm bằng directory + glob, không coi thiếu CSS. Đã sửa đúng styles.css selector dashboard-hero.
+
+- ERR-017 employeeapp28/11: inspection link nội quy dùng regulations khác route policies hiện có, sửa trước nghiệmthu; không tạo route giả.
+
+- ERR-073 employee-shell28/11: browser/employee trắng và tràn ngang; DOM xác nhận app-shell flex thắng CSS employee-shell do thứ tự import, header chiếm1494px làm app-content18px. Sửa specificity app-shell.employee-shell display:block, giới hạn width/content. Đang xác nhận lại browser, không gọi screenshottrắng là pass.
+
+- ERR073 employee-shell resolved28/11: browser /employee sau reload computeddisplayblock/rootOverflowfalse, screenshot nội dung đã xem. Tránh lặp dùng selector cụ thể hơn app-shell, kiểm tra ảnh chứ không chỉ AX.
+
+- ERR017 header28/11: CUAgetTabURL có2tabtrùng; chọnID từ inventory trảvề, không tạo tabthêm hoặc đoán ID.
+
+- ERR017 calendar28/11: typecheck Clock3 unused sau chuyển thẻ sang component lịch; xóa import thừa, chạy lại checks.
+
+- ERR017 coworker28/11: pytest đoán test_swaps.py không tồn tại, dừngcollection0test; inventory khôngcófileđó, tìm test swap bằng rg nội dung trước chạy lại.
+
+- ERR017 coworker28/11: ESLint no-extra-boolean-cast ở ternary teammates/coworkers, bỏ !! dư và rerun, không đổi behavior.
+
+- ERR025 employee hierarchy29/11: CUA getTab trả Local browser access unavailable for this chat. Frontend checks pass, chưa xác minh ảnh mới; không tự coi server lỗi hoặc lặp lại browser không bằng chứng mới.
+
+- ERR017 leavecalendar29/11: inspection offset dùng UTC ngàytrước do midnightHCM; sửa lấy weekday sau+7giờ rồi chuẩnMonday, trước nghiệmthu.
+
+- ERR017 leavecalendar29/11 lint FastRefresh mixedexport warning: tách leaveTypeLabel sang leave-label.ts, giữ componentonlyexport. Rerunlint.
+
+- ERR076 leavebatch29/11: PG test trả403 routepolicy không nhận endpointbatch mới; bổ sung personalPOST riêng, handler vẫn ownemployee/branchlock/createguard. Chưa tínhpass trước rerun.
+
+- ERR-017 29/11 tổng quan: git status tại D:\KLTN không có .git; lookup Manager.tsx không tồn tại. Đã xác nhận Dashboard ở App.tsx bằng rg inventory; không dùng Git làm bằng chứng thay đổi, không có mutation từ lệnh đọc lỗi.
+
+- ERR-017 ngày29/11 danh mục nghỉ: Add-Content dùng lặp frontend trong cwd frontend nên không tìm thấy CSS; chưa ghi CSS. Sửa đường dẫn theo cwd root, chạy lại formatter/checks. Không đổi cấu hình ứng dụng.
+
+- ERR-017 ngày29/11 harness catalog: esbuild không resolve CSS export tailwindcss do thiếu condition style; lỗi bundle kiểm thử, chưa vào browser. Bổ sung conditions style đúng package export rồi chạy lại; không đổi dependency/config app.
+- ERR-017 ngày29/11 catalog: typecheck phát hiện import leaveTypeLabel trùng; đang gỡ import dư. Harness fonts.css dùng URL /fonts của Vite nên esbuild độc lập chưa resolve; thêm resolver public/fonts trong harness, không thay URL production.
+- ERR-017 catalog29/11 xác nhận: đường dẫn CSS đúng, esbuild style condition + resolver public/fonts, bỏ import trùng; harness Edge1440/360 exit0. Tránh lặp: cwd rõ, bundle dùng public asset resolver riêng; không thay Vite config theo harness.
+- ERR-017 29/11 chi nhánh: lookup permissions.ts/branch_onboarding.py không tồn tại; dùng inventory, access-policy và branches.py thực tế. Không suy thiếu chức năng từ tên file đoán. Trạng thái resolved lookup.
+- ERR-017 avatar security29/11: rg wildcard đường dẫn ChangePassword*/auth* trên Windows báo123; chuyển rg directory + glob và inventory, không suy thiếu API.
+- ERR-017 avatar security29/11 lookup: route_policy.py/test_security.py/employee-app.css không tồn tại tại đường dẫn đoán; dùng inventory và authorization.py trước sửa. Không coi là thiếu chức năng.
+- ERR-074 security29/11: script đọc api.py mặc định cp1252 gây UnicodeDecodeError; models/migration đã ghi, API chưa ghi. Chuyển UTF8 explicit, không lặp migration tạo mới.
+- ERR-013 29/11 branch onboarding harness: mobile đóng menu locator trùng nút và scrim. Chọn .mobile-menu-close đúng nút; đây lỗi locator test, không đổi UI để né. Catalog/subscription desktop/mobile fixture đã pass.
+- ERR-013 chi nhánh29/11 resolved: chọn .mobile-menu-close, rerun onboarding --live exit0 cả1440/360. Không đổi UI để né locator. ERR017 lookup backend/pyproject.toml/route_policy.py không tồn tại: không cần thay config, dùng command Ruff/pytest từ root hiện có; cả checks pass.
+- ERR-017 security29/11 lookup env.py: Alembic nằm backend/migrations theo config, đã chuyển đúng path; không thay cấu hình.
+- ERR074 security29/11 resolved: UTF8 explicit cho source; models/migration kiểm tra Ruff, PG migration/test pass. ERR017 lookups dùng inventory; UI fixture desktop/mobile pass. Không ghi secret vào evidence.
+
+- ERR-018 29/11 sidebar chi nhánh: người dùng báo khung Cơ sở đang chọn/Đổi cơ sở vẫn còn sau yêu cầu chuyển sang Chi nhánh. Nguyên nhân đã xác minh: lượt trước chỉ xóa link tạo, vẫn render workspace-selector trong App.tsx. Đã xóa toàn khung và query/import chỉ phục vụ khung; vào chi nhánh dùng nút Vào trong bảng. Không CSS ẩn tạm. Đang xác nhận typecheck/lint và onboarding browser bằng entry mới. Tránh lặp: nghiệm thu đúng toàn vùng người dùng đánh dấu, không chỉ dòng tạo.
+- ERR-018 29/11 xác nhận: browser1440/360 sidebar workspace-selector count0, vào từ bảng và onboarding pass; không cần thay CSS/cache để che khung.
+- ERR-013 29/11 sidebar harness: flyout hiện và click tới employees thành công; expand sau navigation bị html intercept/detached timeout với fixture employees chưa đủ contract. Chưa xác minh lỗi UI; chuyển kiểm tra toggle hai chiều trước navigation, rồi kiểm tra URL link riêng, không force click hoặc sửa app theo fixture.
+- ERR-013 sidebar29/11 resolved harness: togglethu/mở kiểmtratrước navigation pass, flyout click tới đúngemployeesURL, rerun1440/360 exit0. Timeoutlượttrước không đủbằngchứng nguyênnhân product; khôngclaimemployeesworkflow từfixture thiếu data.
+- ERR-020 sidebar29/11 patch aria-expanded khớp nhầm Notification ở dòng181, TS2304 flyout ngoài scope và browser headingtimeout. Đang sửa đúng SidebarGroup theo aria-controls id, trả Notification open; không coi lượt này pass.
+- ERR-020 sidebar29/11 resolved: sửa hunk kèm aria-controls={id}, Notification open như cũ. Typecheck/lint cuối exit0, browser sidebar1440/360exit0. Tránh patch chỉ một dòng selector lặp; luôn thêm context đặc hiệu.
+- ERR-018 header29/11 mobile search icon mất accessible name do CSSẩnspan, browsergetByRole timeout. Đang bổsung aria-label vào trigger, khôngđổi test né nhãn.
+- ERR-013 header29/11 regression inherited sidebarharness navigates employees nhưngfixture /employees trả[] thay DTOitems; pageerror length undefined. Đốichiếu Employees DTO và bổsung fixture đúng, không đổi UI theo testdata.
+- ERR-018/ERR-013 header29/11 resolved: search aria-label explicit, employeesfixtureitems đúngcontract. Browserheader cuối1440/360 exit0/search/setup/support/height/noerrors. Khôngsửa businessUI để néfixture.
+- ERR-013 search29/11: thêm nhóm phụ làm accessible name button thành Bảo mật tài khoản Tài khoản; exactname test cũ khôngkhớp. Thêm aria-label bằngtênchứcnăng riêng cho nút (nhómvẫnnộidung), giữtesttên chính.
+- ERR-017 approvals29/11: rg frontend/eslint.config.* trênWindows truyềnliteralwildcard lỗi123; dùng rg--files inventory/configpaththật. Khôngthayconfig. Sourceformat/typecheck/lint vòngđầupass; targetedPG2passed.
+- ERR-039 29/11 spacing regression: browser filter sau đổi category cólúc khôngrỗng; effectcategory reset search/filter muộn sau người dùng nhập. Đã thấy AX input blank/list1. Sửa giữ resetsearch/filter đồng bộ trong selectCategory, effectchỉresetpage/decision; đangrerun.
+- ERR-043 29/11 spacing: mobilecategory media1050 còn font13 ghiđè14, browsercomputed xácnhận. Sửa override14 theo yêu cầu, đangrerun.
+- ERR039/ERR043 spacing29/11 resolved: resetfilter khôngbịeffect trễ xóa nhập; mobilecategory14px. Browser1440/360 font14/scrollbarhidden/filter/reset/decision exit0. Khôngxóaoverflowauto hoặcforceclick.
+- ERR-043 29/11 khoảngcáchmenucon: browserđocategory lệchsidebar36px sauCSS đầu. Đang đối chiếu cascade/DOM main wrapper, chưaclaim sátcạnhpass.
+- ERR-043 menucon29/11 resolved: DOM córoute-scene nên selector directchild khôngmatch. Sửa :has descendant; browser đo cạnhtrái/trên lệch≤1px, rerun1440/360exit0. Khôngdùngmarginâm hoặcimportant để chechưađọcDOM.
+- ERR-017 dev launcher29/11: command tạo launcher có ExecutionPolicy Bypass bị policy chặn trước thực thi. Đã dùng apply_patch tạo launcher không thay execution policy. Parser pass; chưa launch services.
+- ERR-017 launcher29/11 CMD: ảnh người dùng chạy .\dev.ps1 từ cmd.exe rồi quay lại prompt không có log. Hướng dẫn trước chỉ dành PowerShell, chưa có entry CMD. Thêm dev.cmd gọi pwsh hoặc Windows PowerShell bằng -File, giữ lỗi và pause khi thất bại; không đổi execution policy. Chưa chạy toàn launcher.
+- ERR-074 29/11 employeeExcel: Pythonstdoutcp1252 khônginđượcheaderViệt, UnicodeEncodeError trướcđọcdữliệu. Cấu hình sys.stdout.reconfigure utf8 và đọc lạiheader; khôngsửa fileuploadnguồn.
+- ERR-020 employee29/11: patch đa file có hunk import WorkflowBadge không tồn tại trong Employees, verificationfailed. Chưaghi hunkđó; kiểmtra tồn tại file trước apply lại từng phần, khônglặpanchorđoán.
+- ERR-020 employee29/11 noteupdate: Python đãthay salarynote form trước patch, anchorcũkhôngcòn. Đọc lại rg rồi sửaimportnote riêng; khônglặp patch dựatrênoutputcũ.
+
+## ERR-077 Nhập hồ sơ chưa có tài khoản bị guard đơn giá chặn
+-29/11 nhânviênExcel: pytest2failed2passed, commit trả409 owned_employee bắtbuộcuser_id, concurrency2requestđều409. Nguyênnhân đãxácminh save gọi payroll.rate_create dùngguardchốt/trảchohồsơmới chưaaccount. Đang sửa lưuWageRatequaRecord ownerpath cóvalidateđơngiá/ngàyhiệulực/kỳchốt; khôngnớiendpointchốt/trả hoặcautoaccount. Không coi lượt fail làpass.
+- ERR-043 employeeform29/11 visualQA: width1000 vẫnhiện700 do global.modal.wide maxwidth700; thêm maxwidth1000 scoped, nútportals thêm bluepalette vì khôngnằm trong employee-directory DOM. Không!important/ảnhgiả.
+- ERR077 resolved29/11: ownerprofile lưu initialrate qua Ratevalidation+branchscope+closedperiodguard, giữowned_employee chốt/trả. PG5passed và regression13passed, concurrency1success1conflict; khôngtựaccount hoặcpayroll. ERR020 docs tool JS multiline lỗi trướcghi, chuyển apply_patch và PowerShellhere-string đúng.
+- ERR-077 xácnhậncuối: record5passed12.93s gồm trial/closedpayroll/bankpreservation và concurrency; regression13passed34.46s. Form/APIfieldtypes/lươnghourlymonthly khớp, khôngpendinggiả. Tránh lặp dùng guardphùhợp configureprofile khác với chốt/trả.
+- ERR-010 mẫuExcel10nhânviên29/11: validation10dòngdatefail, renderphonebỏ0 do artifactauto-type numericstring và Dateexportt=d chưaparserhỗtrợ. Filechưađưauser; sửa builderdateserial/dateformat và phoneexplicittext rồi verifyreaderthật, khôngcommit DB.
+- ERR010 sample10 resolved29/11: Dateexportt=d khôngđúngparser hiệnhữu nên builderngàytypedserialformatddmmyyyy; phone original t=str đúng0, khôngprefixapostrophe vìexportliteral. Prepare10/10valid DBreadonly7→7, no commit.
+- ERR020 reviewExcel29/11: hunkemail JSX formatkhôngkhớp, verificationfailed; rgđúngdòng rồi sửa nhỏ, khôngghi partial giả.
+- ERR013 dropdown29/11 harness keyboard ArrowDown ởclosedbase-select chỉmởpicker, Entergiữselected. KhôngđủbằngchứngUIbug; kiểmtratừngtrạngthái mởSpace→ArrowDown→Enter đúngnativebehavior thayexpectedcũ.
+- ERR018 dropdown29/11 base-select trongRadixModal Escapeđóngcảform saupicker. ĐangguardDialogonEscapeKeyDown khi select:open, chỉđóngpickertrướckhôngmấtform. Harnessđãxácnhậnweekrounded, keyboardSpace→ArrowDown→Enter trước lỗi này.
+- ERR017 inviteharness29/11 generateif thiếu{}trướcelse, parseerrorchưachạybrowser. Thêmbộngoặcriêng fixture, khôngsửasourceapp.
+- ERR013 inviteharness29/11 statusnested2elements strictmode; scoped container .employee-import-layout section>divstatus đúngluồng, khôngxóaliveannounceproduct để nétest.
+- ERR018 dropdown29/11 resolved: ModalonEscapeKeyDown hủyRadixdismiss khi select:open, browserEscđóngpicker/giữform/chọnoptionpass. Nativebase-select mởSpace→ArrowDown→Enter. Browser9pxtrigger=9pxpicker1440/360pass. Khôngthaydropdownsemantics hoặcforceclick.
+- ERR017/ERR020 email29/11 activation.py lookup khôngtồntại; đọc api registration thật. Patchsendflaghunk cũ khôngkhớp sauformatter, chưaghi; chia hunkđúngsource rồiapply. Khôngdùng credential trong mailthamchiếu.
+
+Lần gặp ERR-020 —29/11/2026: patch bổ sung plan40 dùng anchor không tồn tại, tool từ chối trước khi ghi. Đọc lại nội dung và dùng append cho ghi chú cuối; không thay đổi code bởi patch lỗi.
+Lần gặp ERR-017 —29/11/2026: rg truyền wildcard frontend/src/*.css trên Windows gây os error123. Dùng thư mục frontend/src với -g '*.css'; không ảnh hưởng dữ liệu.
+Lần gặp ERR-013 —29/11/2026 advanced-filter: browser mong reset luôn phát GET mới nhưng TanStack dùng cache của bộ lọc mặc định còn fresh. UI reset đúng; sửa kiểm chứng theo giá trị form sau mở lại, không ép request thừa. Rerun đang chốt.
+29/11 ERR-017 setup: lookup wildcard header* và frontend/scripts sai; append CSS/docs dùng path root khi cwd frontend nên thất bại trước ghi. Sửa cwd root/path đúng; không thay config. Typecheck/lint đang xác nhận.
+Lần gặp ERR-017 —29/11/2026 typecheck/lint advanced-filter: Field import không còn dùng sau bỏ popover, TS6133/eslint no-unused-vars. Xóa import; đang rerun, không đổi nghiệp vụ.
+29/11 ERR-017 setup checks: npm run typecheck báo TS6133 Field unused tại EmployeeDirectory.tsx:19 (ngoài HeaderTools thay đổi); chưa sửa file ngoài phạm vi. Browser desktop checklist/persist/pricing pass; mobile đang chạy.
+Lần gặp ERR-017 —29/11/2026: đọc frontend/tsconfig.app.json để xem cấu hình nhưng dự án không có file tên đó; lỗi read-only. Không ảnh hưởng typecheck đang chạy; không suy cấu trúc tsconfig theo template Vite. Không cần sửa cấu hình.
+29/11 ERR-013 setup harness: mobile timeout chờ setup sau desktop; cần reset key fixture trước mỗi lượt để loại tiến độ đã có. Chưa xác minh lỗi sản phẩm; rerun độc lập.
+29/11 ERR-013 setup xác minh: CSS hiện có ở max-width700 ẩn toàn header-utility-actions, nên harness mobile không tìm thấy nút; không phải do persistence. Giữ responsive hiện hữu, chưa nghiệm thu thao tác mobile. Desktop1440 hoàn thành4/4/reload/navigation pass. Lint exit0; typecheck blocked TS6133 Field ngoài phạm vi.
+Lần gặp ERR-074 —29/11/2026 hợp đồng: Python stdout cp1252 không in được tên sheet tiếng Việt khi đọc workbook mẫu. Chưa ghi/sửa nguồn. Reconfigure stdout UTF8 trước in và đọc lại, không đổi file nguồn.
+Lần gặp ERR-017 —29/11/2026 hợp đồng: rg path components* wildcard Windows báo os error123; sửa tìm trong thư mục với -g. Lần gặp test_contract_records có failure đầu tiên, đang đợi traceback để xác định, chưa kết luận nguyên nhân hoặc pass.
+Lần gặp ERR-010 —29/11/2026 contract_records: test so chuỗi end_at UTC nhưng PG session trả offset+07 cùng instant (2031-01-31T00:00+07). Thời điểm đúng, assertion sai serialization. Đổi so datetime aware equality UTC; chưa đổi logic ngày. Lượt đầu1failed5passed37.11s, đang rerun.
+29/11 ERR-017 schedule views: lint FastRefresh cảnh báo mixed exports weekLabel/weekNumber cùng component. Tách utility sang schedule-week.ts trước checks cuối, không tắt rule.
+29/11 ERR-013 schedule harness: chờ CN - 29/11 timeout vì Intl vi-VN trên runtime hiện trả 29-11. Ảnh xác nhận CN - 29-11 hiển thị; đổi nhãn ngày cục bộ lịch sang dd/MM theo ảnh tham chiếu, không sửa timezone hoặc toàn app.
+30/11 schedule ERR017/ERR013 resolved: utility weekLabel/weekNumber tách schedule-week.ts; nhãn date strip dd/MM explicit tránh Intl khácseparator. Final npm typecheck/lint exit0, browser verify-schedule-views1440/360 exit0, ảnhcuốiđãxem. Không đổi globaltimezone hoặc tắtlint.
+Lần gặp ERR-017 —30/11/2026 weeklyattendance: rg wildcard Schedule* trên Windows lỗi123; dùng thư mục với -g. Đọc workspace.tsx không tồn tại, đã tìm workspace.ts; thao tác chỉ đọc, không ảnh hưởng dữ liệu.
+Lần gặp ERR-020 —30/11/2026: patch weeklyoperations lặpmodels target, bị từ chối trướcghi; gộp hunks cùngfile và gửi lại.
+Lần gặp ERR-017 —30/11/2026 weeklyoperations Ruff F401 unused Schema/Literal sau viết modulemới. Xóa2import, rerunchecks khi chốt.
+30/11 ERR017 task inspection: đoán files.py và private* wildcard Windows sai; dùng inventory private_files.py thực tế. Không thay config hoặc dữ liệu.
+Lần gặp ERR-017 —30/11/2026 typecheck weeklyoperations: Tasks.tsx hiệnthamchiếu TaskDirectory/TaskCreate chưa có và unusedhasPermission, ngoài filetasknày, nghi thay đổi đồngthời chưaxácminh. Không sửa đè Tasks. Tiếp tục targeted/browser, finalcheck khônggọi toànbộpass khi cònlỗi.
+`n30/11 ERR-017 payroll: rg wildcard trong path Subscription*/requirements* trên Windows lỗi123; chuyển tìm directory với glob. Chỉ đọc, không đổi dữ liệu.
+30/11 ERR017 tasks directory: typecheck TS6133 hasPermission thừa sau tách toolbar sang TaskDirectory. Xóa import tại Tasks.tsx, rerun checks; không đổi quyền nghiệp vụ.
+Lần gặp ERR-017 —30/11/2026 Ruff testweekly unusedtarget sau đổi test; xóa biếnkhôngdùng. ESLint refreshwarning helpersWeeklyPicker táchweekly-dates.ts; Tasks unusedimport ngoài phạmvi đang đổi song song, không sửađè.
+30/11 ERR006 task migration: alembic trực tiếp chưa nạp .env nên config từ chối JWT_SECRET trước kết nối. Dùng quy trình run-local nạp env riêng process và MIGRATION_DATABASE_URL, không in secret. ERR004 task regression8 setup errors: fixture metadata chứa payroll_access nhưng DB chưa có bảng; chưa chạy assertions. Inventory migration/model hiện tại trước rerun, không reset database.
+Lần gặp ERR-006 —30/11/2026 weekly finaltests: setup6errors do metadata hiện có payroll_access nhưng testDB chưa cóbảng, tracebackTRUNCATEUndefinedTable. Đồngthời có tiếntrìnhpytest khác và file ngoài phạmvi đang thayđổi. KhôngresetDB/khôngchạymigrationđèkhi testkhácactive; chờ schema ổn định rồi rerun. Lượt trước6passed39.65s vẫn là bằngchứng trước sửa personal-scope, khôngclaimfinalpass.
+Lần gặp ERR-017 —30/11/2026 targeted Ruff còn biếnperiod khôngdùng cùngblock đãxóa target; xóa biến dư, không đổi testlogic.
+30/11 ERR010 task photo test: 7passed1failed vì test sửa expires_at của PrivateFile bị DB immutable trigger chặn đúng thiết kế. Sửa fixture tạo ảnh đã hết hạn ngay khi insert, không sửa trigger/bỏ bảo vệ. ERR043 formtask: ảnh cho thấy .modal.wide700 ghiđèmaxwidth và footer ngoài viewport; thêm specificity scoped và vùng cuộn form-fields/footer cố định.
+`n30/11 ERR-017 payroll: typecheck TS2305 lucide-react không có SendOff trong version hiện có. Đổi sang icon Send với dấu hủy bằng nhãn rõ, chạy lại checks; không nâng dependency.
+`n30/11 payroll PG: pytest test_payroll_delivery.py/test_payroll.py xuất E ở setup; đang lấy traceback để phân loại, chưa gọi pass. pg_isready55432 accepting connections.
+ERR00630/11 finaltests có3nhóm pytest task/payroll/weekly dùngchungtestDB đồngthời; nguồntranhchấpschema/datađãquan sát processlist. Tạo riêng khub_weekly_20261130_test bằng TEST_DATABASE_URL credentials processonly, khônginURL/khôngđổi.env/khôngresetDBlive; chạy weekly+attendance riêng. DBtest giữlại để đối chiếu. Không canthiệp tiếntrình taskkhác.
+ERR01730/11 globaltypecheck mới gặp PayrollActions SendOff khôngexportlucide, ngoài filetask này. Không sửađè; targeted lint/chờfilekhác hoàn tất và ghi kếtquả thật.
+30/11 ERR043 task toggle: ảnhcuối input switch bị global min-height44px kéo thành capsule dọc dù height20. Override scoped min/maxheight20 và boxsizing, rerun browser không đổi control semantics.
+Lần gặp ERR-013 —30/11/2026 weeklybrowser rerun .weeklytable0, trùngthờiđiểm PayrollActions importiconSendOff chưahợplệ trong module App; nay fileđãđổiSend. Khôngsuypass, rerun khi Vite ổnđịnh. OwnWeeklyimports đãkiểm đúng sau táchhelper.
+30/11 ERR004 task regression: 4passed4setupErrors, users_login_key manager duplicate và fixture login fail sau TRUNCATE; có tiến trình test khác dùng chung khub_test, không phải assertion taskfail. Chuyển sang database test riêng khub_tasks_test, không reset runtime hoặc dừng tiến trình chat khác. Lượt trước thiếu payroll_access do model/migration đang được bổ sung song song, migration0041 nay hiện hữu.
+`n30/11 ERR-010 payroll: traceback users_login_key tại fixture; inventory process xác nhận có pytest weekly_operations/attendance chạy đồng thời dùng DBtest. Chuyển bộ payroll sang database riêng khub_payroll_delivery_test, giữ nguyên DB khác, không dừng tiến trình tác vụ khác. Chưa pass trước rerun.
+
+30/11 payroll ERR-010 resolved: database payroll riêng, PG13passed44.46s, khôngtrùngfixture. ERR-017 SendOff→Send cótrongversion; typecheck/lintpass. Browser1440/360exit0 với ô14px/nowrap. Evidence docs/verification/payroll-delivery-2026-11-30/results.json.
+
+30/11 ERR-018 typographytable: người dùngbáotên/cellkhácsize. Đãxácminh globaltdstrong12/th10 so modulecell14. Sharedstylesheet table-typography chuẩn14/secondary12/fontBeVietnamPro, phạmvi app/modal/admin; browser8lượt4trangdesktop/mobileexit0. Tránhlặpdùngtokentablefont-size thayrờirạc ởmodulenew. Evidence docs/verification/table-typography-2026-11-30/results.json.
+30/11 ERR043 subscription: KH20 button thấp hơn KH4/KH10 khi hai gói nhỏ có cảnh báo. Nguyên nhân .subscription-card button margin-top:auto đẩy nút theo phần cuối card, phụ thuộc số dòng sau nút. Đổi margin-top0 để nút theo cùng flow giá; đang browser đo vị trí với17nhânviên.
+30/11 ERR043 subscription tiếp: margin0 đạt1440 nhưng900 lệch28px do nội dung phía trên xuống dòng. Dùng CSS subgrid5hàng chia sẻ giữa card cùnghàng và wrapper notices riêng để căn cả giá/nút/cảnhbáo, không đặt chiều cao cứng.
+30/11 ERR043 subscription resolved: subgrid5rows + noticewrapper, browser1440/900/360 exit0, nútcùnghàng≤1px, capacityguard giữ. ERR004 tasks resolved trongdatabase test riêng: JUnit8passed62.872s,0errors0failures; không sửa fixture hoặc reset runtimeDB để né đồng thời.
+30/11 ERR017 dashboard: lookup attendance_devices.py không tồn tại, inventory attendance_device.py đúng. Typecheck unused useNavigate/Empty trong App sau táchDashboard; bỏimport, rerunchecks. Không sửa API/quyền.
+30/11 ERR017 dashboard resolved: xóa2importthừa sau táchcomponent; npmtypecheck/lint cuối exit0 và browser1440/360 exit0. Bổsung reset chỉ refetch enabledqueries để khônggọi periodundefined hoặcendpoint thiếu quyền.
+
+## ERR-078 Chuẩn bị GitHub lần đầu —30/11/2026
+- git status/remote/branch báo not a git repository: D:/KLTN chưa có .git. gh không có trong PATH. Đang khởi tạo Git và dùng git HTTPS với credential helper hiện có; chưa xác nhận push.
+
+
+- ERR-074 lần gặp30/11: script kiểm tra tệp Git in tên Unicode gặp stdout cp1252. Chuyển kiểm tra bằng git và script UTF8; không sửa tài liệu nguồn.
+- ERR-078: đã khởi tạo main, origin đúng URL; git ls-remote origin exit0 và không có ref. Loại .env, tài liệu học vụ gốc, RAG, output/tmp và evidence chứa dữ liệu cục bộ khỏi Git; giữ nguyên trên đĩa. Quét mẫu private key/API token staged không có kết quả. Chuẩn bị commit/push bằng Git credential helper.
+

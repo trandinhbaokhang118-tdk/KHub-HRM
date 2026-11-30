@@ -1,0 +1,65 @@
+.record-table-wrap {
+  max-width: 100%;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #e3e9e8;
+  border-radius: 12px;
+  margin: 16px 0;
+}
+.record-table {
+  border-collapse: collapse;
+  min-width: 1050px;
+  width: 100%;
+  font-size: 14px;
+}
+.record-table th {
+  background: #f5f8f8;
+  text-align: left;
+  white-space: nowrap;
+  padding: 16px;
+}
+.record-table td {
+  border-top: 1px solid #e9efed;
+  padding: 16px;
+  vertical-align: top;
+  min-width: 130px;
+  max-width: 340px;
+}
+.record-table td strong {
+  overflow-wrap: anywhere;
+}
+.record-table .branch-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 260px;
+  max-width: 440px;
+}
+.record-table details {
+  margin-top: 8px;
+}
+.record-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 340px;
+}
+.record-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.record-filters .field {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .record-filters .field {
+    flex-basis: 100%;
+  }
+  .record-table {
+    min-width: 950px;
+  }
+}

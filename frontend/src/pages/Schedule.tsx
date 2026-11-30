@@ -1,0 +1,1415 @@
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Plus,
+  Sparkles,
+  Send,
+  CheckCheck,
+  CalendarDays,
+  X,
+  LockKeyhole,
+  Trash2,
+  Pencil,
+} from "lucide-react";
+import { api } from "../api";
+import { useWorkspace } from "../workspace";
+import { hasPermission, routeAllowed } from "../access";
+import { Avatar } from "../components";
+import { ScheduleViews } from "../ScheduleViews";
+import type {
+  Shift,
+  Skill,
+  Employee,
+  Schedule,
+  Validation,
+  Requirement,
+  Recommendation,
+  Job,
+  ShiftTemplate,
+} from "../types";
+import {
+  Badge,
+  Button,
+  Empty,
+  ErrorBox,
+  Field,
+  Form,
+  Loading,
+  Modal,
+  PageHeading,
+} from "../components";
+import { date, clock, hours, toISO, dayKey, localInput } from "../time";
+
+export function ShiftsPage() {
+  const { period, me, refresh } = useWorkspace();
+  const [add, setAdd] = useState(false),
+    [chosenTemplate, setChosenTemplate] = useState<ShiftTemplate | null>(null),
+    [savingTemplate, setSavingTemplate] = useState<ShiftTemplate | null>(null),
+    [deletingTemplate, setDeletingTemplate] = useState<ShiftTemplate | null>(
+      null,
+    ),
+    [editingShift, setEditingShift] = useState<Shift | null>(null),
+    [newPeriod, setNewPeriod] = useState(false),
+    [deleting, setDeleting] = useState<Shift | null>(null);
+  const query = useQuery({
+    queryKey: ["shifts", period?.id],
+    queryFn: () => api<Shift[]>("/periods/" + period!.id + "/shifts"),
+    enabled: !!period,
+  });
+  const registrations = useQuery({
+    queryKey: ["team-registrations", period?.id],
+    queryFn: () =>
+      api<
+        {
+          employee_id: string;
+          employee_name: string;
+          shift_id: string;
+          label: string;
+          start_at: string;
+          end_at: string;
+        }[]
+      >(`/periods/${period!.id}/registrations`),
+    enabled: !!period && hasPermission(me, "schedule.read"),
+    refetchInterval: 15000,
+  });
+  const skills = useQuery({
+    queryKey: ["skills"],
+    queryFn: () => api<Skill[]>("/skills"),
+  });
+  const [reqs, setReqs] = useState([
+    {
+      key: 0,
+      label: "Phục vụ",
+      headcount: 1,
+      skills: {} as Record<string, number>,
+    },
+  ]);
+  const templates = useQuery({
+    queryKey: ["shift-templates"],
+    queryFn: () => api<ShiftTemplate[]>("/shift-templates"),
+  });
+  const templateTime = (value: number) =>
+    String(Math.floor(value / 60)).padStart(2, "0") +
+    ":" +
+    String(value % 60).padStart(2, "0");
+  const minuteOf = (value: string) => {
+    const [h, m] = value.split(":").map(Number);
+    return h * 60 + m;
+  };
+  const templateDay = period ? dayKey(period.start_at) : "";
+  const templateEndDay =
+    chosenTemplate && chosenTemplate.end_minute <= chosenTemplate.start_minute
+      ? dayKey(
+          new Date(
+            new Date(period!.start_at).getTime() + 86400000,
+          ).toISOString(),
+        )
+      : templateDay;
+  return (
+    <>
+      <PageHeading
+        eyebrow="NHU CẦU VẬN HÀNH"
+        title="Từng ca, đúng nhịp."
+        description="Xác định thời gian, vị trí và kỹ năng cần cho mỗi ca."
+        action={
+          <>
+            <Button variant="secondary" onClick={() => setNewPeriod(true)}>
+              <CalendarDays size={17} /> Tạo tuần
+            </Button>
+            <Button
+              onClick={() => {
+                setEditingShift(null);
+                setChosenTemplate(null);
+                setReqs([
+                  { key: 0, label: "Phục vụ", headcount: 1, skills: {} },
+                ]);
+                setAdd(true);
+              }}
+              disabled={!period}
+            >
+              <Plus size={17} /> Tạo ca
+            </Button>
+          </>
+        }
+      />
+      {period && hasPermission(me, "schedule.read") && (
+        <section className="panel padded">
+          <h2>Nhân viên đăng ký ca</h2>
+          <p>
+            Đăng ký theo giờ ca của cơ sở, chưa phải lịch phân công chính thức.
+          </p>
+          {registrations.isLoading ? (
+            <Loading />
+          ) : registrations.error ? (
+            <ErrorBox
+              error={registrations.error}
+              retry={() => registrations.refetch()}
+            />
+          ) : !registrations.data?.length ? (
+            <Empty title="Chưa có đăng ký ca" />
+          ) : (
+            registrations.data.map((r) => (
+              <div
+                className="registration-card"
+                key={`${r.employee_id}-${r.shift_id}`}
+              >
+                <strong>{r.employee_name}</strong>
+                <span>
+                  {r.label} · {date(r.start_at)} {clock(r.start_at)} —{" "}
+                  {date(r.end_at)} {clock(r.end_at)}
+                </span>
+              </div>
+            ))
+          )}
+        </section>
+      )}
+      {!!templates.error && (
+        <ErrorBox error={templates.error} retry={() => templates.refetch()} />
+      )}
+      {!!templates.data?.length && (
+        <section className="panel padded">
+          <div className="section-heading">
+            <div>
+              <h2>Mẫu ca của cơ sở</h2>
+              <p>Dùng lại giờ và nhu cầu; ca đã tạo giữ dữ liệu riêng.</p>
+            </div>
+          </div>
+          <div className="skill-tags">
+            {templates.data.map((t) => (
+              <div className="template-card" key={t.id}>
+                <strong>{t.name}</strong>
+                <small>
+                  {templateTime(t.start_minute)} — {templateTime(t.end_minute)}
+                  {t.end_minute <= t.start_minute ? " · qua đêm" : ""}
+                </small>
+                <div className="row-actions">
+                  <Button
+                    variant="secondary"
+                    disabled={!period}
+                    onClick={() => {
+                      setEditingShift(null);
+                      setChosenTemplate(t);
+                      setReqs(t.requirements.map((r, key) => ({ ...r, key })));
+                      setAdd(true);
+                    }}
+                  >
+                    Dùng mẫu
+                  </Button>
+                  <button
+                    className="icon-button"
+                    aria-label={"Sửa mẫu " + t.name}
+                    onClick={() => setSavingTemplate(t)}
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    aria-label={"Xóa mẫu " + t.name}
+                    onClick={() => setDeletingTemplate(t)}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      <div className="registration-strip">
+        <div>
+          <strong>
+            {period?.registration_open
+              ? "Đang mở đăng ký"
+              : "Đợt đăng ký đã đóng"}
+          </strong>
+          <p>
+            {period
+              ? "Hạn đăng ký " +
+                date(period.deadline, {
+                  day: "2-digit",
+                  month: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })
+              : "Tạo một tuần làm việc để bắt đầu."}
+          </p>
+        </div>
+        <Badge tone={period?.registration_open ? "green" : ""}>
+          {period ? "Theo tuần" : "Chưa có tuần"}
+        </Badge>
+      </div>
+      <section className="panel">
+        {query.isLoading ? (
+          <Loading variant="list" label="Đang tải các ca làm…" />
+        ) : query.error ? (
+          <ErrorBox error={query.error} />
+        ) : !query.data?.length ? (
+          <Empty
+            title="Chưa có ca làm"
+            description="Tạo ca và nhu cầu nhân sự trước khi phân công."
+          />
+        ) : (
+          <div
+            className="table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Bảng dữ liệu, có thể cuộn ngang để xem đầy đủ"
+          >
+            <p className="mobile-table-hint">Vuốt ngang để xem đầy đủ bảng →</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Ca làm</th>
+                  <th>Ngày</th>
+                  <th>Thời gian</th>
+                  <th>Nhu cầu theo vị trí</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {query.data.map((s) => (
+                  <tr key={s.id}>
+                    <td>
+                      <strong>{s.label}</strong>
+                      <small>
+                        {hours(
+                          (new Date(s.end_at).getTime() -
+                            new Date(s.start_at).getTime()) /
+                            60000,
+                        )}{" "}
+                        giờ
+                      </small>
+                    </td>
+                    <td>
+                      {date(s.start_at, {
+                        weekday: "short",
+                        day: "2-digit",
+                        month: "2-digit",
+                      })}
+                    </td>
+                    <td>
+                      {clock(s.start_at)} → {clock(s.end_at)}
+                      {dayKey(s.start_at) !== dayKey(s.end_at) && (
+                        <small>Kết thúc {date(s.end_at)}</small>
+                      )}
+                    </td>
+                    <td>
+                      <div className="skill-tags">
+                        {s.requirements.map((r) => (
+                          <Badge key={r.id}>
+                            {r.label} · {r.headcount} người
+                          </Badge>
+                        ))}
+                      </div>
+                    </td>
+                    <td>
+                      <button
+                        className="icon-button"
+                        aria-label={
+                          "Lưu mẫu " + s.label + " " + date(s.start_at)
+                        }
+                        onClick={() =>
+                          setSavingTemplate({
+                            name: s.label,
+                            start_minute: minuteOf(clock(s.start_at)),
+                            end_minute: minuteOf(clock(s.end_at)),
+                            requirements: s.requirements.map(
+                              ({ label, headcount, skills }) => ({
+                                label,
+                                headcount,
+                                skills,
+                              }),
+                            ),
+                          })
+                        }
+                      >
+                        <Plus size={16} />
+                      </button>
+                      <button
+                        className="icon-button"
+                        aria-label={"Sửa " + s.label + " " + date(s.start_at)}
+                        onClick={() => {
+                          setEditingShift(s);
+                          setReqs(
+                            s.requirements.map((r, key) => ({
+                              key,
+                              label: r.label,
+                              headcount: r.headcount,
+                              skills: r.skills,
+                            })),
+                          );
+                          setAdd(true);
+                        }}
+                      >
+                        <Pencil size={16} />
+                      </button>
+                      <button
+                        className="icon-button"
+                        aria-label={"Xóa " + s.label + " " + date(s.start_at)}
+                        onClick={() => setDeleting(s)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <Modal
+        open={!!savingTemplate}
+        onClose={() => setSavingTemplate(null)}
+        title={savingTemplate?.id ? "Cập nhật mẫu ca" : "Lưu mẫu từ ca này"}
+        description="Nhu cầu được sao chép từ ca gốc; mẫu không thay đổi lịch đã có."
+      >
+        {savingTemplate && (
+          <Form
+            label="Lưu mẫu ca"
+            onSubmit={async (f) => {
+              const body = {
+                name: f.get("name"),
+                start_minute: minuteOf(String(f.get("start"))),
+                end_minute: minuteOf(String(f.get("end"))),
+                requirements: savingTemplate.requirements,
+                ...(savingTemplate.id
+                  ? { version: savingTemplate.version }
+                  : {}),
+              };
+              await api(
+                "/shift-templates" +
+                  (savingTemplate.id ? "/" + savingTemplate.id : ""),
+                savingTemplate.id ? "PATCH" : "POST",
+                body,
+              );
+              await refresh();
+              setSavingTemplate(null);
+            }}
+          >
+            <Field label="Tên mẫu ca">
+              <input
+                name="name"
+                required
+                maxLength={80}
+                defaultValue={savingTemplate.name}
+              />
+            </Field>
+            <div className="form-grid">
+              <Field label="Giờ bắt đầu mẫu">
+                <input
+                  type="time"
+                  name="start"
+                  required
+                  defaultValue={templateTime(savingTemplate.start_minute)}
+                />
+              </Field>
+              <Field label="Giờ kết thúc mẫu">
+                <input
+                  type="time"
+                  name="end"
+                  required
+                  defaultValue={templateTime(savingTemplate.end_minute)}
+                />
+              </Field>
+            </div>
+            <p className="muted">
+              Kết thúc bằng hoặc trước bắt đầu được hiểu là qua đêm.{" "}
+              {savingTemplate.requirements
+                .map((r) => r.label + " · " + r.headcount + " người")
+                .join(", ")}
+              .
+            </p>
+          </Form>
+        )}
+      </Modal>
+      <Modal
+        open={!!deletingTemplate}
+        onClose={() => setDeletingTemplate(null)}
+        title="Xóa mẫu ca"
+        description="Các ca đã tạo từ mẫu được giữ nguyên."
+      >
+        {deletingTemplate && (
+          <Form
+            label="Xác nhận xóa mẫu"
+            onSubmit={async () => {
+              await api(
+                "/shift-templates/" +
+                  deletingTemplate.id +
+                  "?version=" +
+                  deletingTemplate.version,
+                "DELETE",
+              );
+              await refresh();
+              setDeletingTemplate(null);
+            }}
+          >
+            <p>{deletingTemplate.name}</p>
+          </Form>
+        )}
+      </Modal>
+      <Modal
+        open={newPeriod}
+        onClose={() => setNewPeriod(false)}
+        title="Tạo tuần làm việc"
+        description="Bắt đầu thứ Hai. Nhân viên đăng ký trước deadline."
+      >
+        <Form
+          label="Tạo tuần"
+          onSubmit={async (f) => {
+            const start = toISO(String(f.get("start")) + "T00:00");
+            await api("/periods", "POST", {
+              start_at: start,
+              end_at: new Date(
+                new Date(start).getTime() + 7 * 86400000,
+              ).toISOString(),
+              deadline: toISO(String(f.get("deadline"))),
+            });
+            await refresh();
+            setNewPeriod(false);
+          }}
+        >
+          <Field label="Ngày bắt đầu (thứ Hai)">
+            <input type="date" name="start" required />
+          </Field>
+          <Field label="Hạn đăng ký (giờ Việt Nam)">
+            <input type="datetime-local" name="deadline" required />
+          </Field>
+        </Form>
+      </Modal>
+      <Modal
+        open={add}
+        onClose={() => setAdd(false)}
+        title={editingShift ? "Cập nhật ca làm" : "Thiết lập ca mới"}
+        description="Mỗi nhóm vị trí có số người và kỹ năng riêng. Một người chỉ lấp một vị trí."
+        wide
+      >
+        <Form
+          label={editingShift ? "Lưu ca làm" : "Tạo ca làm"}
+          onSubmit={async (f) => {
+            await api(
+              editingShift
+                ? "/shifts/" + editingShift.id
+                : "/periods/" + period!.id + "/shifts",
+              editingShift ? "PATCH" : "POST",
+              {
+                ...(editingShift ? { version: editingShift.version } : {}),
+                label: f.get("label"),
+                start_at: toISO(String(f.get("start"))),
+                end_at: toISO(String(f.get("end"))),
+                requirements: reqs.map(({ label, headcount, skills }) => ({
+                  label,
+                  headcount,
+                  skills,
+                })),
+              },
+            );
+            await refresh();
+            setAdd(false);
+          }}
+        >
+          <Field label="Tên ca">
+            <input
+              name="label"
+              defaultValue={editingShift?.label || chosenTemplate?.name}
+              placeholder="Ca sáng"
+              required
+              maxLength={80}
+            />
+          </Field>
+          <div className="form-grid">
+            <Field label="Bắt đầu (giờ Việt Nam)">
+              <input
+                name="start"
+                defaultValue={
+                  editingShift
+                    ? localInput(editingShift.start_at)
+                    : chosenTemplate
+                      ? templateDay +
+                        "T" +
+                        templateTime(chosenTemplate.start_minute)
+                      : undefined
+                }
+                type="datetime-local"
+                required
+                min={period ? dayKey(period.start_at) + "T00:00" : undefined}
+              />
+            </Field>
+            <Field label="Kết thúc (chọn đúng ngày nếu qua đêm)">
+              <input
+                name="end"
+                type="datetime-local"
+                defaultValue={
+                  editingShift
+                    ? localInput(editingShift.end_at)
+                    : chosenTemplate
+                      ? templateEndDay +
+                        "T" +
+                        templateTime(chosenTemplate.end_minute)
+                      : undefined
+                }
+                required
+              />
+            </Field>
+          </div>
+          <fieldset>
+            <legend>Nhu cầu nhân sự</legend>
+            {reqs.map((r, index) => (
+              <div className="requirement-editor" key={r.key}>
+                <div className="form-grid">
+                  <Field label="Vị trí">
+                    <input
+                      value={r.label}
+                      required
+                      maxLength={80}
+                      onChange={(e) =>
+                        setReqs(
+                          reqs.map((x) =>
+                            x.key === r.key
+                              ? { ...x, label: e.target.value }
+                              : x,
+                          ),
+                        )
+                      }
+                    />
+                  </Field>
+                  <Field label="Số người">
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      required
+                      value={r.headcount}
+                      onChange={(e) =>
+                        setReqs(
+                          reqs.map((x) =>
+                            x.key === r.key
+                              ? { ...x, headcount: Number(e.target.value) }
+                              : x,
+                          ),
+                        )
+                      }
+                    />
+                  </Field>
+                </div>
+                <small>Kỹ năng bắt buộc cho mỗi người ở vị trí này</small>
+                <div className="skill-tags">
+                  {skills.data?.map((s) => (
+                    <label key={s.id} className="checkbox">
+                      <input
+                        type="checkbox"
+                        checked={s.id in r.skills}
+                        onChange={(e) => {
+                          const levels = { ...r.skills };
+                          if (e.target.checked) levels[s.id] = 1;
+                          else delete levels[s.id];
+                          setReqs(
+                            reqs.map((x) =>
+                              x.key === r.key ? { ...x, skills: levels } : x,
+                            ),
+                          );
+                        }}
+                      />
+                      {s.name}
+                      {s.id in r.skills && (
+                        <select
+                          aria-label={"Cấp độ yêu cầu " + s.name + " " + index}
+                          value={r.skills[s.id]}
+                          onChange={(e) =>
+                            setReqs(
+                              reqs.map((x) =>
+                                x.key === r.key
+                                  ? {
+                                      ...x,
+                                      skills: {
+                                        ...x.skills,
+                                        [s.id]: Number(e.target.value),
+                                      },
+                                    }
+                                  : x,
+                              ),
+                            )
+                          }
+                        >
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <option key={n} value={n}>
+                              {n}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </label>
+                  ))}
+                </div>
+                {reqs.length > 1 && (
+                  <button
+                    type="button"
+                    className="text-button danger"
+                    onClick={() => setReqs(reqs.filter((x) => x.key !== r.key))}
+                  >
+                    Bỏ vị trí
+                  </button>
+                )}
+              </div>
+            ))}
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={reqs.length >= 10}
+              onClick={() =>
+                setReqs([
+                  ...reqs,
+                  {
+                    key: Date.now(),
+                    label: "Vị trí mới",
+                    headcount: 1,
+                    skills: {},
+                  },
+                ])
+              }
+            >
+              <Plus size={15} /> Thêm vị trí
+            </Button>
+          </fieldset>
+        </Form>
+      </Modal>
+      <Modal
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        title="Xóa ca chưa phân công"
+        description="Ca có lịch sử phân công hoặc thuộc tuần công bố sẽ được bảo vệ."
+      >
+        {deleting && (
+          <Form
+            label="Xác nhận xóa ca"
+            onSubmit={async () => {
+              await api(
+                "/shifts/" + deleting.id + "?version=" + deleting.version,
+                "DELETE",
+              );
+              await refresh();
+              setDeleting(null);
+            }}
+          >
+            <p>
+              {deleting.label} · {date(deleting.start_at)} ·{" "}
+              {clock(deleting.start_at)}
+            </p>
+          </Form>
+        )}
+      </Modal>
+      <small className="muted">
+        Chính sách hiện tại: tối đa {hours(me.branch.daily_minutes)} giờ/ngày;
+        nghỉ giữa ca {hours(me.branch.rest_minutes)} giờ.
+      </small>
+    </>
+  );
+}
+
+export function SchedulePage({
+  mode = "manual",
+}: {
+  mode?: "manual" | "review" | "automatic";
+}) {
+  const { period, me } = useWorkspace();
+  return (
+    <ScheduleContent
+      key={`${me.branch.id}:${period?.id}:${mode}`}
+      mode={mode}
+    />
+  );
+}
+
+function ScheduleContent({
+  mode,
+}: {
+  mode: "manual" | "review" | "automatic";
+}) {
+  const { period, me, refresh } = useWorkspace();
+  const operation = useRef(false);
+  const [validatedSnapshot, setValidatedSnapshot] = useState("");
+  const [selection, setSelection] = useState<{
+      shift: Shift;
+      req: Requirement;
+    } | null>(null),
+    [error, setError] = useState<unknown>(null),
+    [pending, setPending] = useState(false),
+    [publishing, setPublishing] = useState<{
+      id: string;
+      version: number;
+      inputRevision: number;
+    } | null>(null),
+    [optimizing, setOptimizing] = useState(false),
+    [validation, setValidation] = useState<Validation | null>(null),
+    [rec, setRec] = useState<Recommendation | null>(null),
+    [jobId, setJobId] = useState(""),
+    [preview, setPreview] = useState(false);
+  const shifts = useQuery({
+    queryKey: ["shifts", period?.id],
+    queryFn: () => api<Shift[]>("/periods/" + period!.id + "/shifts"),
+    enabled: !!period,
+  });
+  const schedules = useQuery({
+    queryKey: ["schedules", period?.id],
+    queryFn: () => api<Schedule[]>("/periods/" + period!.id + "/schedules"),
+    enabled: !!period,
+  });
+  const employees = useQuery({
+    queryKey: ["employees-all", me.branch.id],
+    queryFn: async () => {
+      const result = await api<{ items: Employee[]; total: number }>(
+        "/employees?page_size=100",
+      );
+      const items = [...result.items];
+      for (let page = 2; items.length < result.total; page++) {
+        const next = await api<{ items: Employee[]; total: number }>(
+          `/employees?page_size=100&page=${page}`,
+        );
+        if (!next.items.length)
+          throw new Error("Danh sách nhân viên đã thay đổi. Vui lòng tải lại.");
+        items.push(...next.items);
+      }
+      return { items, total: result.total };
+    },
+  });
+  const skills = useQuery({
+    queryKey: ["skills"],
+    queryFn: () => api<Skill[]>("/skills"),
+  });
+  const job = useQuery({
+    queryKey: ["job", jobId],
+    queryFn: () => api<Job>("/optimization-jobs/" + jobId),
+    enabled: !!jobId,
+    refetchInterval: (q) =>
+      ["queued", "running"].includes(q.state.data?.status || "queued")
+        ? 1200
+        : false,
+  });
+  const current =
+    schedules.data?.find((s) => s.state === "draft") ||
+    schedules.data?.find((s) => s.state === "published");
+  const isDraft = current?.state === "draft";
+  const canEdit =
+    isDraft && mode === "manual" && hasPermission(me, "schedule.write");
+  const snapshot = `${current?.id}:${current?.version}:${me.branch.revision}`;
+  async function run(fn: () => Promise<unknown>) {
+    if (operation.current) return;
+    operation.current = true;
+    setPending(true);
+    setError(null);
+    setValidation(null);
+    try {
+      await fn();
+      await refresh();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setPending(false);
+      operation.current = false;
+    }
+  }
+  function choose(shift: Shift, req: Requirement) {
+    setSelection({ shift, req });
+    setRec(null);
+    setError(null);
+  }
+  if (!period)
+    return (
+      <Empty
+        title="Chưa có tuần làm việc"
+        description="Tạo tuần và ca trong mục Ca làm trước khi phân công."
+        action={
+          <Link className="button" to="/shifts">
+            Tạo tuần và ca
+          </Link>
+        }
+      />
+    );
+  if (shifts.isLoading || schedules.isLoading || employees.isLoading)
+    return <Loading variant="calendar" label="Đang tải lịch tuần…" />;
+  if (shifts.error || schedules.error || employees.error)
+    return (
+      <ErrorBox
+        error={shifts.error || schedules.error || employees.error}
+        retry={() => refresh()}
+      />
+    );
+  const total =
+    shifts.data?.reduce(
+      (n, s) => n + s.requirements.reduce((t, r) => t + r.headcount, 0),
+      0,
+    ) || 0;
+  const missing =
+    shifts.data?.reduce(
+      (sum, shift) =>
+        sum +
+        shift.requirements.reduce(
+          (count, req) =>
+            count +
+            Math.max(
+              0,
+              req.headcount -
+                (current?.assignments.filter((a) => a.requirement_id === req.id)
+                  .length || 0),
+            ),
+          0,
+        ),
+      0,
+    ) || 0;
+  const days = Array.from({ length: 7 }, (_, i) =>
+    new Date(new Date(period.start_at).getTime() + i * 86400000).toISOString(),
+  );
+  return (
+    <div className={`schedule-page schedule-page-${mode}`}>
+      <PageHeading
+        eyebrow="CÂN BẰNG TỪNG PHÂN CÔNG"
+        title={
+          mode === "review"
+            ? "Duyệt lịch làm việc"
+            : mode === "automatic"
+              ? "Xếp lịch làm việc tự động"
+              : "Lịch làm việc."
+        }
+        description={
+          mode === "review"
+            ? "Kiểm tra ràng buộc và số người trước khi công bố lịch cho nhân viên."
+            : mode === "automatic"
+              ? "OR-Tools tìm phương án hợp lệ. Xem trước và áp dụng vào bản nháp, sau đó chuyển sang duyệt lịch."
+              : "Đúng người, đúng ca. Bạn luôn là người quyết định cuối cùng."
+        }
+        action={
+          <>
+            {mode !== "review" && hasPermission(me, "schedule.optimize") && (
+              <Button
+                variant="secondary"
+                disabled={pending || !isDraft}
+                onClick={() => setOptimizing(true)}
+              >
+                <Sparkles size={17} /> Tối ưu lịch
+              </Button>
+            )}
+            {mode !== "automatic" && hasPermission(me, "schedule.publish") ? (
+              <Button
+                disabled={
+                  pending ||
+                  !isDraft ||
+                  missing > 0 ||
+                  total === 0 ||
+                  (mode === "review" &&
+                    (!validation?.valid || validatedSnapshot !== snapshot))
+                }
+                onClick={() =>
+                  setPublishing({
+                    id: current!.id,
+                    version: current!.version,
+                    inputRevision: me.branch.revision,
+                  })
+                }
+              >
+                <Send size={17} /> Công bố lịch
+              </Button>
+            ) : (
+              routeAllowed(me, "/schedule/review") && (
+                <Link className="button secondary" to="/schedule/review">
+                  Chuyển sang duyệt lịch
+                </Link>
+              )
+            )}
+          </>
+        }
+      />
+      <nav className="branch-card-actions" aria-label="Các bước lập lịch">
+        <Link className="text-button" to="/schedule">
+          Lịch làm việc
+        </Link>
+        {routeAllowed(me, "/schedule/automatic") && (
+          <Link className="text-button" to="/schedule/automatic">
+            Xếp lịch tự động
+          </Link>
+        )}
+        {routeAllowed(me, "/schedule/review") && (
+          <Link className="text-button" to="/schedule/review">
+            Duyệt lịch làm việc
+          </Link>
+        )}
+      </nav>
+      {mode === "review" && (
+        <p className="muted">
+          Bấm Kiểm tra để mở công bố cho bản nháp hiện tại. Hệ thống kiểm tra
+          lại khi bạn xác nhận.
+        </p>
+      )}
+      <div className="schedule-toolbar">
+        <div className="schedule-title">
+          <CalendarDays size={22} />
+          <strong>
+            {date(period.start_at)} — {date(days[6])}
+          </strong>
+          <Badge tone={isDraft ? "amber" : "green"}>
+            {current
+              ? (isDraft ? "Bản nháp" : "Đã công bố") +
+                " · v" +
+                current.revision
+              : "Chưa có bản lịch"}
+          </Badge>
+        </div>
+        <div className="schedule-actions">
+          {!isDraft && hasPermission(me, "schedule.write") && (
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() =>
+                run(async () => {
+                  await api("/periods/" + period.id + "/schedules", "POST");
+                })
+              }
+            >
+              <Plus size={15} />
+              {current ? "Tạo bản điều chỉnh" : "Tạo bản nháp"}
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            disabled={!current || pending}
+            onClick={() =>
+              run(async () => {
+                setValidation(
+                  await api<Validation>(
+                    "/schedules/" + current!.id + "/validate",
+                    "POST",
+                  ),
+                );
+                setValidatedSnapshot(snapshot);
+              })
+            }
+          >
+            <CheckCheck size={16} /> Kiểm tra
+          </Button>
+        </div>
+      </div>
+      {!!error && <ErrorBox error={error} retry={() => refresh()} />}
+      <div className="schedule-summary">
+        <span>
+          <i className="dot teal" /> {current?.assignments.length || 0}/{total}{" "}
+          vị trí đã phân công
+        </span>
+        <span>
+          <i className="dot amber" /> {missing} vị trí cần bổ sung
+        </span>
+        <span>Giờ hiển thị theo Việt Nam</span>
+      </div>
+      {validation && validatedSnapshot !== snapshot && (
+        <p role="status">
+          Dữ liệu lịch đã thay đổi. Bấm Kiểm tra lại trước khi công bố.
+        </p>
+      )}
+      {validation && validatedSnapshot === snapshot && (
+        <div
+          className={`validation-box ${validation.valid ? "success" : ""}`}
+          role="status"
+        >
+          <strong>
+            {validation.valid
+              ? "Lịch đáp ứng điều kiện công bố."
+              : "Lịch cần được hoàn thiện."}
+          </strong>
+          {validation.violations.map((v, i) => (
+            <p key={i}>{v.message}</p>
+          ))}
+          {validation.shortage.length > 0 && (
+            <p>
+              Thiếu {validation.shortage.reduce((n, s) => n + s.missing, 0)} vị
+              trí.
+            </p>
+          )}
+        </div>
+      )}
+      <ScheduleViews
+        key={`${me.branch.id}:${period.id}`}
+        shifts={shifts.data || []}
+        employees={employees.data?.items || []}
+        schedule={current}
+        onChoose={choose}
+      />
+      <div className="schedule-footnote">
+        <LockKeyhole size={16} />
+        <p>
+          Lịch công bố được lưu theo phiên bản. Mọi điều chỉnh cần bản nháp mới
+          và kiểm tra lại trước khi công bố.
+        </p>
+      </div>
+      <Modal
+        open={!!selection}
+        onClose={() => setSelection(null)}
+        title={
+          selection
+            ? selection.shift.label + " · " + selection.req.label
+            : "Chi tiết ca"
+        }
+        description={
+          selection
+            ? date(selection.shift.start_at) +
+              " · " +
+              clock(selection.shift.start_at) +
+              " — " +
+              clock(selection.shift.end_at)
+            : ""
+        }
+        wide
+      >
+        {selection && (
+          <>
+            <div className="detail-info">
+              <Badge>{selection.req.headcount} vị trí</Badge>
+              {Object.entries(selection.req.skills).map(([id, level]) => (
+                <Badge key={id}>
+                  {skills.data?.find((s) => s.id === id)?.name} ≥ {level}
+                </Badge>
+              ))}
+            </div>
+            <h3>Đã phân công</h3>
+            {current?.assignments
+              .filter((a) => a.requirement_id === selection.req.id)
+              .map((a) => (
+                <div className="candidate-row" key={a.id}>
+                  <Avatar
+                    name={
+                      employees.data?.items.find((e) => e.id === a.employee_id)
+                        ?.name || "?"
+                    }
+                  />
+                  <div>
+                    <strong>
+                      {
+                        employees.data?.items.find(
+                          (e) => e.id === a.employee_id,
+                        )?.name
+                      }
+                    </strong>
+                    <small>
+                      {a.locked
+                        ? "Giữ cố định khi tối ưu"
+                        : "Có thể sắp xếp lại"}
+                    </small>
+                  </div>
+                  {canEdit && (
+                    <Button
+                      variant="secondary"
+                      disabled={pending}
+                      onClick={() =>
+                        run(async () => {
+                          await api(
+                            "/schedules/" +
+                              current.id +
+                              "/assignments/" +
+                              a.id +
+                              "?version=" +
+                              current.version,
+                            "DELETE",
+                          );
+                          setRec(null);
+                        })
+                      }
+                    >
+                      <X size={15} /> Bỏ gán
+                    </Button>
+                  )}
+                </div>
+              ))}
+            {!current?.assignments.some(
+              (a) => a.requirement_id === selection.req.id,
+            ) && <p className="muted">Vị trí này chưa có nhân viên.</p>}
+            {canEdit && (
+              <>
+                <div className="section-heading">
+                  <div>
+                    <h3>Ứng viên phù hợp</h3>
+                    <p>Rảnh, đủ kỹ năng, còn giờ và thời gian nghỉ.</p>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    disabled={pending}
+                    onClick={() =>
+                      run(async () => {
+                        setRec(
+                          await api<Recommendation>(
+                            "/recommendations",
+                            "POST",
+                            {
+                              schedule_id: current.id,
+                              requirement_id: selection.req.id,
+                            },
+                          ),
+                        );
+                      })
+                    }
+                  >
+                    <Sparkles size={15} /> Gợi ý nhân viên
+                  </Button>
+                </div>
+                {rec && (
+                  <>
+                    <div className="ai-note">
+                      <Sparkles size={17} />
+                      <span>{rec.message}</span>
+                      <Badge tone={rec.mode === "online" ? "green" : "amber"}>
+                        {rec.mode === "online"
+                          ? "AI trực tuyến"
+                          : "Theo quy tắc"}
+                      </Badge>
+                    </div>
+                    {rec.candidates.map((c) => (
+                      <div className="candidate-row" key={c.candidate_id}>
+                        <Avatar name={c.name} />
+                        <div>
+                          <strong>{c.name}</strong>
+                          <small>{c.explanation}</small>
+                          <span className="candidate-score">
+                            {hours(c.allocated_minutes)} giờ ở bản nháp · Điểm
+                            quy tắc {c.rule_score}
+                          </span>
+                        </div>
+                        <Button
+                          disabled={pending}
+                          onClick={() =>
+                            run(async () => {
+                              await api(
+                                "/schedules/" + current.id + "/assignments",
+                                "POST",
+                                {
+                                  version: current.version,
+                                  employee_id: c.candidate_id,
+                                  requirement_id: selection.req.id,
+                                  locked: false,
+                                },
+                              );
+                              setRec(null);
+                            })
+                          }
+                        >
+                          Phân công
+                        </Button>
+                      </div>
+                    ))}
+                    {!rec.candidates.length && (
+                      <Empty
+                        title="Chưa có ứng viên hợp lệ"
+                        description="Kiểm tra kỹ năng, khoảng rảnh, giờ và thời gian nghỉ."
+                      />
+                    )}
+                  </>
+                )}
+                <Form
+                  label="Phân công thủ công"
+                  onSubmit={async (f) => {
+                    await api(
+                      "/schedules/" + current.id + "/assignments",
+                      "POST",
+                      {
+                        version: current.version,
+                        employee_id: f.get("employee"),
+                        requirement_id: selection.req.id,
+                        locked: f.get("locked") === "on",
+                      },
+                    );
+                    await refresh();
+                    setRec(null);
+                  }}
+                >
+                  <Field label="Chọn nhân viên (backend sẽ kiểm tra điều kiện)">
+                    <select name="employee" required>
+                      <option value="">Chọn nhân viên</option>
+                      {employees.data?.items
+                        .filter((e) => e.active)
+                        .map((e) => (
+                          <option key={e.id} value={e.id}>
+                            {e.name} · {e.code}
+                          </option>
+                        ))}
+                    </select>
+                  </Field>
+                  <label className="checkbox">
+                    <input type="checkbox" name="locked" /> Giữ phân công cố
+                    định khi tối ưu
+                  </label>
+                </Form>
+              </>
+            )}
+            {!!error && <ErrorBox error={error} />}
+          </>
+        )}
+      </Modal>
+      <Modal
+        open={!!publishing}
+        onClose={() => setPublishing(null)}
+        title="Công bố lịch cho đội ngũ"
+        description="Nhân viên sẽ nhận thông báo. Bản công bố được giữ nguyên trong lịch sử."
+      >
+        <Form
+          label="Xác nhận công bố"
+          disabled={
+            !publishing ||
+            publishing.id !== current?.id ||
+            publishing.version !== current?.version ||
+            publishing.inputRevision !== me.branch.revision
+          }
+          onSubmit={async () => {
+            await api("/schedules/" + publishing!.id + "/publish", "POST", {
+              version: publishing!.version,
+              input_revision: publishing!.inputRevision,
+            });
+            setValidation(null);
+            await refresh();
+            setPublishing(null);
+          }}
+        >
+          <p>
+            {current?.assignments.length} vị trí được phân công trong{" "}
+            {shifts.data?.length} ca. Hệ thống sẽ kiểm tra lại toàn bộ điều
+            kiện.
+          </p>
+        </Form>
+      </Modal>
+      <Modal
+        open={optimizing}
+        onClose={() => setOptimizing(false)}
+        title="Tối ưu nhịp làm việc"
+        description="OR-Tools kiểm tra ràng buộc cứng, cân bằng tải chuẩn hóa và ưu tiên ca mong muốn."
+      >
+        <Form
+          label="Tìm phương án"
+          onSubmit={async (f) => {
+            const r = await api<{ id: string }>(
+              "/schedules/" + current!.id + "/optimization-jobs",
+              "POST",
+              {
+                version: current!.version,
+                diagnostic: f.get("diagnostic") === "on",
+              },
+            );
+            setJobId(r.id);
+            setPreview(true);
+            setOptimizing(false);
+          }}
+        >
+          <label className="checkbox">
+            <input type="checkbox" name="diagnostic" /> Cho phép bản nháp thiếu
+            người để chẩn đoán
+          </label>
+          <p className="muted">
+            Giới hạn tìm kiếm 10 giây. Không tự công bố. Phân công khóa được giữ
+            cố định.
+          </p>
+        </Form>
+      </Modal>
+      <Modal
+        open={preview}
+        onClose={() => setPreview(false)}
+        title="Phương án từ OR-Tools"
+        description="Xem kết quả trước khi áp dụng vào bản nháp."
+        wide
+      >
+        {job.error ? (
+          <ErrorBox error={job.error} />
+        ) : job.isLoading ||
+          ["queued", "running"].includes(job.data?.status || "queued") ? (
+          <Loading variant="report" label="OR-Tools đang xử lý phương án…" />
+        ) : (
+          job.data && (
+            <>
+              <Badge tone={job.data.status === "stale" ? "amber" : "green"}>
+                {job.data.status} · {job.data.result?.solver_status}
+              </Badge>
+              <p>
+                {job.data.result?.solver_status === "OPTIMAL"
+                  ? "Tìm được nghiệm tối ưu theo mô hình hiện tại."
+                  : job.data.result?.solver_status === "FEASIBLE"
+                    ? "Tìm được lịch hợp lệ, chưa chứng minh tối ưu."
+                    : job.data.result?.solver_status === "UNKNOWN"
+                      ? "Chưa tìm được nghiệm trong giới hạn. Không có nghĩa dữ liệu vô nghiệm."
+                      : "Xem dữ liệu và điều kiện trước khi chạy lại."}
+              </p>
+              <div className="preview-metrics">
+                <div>
+                  <strong>{job.data.result?.assignments?.length || 0}</strong>
+                  <span>Phân công đề xuất</span>
+                </div>
+                <div>
+                  <strong>
+                    {job.data.result?.validation?.shortage.reduce(
+                      (n, r) => n + r.missing,
+                      0,
+                    ) || 0}
+                  </strong>
+                  <span>Vị trí còn thiếu</span>
+                </div>
+                <div>
+                  <strong>
+                    {job.data.result?.seconds?.toFixed(2) || "—"}s
+                  </strong>
+                  <span>Thời gian tìm kiếm</span>
+                </div>
+              </div>
+              {job.data.status === "stale" && (
+                <ErrorBox
+                  error={
+                    new Error(
+                      "Dữ liệu đã thay đổi trong lúc tối ưu. Hãy chạy lại.",
+                    )
+                  }
+                />
+              )}
+              <div className="preview-list">
+                {job.data.result?.assignments?.map((a, i) => (
+                  <div key={i}>
+                    <span>
+                      {
+                        employees.data?.items.find(
+                          (e) => e.id === a.employee_id,
+                        )?.name
+                      }
+                    </span>
+                    <small>
+                      {shifts.data?.find((s) => s.id === a.shift_id)?.label} ·{" "}
+                      {date(
+                        shifts.data?.find((s) => s.id === a.shift_id)
+                          ?.start_at || period.start_at,
+                      )}
+                    </small>
+                  </div>
+                ))}
+              </div>
+              {job.data.result?.message && <p>{job.data.result.message}</p>}
+              <Form
+                label="Áp dụng vào bản nháp"
+                disabled={
+                  job.data.status !== "completed" ||
+                  !["OPTIMAL", "FEASIBLE"].includes(
+                    job.data.result?.solver_status || "",
+                  )
+                }
+                onSubmit={async () => {
+                  await api("/optimization-jobs/" + jobId + "/apply", "POST", {
+                    version: current!.version,
+                  });
+                  await refresh();
+                  setValidation(null);
+                  setPreview(false);
+                }}
+              >
+                {job.data.status !== "completed" ||
+                !["OPTIMAL", "FEASIBLE"].includes(
+                  job.data.result?.solver_status || "",
+                ) ? (
+                  <p>Kết quả này không thể áp dụng.</p>
+                ) : null}
+                <input type="hidden" />
+              </Form>
+            </>
+          )
+        )}
+      </Modal>
+    </div>
+  );
+}

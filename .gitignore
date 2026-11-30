@@ -1,0 +1,31 @@
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+.run/
+test-results/
+playwright-report/
+*.log
+*.dump
+
+# Local artifacts and original academic documents
+/tmp/
+/output/
+/RAG/
+/*.docx
+/*.pdf
+/*.zip
+*.pem
+*.key
+*.sqlite
+*.sqlite3
+*.db
+
+# Local browser evidence may contain account or employee data
+/docs/verification/
+

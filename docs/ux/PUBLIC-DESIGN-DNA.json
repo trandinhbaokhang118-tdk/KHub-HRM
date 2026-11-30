@@ -1,0 +1,423 @@
+{
+  "meta": {
+    "name": "KHub · public and access experience",
+    "description": "Designed palette and product composition; NameThatUI informs interaction vocabulary, not sampled colors or copied screenshots.",
+    "source_references": [
+      "https://namethatui.com/",
+      "https://github.com/AThevon/genjutsu",
+      "https://github.com/greensock/gsap-skills",
+      "Existing project tokens and real API workflows"
+    ],
+    "created_at": "2026-10-07",
+    "updated_at": "2026-10-13",
+    "brand_reference": "docs/branding/KHUB-APPROVED-REFERENCE.png"
+  },
+  "design_system": {
+    "color": {
+      "palette_type": "analogous with warm accent",
+      "primary": {
+        "hex": "#352d28",
+        "role": "brand, primary CTA"
+      },
+      "secondary": {
+        "hex": "#271e1a",
+        "role": "spatial dark stage"
+      },
+      "accent": {
+        "hex": "#e7ad71",
+        "role": "restrained editorial accent"
+      },
+      "neutral": {
+        "scale": [
+          "#ffffff",
+          "#f5f1e8",
+          "#e2e7e2",
+          "#5e6d65",
+          "#352d28",
+          "#271e1a"
+        ],
+        "usage": "Light paper surfaces and dark foreground; tokens chosen, not measured from external reference."
+      },
+      "semantic": {
+        "success": "#164e45",
+        "warning": "#8a5a17",
+        "error": "#b42318",
+        "info": "#245a89"
+      },
+      "surface": {
+        "background": "#f5f1e8",
+        "card": "#ffffff",
+        "elevated": "#ffffff"
+      },
+      "contrast_strategy": "Dark-on-light body text; pale text on forest stage; amber is accent rather than low-contrast body text."
+    },
+    "typography": {
+      "font_families": {
+        "heading": "Lora for editorial emphasis; Be Vietnam Pro for controls",
+        "body": "Be Vietnam Pro, Segoe UI, system-ui, sans-serif",
+        "mono": "ui-monospace, monospace"
+      },
+      "font_style_notes": "Self-hosted WOFF2 with verified Vietnamese NFC and NFD coverage; no runtime font CDN.",
+      "type_scale": {
+        "display": {
+          "size": 72,
+          "weight": 600,
+          "line_height": 1.05,
+          "tracking": "-0.035em"
+        },
+        "heading_1": {
+          "size": 48,
+          "weight": 600,
+          "line_height": 1.12,
+          "tracking": "-0.025em"
+        },
+        "heading_2": {
+          "size": 32,
+          "weight": 600,
+          "line_height": 1.2,
+          "tracking": "-0.02em"
+        },
+        "heading_3": {
+          "size": 22,
+          "weight": 600,
+          "line_height": 1.3,
+          "tracking": "-0.01em"
+        },
+        "body": {
+          "size": 16,
+          "weight": 400,
+          "line_height": 1.65,
+          "tracking": "0"
+        },
+        "body_small": {
+          "size": 14,
+          "weight": 400,
+          "line_height": 1.6,
+          "tracking": "0"
+        },
+        "caption": {
+          "size": 12,
+          "weight": 500,
+          "line_height": 1.5,
+          "tracking": "0.02em"
+        },
+        "overline": {
+          "size": 11,
+          "weight": 600,
+          "line_height": 1.5,
+          "tracking": "0.12em"
+        }
+      }
+    },
+    "spacing": {
+      "base_unit": 4,
+      "scale": [
+        4,
+        8,
+        12,
+        16,
+        24,
+        32,
+        48,
+        64,
+        96
+      ],
+      "content_density": "comfortable",
+      "section_rhythm": "Generous marketing sections, compact but readable access forms."
+    },
+    "layout": {
+      "grid_system": "Responsive CSS grid",
+      "max_content_width": 1240,
+      "columns": "12-column conceptual, asymmetrical hero, one column on phone",
+      "gutter": 24,
+      "breakpoints": {
+        "mobile": 600,
+        "tablet": 900,
+        "desktop": 1200
+      },
+      "alignment_tendency": "asymmetric editorial hero, aligned form labels"
+    },
+    "shape": {
+      "border_radius": {
+        "small": 8,
+        "medium": 16,
+        "large": 28,
+        "pill": 999
+      },
+      "border_usage": "Subtle borders; one focus ring per input",
+      "divider_style": "1px quiet neutral separators"
+    },
+    "elevation": {
+      "shadow_style": "soft diffused",
+      "levels": {
+        "low": "0 2px 12px #271e1a08",
+        "medium": "0 16px 48px #271e1a12",
+        "high": "0 24px 80px #271e1a20"
+      },
+      "depth_cues": [
+        "light on ceramic",
+        "layered schedule illustration",
+        "soft shadows"
+      ]
+    },
+    "iconography": {
+      "style": "outline; explicit semantic labels",
+      "stroke_weight": 1.8,
+      "size_scale": [
+        16,
+        20,
+        24,
+        32
+      ],
+      "preferred_set": "lucide-react; same semantic icon may repeat for same action, not unrelated categories"
+    },
+    "motion": {
+      "easing": "cubic-bezier(0.2,0.7,0.2,1)",
+      "duration_scale": {
+        "micro": 160,
+        "normal": 280,
+        "macro": 500
+      },
+      "entrance_pattern": "Small fade/translation; 3D cup scale intro without moving forms",
+      "exit_pattern": "Immediate routing with restrained opacity",
+      "philosophy": "Cinematic signature illustration and calm functional controls; reduced motion and pause"
+    },
+    "components": {
+      "button_style": "Solid forest primary, subtle secondary; no excessive hover scale",
+      "input_style": "Persistent label, 44px minimum controls, one restrained focus halo",
+      "card_style": "Warm paper or white with quiet borders, no blanket glass cards",
+      "navigation_pattern": "Public header/mobile disclosure; separate access routes and protected /app",
+      "modal_style": "Existing accessible Radix forms inside workspace",
+      "list_style": "Semantic feature grouping with distinct icons",
+      "component_notes": "Contact prepares a draft until a configured delivery channel exists; recovery uses real issued code, never fake email success."
+    }
+  },
+  "design_style": {
+    "aesthetic": {
+      "mood": [
+        "warm",
+        "precise",
+        "calm",
+        "confident"
+      ],
+      "visual_metaphor": "A carefully prepared coffee and an organized shift",
+      "era_influence": "Contemporary editorial software",
+      "genre": "F&B workforce product",
+      "personality_traits": [
+        "approachable",
+        "methodical",
+        "restrained"
+      ],
+      "adjectives": [
+        "spacious",
+        "tactile",
+        "legible"
+      ]
+    },
+    "visual_language": {
+      "complexity": "moderate",
+      "ornamentation": "Signature cup and bounded schedule illustration",
+      "whitespace_usage": "Separates product story from action",
+      "visual_weight_distribution": "Headline leads; illustration balances without competing with form",
+      "focal_strategy": "One hero and one main CTA",
+      "contrast_level": "High contrast core text",
+      "texture_usage": "Generated ceramic material; no distracting noisy overlay"
+    },
+    "composition": {
+      "hierarchy_method": "Scale, spacing and plain Vietnamese copy",
+      "balance_type": "Asymmetric desktop, linear mobile",
+      "flow_direction": "Product purpose → workflows → roles → help/contact",
+      "grouping_strategy": "By user task rather than equal decorative boxes",
+      "negative_space_role": "Improves scan and keeps authentication calm"
+    },
+    "imagery": {
+      "photo_treatment": "No invented business photos/testimonials",
+      "illustration_style": "Generated 3D ceramic cup with static SVG fallback",
+      "graphic_elements": [
+        "Illustrative schedule",
+        "role indicators"
+      ],
+      "pattern_usage": "Sparse schedule rhythm",
+      "image_shape": "Unframed spatial hero"
+    },
+    "interaction_feel": {
+      "feedback_style": "Real API pending/error/success; useful draft download/copy feedback",
+      "hover_behavior": "Border/background/light only for controls",
+      "transition_personality": "Short, soft deceleration",
+      "loading_style": "Existing cup loader; text/CTA do not wait for WebGL",
+      "microinteraction_density": "Low"
+    },
+    "brand_voice_in_ui": {
+      "tone": "Clear, warm Vietnamese",
+      "formality": "Professional and conversational",
+      "cta_style": "Concrete action verbs",
+      "empty_state_approach": "Explain next useful action",
+      "error_tone": "Specific correction and retry, no fake success"
+    }
+  },
+  "visual_effects": {
+    "overview": {
+      "effect_intensity": "medium in signature scene, low elsewhere",
+      "performance_tier": "medium; renderer lazy and paused offscreen",
+      "fallback_strategy": "Static SVG on reduced motion or unavailable WebGL",
+      "primary_technology": [
+        "CSS",
+        "GSAP",
+        "Three.js"
+      ]
+    },
+    "background_effects": {
+      "type": "static lighting gradient",
+      "description": "Bounded stage lighting only",
+      "technology": "CSS",
+      "params": {
+        "color_palette": [
+          "#271e1a",
+          "#352d28",
+          "#e7ad71"
+        ],
+        "speed": 0,
+        "density": 0,
+        "opacity": 0.15,
+        "blend_mode": "normal"
+      }
+    },
+    "particle_systems": {
+      "enabled": false,
+      "type": "none",
+      "description": "No particles requested for operational clarity",
+      "technology": "none",
+      "params": {
+        "count": 0,
+        "shape": "none",
+        "size_range": [
+          0,
+          0
+        ],
+        "movement_pattern": "none",
+        "color_behavior": "none",
+        "interaction": "none",
+        "spawn_area": "none"
+      }
+    },
+    "3d_elements": {
+      "enabled": true,
+      "type": "hero-model",
+      "description": "Ceramic coffee cup, saucer, dark coffee",
+      "technology": "Three.js direct",
+      "params": {
+        "renderer": "WebGLRenderer lazy import",
+        "lighting": "Hemisphere, warm key and rim",
+        "camera": "Perspective",
+        "materials": "MeshPhysicalMaterial ceramic/coffee",
+        "geometry": "Lathe, torus, cylinder",
+        "post_processing": "Tone mapping only",
+        "interaction_model": "Subtle pointer parallax; pause and visibility handling"
+      }
+    },
+    "shader_effects": {
+      "enabled": false,
+      "type": "none",
+      "description": "No custom shaders",
+      "technology": "none",
+      "params": {
+        "uniforms": [],
+        "vertex_manipulation": "none",
+        "fragment_output": "none",
+        "noise_type": "none",
+        "distortion": 0
+      }
+    },
+    "scroll_effects": {
+      "parallax": {
+        "enabled": false,
+        "layers": 0,
+        "depth_range": [
+          0,
+          0
+        ],
+        "speed_curve": "none"
+      },
+      "scroll_triggered_animations": {
+        "enabled": false,
+        "trigger_points": [],
+        "animation_type": "none",
+        "scrub_behavior": "none"
+      },
+      "scroll_morphing": {
+        "enabled": false,
+        "description": "No scroll hijacking"
+      }
+    },
+    "text_effects": {
+      "type": "none",
+      "description": "Readable text from first paint",
+      "technology": "HTML/CSS",
+      "params": {
+        "split_strategy": "none",
+        "animation_per_unit": "none",
+        "stagger": 0,
+        "effect_style": "none"
+      }
+    },
+    "cursor_effects": {
+      "enabled": false,
+      "type": "none",
+      "description": "Native cursor preserved",
+      "params": {
+        "shape": "native",
+        "size": "native",
+        "blend_mode": "normal",
+        "trail": false,
+        "interaction_zone": "none"
+      }
+    },
+    "image_effects": {
+      "type": "none",
+      "description": "No external image distortions",
+      "technology": "none",
+      "params": {
+        "filter_pipeline": [],
+        "hover_transform": "none",
+        "reveal_animation": "none",
+        "distortion_type": "none"
+      }
+    },
+    "glassmorphism_neumorphism": {
+      "enabled": false,
+      "style": "none",
+      "params": {
+        "blur_radius": 0,
+        "transparency": 0,
+        "border_treatment": "Solid paper surfaces",
+        "shadow_type": "Soft conventional shadow",
+        "light_source_angle": 35
+      }
+    },
+    "canvas_drawings": {
+      "enabled": false,
+      "type": "none",
+      "description": "3D renderer only; no extra canvas decoration",
+      "technology": "none",
+      "params": {
+        "draw_method": "none",
+        "animation_loop": false,
+        "color_scheme": "none",
+        "responsiveness": "none",
+        "interaction": "none"
+      }
+    },
+    "svg_animations": {
+      "enabled": false,
+      "type": "none",
+      "description": "Static cup fallback; existing app transition separate",
+      "params": {
+        "animation_method": "none",
+        "path_morphing": false,
+        "stroke_animation": false,
+        "filter_effects": "none"
+      }
+    },
+    "composite_notes": "This is a designed contract, not a measured reconstruction of NameThatUI. Effects never attest location, face identity, payment or contact delivery. Final CSS may adapt responsive sizes; browser evidence records actual outcome."
+  }
+}

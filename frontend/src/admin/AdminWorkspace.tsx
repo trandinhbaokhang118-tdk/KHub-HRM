@@ -1,0 +1,30 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { api } from "../api";
+import { ErrorBox, Loading } from "../components";
+import { BranchesPage } from "../pages/Branches";
+import { OrganizationsPage } from "../pages/Organizations";
+import { MfaSetup } from "../pages/Mfa";
+import type { Me } from "../types";
+import { AdminConsole, type AdminBranch, type AdminOrganization } from "./AdminConsole";
+export function AdminWorkspace({ me, logout }: {me: Me; logout: ReactNode}) {
+ const client = useQueryClient();
+ const allowed = me.role === "admin" && me.mfa_enabled && me.mfa_verified;
+ const branches = useQuery({queryKey:["branches"],queryFn:()=>api<AdminBranch[]>("/branches"),enabled:allowed});
+ const organizations = useQuery({queryKey:["organizations","admin-overview"],queryFn:()=>api<{items:AdminOrganization[];total:number}>("/organizations?page=1&search="),enabled:allowed});
+ const security = <MfaSetup enabled={me.mfa_enabled} onSaved={()=>client.invalidateQueries({queryKey:["me"]})}/>;
+ if (!allowed) return <div className="ac-gate"><section><h1>Bảo mật quản trị KHub</h1><p>Hoàn tất xác thực hai bước để mở không gian quản trị.</p>{security}{logout}</section></div>;
+ if (branches.isLoading || organizations.isLoading) return <div className="ac-gate"><section><Loading label="Đang tổng hợp dữ liệu nền tảng…"/></section></div>;
+ if (branches.error || organizations.error) return <div className="ac-gate"><section><h1>Không thể tải dữ liệu quản trị</h1><ErrorBox error={branches.error || organizations.error} retry={()=>{void branches.refetch();void organizations.refetch();}}/>{logout}</section></div>;
+ return <AdminConsole name={me.name} branches={branches.data || []} organizations={organizations.data?.items || []} organizationTotal={organizations.data?.total || 0} logout={logout} security={security} organizationContent={<OrganizationsPage admin/>} branchContent={<><BranchesPage role="admin"/><AdminRegistrations branches={branches.data || []}/></>}/>;
+}
+
+function AdminRegistrations({branches}: {branches: AdminBranch[]}) {
+ const [bid, setBid] = useState("");
+ const [offset, setOffset] = useState(0);
+ const query = useQuery({queryKey:["admin-registrations",bid,offset],queryFn:()=>api<{employee_id:string;employee_name:string;shift_id:string;label:string;start_at:string;end_at:string}[]>(`/branches/${bid}/registrations?offset=${offset}`),enabled:!!bid,refetchInterval:15000});
+ const format = (value:string) => new Date(value).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"});
+ return <section className="panel padded"><h2>Đăng ký ca của nhân viên</h2><label>Cơ sở <select value={bid} onChange={e=>{setBid(e.target.value);setOffset(0);}}><option value="">Chọn cơ sở</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+ {query.isLoading ? <Loading/> : query.error ? <ErrorBox error={query.error} retry={()=>query.refetch()}/> : bid && <><p>Đăng ký chưa phải lịch phân công chính thức.</p>{!query.data?.length && <p>Chưa có đăng ký trong trang này.</p>}{query.data?.map(r=><div className="registration-card" key={`${r.employee_id}-${r.shift_id}`}><strong>{r.employee_name}</strong><span>{r.label} · {format(r.start_at)} — {format(r.end_at)}</span></div>)}<button disabled={!offset} onClick={()=>setOffset(Math.max(0,offset-100))}>Trang trước</button><button disabled={query.data?.length !== 100} onClick={()=>setOffset(offset+100)}>Trang sau</button></>}
+ </section>;
+}

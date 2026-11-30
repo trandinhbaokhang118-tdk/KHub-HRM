@@ -1,0 +1,13 @@
+await page.setViewportSize({width:1440,height:1000});
+await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();
+await page.getByLabel('Tài khoản',{exact:true}).fill(config.login);
+await page.getByLabel('Mật khẩu',{exact:true}).fill(config.password);
+await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+await page.getByRole('link',{name:'Yêu cầu đổi ca',exact:true}).click();
+await page.getByRole('button',{name:'Duyệt đổi ca',exact:true}).click();
+await page.getByRole('button',{name:'Xác nhận',exact:true}).click();
+await expect(page.getByRole('dialog')).not.toBeVisible();
+await expect(page.getByText('Đã duyệt',{exact:true})).toBeVisible();
+await page.reload({waitUntil:'domcontentloaded'});
+await expect(page.getByText('Đã duyệt',{exact:true})).toBeVisible();
+return {checks:['manager approves swap','approved state persists after reload'],url:page.url()};

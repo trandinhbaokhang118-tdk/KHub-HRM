@@ -1,0 +1,24 @@
+import {createRequire} from 'node:module';
+import fs from 'node:fs/promises';
+const require=createRequire(new URL('../frontend/package.json',import.meta.url));
+const {chromium,expect}=require('@playwright/test');
+const dir='docs/verification/branch-catalog-2026-11-29';await fs.mkdir(dir,{recursive:true});
+const browser=await chromium.launch({channel:'msedge',headless:true});const results=[];
+try {for(const width of [1440,360]) {
+ const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const rows=Array.from({length:25},(_,i)=>({id:'branch-'+i,name:i===0?'Chi nhánh Thủ Đức':'Chi nhánh '+i,address:'12 Đường kiểm thử',active:i!==24,wifi_configured:i===0,version:1,employee_count:i===0?7:0,owner_name:'Owner',demo:true}));
+ await page.route('**/api/**',route=>{const p=new URL(route.request().url()).pathname.replace('/api/v1','');let body=[];if(p==='/auth/refresh')body={access_token:'fixture'};else if(p==='/me')body={id:'owner',name:'Chủ cơ sở',role:'owner',can_manage_branch:true,mfa_enabled:true,mfa_verified:true,branch:rows[0]};else if(p==='/branches')body=rows;return route.fulfill({json:body});});
+ await page.goto('http://localhost:5173/catalog/branches');await expect(page.getByRole('heading',{name:'Danh sách chi nhánh',exact:true})).toBeVisible();
+ await expect(page.locator('.branches-table-scroll tbody tr')).toHaveCount(20);
+ await page.getByRole('button',{name:'Trang sau',exact:true}).click();await expect(page.locator('.branches-table-scroll tbody tr')).toHaveCount(5);
+ await page.getByLabel('Tên chi nhánh',{exact:true}).fill('thu duc');await page.getByRole('button',{name:'Lọc',exact:true}).click();await expect(page.locator('.branches-table-scroll tbody tr')).toHaveCount(1);
+ await page.getByRole('button',{name:'Đồng bộ từ FABi',exact:true}).click();await expect(page.getByText('Chưa kết nối tài khoản FABi.',{exact:false})).toBeVisible();await page.getByRole('button',{name:'Đã hiểu',exact:true}).click();
+ await page.screenshot({path:`${dir}/branches-${width}.png`,fullPage:true});
+ await page.getByRole('link',{name:'Gia hạn',exact:true}).click();await expect(page.getByRole('heading',{name:'Gói dịch vụ KHub',exact:true})).toBeVisible();await expect(page.locator('.subscription-card')).toHaveCount(6);
+ await expect(page.locator('.subscription-card').filter({hasText:'KH4'}).getByRole('button')).toBeDisabled();
+ await page.locator('.subscription-card').filter({hasText:'KH10'}).getByRole('button').click();await page.getByLabel('Thời hạn gói',{exact:true}).selectOption('12');await expect(page.locator('.subscription-quote')).toContainText('1.800.000đ');
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'Tải dự toán',exact:true}).click();expect((await download).suggestedFilename()).toBe('KHub-du-toan-kh10.txt');await page.getByRole('button',{name:'Đóng',exact:true}).click();
+ await page.getByLabel('Chi nhánh gia hạn',{exact:true}).selectOption('branch-1');await expect(page).toHaveURL(/branch-1\/subscription$/);await expect(page.locator('.subscription-card').filter({hasText:'KH4'}).getByRole('button')).toBeEnabled();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);await page.screenshot({path:`${dir}/subscription-${width}.png`,fullPage:true});
+ results.push({width,filter:true,pagination:true,renewalNavigation:true,sixPlans:true,capacityGuard:true,quoteDownload:true,branchSelection:true,errors});await page.close();
+}}finally{await browser.close();}await fs.writeFile(`${dir}/catalog-results.json`,JSON.stringify({scope:'API fixture, actual Vite CSS; no billing or DB writes',results},null,2));console.log(JSON.stringify(results));

@@ -1,0 +1,558 @@
+"""Basic hourly gross pay only; no inferred tax, OT or automatic deductions."""
+
+from datetime import date, datetime, timezone
+from decimal import Decimal, ROUND_HALF_UP
+from hashlib import sha256
+import json
+from typing import Literal
+from fastapi import APIRouter, Depends, HTTPException, Header, Query
+from pydantic import Field, model_validator
+from sqlalchemy import select, func
+from . import models as m, services as svc
+from .attendance import HCM, daily_segments
+from .db import get_db
+from .schemas import Schema
+from .security import actor, owner, own_employee
+
+router = APIRouter(prefix="/api/v1")
+
+
+def month_bounds(month):
+    try:
+        first = date.fromisoformat(month + "-01")
+        next_day = date(first.year + (first.month == 12), first.month % 12 + 1, 1)
+    except ValueError:
+        raise HTTPException(422, "Tháng không hợp lệ.") from None
+    return datetime.combine(first, datetime.min.time(), tzinfo=HCM), datetime.combine(
+        next_day, datetime.min.time(), tzinfo=HCM
+    )
+
+
+def ensure_open(db, employee_id, start, end):
+    # All callers hold the branch lock; immutable closed periods require a later adjustment workflow.
+    for closed in db.scalars(
+        select(m.Payroll).where(
+            m.Payroll.employee_id == employee_id, m.Payroll.status == "approved"
+        )
+    ):
+        first, following = month_bounds(closed.month)
+        if start < following and end > first:
+            raise HTTPException(
+                409,
+                "Tháng lương đã chốt; không thêm công vào kỳ đã chốt. Cần quy trình điều chỉnh riêng.",
+            )
+
+
+class Rate(Schema):
+    employee_id: str
+    effective_day: date
+    hourly_vnd: int | None = Field(default=None, strict=True, ge=1, le=100000000)
+    monthly_vnd: int | None = Field(default=None, strict=True, ge=1, le=1000000000000)
+    reason: str = Field(min_length=10, max_length=500)
+
+    @model_validator(mode="after")
+    def basis(self):
+        if (self.hourly_vnd is None) == (self.monthly_vnd is None):
+            raise ValueError("Chọn đúng một đơn giá giờ hoặc lương tháng.")
+        return self
+
+
+class Generate(Schema):
+    employee_id: str
+    month: str = Field(pattern=r"^\d{4}-\d{2}$")
+    version: int = Field(default=0, ge=0)
+    fingerprint: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+
+class Approve(Schema):
+    version: int = Field(ge=1)
+
+
+class Payment(Schema):
+    amount_vnd: int = Field(strict=True, ge=1, le=1000000000000)
+    method: Literal["cash", "bank_transfer"]
+    reference: str = Field(min_length=3, max_length=120)
+    reason: str = Field(min_length=10, max_length=500)
+    paid_at: datetime
+
+    @model_validator(mode="after")
+    def time(self):
+        if (
+            self.paid_at.tzinfo is None
+            or self.paid_at.utcoffset() is None
+            or self.paid_at > m.now()
+        ):
+            raise ValueError("Ngày trả tiền phải có múi giờ và không ở tương lai.")
+        self.paid_at = self.paid_at.astimezone(timezone.utc)
+        return self
+
+
+def owned_employee(db, user, eid):
+    emp = svc.scoped(db, m.Employee, eid, user.branch_id)
+    if not emp.user_id or db.get(m.User, emp.user_id).role != "employee":
+        raise HTTPException(
+            409,
+            "Chỉ áp dụng cho hồ sơ có tài khoản nhân viên; vẫn đối soát công lịch sử khi ngừng hoạt động.",
+        )
+    if emp.user_id == user.id:
+        raise HTTPException(403, "Không tự chốt lương hoặc thanh toán cho mình.")
+    return emp
+
+
+@router.get("/payroll/rates")
+def rates(employee_id: str, user=Depends(owner), db=Depends(get_db)):
+    svc.scoped(db, m.Employee, employee_id, user.branch_id)
+    return [
+        dict(
+            id=x.id,
+            effective_day=x.effective_day,
+            hourly_vnd=x.hourly_vnd,
+            monthly_vnd=x.monthly_vnd,
+            reason=x.reason,
+        )
+        for x in db.scalars(
+            select(m.WageRate)
+            .where(
+                m.WageRate.employee_id == employee_id,
+                m.WageRate.branch_id == user.branch_id,
+            )
+            .order_by(m.WageRate.effective_day.desc())
+        )
+    ]
+
+
+@router.post("/payroll/rates", status_code=201)
+def rate_create(data: Rate, user=Depends(owner), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    owned_employee(db, user, data.employee_id)
+    day = data.effective_day.isoformat()
+    closed = db.scalar(
+        select(m.Payroll.id).where(
+            m.Payroll.employee_id == data.employee_id,
+            m.Payroll.status == "approved",
+            m.Payroll.month >= day[:7],
+        )
+    )
+    if closed:
+        raise HTTPException(
+            409,
+            "Không thay đơn giá ảnh hưởng kỳ đã chốt; chỉ thêm ngày hiệu lực sau kỳ đó.",
+        )
+    item = m.WageRate(
+        branch_id=user.branch_id,
+        employee_id=data.employee_id,
+        effective_day=day,
+        hourly_vnd=data.hourly_vnd,
+        monthly_vnd=data.monthly_vnd,
+        created_by=user.id,
+        reason=data.reason,
+    )
+    db.add(item)
+    db.flush()
+    svc.audit(db, user, "payroll.rate.create", item.id)
+    return dict(id=item.id)
+
+
+def calculate_base(db, employee_id, month, allow_empty=False):
+    from .payroll_policy import effective_policy
+
+    employee = db.get(m.Employee, employee_id)
+    first, following = month_bounds(month)
+    work = db.scalars(
+        select(m.ApprovedWork)
+        .where(
+            m.ApprovedWork.employee_id == employee_id,
+            m.ApprovedWork.start_at < following,
+            m.ApprovedWork.end_at > first,
+        )
+        .order_by(m.ApprovedWork.id)
+    ).all()
+    if not work and not allow_empty:
+        raise HTTPException(409, "Chưa có công được duyệt trong tháng.")
+    rates = db.scalars(
+        select(m.WageRate)
+        .where(m.WageRate.employee_id == employee_id)
+        .order_by(m.WageRate.effective_day)
+    ).all()
+    days = {}
+    for row in work:
+        for day, seconds in daily_segments(row):
+            if first.date() <= day < following.date():
+                group = days.setdefault(day.isoformat(), dict(seconds=0, sources=[]))
+                group["seconds"] += seconds
+                group["sources"].append(row.id)
+    result = []
+    for day, group in sorted(days.items()):
+        if group["seconds"] == 0:
+            continue
+        rate = next((r for r in reversed(rates) if r.effective_day <= day), None)
+        if not rate:
+            raise HTTPException(409, f"Chưa có đơn giá hiệu lực ngày {day}.")
+        standard = effective_policy(db, employee.branch_id, "standard", day)
+        factor = effective_policy(db, employee.branch_id, "factor", day)
+        multiplier = (
+            Decimal(factor.config["multiplier"])
+            if factor and factor.active and factor.config.get("apply_on_payroll", False)
+            else Decimal(1)
+        )
+        formulas = {}
+        if rate.monthly_vnd is not None:
+            if not standard or not standard.active:
+                raise HTTPException(
+                    409, f"Chưa có công chuẩn hiệu lực ngày {day} cho lương tháng."
+                )
+            denominator = (
+                Decimal(standard.config["days"])
+                * Decimal(standard.config["hours"])
+                * 3600
+            )
+            unit = Decimal(rate.monthly_vnd) * 3600 / denominator
+            formulas["standard_policy"] = {
+                "id": standard.id,
+                "version": standard.version,
+                "config": standard.config,
+            }
+            formulas["monthly_vnd"] = rate.monthly_vnd
+        else:
+            unit = Decimal(rate.hourly_vnd)
+        if (
+            multiplier != 1
+            or factor
+            and factor.active
+            and factor.config.get("apply_on_payroll", False)
+        ):
+            formulas["factor_policy"] = {
+                "id": factor.id,
+                "version": factor.version,
+                "config": factor.config,
+            }
+        amount = int(
+            (Decimal(group["seconds"]) * unit * multiplier / Decimal(3600)).quantize(
+                Decimal(1), rounding=ROUND_HALF_UP
+            )
+        )
+        result.append(
+            dict(
+                day=day,
+                **group,
+                rate_id=rate.id,
+                hourly_vnd=rate.hourly_vnd,
+                amount_vnd=amount,
+                **formulas,
+            )
+        )
+    if not result and not allow_empty:
+        raise HTTPException(409, "Tháng chưa có thời gian làm việc được tính.")
+    base = dict(
+        days=result,
+        total_vnd=sum(x["amount_vnd"] for x in result),
+        seconds=sum(x["seconds"] for x in result),
+        formula="daily_seconds * hourly_vnd / 3600; ROUND_HALF_UP per employee/day",
+        scope="basic_hourly_gross",
+        source="independently_approved_actual_work",
+    )
+    if any("monthly_vnd" in row or "factor_policy" in row for row in result):
+        base["formula"] = (
+            "daily approved_seconds * (hourly_vnd OR monthly_vnd/(standard_days*standard_hours)) * explicit_factor / 3600; ROUND_HALF_UP per day; no scheduled hours"
+        )
+        base["scope"] = "configured_actual_work_gross"
+    union = effective_policy(db, employee.branch_id, "union", first.date().isoformat())
+    if (
+        result
+        and union
+        and union.active
+        and union.config.get("apply_on_payroll", False)
+        and employee_id in union.config.get("employee_ids", [])
+    ):
+        base["employer_union_vnd"] = union.config["amount_vnd"]
+        base["union_policy"] = {
+            "id": union.id,
+            "version": union.version,
+            "config": union.config,
+        }
+    return base
+
+
+def calculate(db, employee_id, month):
+    from .payroll_finance import approved_sources, combine_snapshot
+
+    sources = approved_sources(db, employee_id, month)
+    base = calculate_base(
+        db,
+        employee_id,
+        month,
+        allow_empty=any(
+            row.kind in ("credit", "performance", "insurance") for row in sources
+        ),
+    )
+    return combine_snapshot(base, sources)
+
+
+def dto(db, item):
+    delivery = db.scalar(
+        select(m.PayrollDelivery).where(m.PayrollDelivery.payroll_id == item.id)
+        .order_by(m.PayrollDelivery.created_at.desc(), m.PayrollDelivery.id).limit(1)
+    )
+    employee = db.get(m.Employee, item.employee_id)
+    department = (
+        db.get(m.Department, employee.department_id) if employee.department_id else None
+    )
+    level = db.get(m.CatalogEntry, employee.level_id) if employee.level_id else None
+    paid = db.scalar(
+        select(func.coalesce(func.sum(m.PayrollPayment.amount_vnd), 0)).where(
+            m.PayrollPayment.payroll_id == item.id,
+            ~select(m.PayrollPaymentReversal.id).where(m.PayrollPaymentReversal.payment_id == m.PayrollPayment.id).exists(),
+        )
+    )
+    return dict(
+        id=item.id,
+        employee_id=item.employee_id,
+        name=employee.name,
+        department_name=department.name if department else None,
+        level_name=level.name if level else None,
+        employment_status=employee.employment_status,
+        month=item.month,
+        status=item.status,
+        version=item.version,
+        snapshot=item.snapshot,
+        total_vnd=item.total_vnd,
+        paid_vnd=paid,
+        remaining_vnd=item.total_vnd - paid,
+        approved_at=item.approved_at,
+        delivery_status=delivery.status if delivery else None,
+        confirmed_at=delivery.confirmed_at if delivery else None,
+    )
+
+
+def fingerprint(data, snapshot):
+    return sha256(
+        json.dumps(
+            {
+                "employee_id": data.employee_id,
+                "month": data.month,
+                "version": data.version,
+                "snapshot": snapshot,
+            },
+            sort_keys=True,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ).encode()
+    ).hexdigest()
+
+
+@router.post("/payroll/preview")
+def preview(data: Generate, user=Depends(owner), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    owned_employee(db, user, data.employee_id)
+    from .payroll_delivery import require_access
+    require_access(db, user)
+    snapshot = calculate(db, data.employee_id, data.month)
+    return {"snapshot": snapshot, "fingerprint": fingerprint(data, snapshot)}
+
+
+@router.post("/payroll/generate")
+def generate(data: Generate, user=Depends(owner), db=Depends(get_db)):
+    from .payroll_delivery import require_access
+    svc.lock_branch(db, user)
+    require_access(db, user)
+    owned_employee(db, user, data.employee_id)
+    item = db.scalar(
+        select(m.Payroll).where(
+            m.Payroll.employee_id == data.employee_id, m.Payroll.month == data.month
+        )
+    )
+    if item:
+        if item.status != "draft":
+            raise HTTPException(409, "Kỳ đã chốt, không tạo lại hoặc ghi đè.")
+        svc.expected(item.version, data.version)
+    elif data.version != 0:
+        raise HTTPException(409, "Kỳ lương chưa tồn tại; tải lại trước khi tạo.")
+    snapshot = calculate(db, data.employee_id, data.month)
+    requires_preview = (
+        any("monthly_vnd" in row or "factor_policy" in row for row in snapshot["days"])
+        or "union_policy" in snapshot
+    )
+    if requires_preview and not data.fingerprint:
+        raise HTTPException(
+            409, "Công thức cấu hình cần xem trước và xác nhận trước khi lập nháp."
+        )
+    if data.fingerprint and data.fingerprint != fingerprint(data, snapshot):
+        raise HTTPException(
+            409, "Công, đơn giá hoặc cấu hình đã đổi; xem trước lại trước khi xác nhận."
+        )
+    if not item:
+        item = m.Payroll(
+            branch_id=user.branch_id,
+            employee_id=data.employee_id,
+            month=data.month,
+            created_by=user.id,
+        )
+        db.add(item)
+    else:
+        item.version += 1
+    item.snapshot = snapshot
+    item.total_vnd = snapshot["total_vnd"]
+    db.flush()
+    svc.audit(db, user, "payroll.generate", item.id)
+    return dto(db, item)
+
+
+@router.post("/payroll/{pid}/approve")
+def approve(pid: str, data: Approve, user=Depends(owner), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    item = svc.scoped(db, m.Payroll, pid, user.branch_id)
+    owned_employee(db, user, item.employee_id)
+    svc.expected(item.version, data.version)
+    if item.status != "draft":
+        raise HTTPException(409, "Kỳ lương đã chốt.")
+    first, following = month_bounds(item.month)
+    if following > m.now():
+        raise HTTPException(409, "Chỉ chốt tháng đã kết thúc theo giờ Việt Nam.")
+    pending = db.scalar(
+        select(m.WorkCorrection.id).where(
+            m.WorkCorrection.employee_id == item.employee_id,
+            m.WorkCorrection.status == "pending",
+            m.WorkCorrection.start_at < following,
+            m.WorkCorrection.end_at > first,
+        )
+    )
+    if pending:
+        raise HTTPException(409, "Còn yêu cầu công chờ duyệt trong tháng.")
+    pending_money = db.scalar(
+        select(m.PayrollVoucher.id).where(
+            m.PayrollVoucher.employee_id == item.employee_id,
+            m.PayrollVoucher.month == item.month,
+            m.PayrollVoucher.status.in_(["draft", "pending_employee", "acknowledged"]),
+        )
+    )
+    if pending_money:
+        raise HTTPException(
+            409, "Còn phiếu tiền chờ xử lý trong tháng; duyệt hoặc hủy trước khi chốt."
+        )
+    if calculate(db, item.employee_id, item.month) != item.snapshot:
+        raise HTTPException(
+            409,
+            "Công, đơn giá hoặc nguồn điều chỉnh đã đổi; tính lại bản nháp trước khi chốt.",
+        )
+    item.status = "approved"
+    item.version += 1
+    item.approved_by = user.id
+    item.approved_at = m.now()
+    db.flush()
+    svc.audit(db, user, "payroll.approve", item.id)
+    svc.notify(
+        db,
+        item.employee_id,
+        "Phiếu lương cơ bản đã được chốt; mở Lương để đối soát công và tiền.",
+    )
+    return dto(db, item)
+
+
+@router.get("/payroll")
+def payroll_list(
+    month: str = Query(pattern=r"^\d{4}-\d{2}$"),
+    page: int = Query(1, ge=1),
+    q: str = Query("", max_length=120),
+    status: str = Query("all", pattern="^(all|draft|approved)$"),
+    user=Depends(actor),
+    db=Depends(get_db),
+):
+    month_bounds(month)
+    stmt = select(m.Payroll).where(
+        m.Payroll.branch_id == user.branch_id, m.Payroll.month == month
+    )
+    if user.role != "owner":
+        stmt = stmt.where(
+            m.Payroll.employee_id == own_employee(db, user).id,
+            m.Payroll.status == "approved",
+        )
+    if q.strip():
+        stmt = stmt.join(m.Employee, m.Employee.id == m.Payroll.employee_id).where(
+            m.Employee.name.ilike("%" + q.strip() + "%")
+        )
+    if status != "all":
+        stmt = stmt.where(m.Payroll.status == status)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    return dict(
+        items=[
+            dto(db, x)
+            for x in db.scalars(
+                stmt.order_by(m.Payroll.created_at, m.Payroll.id)
+                .offset((page - 1) * 30)
+                .limit(30)
+            )
+        ],
+        total=total,
+    )
+
+
+def visible_payroll(db, user, pid):
+    item = svc.scoped(db, m.Payroll, pid, user.branch_id)
+    if user.role != "owner" and (
+        item.employee_id != own_employee(db, user).id or item.status != "approved"
+    ):
+        raise HTTPException(404, "Không tìm thấy phiếu lương.")
+    return item
+
+
+@router.get("/payroll/{pid}/payments")
+def payments(pid: str, user=Depends(actor), db=Depends(get_db)):
+    visible_payroll(db, user, pid)
+    return [
+        dict(
+            id=x.id,
+            amount_vnd=x.amount_vnd,
+            method=x.method,
+            reference=x.reference,
+            reason=x.reason,
+            paid_at=x.paid_at,
+            created_at=x.created_at,
+            cancelled=bool(db.scalar(select(m.PayrollPaymentReversal.id).where(m.PayrollPaymentReversal.payment_id == x.id))),
+        )
+        for x in db.scalars(
+            select(m.PayrollPayment)
+            .where(m.PayrollPayment.payroll_id == pid)
+            .order_by(m.PayrollPayment.created_at)
+        )
+    ]
+
+
+@router.post("/payroll/{pid}/payments", status_code=201)
+def pay(
+    pid: str,
+    data: Payment,
+    idempotency_key: str = Header(min_length=8, max_length=80),
+    user=Depends(owner),
+    db=Depends(get_db),
+):
+    svc.lock_branch(db, user)
+    item = svc.scoped(db, m.Payroll, pid, user.branch_id)
+    owned_employee(db, user, item.employee_id)
+    if item.status != "approved":
+        raise HTTPException(409, "Phải chốt kỳ trước khi ghi nhận thanh toán.")
+    previous = db.scalar(
+        select(m.PayrollPayment).where(
+            m.PayrollPayment.payroll_id == pid,
+            m.PayrollPayment.idempotency_key == idempotency_key,
+        )
+    )
+    if previous:
+        if any(
+            getattr(previous, key) != value for key, value in data.model_dump().items()
+        ):
+            raise HTTPException(
+                409, "Mã chống trùng đã dùng với nội dung thanh toán khác."
+            )
+        return dict(id=previous.id, payroll=dto(db, item), replayed=True)
+    if data.amount_vnd > dto(db, item)["remaining_vnd"]:
+        raise HTTPException(409, "Số tiền vượt phần lương chưa thanh toán.")
+    record = m.PayrollPayment(
+        payroll_id=pid,
+        idempotency_key=idempotency_key,
+        recorded_by=user.id,
+        **data.model_dump(),
+    )
+    db.add(record)
+    db.flush()
+    svc.audit(db, user, "payroll.payment.record", record.id)
+    return dict(id=record.id, payroll=dto(db, item), replayed=False)

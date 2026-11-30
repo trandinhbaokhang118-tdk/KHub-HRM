@@ -1,0 +1,26 @@
+# Không gian ứng dụng dành riêng cho nhân viên
+Ngày28/11/2026. Tài liệu ý tưởng trước triển khai theo yêu cầu trực tiếp.
+
+## Ý tưởng và ranh giới
+Một trang đầu Hôm nay, ưu tiên điện thoại, giúp nhân viên biết đang làm ca nào, ca tiếp theo, ai cùng ca và việc cần gửi. Giữ React web/PWA, không app native. Employee thường dùng giao diện riêng; owner và employee có grant quản lý giữ workspace quản lý. Admin vẫn console riêng. Đăng nhập/đăng ký dùng luồng tài khoản hiện có, mã mời nhân viên không tự chọn role.
+
+## Tính năng và nguồn
+- Hôm nay: ca hiện tại theo UTC [start,end), ca sắp tới từ own active published assignments, hiển thị giờ Việt Nam. Không dùng nháp hoặc đánh đồng đang trong giờ ca với đã check-in.
+- Lịch của tôi: lịch published cá nhân và yêu cầu đổi ca hiện hữu.
+- Làm cùng ca: chỉ tên người cùng shift published active, không cung cấp email, lương, hồ sơ hay lịch ca khác.
+- Yêu cầu: lối vào nghỉ phép/giải trình, đổi ca, đăng ký ca, điều chỉnh công và chỉnh hồ sơ. Chờ duyệt khác đã duyệt; backend quyết định quyền.
+- Thông báo: GET own notifications và PATCH own read; lỗi có retry, không auto đánh dấu đọc.
+- Nội quy/bản tin: API internal published, không nội dung nháp hoặc quy định tự bịa.
+- Cá nhân: hồ sơ, hợp đồng/phiếu lương đã phát hành, tài khoản/MFA/đăng xuất theo quyền hiện có.
+
+## Triển khai và nghiệm thu
+Files: EmployeeHome.tsx/CSS (trang đầu và thông báo), App.tsx (route/nav/shell nhân viên), types.ts và api.py (coworker whitelist trong own schedule). Không thay role/schema. Desktop và điện thoại không tràn ngang; owner không đổi shell; employee không có duyệt/chốt/quản trị. Kiểm tra PG riêng own schedule/coworker không lộ draft/foreign, frontend checks. Các module đã tồn tại tái dùng trang thật, không dựng số liệu demo. Phiếu đăng ký7ngày và hạn mức nghỉ3ngày là task tồn riêng, không đánh dấu hoàn thành bởi UI này.
+
+## Khung ứng dụng tách riêng
+Theo phản hồi28/11, /employee là entry riêng cho employee thường; /app chuyển tới /employee. Header/nav riêng, bỏ sidebar quản lý ở employee-shell trên mọi trang con; owner/delegate/admin giữ khung hiện hữu. Browserdesktop đã xem, không tràn ngang.
+
+## Lịch dạng thời khóa biểu28/11
+MySchedulePage dùng ShiftWeekCalendar7cột ngày theo kỳ đang chọn; thẻ sáng/chiều/tối màu nhẹ, giờ/vịtrí/coworkers và xinđổica. Ca quađêm táchphầnhiểnthị theo giao interval UTCngàyHCM, không đổi assignment hoặc tínhđôigiờ. Cuộnngang trong vùng lịch trênmobile, ngàytrống ghi khôngcóphâncông khôngsuynghỉphép. Chỉlịchpublishedown; không kéo/thả tựghi lịch.
+
+## Chọn đồng nghiệp để xin đổi ca
+Tên đồng nghiệp cùng active shift trở thành nút; API ownschedule bổ sung teammates employee_id/name tốithiểu, swapoptions thêm employee_id. Bấm mở modal chỉtên/ca/giờ rồi Xin đổi ca → chọn ca khác chưa bắtđầu của đúngngười trong tuần + lýdobắtbuộc. Khôngtựnhậpgiờ thayca côngbố, khôngcho chọn cùngshift; ca hiện tại/đãbắtđầu khôngđổi. Không cóca phùhợp thì empty/khóagửi. Giữ quyền/sourceown/lifecycleawaitingrecipient→manager từ API hiệnhữu; đổi chỉ khi validate lại.

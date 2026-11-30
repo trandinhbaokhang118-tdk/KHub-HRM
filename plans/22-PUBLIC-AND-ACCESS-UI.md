@@ -1,0 +1,50 @@
+# Trang công khai và truy cập tài khoản
+
+Yêu cầu trực tiếp 07/10/2026: hoàn thiện landing, đăng nhập, đăng ký, quên mật khẩu, liên hệ và các trang hỗ trợ; dùng sub-agent, kỹ năng thiết kế và chuyển động. Lát cắt này thay giao diện và điều hướng, giữ API/RBAC hiện tại.
+
+## Luồng và nghiệm thu
+
+| Route | Nội dung | Điều kiện |
+| --- | --- | --- |
+| `/quan-ly-nhan-su-khub` | Landing (địa chỉ `/`, `/welcome` chuyển hướng và giữ query/hash) | Mở không cần đăng nhập, CTA dẫn đúng route |
+| `/login` | Đăng nhập và MFA | Gọi API thật; báo lỗi; tới `/app` hoặc đúng QR |
+| `/register` | Nhân viên đăng ký | Mã mời từ quản lý, xác nhận mật khẩu |
+| `/activate-owner` | Kích hoạt chủ doanh nghiệp | Mã admin đã cấp; không tự cấp quyền owner |
+| `/forgot-password` | Khôi phục mật khẩu | Mã đã được cấp sau xác minh; không giả gửi email |
+| `/contact` | Liên hệ | Tạo/sao chép/tải bản nháp; dịch vụ tiếp nhận chưa cấu hình |
+| `/about` | Giới thiệu | Đúng phạm vi HRM, không hứa POS hay chống gian lận tuyệt đối |
+| `/help` | Hướng dẫn | Mã mời, kích hoạt, khôi phục, QR, quyền và công thực |
+| `/app` | Tổng quan sau đăng nhập | Route nội bộ mới; đổi cơ sở vẫn trở về đây |
+
+Ngữ cảnh QR branch/period UUID được giữ qua các trang tài khoản và phục hồi trước tải `/me`. Backend vẫn kiểm tra quyền cơ sở. Trang công khai không phải chờ refresh session; refresh giới hạn 15 giây.
+
+## Thiết kế và phân công
+
+- Sub-agent public_pages: Public.tsx, public-experience.css, tài liệu UX.
+- Sub-agent auth_pages: Auth.tsx, auth-experience.css, kiểm tra độc lập tích hợp.
+- Sub-agent spatial_motion: SpatialCoffee.tsx, spatial-coffee.css, tài liệu chuyển động.
+- Root: route, API navigation, dependency, kiểm chứng browser và checkpoint.
+
+Design DNA gồm tokens, phong cách và hiệu ứng tại `docs/ux/PUBLIC-DESIGN-DNA.json`. Xanh rừng/kem/vàng ấm, typography hỗ trợ tiếng Việt, focus nhẹ, hover không phóng đại input. Icon Lucide ánh xạ theo nghiệp vụ; lặp cho cùng hành động được phép, không dùng một icon cho mọi module.
+
+Three.js tạo ly/đĩa bằng hình học; GSAP điều phối intro/parallax. Lazy chunk, giới hạn DPR, cleanup, pause, giảm chuyển động và SVG fallback. Không thêm Framer Motion/R3F vì không cần nhiều engine cho scene nhỏ.
+
+## Kỹ năng và nguồn
+
+Đã tải hướng dẫn Genjutsu từ [AThevon/genjutsu](https://github.com/AThevon/genjutsu), GSAP từ [greensock/gsap-skills](https://github.com/greensock/gsap-skills) vào skill local. Áp dụng các module Three.js, GSAP, motion-principles, design-audit cùng product-ui-ux/product-animation/design-dna. Không chạy toàn bộ pipeline Bunshin hay xem static audit là chứng nhận accessibility.
+
+[NameThatUI](https://namethatui.com/) dùng để tham khảo tên và cách tổ chức các mẫu form, menu, FAQ, CTA, focus; không sao chép thương hiệu. Tài liệu chính thức: [Three.js](https://threejs.org/docs/), [GSAP context](https://gsap.com/docs/v3/GSAP/gsap.context()/).
+
+## Giới hạn
+
+Nghiệm thu local của trang công khai không thay thế UAT điện thoại thật, đo tải/FPS, email hỗ trợ, hosting/domain/HTTPS hoặc toàn bộ 14 nhóm HRM. Biên bản lệnh và ảnh tại `docs/verification/PUBLIC-UI-2026-10-07.md`.
+
+## Bộ ngôn ngữ tài khoản — 17/11/2026
+
+Theo yêu cầu chuyển đổi Anh/Việt: toàn bộ AuthPage (login/MFA/register/activate/forgot) dùng dictionary typed và locale lưu phía trình duyệt. Acceptance: giữ lựa chọn qua route/reload, không mất input/MFA khi đổi, dịch nhãn/lỗi/pending/success; browser evidence và giới hạn tại [AUTH-LANGUAGE](../docs/verification/AUTH-LANGUAGE-2026-11-17.md). Landing và module sau đăng nhập chưa được dịch trong lát cắt này.
+
+18/11 đăng ký theo ảnh: bố cục một cột Email/password/confirm và mã mời bắt buộc, header quay lại, title24, Google chưa cấu hình, Việt/Anh. Email thay username trong UI đăng ký; payload login và backend hỗ trợ legacy username giữ nguyên. Kiểm chứng thực tại STATUS/evidence register-reference-2026-11-18.
+
+## Đăng ký chủ cơ sở tự phục vụ — 18/11/2026
+
+Người dùng xác nhận public signup không invitation là owner mới. `/register`→`/auth/register-owner` (email/password), role fixed owner + tenant riêng atomic. `/register-employee` giữ luồng mã mời/API cũ. Sau signup và đăng nhập lại nếu pending: `/branches`→khai báo cập nhật branch tạm→Wi-Fi/QR web hiện hữu theo plan30. ADR-015 thay phần giới hạn owner provisioning cũ; acceptance role injection/cross-tenant/duplicate race/origin/rate/setup version và desktop/mobile. Kết quả thực trong STATUS.

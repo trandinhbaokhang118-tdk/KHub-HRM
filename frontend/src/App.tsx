@@ -1,0 +1,1656 @@
+import { AccountSecurityPage } from "./pages/AccountSecurity";
+import { EmployeeAccountMenu, LogoutControl } from "./AccountMenu";
+import { HeaderTools } from "./HeaderTools";
+import { Dashboard } from "./pages/Dashboard";
+import {
+  useApprovalSummary,
+  visibleApprovalCategories,
+} from "./approval-categories";
+import { EmployeeHome, EmployeeNotifications } from "./pages/EmployeeHome";
+import { AdminWorkspace } from "./admin/AdminWorkspace";
+import { BrandLogo, BrandMark } from "./Brand";
+import { ConnectionStatus } from "./MobileApp";
+import {
+  useEffect,
+  useRef,
+  useState,
+  lazy,
+  Suspense,
+  type ReactNode,
+} from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  NavLink,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  LayoutDashboard,
+  Users,
+  CalendarDays,
+  CalendarClock,
+  ArrowLeftRight,
+  ChartNoAxesCombined,
+  Bell,
+  Settings,
+  Menu,
+  ChevronRight,
+  CalendarOff,
+  ClipboardCheck,
+  Network,
+  ContactRound,
+  Clock3,
+  WalletCards,
+  CalendarPlus,
+} from "lucide-react";
+import { api, refreshSession, setToken, setActiveBranch } from "./api";
+import type { Me, Period, Notice, ApprovalInbox } from "./types";
+import { Button, ErrorBox, Loading } from "./components";
+import { date, clock } from "./time";
+import { EmployeesPage } from "./pages/Employees";
+import { SchedulePage, ShiftsPage } from "./pages/Schedule";
+import { AvailabilityPage, MySchedulePage, SwapsPage } from "./pages/Employee";
+import { ReportsPage, SettingsPage } from "./pages/Reports";
+import { WorkspaceContext, useWorkspace } from "./workspace";
+import { Avatar } from "./components";
+const AuthPage = lazy(() =>
+  import("./pages/Auth").then((module) => ({ default: module.AuthPage })),
+);
+const PublicPage = lazy(() =>
+  import("./pages/Public").then((module) => ({ default: module.PublicPage })),
+);
+import { CoffeeLoading, WelcomeTransition } from "./experience";
+import { BranchesPage } from "./pages/Branches";
+import { SubscriptionPage } from "./pages/Subscription";
+import { LeavePage } from "./pages/Leave";
+import { registrationLink } from "./registration-link";
+import { attendanceLink } from "./attendance-link";
+import { TasksPage } from "./pages/Tasks";
+import { TaskRulesPage } from "./pages/TaskRules";
+const InternalPostsPage = lazy(() =>
+  import("./pages/InternalPosts").then((m) => ({
+    default: m.InternalPostsPage,
+  })),
+);
+import { OrganizationsPage } from "./pages/Organizations";
+import { ProfilesPage } from "./pages/Profiles";
+import { AttendanceCalendar } from "./pages/AttendanceCalendar";
+import { RegistrationReview } from "./pages/RegistrationReview";
+import { PayrollPage } from "./pages/Payroll";
+const HrReportsPage = lazy(() =>
+  import("./pages/HrReports").then((m) => ({ default: m.HrReportsPage })),
+);
+const PayrollPolicyPage = lazy(() =>
+  import("./pages/PayrollPolicy").then((m) => ({
+    default: m.PayrollPolicyPage,
+  })),
+);
+const CatalogPage = lazy(() =>
+  import("./pages/Catalog").then((m) => ({ default: m.CatalogPage })),
+);
+const ApprovalWorkflowPage = lazy(() =>
+  import("./pages/Catalog").then((m) => ({ default: m.ApprovalWorkflowPage })),
+);
+import { catalogLinks } from "./catalog-links";
+import {
+  hasPermission,
+  hasAnyPermission,
+  routeAllowed,
+  wholeBranchPermission,
+} from "./access";
+const AccessRolesPage = lazy(() =>
+  import("./pages/AccessRoles").then((m) => ({ default: m.AccessRolesPage })),
+);
+import { payrollPolicyLinks } from "./payroll-policy-links";
+import { reportLinks } from "./report-links";
+const CompanyPayrollPage = lazy(() =>
+  import("./pages/PayrollFinance").then((m) => ({
+    default: m.CompanyPayrollPage,
+  })),
+);
+const KpiPage = lazy(() =>
+  import("./pages/PayrollFinance").then((m) => ({ default: m.KpiPage })),
+);
+const PayrollVouchersPage = lazy(() =>
+  import("./pages/PayrollFinance").then((m) => ({
+    default: m.PayrollVouchersPage,
+  })),
+);
+import { IncidentsPage } from "./pages/Incidents";
+import { ApprovalsPage } from "./pages/Approvals";
+const ContractTemplatesPage = lazy(() =>
+  import("./pages/Contracts").then((m) => ({
+    default: m.ContractTemplatesPage,
+  })),
+);
+const ContractDirectory = lazy(() =>
+  import("./pages/ContractDirectory").then((m) => ({
+    default: m.ContractDirectory,
+  })),
+);
+const ContractsPage = lazy(() =>
+  import("./pages/Contracts").then((m) => ({ default: m.ContractsPage })),
+);
+const CandidatesPage = lazy(() =>
+  import("./pages/Recruitment").then((m) => ({ default: m.CandidatesPage })),
+);
+const RecruitmentChannelsPage = lazy(() =>
+  import("./pages/Recruitment").then((m) => ({
+    default: m.RecruitmentChannelsPage,
+  })),
+);
+const RecruitmentPostsPage = lazy(() =>
+  import("./pages/Recruitment").then((m) => ({
+    default: m.RecruitmentPostsPage,
+  })),
+);
+
+function Notifications() {
+  const { me } = useWorkspace();
+  const approvalSummary = useApprovalSummary();
+  const categories = visibleApprovalCategories(me);
+  const [open, setOpen] = useState(false);
+  const [readError, setReadError] = useState<unknown>(null);
+  const [reading, setReading] = useState<string | null>(null);
+  const readingRef = useRef(false);
+  const region = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (e: PointerEvent) => {
+      if (!region.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: ["notifications"],
+    queryFn: () => api<Notice[]>("/notifications"),
+    refetchInterval: 15000,
+  });
+  return (
+    <div className="notifications" ref={region}>
+      <button
+        className="icon-button notice-button"
+        aria-label="Thông báo"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Bell size={20} />
+        {(query.data?.some((n) => !n.read) ||
+          (approvalSummary.data?.total || 0) > 0) && <i />}
+      </button>
+      {open && (
+        <div className="notification-popover">
+          <h3>Thông báo</h3>
+          {categories
+            .filter(
+              (c) => (approvalSummary.data?.category_counts?.[c.id] || 0) > 0,
+            )
+            .map((c) => (
+              <NavLink
+                className="notification-approval-link"
+                key={c.id}
+                to={`/approvals?category=${c.id}`}
+                onClick={() => setOpen(false)}
+              >
+                <span className="approval-dot" />
+                {c.label}: {approvalSummary.data?.category_counts?.[c.id]} yêu
+                cầu chờ duyệt
+              </NavLink>
+            ))}
+          {approvalSummary.error && (
+            <ErrorBox
+              error={approvalSummary.error}
+              retry={() => approvalSummary.refetch()}
+            />
+          )}
+          {!!readError && <ErrorBox error={readError} />}
+          {query.isLoading ? (
+            <Loading variant="list" label="Đang tải thông báo…" />
+          ) : query.error ? (
+            <ErrorBox error={query.error} />
+          ) : !query.data?.length ? (
+            <p className="muted">
+              {(approvalSummary.data?.total || 0) > 0
+                ? "Không có thông báo khác."
+                : "Bạn chưa có thông báo mới."}
+            </p>
+          ) : (
+            query.data.slice(0, 10).map((n) => (
+              <button
+                className={`notification-item ${n.read ? "" : "unread"}`}
+                key={n.id}
+                disabled={reading !== null}
+                aria-busy={reading === n.id}
+                onClick={async () => {
+                  if (n.read || readingRef.current) return;
+                  readingRef.current = true;
+                  setReading(n.id);
+                  setReadError(null);
+                  try {
+                    await api("/notifications/" + n.id, "PATCH");
+                    await client.invalidateQueries({
+                      queryKey: ["notifications"],
+                    });
+                  } catch (error) {
+                    setReadError(error);
+                  } finally {
+                    readingRef.current = false;
+                    setReading(null);
+                  }
+                }}
+              >
+                <span>{n.message}</span>
+                <small>
+                  {date(n.created_at)} · {clock(n.created_at)}
+                </small>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SidebarGroup({
+  onNavigate,
+  active,
+  id,
+  label,
+  icon,
+  links,
+}: {
+  onNavigate: () => void;
+  active: boolean;
+  id: string;
+  label: string;
+  icon: ReactNode;
+  links: { path: string; label: string }[];
+}) {
+  const [open, setOpen] = useState(active);
+  const [flyout, setFlyout] = useState<number | null>(null);
+  const reveal = (element: HTMLElement) => {
+    if (element.closest(".sidebar-collapsed")) {
+      setFlyout(
+        Math.max(
+          8,
+          Math.min(
+            element.getBoundingClientRect().top,
+            window.innerHeight - (visibleLinks.length + 1) * 48 - 16,
+          ),
+        ),
+      );
+    }
+  };
+  const { me } = useWorkspace();
+  const visibleLinks = links.filter(
+    (link) =>
+      routeAllowed(me, link.path) &&
+      (link.path !== "/tasks" || hasPermission(me, "tasks.read")),
+  );
+  if (!visibleLinks.length) return null;
+  return (
+    <div
+      className="sidebar-group"
+      onMouseEnter={(e) => reveal(e.currentTarget)}
+      onMouseLeave={() => setFlyout(null)}
+      onFocus={(e) => reveal(e.currentTarget)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFlyout(null);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          setFlyout(null);
+          e.currentTarget.querySelector("button")?.focus();
+        }
+      }}
+    >
+      <button
+        type="button"
+        className={`nav-group-toggle ${active ? "selected" : ""}`}
+        aria-expanded={open || flyout !== null}
+        aria-controls={id}
+        aria-label={label}
+        onClick={() => setOpen(!open)}
+      >
+        {icon}
+        <span>{label}</span>
+        <ChevronRight size={16} className={open ? "expanded" : ""} />
+      </button>
+      <div
+        id={id}
+        className={`nav-group-children ${flyout !== null ? "sidebar-flyout" : ""}`}
+        style={flyout !== null ? { top: flyout } : undefined}
+        hidden={!open && flyout === null}
+      >
+        {flyout !== null && <div className="sidebar-flyout-title">{label}</div>}
+        {visibleLinks.map((link) => (
+          <NavLink
+            key={link.path}
+            to={link.path}
+            end
+            onClick={() => {
+              setFlyout(null);
+              onNavigate();
+            }}
+          >
+            {link.label}
+          </NavLink>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
+  const client = useQueryClient(),
+    location = useLocation();
+  const [menu, setMenu] = useState(false),
+    [selected, setSelected] = useState(
+      registrationLink(window.location.href)?.periodId || "",
+    );
+  const [collapsed, setCollapsed] = useState(false);
+  const approvalSummary = useQuery({
+    queryKey: ["approvals", "summary", me.branch.id],
+    queryFn: () => api<ApprovalInbox>("/approvals?page_size=1"),
+    enabled: me.can_manage_branch && routeAllowed(me, "/approvals"),
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
+  });
+  const sidebar = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    sidebar.current?.querySelector<HTMLElement>("a,button")?.focus();
+    const keyboard = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenu(false);
+        menuButton.current?.focus();
+      }
+      if (e.key === "Tab") {
+        const nodes = Array.from(
+          sidebar.current?.querySelectorAll<HTMLElement>(
+            "a,button:not(:disabled),select:not(:disabled),input:not(:disabled),textarea:not(:disabled),[tabindex]",
+          ) || [],
+        );
+        const visible = nodes.filter(
+          (node) => node.getClientRects().length > 0,
+        );
+        const first = visible[0],
+          last = visible[visible.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        }
+        if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", keyboard);
+    return () => {
+      document.removeEventListener("keydown", keyboard);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [menu]);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 701px)");
+    const close = () => {
+      if (desktop.matches) setMenu(false);
+    };
+    desktop.addEventListener("change", close);
+    return () => desktop.removeEventListener("change", close);
+  }, []);
+  const periods = useQuery({
+    queryKey: ["periods"],
+    queryFn: () => api<Period[]>("/periods"),
+  });
+  const period =
+    periods.data?.find((p) => p.id === selected) || periods.data?.[0];
+  const invalidRegistrationLink =
+    !!registrationLink(window.location.href) &&
+    !!periods.data &&
+    !periods.data.some((p) => p.id === selected);
+  const refresh = async () => {
+    await client.invalidateQueries();
+  };
+  const items = me.can_manage_branch
+    ? ([
+        ["/app", "Tổng quan", LayoutDashboard],
+        ["/approvals", "Yêu cầu chờ duyệt", Clock3],
+        ["/employees", "Nhân viên", Users],
+        ["/recruitment/posts", "Tuyển dụng", ContactRound],
+        [
+          "/contracts",
+          me.role === "owner" ? "Hợp đồng" : "Hợp đồng của tôi",
+          ClipboardCheck,
+        ],
+        ["/schedule", "Lịch làm việc", CalendarDays],
+        ["/attendance", "Bảng chấm công", Clock3],
+        ["/tasks", "Công việc", ClipboardCheck],
+        ["/internal/bulletins", "Truyền thông nội bộ", Bell],
+        [
+          "/payroll",
+          me.role === "owner" ? "Lương" : "Lương của tôi",
+          WalletCards,
+        ],
+        ["/reports", "Thống kê", ChartNoAxesCombined],
+        ...(me.role === "owner"
+          ? [
+              [
+                "/payroll-config/allowance",
+                "Cấu hình tính lương",
+                WalletCards,
+              ] as const,
+            ]
+          : []),
+        ["/catalog/positions", "Danh mục", Network],
+      ] as const)
+    : ([
+        ["/app", "Hôm nay", LayoutDashboard],
+        ["/my-schedule", "Lịch của tôi", CalendarDays],
+        ["/notifications", "Thông báo", Bell],
+        ["/availability", "Đăng ký ca", CalendarPlus],
+        ["/swaps", "Đổi ca", ArrowLeftRight],
+        ["/leave", "Nghỉ phép", CalendarOff],
+        ["/attendance", "Bảng chấm công của tôi", Clock3],
+        ["/payroll", "Lương của tôi", WalletCards],
+        ["/tasks", "Công việc của tôi", ClipboardCheck],
+        ["/internal/bulletins", "Truyền thông nội bộ", Bell],
+        ["/incidents", "Sự cố và giải trình", ClipboardCheck],
+        ["/profiles", "Hồ sơ của tôi", ContactRound],
+        ["/contracts", "Hợp đồng của tôi", ClipboardCheck],
+        ["/reports", "Giờ phân công", ChartNoAxesCombined],
+      ] as const);
+  return (
+    <WorkspaceContext.Provider
+      value={{
+        me,
+        period,
+        refresh,
+        periods: periods.data,
+        selectPeriod: setSelected,
+      }}
+    >
+      <div
+        className={`app-shell ${collapsed ? "sidebar-collapsed" : ""} ${me.role === "employee" && !me.can_manage_branch ? "employee-shell" : ""}`}
+      >
+        <a className="skip-link" href="#main">
+          Bỏ qua điều hướng
+        </a>
+        {me.role === "employee" && !me.can_manage_branch && (
+          <header className="employee-app-header">
+            <div className="employee-app-brand">
+              <BrandMark size={30} />
+              <div>
+                <strong>KHub · Nhân viên</strong>
+                <span>{me.branch.name}</span>
+              </div>
+            </div>
+            <nav aria-label="Điều hướng ứng dụng nhân viên">
+              <NavLink to="/employee">Hôm nay</NavLink>
+              <NavLink to="/my-schedule">Lịch làm</NavLink>
+              <NavLink to="/availability">Đăng ký ca</NavLink>
+              <NavLink to="/leave">Yêu cầu nghỉ</NavLink>
+              <NavLink to="/notifications">Thông báo</NavLink>
+              <NavLink to="/internal/policies">Nội quy</NavLink>
+              <NavLink to="/profiles">Cá nhân</NavLink>
+              <NavLink to="/settings">Tài khoản</NavLink>
+            </nav>
+            <div className="topbar-actions employee-header-tools">
+              <Notifications />
+              <EmployeeAccountMenu
+                name={me.name}
+                login={me.login}
+                onLogout={onLogout}
+              />
+            </div>
+          </header>
+        )}
+        <aside
+          id="workspace-navigation"
+          aria-label="Điều hướng công việc"
+          ref={sidebar}
+          className={`sidebar ${menu ? "open" : ""}`}
+        >
+          <button
+            className="icon-button mobile-menu-close"
+            aria-label="Đóng điều hướng"
+            onClick={() => {
+              setMenu(false);
+              menuButton.current?.focus();
+            }}
+          >
+            ×
+          </button>
+          <NavLink
+            to="/app"
+            className="brand"
+            aria-label="KHub — không gian làm việc"
+            onClick={() => setMenu(false)}
+          >
+            {collapsed ? <BrandMark size={36} /> : <BrandLogo />}
+          </NavLink>
+          <nav>
+            {items
+              .filter(([path]) => routeAllowed(me, path))
+              .filter(
+                ([path]) =>
+                  !["/branches", "/organization"].includes(path) ||
+                  me.role === "owner",
+              )
+              .map(([path, label, Icon]) =>
+                path === "/employees" ? (
+                  <SidebarGroup
+                    id="employee-subnavigation"
+                    label="Nhân viên"
+                    icon={<Users size={20} />}
+                    links={[
+                      {
+                        path: "/employees/invitations",
+                        label: "Mời nhân viên",
+                      },
+                      { path: "/employees", label: "Danh sách nhân viên" },
+                    ]}
+                    key={
+                      location.pathname.startsWith("/employees")
+                        ? "employees-active"
+                        : "employees"
+                    }
+                    active={location.pathname.startsWith("/employees")}
+                    onNavigate={() => setMenu(false)}
+                  />
+                ) : path === "/recruitment/posts" ? (
+                  <SidebarGroup
+                    id="recruitment-subnavigation"
+                    label="Tuyển dụng"
+                    icon={<ContactRound size={20} />}
+                    links={[
+                      { path: "/recruitment/posts", label: "Tin tuyển dụng" },
+                      { path: "/recruitment/candidates", label: "Ứng viên" },
+                      {
+                        path: "/recruitment/channels",
+                        label: "Kênh tuyển dụng",
+                      },
+                    ]}
+                    active={location.pathname.startsWith("/recruitment/")}
+                    key={
+                      location.pathname.startsWith("/recruitment/")
+                        ? "recruitment-active"
+                        : "recruitment"
+                    }
+                    onNavigate={() => setMenu(false)}
+                  />
+                ) : path === "/catalog/positions" ? (
+                  <SidebarGroup
+                    id="catalog-subnavigation"
+                    label="Danh mục"
+                    icon={<Network size={20} />}
+                    links={catalogLinks.filter(
+                      (link) =>
+                        me.role === "owner" ||
+                        ![
+                          "/catalog/branches",
+                          "/catalog/departments",
+                          "/catalog/leave-types",
+                          "/catalog/approval-workflow",
+                        ].includes(link.path),
+                    )}
+                    active={location.pathname.startsWith("/catalog/")}
+                    key={
+                      location.pathname.startsWith("/catalog/")
+                        ? "catalog-active"
+                        : "catalog"
+                    }
+                    onNavigate={() => setMenu(false)}
+                  />
+                ) : path === "/payroll-config/allowance" ? (
+                  <SidebarGroup
+                    id="payroll-config-subnavigation"
+                    label="Cấu hình tính lương"
+                    icon={<WalletCards size={20} />}
+                    links={payrollPolicyLinks}
+                    active={location.pathname.startsWith("/payroll-config/")}
+                    key={
+                      location.pathname.startsWith("/payroll-config/")
+                        ? "payroll-config-active"
+                        : "payroll-config"
+                    }
+                    onNavigate={() => setMenu(false)}
+                  />
+                ) : path === "/reports" && me.can_manage_branch ? (
+                  <SidebarGroup
+                    id="reports-subnavigation"
+                    label="Báo cáo"
+                    icon={<ChartNoAxesCombined size={20} />}
+                    links={reportLinks.filter(
+                      (link) => !link.financial || me.role === "owner",
+                    )}
+                    active={location.pathname.startsWith("/reports")}
+                    key={
+                      location.pathname.startsWith("/reports")
+                        ? "reports-active"
+                        : "reports"
+                    }
+                    onNavigate={() => setMenu(false)}
+                  />
+                ) : path === "/payroll" ? (
+                  <SidebarGroup
+                    id="payroll-subnavigation"
+                    label={me.role === "owner" ? "Lương" : "Lương của tôi"}
+                    icon={<WalletCards size={20} />}
+                    links={[
+                      {
+                        path: "/payroll",
+                        label:
+                          me.role === "owner"
+                            ? "Bảng lương theo chi nhánh"
+                            : "Bảng lương của tôi",
+                      },
+                      ...(me.role === "owner"
+                        ? [
+                            {
+                              path: "/payroll/company",
+                              label: "Bảng lương theo công ty",
+                            },
+                            {
+                              path: "/payroll/outstanding",
+                              label: "Lương đang giữ",
+                            },
+                          ]
+                        : []),
+                      { path: "/payroll/credits", label: "Phiếu cộng tiền" },
+                      { path: "/payroll/deductions", label: "Phiếu trừ tiền" },
+                      { path: "/payroll/kpi", label: "Đánh giá KPI" },
+                      {
+                        path: "/payroll/performance",
+                        label: "Thưởng hiệu suất",
+                      },
+                      { path: "/payroll/insurance", label: "Chi phí bảo hiểm" },
+                    ]}
+                    active={location.pathname.startsWith("/payroll")}
+                    key={
+                      location.pathname.startsWith("/payroll")
+                        ? "payroll-active"
+                        : "payroll"
+                    }
+                    onNavigate={() => setMenu(false)}
+                  />
+                ) : path === "/internal/bulletins" ? (
+                  <SidebarGroup
+                    id="internal-subnavigation"
+                    label="Truyền thông nội bộ"
+                    icon={<Bell size={20} />}
+                    links={[
+                      { path: "/internal/bulletins", label: "Bản tin nội bộ" },
+                      {
+                        path: "/internal/policies",
+                        label: "Nội quy & xác nhận đọc",
+                      },
+                    ]}
+                    active={location.pathname.startsWith("/internal/")}
+                    key={
+                      location.pathname.startsWith("/internal/")
+                        ? "internal-active"
+                        : "internal"
+                    }
+                    onNavigate={() => setMenu(false)}
+                  />
+                ) : path === "/tasks" && me.can_manage_branch ? (
+                  <SidebarGroup
+                    id="tasks-subnavigation"
+                    label="Công việc"
+                    icon={<ClipboardCheck size={20} />}
+                    links={[
+                      { path: "/tasks", label: "Danh sách công việc" },
+                      { path: "/tasks/mine", label: "Công việc cá nhân" },
+                      { path: "/tasks/automatic", label: "Giao việc tự động" },
+                    ]}
+                    active={location.pathname.startsWith("/tasks")}
+                    key={
+                      location.pathname.startsWith("/tasks")
+                        ? "tasks-active"
+                        : "tasks"
+                    }
+                    onNavigate={() => setMenu(false)}
+                  />
+                ) : path === "/schedule" ? (
+                  <SidebarGroup
+                    id="schedule-subnavigation"
+                    label="Lịch làm việc"
+                    icon={<CalendarDays size={20} />}
+                    links={[
+                      { path: "/schedule", label: "Lịch làm việc" },
+                      {
+                        path: "/schedule/review",
+                        label: "Duyệt lịch làm việc",
+                      },
+                      {
+                        path: "/schedule/automatic",
+                        label: "Xếp lịch làm việc tự động",
+                      },
+                    ]}
+                    active={location.pathname.startsWith("/schedule")}
+                    key={
+                      location.pathname.startsWith("/schedule")
+                        ? "schedule-active"
+                        : "schedule"
+                    }
+                    onNavigate={() => setMenu(false)}
+                  />
+                ) : path === "/contracts" && me.role === "owner" ? (
+                  <SidebarGroup
+                    id="contracts-subnavigation"
+                    label="Hợp đồng"
+                    icon={<ClipboardCheck size={20} />}
+                    links={[
+                      {
+                        path: "/contract-templates",
+                        label: "Mẫu hợp đồng, phụ lục",
+                      },
+                      { path: "/contracts", label: "Hợp đồng lao động" },
+                    ]}
+                    active={["/contracts", "/contract-templates"].includes(
+                      location.pathname,
+                    )}
+                    key={
+                      ["/contracts", "/contract-templates"].includes(
+                        location.pathname,
+                      )
+                        ? "contracts-active"
+                        : "contracts"
+                    }
+                    onNavigate={() => setMenu(false)}
+                  />
+                ) : (
+                  <NavLink
+                    key={path}
+                    to={path}
+                    end={path === "/app"}
+                    title={label}
+                    onClick={() => setMenu(false)}
+                  >
+                    <Icon size={20} />
+                    <span>{label}</span>
+                    {path === "/approvals" &&
+                      (approvalSummary.data?.total || 0) > 0 && (
+                        <i
+                          className="approval-dot"
+                          aria-label="Có yêu cầu chờ duyệt"
+                        />
+                      )}
+                  </NavLink>
+                ),
+              )}
+          </nav>
+          {me.can_manage_branch && me.role === "employee" && me.employee_id && (
+            <nav aria-label="Lịch cá nhân">
+              <div className="nav-label">LỊCH CÁ NHÂN</div>
+              <NavLink to="/my-schedule" onClick={() => setMenu(false)}>
+                <CalendarDays size={20} />
+                <span>Lịch của tôi</span>
+              </NavLink>
+              <NavLink to="/availability" onClick={() => setMenu(false)}>
+                <CalendarClock size={20} />
+                <span>Đăng ký ca</span>
+              </NavLink>
+            </nav>
+          )}
+          <div className="sidebar-bottom">
+            <NavLink
+              to="/settings"
+              title="Cài đặt"
+              onClick={() => setMenu(false)}
+            >
+              <Settings size={19} /> <span>Cài đặt</span>
+            </NavLink>
+            <div className="sidebar-user">
+              <Avatar name={me.name} />
+              <div>
+                <strong>{me.name}</strong>
+                <span
+                  className={`role-tag role-${me.role === "employee" && me.can_manage_branch ? "manager" : me.role}`}
+                >
+                  {me.role === "owner"
+                    ? "Chủ cơ sở"
+                    : me.can_manage_branch
+                      ? "Quản lý cơ sở"
+                      : "Nhân viên"}
+                </span>
+              </div>
+            </div>
+          </div>
+        </aside>
+        {menu && (
+          <button
+            className="sidebar-scrim"
+            aria-label="Đóng điều hướng"
+            onClick={() => setMenu(false)}
+          />
+        )}
+        <div className="app-content">
+          <header className="topbar">
+            <div>
+              <button
+                className="icon-button sidebar-desktop-toggle"
+                aria-label={collapsed ? "Mở rộng sidebar" : "Thu gọn sidebar"}
+                aria-expanded={!collapsed}
+                aria-controls="workspace-navigation"
+                onClick={() => setCollapsed(!collapsed)}
+              >
+                <Menu size={20} />
+              </button>
+              <button
+                className="icon-button menu-toggle"
+                ref={menuButton}
+                aria-label="Mở điều hướng"
+                aria-expanded={menu}
+                aria-controls="workspace-navigation"
+                onClick={() => setMenu(!menu)}
+              >
+                <Menu />
+              </button>
+              <span className="breadcrumb">
+                <strong>
+                  {(location.pathname.startsWith("/branches/") &&
+                  location.pathname.endsWith("/subscription")
+                    ? "Gói dịch vụ KHub"
+                    : null) ||
+                    catalogLinks.find((link) => link.path === location.pathname)
+                      ?.label ||
+                    payrollPolicyLinks.find(
+                      (link) => link.path === location.pathname,
+                    )?.label ||
+                    reportLinks.find((link) => link.path === location.pathname)
+                      ?.label ||
+                    (
+                      {
+                        "/payroll/company": "Bảng lương theo công ty",
+                        "/payroll/outstanding": "Lương còn phải trả",
+                        "/payroll/credits": "Phiếu cộng tiền",
+                        "/payroll/deductions": "Phiếu trừ tiền",
+                        "/payroll/kpi": "Đánh giá KPI",
+                        "/payroll/performance": "Thưởng hiệu suất",
+                        "/payroll/insurance": "Chi phí bảo hiểm",
+                        "/branches": "Chi nhánh",
+                        "/organization": "Doanh nghiệp",
+                        "/profiles": "Hồ sơ nhân viên",
+                        "/account/security": "Bảo mật tài khoản",
+                        "/shifts": "Ca làm việc",
+                        "/swaps": "Yêu cầu đổi ca",
+                        "/leave": "Nghỉ phép",
+                        "/incidents": "Sự cố và giải trình",
+                      } as Record<string, string>
+                    )[location.pathname] ||
+                    (location.pathname === "/employees/invitations"
+                      ? "Mời nhân viên"
+                      : location.pathname === "/contract-templates"
+                        ? "Mẫu hợp đồng, phụ lục"
+                        : location.pathname === "/internal/policies"
+                          ? "Nội quy & xác nhận đọc"
+                          : location.pathname === "/tasks/mine"
+                            ? "Công việc cá nhân"
+                            : location.pathname === "/tasks/automatic"
+                              ? "Giao việc tự động"
+                              : location.pathname === "/schedule/review"
+                                ? "Duyệt lịch làm việc"
+                                : location.pathname === "/schedule/automatic"
+                                  ? "Xếp lịch làm việc tự động"
+                                  : location.pathname ===
+                                      "/recruitment/candidates"
+                                    ? "Ứng viên"
+                                    : location.pathname ===
+                                        "/recruitment/channels"
+                                      ? "Kênh tuyển dụng"
+                                      : items.find(
+                                          ([path]) =>
+                                            path === location.pathname,
+                                        )?.[1]) ||
+                    "Cài đặt"}
+                </strong>
+              </span>
+            </div>
+            <HeaderTools />
+            <div className="topbar-actions">
+              <Notifications />
+              <EmployeeAccountMenu
+                name={me.name}
+                login={me.login}
+                onLogout={onLogout}
+              />
+            </div>
+          </header>
+          <main id="main" className="main-content">
+            {periods.isLoading ? (
+              <Loading variant="dashboard" label="Đang tải tuần làm việc…" />
+            ) : periods.error ? (
+              <ErrorBox error={periods.error} retry={() => periods.refetch()} />
+            ) : invalidRegistrationLink ? (
+              <ErrorBox
+                error={
+                  new Error(
+                    "Đợt đăng ký trong QR không thuộc cơ sở đang chọn hoặc không còn khả dụng.",
+                  )
+                }
+              />
+            ) : (
+              <div className="route-scene" key={location.pathname}>
+                {me.role === "owner" &&
+                  me.branch.onboarding_pending &&
+                  location.pathname !== "/branches" && (
+                    <Navigate to="/branches" replace />
+                  )}
+                <Suspense fallback={<Loading label="Đang mở nội dung…" />}>
+                  {!routeAllowed(me, location.pathname) ? (
+                    <Navigate
+                      to={
+                        location.pathname.startsWith("/tasks/")
+                          ? "/tasks/mine"
+                          : "/app"
+                      }
+                      replace
+                    />
+                  ) : (
+                    <Routes>
+                      <Route
+                        path="/branches"
+                        element={
+                          me.role === "owner" ? (
+                            <BranchesPage />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/employee"
+                        element={
+                          me.role === "employee" && !me.can_manage_branch ? (
+                            <EmployeeHome />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/notifications"
+                        element={<EmployeeNotifications />}
+                      />
+                      <Route
+                        path="/app"
+                        element={
+                          me.role === "owner" ||
+                          (wholeBranchPermission(me, "employees.read") &&
+                            hasPermission(me, "reports.read") &&
+                            hasPermission(me, "schedule.read") &&
+                            hasAnyPermission(
+                              me,
+                              "attendance.review",
+                              "leave.review",
+                              "swaps.review",
+                              "tasks.review",
+                              "employees.write",
+                            )) ? (
+                            <Dashboard />
+                          ) : me.can_manage_branch ? (
+                            <MySchedulePage />
+                          ) : (
+                            <Navigate to="/employee" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/employees"
+                        element={
+                          me.can_manage_branch ? (
+                            <EmployeesPage />
+                          ) : (
+                            <Navigate to="/app" />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/shifts"
+                        element={
+                          me.can_manage_branch ? (
+                            <ShiftsPage key={period?.id || "no-period"} />
+                          ) : (
+                            <Navigate to="/app" />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/schedule"
+                        element={
+                          me.can_manage_branch ? (
+                            <SchedulePage key={period?.id || "no-period"} />
+                          ) : (
+                            <Navigate to="/app" />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/availability"
+                        element={
+                          me.employee_id ? (
+                            <AvailabilityPage />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/my-schedule"
+                        element={
+                          me.employee_id ? (
+                            <MySchedulePage />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route path="/swaps" element={<SwapsPage />} />
+                      <Route
+                        path="/internal/bulletins"
+                        element={<InternalPostsPage kind="bulletin" />}
+                      />
+                      <Route
+                        path="/internal/policies"
+                        element={<InternalPostsPage kind="policy" />}
+                      />
+                      <Route
+                        path="/schedule/review"
+                        element={
+                          me.can_manage_branch ? (
+                            me.role === "owner" ? (
+                              <RegistrationReview />
+                            ) : (
+                              <SchedulePage
+                                mode="review"
+                                key={`review:${period?.id || "none"}`}
+                              />
+                            )
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/schedule/automatic"
+                        element={
+                          me.can_manage_branch ? (
+                            <SchedulePage
+                              mode="automatic"
+                              key={`automatic:${period?.id || "none"}`}
+                            />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/contracts"
+                        element={
+                          me.role === "owner" ? (
+                            <ContractDirectory />
+                          ) : (
+                            <ContractsPage />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/contract-templates"
+                        element={
+                          me.role === "owner" ? (
+                            <ContractTemplatesPage />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/recruitment/posts"
+                        element={
+                          me.can_manage_branch ? (
+                            <RecruitmentPostsPage />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/recruitment/candidates"
+                        element={
+                          me.can_manage_branch ? (
+                            <CandidatesPage />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/recruitment/channels"
+                        element={
+                          me.can_manage_branch ? (
+                            <RecruitmentChannelsPage />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/employees/invitations"
+                        element={
+                          me.can_manage_branch ? (
+                            <EmployeesPage key="invitations" invitationsOnly />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/approvals"
+                        element={
+                          me.can_manage_branch ? (
+                            <ApprovalsPage />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route path="/leave" element={<LeavePage />} />
+                      <Route
+                        path="/tasks"
+                        element={
+                          hasPermission(me, "tasks.read") ? (
+                            <TasksPage />
+                          ) : (
+                            <Navigate to="/tasks/mine" replace />
+                          )
+                        }
+                      />
+                      <Route path="/tasks/mine" element={<TasksPage mine />} />
+                      <Route
+                        path="/tasks/automatic"
+                        element={
+                          me.can_manage_branch ? (
+                            <TaskRulesPage />
+                          ) : (
+                            <Navigate to="/tasks/mine" replace />
+                          )
+                        }
+                      />
+                      <Route path="/incidents" element={<IncidentsPage />} />
+                      <Route path="/profiles" element={<ProfilesPage />} />
+                      <Route
+                        path="/account/security"
+                        element={<AccountSecurityPage />}
+                      />
+                      <Route
+                        path="/attendance"
+                        element={<AttendanceCalendar />}
+                      />
+                      <Route path="/payroll" element={<PayrollPage />} />
+                      <Route
+                        path="/payroll/company"
+                        element={
+                          me.role === "owner" ? (
+                            <CompanyPayrollPage />
+                          ) : (
+                            <Navigate to="/payroll" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/payroll/outstanding"
+                        element={
+                          me.role === "owner" ? (
+                            <PayrollPage outstanding />
+                          ) : (
+                            <Navigate to="/payroll" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/payroll/credits"
+                        element={
+                          <PayrollVouchersPage key="credit" kind="credit" />
+                        }
+                      />
+                      <Route
+                        path="/payroll/deductions"
+                        element={
+                          <PayrollVouchersPage key="debit" kind="debit" />
+                        }
+                      />
+                      <Route
+                        path="/payroll/performance"
+                        element={
+                          <PayrollVouchersPage
+                            key="performance"
+                            kind="performance"
+                          />
+                        }
+                      />
+                      <Route
+                        path="/payroll/insurance"
+                        element={
+                          <PayrollVouchersPage
+                            key="insurance"
+                            kind="insurance"
+                          />
+                        }
+                      />
+                      <Route path="/payroll/kpi" element={<KpiPage />} />
+                      <Route
+                        path="/organization"
+                        element={
+                          me.role === "owner" ? (
+                            <OrganizationsPage />
+                          ) : (
+                            <Navigate to="/app" />
+                          )
+                        }
+                      />
+                      <Route path="/reports" element={<ReportsPage />} />
+                      <Route
+                        path="/catalog/branches"
+                        element={
+                          me.role === "owner" ? (
+                            <BranchesPage />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/branches/:branchId/subscription"
+                        element={
+                          me.role === "owner" ? (
+                            <SubscriptionPage />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/catalog/shifts"
+                        element={
+                          me.can_manage_branch ? (
+                            <ShiftsPage key={period?.id || "no-period"} />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/catalog/departments"
+                        element={
+                          me.role === "owner" ? (
+                            <CatalogPage key="department" kind="department" />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/catalog/leave-types"
+                        element={
+                          me.role === "owner" ? (
+                            <CatalogPage key="leave" kind="leave" />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/catalog/positions"
+                        element={
+                          me.can_manage_branch ? (
+                            <CatalogPage key="position" kind="position" />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/catalog/levels"
+                        element={
+                          me.can_manage_branch ? (
+                            <CatalogPage key="level" kind="level" />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/catalog/areas"
+                        element={
+                          me.can_manage_branch ? (
+                            <CatalogPage key="area" kind="area" />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/catalog/permissions"
+                        element={
+                          me.role === "owner" ? (
+                            <AccessRolesPage />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/catalog/approval-workflow"
+                        element={
+                          me.role === "owner" ? (
+                            <ApprovalWorkflowPage />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      {payrollPolicyLinks.map((link) => (
+                        <Route
+                          key={link.kind}
+                          path={link.path}
+                          element={
+                            me.role === "owner" ? (
+                              <PayrollPolicyPage
+                                key={link.kind}
+                                kind={link.kind}
+                              />
+                            ) : (
+                              <Navigate to="/payroll" replace />
+                            )
+                          }
+                        />
+                      ))}
+                      {reportLinks.map((link) => (
+                        <Route
+                          key={link.kind}
+                          path={link.path}
+                          element={
+                            me.can_manage_branch &&
+                            (!link.financial || me.role === "owner") ? (
+                              <HrReportsPage key={link.kind} kind={link.kind} />
+                            ) : (
+                              <Navigate to="/reports" replace />
+                            )
+                          }
+                        />
+                      ))}
+                      <Route
+                        path="/settings"
+                        element={
+                          <SettingsPage key={period?.id || "no-period"} />
+                        }
+                      />
+                      <Route path="*" element={<Navigate to="/app" />} />
+                    </Routes>
+                  )}
+                </Suspense>
+              </div>
+            )}
+            <footer className="app-footer">
+              <span>KHUB · NHỊP LÀM VIỆC CỦA ĐỘI NGŨ</span>
+              <span>Giờ Việt Nam · Asia/Ho_Chi_Minh</span>
+            </footer>
+          </main>
+        </div>
+      </div>
+    </WorkspaceContext.Provider>
+  );
+}
+
+function PublicGateway({
+  ready,
+  authenticated,
+  onLogin,
+  children,
+}: {
+  ready: boolean;
+  authenticated: boolean;
+  onLogin: () => void;
+  children: ReactNode;
+}) {
+  const { pathname, hash, search } = useLocation();
+  const pages: Record<string, "landing" | "contact" | "about" | "help"> = {
+    "/": "landing",
+    "/quan-ly-nhan-su-khub": "landing",
+    "/contact": "contact",
+    "/about": "about",
+    "/help": "help",
+  };
+  const modes: Record<string, "login" | "register" | "forgot" | "activate"> = {
+    "/login": "login",
+    "/register": "register",
+    "/register-employee": "register",
+    "/forgot-password": "forgot",
+    "/activate-owner": "activate",
+  };
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    const titles: Record<string, string> = {
+      "/": "Quản lý đội ngũ F&B",
+      "/quan-ly-nhan-su-khub": "Phần mềm quản lý nhân sự Khub",
+      "/login": "Đăng nhập",
+      "/register": "Đăng ký chủ cơ sở",
+      "/forgot-password": "Khôi phục mật khẩu",
+      "/activate-owner": "Kích hoạt chủ doanh nghiệp",
+      "/contact": "Liên hệ",
+      "/about": "Về KHub",
+      "/help": "Hướng dẫn",
+    };
+    document.title = `${titles[pathname] || "Không gian làm việc"} · KHub`;
+  }, [pathname]);
+  if (pathname === "/" || pathname === "/welcome")
+    return <Navigate to={`/quan-ly-nhan-su-khub${search}${hash}`} replace />;
+  if (pages[pathname])
+    return (
+      <Suspense fallback={<CoffeeLoading full />}>
+        <PublicPage key={pathname} page={pages[pathname]} />
+      </Suspense>
+    );
+  if (!ready) return <CoffeeLoading full />;
+  if (modes[pathname] && authenticated) {
+    const link = registrationLink(
+      `${window.location.origin}/availability${hash}`,
+    );
+    const attendance = attendanceLink(
+      `${window.location.origin}/attendance${hash}`,
+    );
+    return (
+      <Navigate
+        to={
+          link
+            ? `/availability${hash}`
+            : attendance
+              ? `/attendance${hash}`
+              : "/app"
+        }
+        replace
+      />
+    );
+  }
+  if (!authenticated)
+    return (
+      <Suspense fallback={<CoffeeLoading full />}>
+        <AuthPage
+          key={pathname}
+          employeeRegistration={pathname === "/register-employee"}
+          mode={modes[pathname] || "login"}
+          onLogin={onLogin}
+        />
+      </Suspense>
+    );
+  return <>{children}</>;
+}
+
+export default function App() {
+  const client = useQueryClient();
+  const [ready, setReady] = useState(false),
+    [authenticated, setAuthenticated] = useState(false),
+    [welcome, setWelcome] = useState(false);
+  useEffect(() => {
+    if (!welcome) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const dismiss = () => setWelcome(false);
+    if (reduced.matches) {
+      const timer = window.setTimeout(dismiss, 0);
+      return () => window.clearTimeout(timer);
+    }
+    const timer = window.setTimeout(dismiss, 1800);
+    reduced.addEventListener("change", dismiss);
+    return () => {
+      window.clearTimeout(timer);
+      reduced.removeEventListener("change", dismiss);
+    };
+  }, [welcome]);
+  useEffect(() => {
+    let live = true;
+    const link =
+      registrationLink(window.location.href) ||
+      attendanceLink(window.location.href);
+    if (link) setActiveBranch(link.branchId);
+    refreshSession().then((ok) => {
+      if (live) {
+        setAuthenticated(ok);
+        setReady(true);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    const expire = () => {
+      setToken("");
+      setAuthenticated(false);
+      setActiveBranch("");
+      setWelcome(false);
+      client.clear();
+    };
+    window.addEventListener("khub-session-expired", expire);
+    return () => window.removeEventListener("khub-session-expired", expire);
+  }, [client]);
+  const me = useQuery({
+    queryKey: ["me"],
+    queryFn: () => api<Me>("/me"),
+    enabled: authenticated,
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+    retry: false,
+  });
+  const previousPermissions = useRef<string | null>(null);
+  useEffect(() => {
+    if (!me.data) return;
+    const snapshot = JSON.stringify([
+      me.data.id,
+      me.data.branch.id,
+      me.data.role,
+      me.data.permissions,
+      me.data.permission_scopes,
+      me.data.legacy_management,
+    ]);
+    if (
+      previousPermissions.current &&
+      previousPermissions.current !== snapshot
+    ) {
+      void client.invalidateQueries({ queryKey: ["branches"] });
+      client.removeQueries({
+        predicate: (query) =>
+          !["me", "branches", "periods"].includes(String(query.queryKey[0])),
+      });
+    }
+    previousPermissions.current = snapshot;
+  }, [me.data, client]);
+  useEffect(() => {
+    const refreshPermissions = () => {
+      if (authenticated) void client.invalidateQueries({ queryKey: ["me"] });
+    };
+    window.addEventListener("khub-permissions-changed", refreshPermissions);
+    return () =>
+      window.removeEventListener(
+        "khub-permissions-changed",
+        refreshPermissions,
+      );
+  }, [authenticated, client]);
+  function logout() {
+    setToken("");
+    setActiveBranch("");
+    setAuthenticated(false);
+    setWelcome(false);
+    client.clear();
+  }
+  return (
+    <BrowserRouter>
+      <PublicGateway
+        ready={ready}
+        authenticated={authenticated}
+        onLogin={() => {
+          const link =
+            registrationLink(
+              `${window.location.origin}/availability${window.location.hash}`,
+            ) ||
+            attendanceLink(
+              `${window.location.origin}/attendance${window.location.hash}`,
+            );
+          if (link) setActiveBranch(link.branchId);
+          client.clear();
+          setAuthenticated(true);
+          setWelcome(true);
+        }}
+      >
+        {me.isLoading ? (
+          <CoffeeLoading full />
+        ) : me.error ? (
+          <div className="standalone">
+            <ErrorBox error={me.error} retry={() => me.refetch()} />
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setActiveBranch("");
+                window.location.assign("/app");
+              }}
+            >
+              Về cơ sở gốc của tài khoản
+            </Button>
+            <Button onClick={logout}>Về trang đăng nhập</Button>
+          </div>
+        ) : me.data ? (
+          me.data.role === "admin" ? (
+            <AdminWorkspace
+              me={me.data}
+              logout={<LogoutControl onLogout={logout} admin />}
+            />
+          ) : (
+            <Shell key={me.data.branch.id} me={me.data} onLogout={logout} />
+          )
+        ) : (
+          <Loading variant="profile" label="Đang tải hồ sơ tài khoản…" />
+        )}
+      </PublicGateway>
+      {authenticated && welcome && <WelcomeTransition />}
+      <ConnectionStatus />
+    </BrowserRouter>
+  );
+}

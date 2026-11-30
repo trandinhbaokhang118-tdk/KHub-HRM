@@ -1,0 +1,357 @@
+"""Manual exceptions are explicitly separate from verified device check-in."""
+
+from datetime import datetime, timedelta, timezone, date
+from zoneinfo import ZoneInfo
+from typing import Literal
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import Field, model_validator
+from sqlalchemy import select, func
+from . import models as m, services as svc
+from .db import get_db
+from .schemas import Schema
+from .security import actor, own_employee, is_manager
+
+router = APIRouter(prefix="/api/v1")
+HCM = ZoneInfo("Asia/Ho_Chi_Minh")
+
+
+class Correction(Schema):
+    start_at: datetime
+    end_at: datetime
+    break_start: datetime | None = None
+    break_end: datetime | None = None
+    reason: str = Field(min_length=10, max_length=1000)
+
+    @model_validator(mode="after")
+    def interval(self):
+        for field in ("start_at", "end_at", "break_start", "break_end"):
+            value = getattr(self, field)
+            if value:
+                if value.tzinfo is None or value.utcoffset() is None:
+                    raise ValueError("Thời gian phải có múi giờ.")
+                if value.microsecond:
+                    raise ValueError("Thời gian ghi nhận dùng giây nguyên.")
+                setattr(self, field, value.astimezone(timezone.utc))
+        if not timedelta(0) < self.end_at - self.start_at <= timedelta(hours=24):
+            raise ValueError("Khoảng công phải dương và không quá24giờ.")
+        if self.end_at > m.now():
+            raise ValueError("Chỉ đề nghị công đã xảy ra, không ghi công tương lai.")
+        if bool(self.break_start) != bool(self.break_end):
+            raise ValueError("Cần đủ giờ bắt đầu/kết thúc nghỉ không hưởng lương.")
+        if self.break_start and not (
+            self.start_at <= self.break_start < self.break_end <= self.end_at
+            and self.break_end - self.break_start < self.end_at - self.start_at
+        ):
+            raise ValueError(
+                "Khoảng nghỉ phải nằm trong công và không chiếm toàn bộ công."
+            )
+        return self
+
+
+class Decision(Schema):
+    version: int = Field(ge=1)
+    reason: str = Field(min_length=10, max_length=1000)
+
+
+def seconds(start, end, break_start=None, break_end=None):
+    return int(
+        (end - start).total_seconds()
+        - ((break_end - break_start).total_seconds() if break_start else 0)
+    )
+
+
+def access_employee(db, user, eid):
+    emp = svc.scoped(db, m.Employee, eid, user.branch_id)
+    if not is_manager(user) and own_employee(db, user).id != eid:
+        raise HTTPException(404, "Không tìm thấy công.")
+    return emp
+
+
+def correction_dict(db, item):
+    from .approval_workflows import progress
+
+    device_session = db.scalar(
+        select(m.AttendanceSession.id).where(
+            m.AttendanceSession.correction_id == item.id
+        )
+    )
+    emp = db.get(m.Employee, item.employee_id)
+    events = db.scalars(
+        select(m.WorkDecision)
+        .where(m.WorkDecision.correction_id == item.id)
+        .order_by(m.WorkDecision.version)
+    ).all()
+    return dict(
+        workflow=progress(db, "attendance", item),
+        id=item.id,
+        employee_id=emp.id,
+        name=emp.name,
+        department_id=emp.department_id,
+        code=emp.code,
+        start_at=item.start_at,
+        end_at=item.end_at,
+        break_start=item.break_start,
+        break_end=item.break_end,
+        seconds=seconds(item.start_at, item.end_at, item.break_start, item.break_end),
+        reason=item.reason,
+        status=item.status,
+        version=item.version,
+        source="device_session" if device_session else "manual_exception",
+        created_at=item.created_at,
+        history=[
+            dict(
+                action=x.action,
+                reason=x.reason,
+                actor=db.get(m.User, x.actor_id).name,
+                created_at=x.created_at,
+            )
+            for x in events
+        ],
+    )
+
+
+@router.get("/attendance/corrections")
+def corrections(
+    page: int = Query(1, ge=1),
+    status: Literal["all", "pending", "approved", "rejected", "cancelled"] = "all",
+    month: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$"),
+    user=Depends(actor),
+    db=Depends(get_db),
+):
+    stmt = select(m.WorkCorrection).where(m.WorkCorrection.branch_id == user.branch_id)
+    from .authorization import employee_condition
+
+    stmt = stmt.where(employee_condition(db, m.WorkCorrection.employee_id))
+    if not is_manager(user):
+        stmt = stmt.where(m.WorkCorrection.employee_id == own_employee(db, user).id)
+    if status != "all":
+        stmt = stmt.where(m.WorkCorrection.status == status)
+    if month:
+        start, end = month_bounds(month)
+        stmt = stmt.where(
+            m.WorkCorrection.start_at < end, m.WorkCorrection.end_at > start
+        )
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    return dict(
+        items=[
+            correction_dict(db, x)
+            for x in db.scalars(
+                stmt.order_by(m.WorkCorrection.created_at.desc(), m.WorkCorrection.id)
+                .offset((page - 1) * 30)
+                .limit(30)
+            )
+        ],
+        total=total,
+    )
+
+
+@router.post("/attendance/corrections", status_code=201)
+def create(data: Correction, user=Depends(actor), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    emp = own_employee(db, user)
+    return create_for_employee(db, user, emp, data)
+
+
+def create_for_employee(db, user, emp, data):
+    if not emp.active:
+        raise HTTPException(403, "Hồ sơ nhân viên đã ngừng hoạt động.")
+    from .payroll import ensure_open
+
+    ensure_open(db, emp.id, data.start_at, data.end_at)
+    # Reject overlap among outstanding/approved proposals; rejected/cancelled may be resubmitted.
+    conflict = db.scalar(
+        select(m.WorkCorrection.id).where(
+            m.WorkCorrection.employee_id == emp.id,
+            m.WorkCorrection.status.in_(["pending", "approved"]),
+            m.WorkCorrection.start_at < data.end_at,
+            m.WorkCorrection.end_at > data.start_at,
+        )
+    )
+    if conflict:
+        raise HTTPException(409, "Khoảng công trùng yêu cầu đang chờ hoặc đã duyệt.")
+    item = m.WorkCorrection(
+        branch_id=user.branch_id, employee_id=emp.id, **data.model_dump()
+    )
+    db.add(item)
+    db.flush()
+    db.add(
+        m.WorkDecision(
+            correction_id=item.id,
+            actor_id=user.id,
+            action="requested",
+            reason=data.reason,
+            version=1,
+        )
+    )
+    svc.audit(db, user, "attendance.correction.request", item.id)
+    db.flush()
+    from .approval_workflows import start_case
+
+    start_case(db, user, item, "attendance")
+    return correction_dict(db, item)
+
+
+@router.post("/attendance/corrections/{cid}/{action}")
+def decide(
+    cid: str,
+    action: Literal["approve", "reject", "cancel"],
+    data: Decision,
+    user=Depends(actor),
+    db=Depends(get_db),
+):
+    svc.lock_branch(db, user)
+    item = svc.scoped(db, m.WorkCorrection, cid, user.branch_id)
+    emp = db.scalar(
+        select(m.Employee).where(m.Employee.id == item.employee_id).with_for_update()
+    )
+    if action == "cancel":
+        if emp.user_id != user.id:
+            raise HTTPException(404, "Không tìm thấy yêu cầu.")
+    elif not is_manager(user) or emp.user_id == user.id:
+        raise HTTPException(403, "Cần người quản lý khác duyệt công.")
+    svc.expected(item.version, data.version)
+    if item.status != "pending":
+        raise HTTPException(
+            409, "Yêu cầu đã được xử lý; công đã duyệt không sửa trực tiếp."
+        )
+    if action == "approve":
+        from .payroll import ensure_open
+
+        ensure_open(db, emp.id, item.start_at, item.end_at)
+        if not emp.active or not emp.user_id or not db.get(m.User, emp.user_id).active:
+            raise HTTPException(409, "Nhân viên không còn hoạt động.")
+        overlap = db.scalar(
+            select(m.ApprovedWork.id).where(
+                m.ApprovedWork.employee_id == emp.id,
+                m.ApprovedWork.start_at < item.end_at,
+                m.ApprovedWork.end_at > item.start_at,
+            )
+        )
+        if overlap:
+            raise HTTPException(409, "Đã có công được duyệt trong khoảng này.")
+        from .approval_workflows import gate_decision
+
+        if not gate_decision(db, user, item, "attendance", "approve", data.reason):
+            return correction_dict(db, item)
+        db.add(
+            m.ApprovedWork(
+                branch_id=item.branch_id,
+                employee_id=emp.id,
+                correction_id=item.id,
+                start_at=item.start_at,
+                end_at=item.end_at,
+                break_start=item.break_start,
+                break_end=item.break_end,
+                approved_by=user.id,
+            )
+        )
+    if action != "approve":
+        from .approval_workflows import gate_decision
+
+        gate_decision(db, user, item, "attendance", action, data.reason)
+    item.status = {"approve": "approved", "reject": "rejected", "cancel": "cancelled"}[
+        action
+    ]
+    item.version += 1
+    db.add(
+        m.WorkDecision(
+            correction_id=item.id,
+            actor_id=user.id,
+            action=action,
+            reason=data.reason,
+            version=item.version,
+        )
+    )
+    svc.audit(db, user, "attendance.correction." + action, item.id)
+    svc.notify(
+        db, emp.id, "Yêu cầu điều chỉnh công đã được xử lý; xem Công thực để kiểm tra."
+    )
+    db.flush()
+    return correction_dict(db, item)
+
+
+def daily_segments(work):
+    """Split UTC half-open work/break intervals into Vietnam calendar days."""
+    cursor = work.start_at
+    while cursor < work.end_at:
+        day = cursor.astimezone(HCM).date()
+        midnight = datetime.combine(
+            day + timedelta(days=1), datetime.min.time(), tzinfo=HCM
+        ).astimezone(timezone.utc)
+        end = min(work.end_at, midnight)
+        duration = int((end - cursor).total_seconds())
+        if work.break_start:
+            duration -= max(
+                0,
+                int(
+                    (
+                        min(end, work.break_end) - max(cursor, work.break_start)
+                    ).total_seconds()
+                ),
+            )
+        yield day, duration
+        cursor = end
+
+
+def month_bounds(month):
+    try:
+        first = date.fromisoformat(month + "-01")
+        following = date(first.year + (first.month == 12), first.month % 12 + 1, 1)
+    except ValueError:
+        raise HTTPException(422, "Tháng không hợp lệ.") from None
+    start = datetime.combine(first, datetime.min.time(), tzinfo=HCM)
+    end = datetime.combine(following, datetime.min.time(), tzinfo=HCM)
+    return start, end
+
+
+@router.get("/attendance/work")
+def work(
+    month: str = Query(pattern=r"^\d{4}-\d{2}$"),
+    employee_id: str | None = None,
+    user=Depends(actor),
+    db=Depends(get_db),
+):
+    start, end = month_bounds(month)
+    first, following = start.date(), end.date()
+    stmt = select(m.ApprovedWork).where(
+        m.ApprovedWork.branch_id == user.branch_id,
+        m.ApprovedWork.start_at < end,
+        m.ApprovedWork.end_at > start,
+    )
+    from .authorization import employee_condition
+
+    stmt = stmt.where(employee_condition(db, m.ApprovedWork.employee_id))
+    if not is_manager(user):
+        own = own_employee(db, user).id
+        if employee_id and employee_id != own:
+            raise HTTPException(404, "Không tìm thấy công.")
+        employee_id = own
+    if employee_id:
+        access_employee(db, user, employee_id)
+        stmt = stmt.where(m.ApprovedWork.employee_id == employee_id)
+    grouped = {}
+    for row in db.scalars(stmt):
+        for day, duration in daily_segments(row):
+            if first <= day < following:
+                key = (row.employee_id, day)
+                group = grouped.setdefault(
+                    key,
+                    dict(
+                        employee_id=row.employee_id,
+                        name=db.get(m.Employee, row.employee_id).name,
+                        day=day.isoformat(),
+                        seconds=0,
+                        sources=[],
+                    ),
+                )
+                group["seconds"] += duration
+                group["sources"].append(row.id)
+    return dict(
+        month=month,
+        seconds=sum(x["seconds"] for x in grouped.values()),
+        days=sorted(
+            grouped.values(), key=lambda x: (x["day"], x["name"], x["employee_id"])
+        ),
+        source="approved_manual_exceptions",
+        payroll_ready=False,
+    )

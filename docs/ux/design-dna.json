@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "name": "KHub workforce",
+    "source_references": [
+      "plans/07-UI-UX.md",
+      "AI-DESIGN-MOTION-PLAYBOOK.md",
+      "docs/branding/KHUB-APPROVED-REFERENCE.png"
+    ],
+    "observations": [
+      "User approved KHub coral/champagne folded K logo on 2026-10-13; native web symbol interprets this reference."
+    ],
+    "inferences": [
+      "A warm, restrained operational dashboard fits F&B scheduling"
+    ],
+    "token_origin": "Chosen design values, not image measurements",
+    "updated_at": "2026-10-13",
+    "brand_reference": "docs/branding/KHUB-APPROVED-REFERENCE.png"
+  },
+  "design_system": {
+    "color": {
+      "primary": "#B63D1C",
+      "background": "#FFFAF5",
+      "surface": "#FFFFFF",
+      "cream": "#F7EBDC",
+      "text": "#342E2B",
+      "muted": "#75675F",
+      "border": "#ECDFD6",
+      "success": "#21533C",
+      "warning": "#8C5B18",
+      "danger": "#8C3732"
+    },
+    "typography": {
+      "body": "Be Vietnam Pro, Segoe UI, system-ui, sans-serif",
+      "heading": "Be Vietnam Pro",
+      "body_px": 14,
+      "heading_px": 32
+    },
+    "spacing": {
+      "scale_px": [
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        32,
+        48
+      ]
+    },
+    "layout": {
+      "sidebar_px": 250,
+      "max_width_px": 1600,
+      "mobile_breakpoint_px": 700,
+      "calendar": "7 columns desktop, stacked day cards mobile"
+    },
+    "shape": {
+      "radius_px": [
+        6,
+        9,
+        12,
+        16,
+        18
+      ]
+    },
+    "elevation": {
+      "modal": "0 24px 100px #18382e40",
+      "cards": "borders with restrained shadows"
+    },
+    "motion": {
+      "micro_ms": 120,
+      "normal_ms": 220,
+      "entry_ms": 420,
+      "easing": "cubic-bezier(.2,.7,.2,1)",
+      "properties": [
+        "transform",
+        "opacity"
+      ]
+    },
+    "components": {
+      "navigation": "fixed desktop sidebar and mobile drawer",
+      "dialog": "Radix focus-managed dialog",
+      "calendar": "requirements with assigned/required counts",
+      "status": "label and color together"
+    }
+  },
+  "design_style": {
+    "mood": "Warm, calm, precise",
+    "composition": "Task-focused operational dashboard",
+    "imagery": "KHub folded-ribbon K, coral/champagne SVG logo; existing F&B coffee scene",
+    "brand_voice": "Short Vietnamese operational copy"
+  },
+  "visual_effects": {
+    "enabled": true,
+    "techniques": [
+      "CSS entry transitions",
+      "static geometric rings",
+      "state-linked progress bars"
+    ],
+    "parameters": {
+      "decorative_canvas": false,
+      "webgl": false,
+      "three_js": false,
+      "gsap": false
+    },
+    "reduced_motion": "Disable animations and transitions, preserve labels and layout",
+    "fallback": "Static CSS and accessible HTML",
+    "performance_notes": [
+      "No persistent animation loop; reduced-motion branch is mandatory"
+    ]
+  }
+}

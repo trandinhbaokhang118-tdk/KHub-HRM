@@ -1,0 +1,69 @@
+{
+  "google_fonts_commit": "587df9bc0168395fa1f780dee770cba04225a7bb",
+  "fonts": [
+    {
+      "file": "BeVietnamPro-Regular.woff2",
+      "source": "https://raw.githubusercontent.com/google/fonts/587df9bc0168395fa1f780dee770cba04225a7bb/ofl/bevietnampro/BeVietnamPro-Regular.ttf",
+      "bytes": 38092,
+      "sha256": "083f9ba54c8059c4e11fb9f6874ff34e466cc6109b5a5fec87e61715ef5ad7f9",
+      "vietnamese_nfc_nfd_coverage": "pass",
+      "checked_codepoints": 154
+    },
+    {
+      "file": "BeVietnamPro-Medium.woff2",
+      "source": "https://raw.githubusercontent.com/google/fonts/587df9bc0168395fa1f780dee770cba04225a7bb/ofl/bevietnampro/BeVietnamPro-Medium.ttf",
+      "bytes": 40408,
+      "sha256": "6f0f72d57d29eca931ea21b019e564183a4c8b20372137b60bbb923a852b27c1",
+      "vietnamese_nfc_nfd_coverage": "pass",
+      "checked_codepoints": 154
+    },
+    {
+      "file": "BeVietnamPro-SemiBold.woff2",
+      "source": "https://raw.githubusercontent.com/google/fonts/587df9bc0168395fa1f780dee770cba04225a7bb/ofl/bevietnampro/BeVietnamPro-SemiBold.ttf",
+      "bytes": 40388,
+      "sha256": "4bc5b8ef220278bfb537169e0059e4881d588b880199e9ed79f8aa0c927ef177",
+      "vietnamese_nfc_nfd_coverage": "pass",
+      "checked_codepoints": 154
+    },
+    {
+      "file": "BeVietnamPro-Bold.woff2",
+      "source": "https://raw.githubusercontent.com/google/fonts/587df9bc0168395fa1f780dee770cba04225a7bb/ofl/bevietnampro/BeVietnamPro-Bold.ttf",
+      "bytes": 41176,
+      "sha256": "1a3ec96fe215318fce5f0f5c7eac8a689ae5f7402baad2fefd9b24c33fa48494",
+      "vietnamese_nfc_nfd_coverage": "pass",
+      "checked_codepoints": 154
+    },
+    {
+      "file": "BeVietnamPro-ExtraBold.woff2",
+      "source": "https://raw.githubusercontent.com/google/fonts/587df9bc0168395fa1f780dee770cba04225a7bb/ofl/bevietnampro/BeVietnamPro-ExtraBold.ttf",
+      "bytes": 41196,
+      "sha256": "09cd7cfac671abc71012c16ac5b1cfd717a3ed3998676b77e25929db7a3abcd1",
+      "vietnamese_nfc_nfd_coverage": "pass",
+      "checked_codepoints": 154
+    },
+    {
+      "file": "BeVietnamPro-Italic.woff2",
+      "source": "https://raw.githubusercontent.com/google/fonts/587df9bc0168395fa1f780dee770cba04225a7bb/ofl/bevietnampro/BeVietnamPro-Italic.ttf",
+      "bytes": 38712,
+      "sha256": "9763fe7946532468f49482907c824be54fb858c44f367097b49d6e513bd0555e",
+      "vietnamese_nfc_nfd_coverage": "pass",
+      "checked_codepoints": 154
+    },
+    {
+      "file": "Lora-Variable.woff2",
+      "source": "https://raw.githubusercontent.com/google/fonts/587df9bc0168395fa1f780dee770cba04225a7bb/ofl/lora/Lora%5Bwght%5D.ttf",
+      "bytes": 84944,
+      "sha256": "a7e58f1ab68243941bb84cbbf96f4ea3b17db4de2efc1dc5445a4878f6cb84dd",
+      "vietnamese_nfc_nfd_coverage": "pass",
+      "checked_codepoints": 154
+    },
+    {
+      "file": "Lora-Italic-Variable.woff2",
+      "source": "https://raw.githubusercontent.com/google/fonts/587df9bc0168395fa1f780dee770cba04225a7bb/ofl/lora/Lora-Italic%5Bwght%5D.ttf",
+      "bytes": 91440,
+      "sha256": "4a6c3e9eb7cb4d79e19fdbe7009e65dcbe774c326146e4c4d63abe2b8302aa21",
+      "vietnamese_nfc_nfd_coverage": "pass",
+      "checked_codepoints": 154
+    }
+  ]
+}

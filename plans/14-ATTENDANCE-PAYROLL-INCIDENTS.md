@@ -1,0 +1,50 @@
+# Chấm công, lương và hồ sơ thiệt hại
+
+Ngày 06/10/2026. Phạm vi được người dùng mở rộng trực tiếp, thay cho loại trừ lương/chấm công ban đầu; không sửa Word nguồn. Người dùng chốt: điện thoại cá nhân, Face ID/vị trí/xác thực thiết bị; lương dựa trên thời gian check-in/out thực, tổng hợp theo ngày và tháng. Chưa triển khai module này.
+
+## Chấm công nhiều lớp
+
+1. Employee đăng nhập, thuộc cơ sở active và có ca hợp lệ; owner chấm công cho chính mình nếu có hồ sơ/ca riêng, không impersonate nhân viên.
+2. Backend cấp nonce ngẫu nhiên ngắn hạn gắn user/branch/shift/loại vào-ra, dùng một lần. Thời điểm server là thời gian ghi nhận, không nhận timestamp tự chọn từ client.
+3. Thiết bị đã đăng ký xác thực challenge bằng WebAuthn với userVerification required; verify signature, origin, RP ID, credential ownership, challenge expiry và replay. Reset thiết bị cần xác minh/audit; không chỉ gửi device_id tự đặt. Đồng bộ passkey không được quảng cáo là khóa chặt một phần cứng.
+4. Geolocation mới có accuracy/timestamp, kiểm tra khoảng cách tới tọa độ cơ sở, mức accuracy và giới hạn tuổi dữ liệu. GPS client là tín hiệu, không bằng chứng vị trí không thể giả. HTTPS và quyền người dùng bắt buộc.
+5. QR tại cơ sở nếu dùng phải là challenge động, gắn nonce/hạn và không dùng lại; QR đăng ký lịch là loại khác. Mạng tại quán chỉ là lớp bổ trợ nếu có gateway xác thực phía server; không tin SSID/checkbox do client gửi. IP chung hoặc VPN không chứng minh hiện diện.
+6. Nếu yêu cầu camera nhận diện khuôn mặt: stream/capture chỉ sau thông báo và consent hợp lệ, challenge liveness phía server, đối chiếu template qua adapter thật; photo/selfie upload không tự đánh dấu xác thực. Thiếu adapter hoặc kết quả nghi ngờ chuyển pending_review, không fallback thành verified. Không có provider/model/liveness được chọn và kiểm thử trong bản hiện tại.
+7. Check-out kiểm tra tương tự; khóa phiên attendance chống hai check-in song song, checkout trước checkin, nonce replay và nhiều session mở. Ca qua đêm/cơ sở khác/ngày liền kề kiểm tra riêng.
+
+Face ID thiết bị qua WebAuthn không gửi ảnh khuôn mặt về server, cũng không bảo đảm authenticator luôn dùng mặt thay PIN/vân tay. Nếu cần chứng minh đúng khuôn mặt của nhân viên trước camera, đó là adapter xác thực khác. Không có cam kết chống gian lận100%; acceptance phải đo replay, giả vị trí, chia sẻ QR/thiết bị, ảnh/video và false reject/false accept với dữ liệu được phép.
+
+Nguồn: [W3C WebAuthn](https://www.w3.org/TR/webauthn-3/), [MDN Geolocation](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation). Các nguồn mô tả khả năng API, không chứng minh hệ thống đã chống gian lận.
+
+## Ngoại lệ và dữ liệu
+
+AttendanceEvent append-only: server_time, employee/branch/shift, type, nonce hash, credential reference, proof verdict, coarse location/accuracy theo retention; không lưu private key hoặc raw proof trong audit. Face template nếu cần phải mã hóa/retention/quyền consent/xóa riêng, không vào Git hoặc AI prompt.
+
+AttendanceSession: open → checked_out → pending_review → approved/rejected. Quên checkout/mạng lỗi/ngoài vị trí/thiếu camera không tự tính giờ. Correction có before/after, lý do, người duyệt/version/audit; employee xem và phản hồi. Owner không sửa raw event hoặc duyệt dữ liệu chấm công của chính mình; cần người duyệt độc lập được cấp quyền rõ trước khi bật trả lương cho owner.
+
+Không chấm công offline bằng timestamp người dùng rồi coi là verified. Không có camera/kỹ năng sinh trắc thì dùng quy trình ngoại lệ được gắn nhãn, không gọi là vượt qua kiểm tra.
+
+## Tính lương ngày và tháng
+
+- PayableWork lấy phiên đã duyệt, thời gian thực hợp lệ, trừ nghỉ không hưởng lương theo policy đã chốt; không lấy giờ phân công làm giờ công. Ngày theo Asia/Ho_Chi_Minh, thời gian lưu UTC. Ca qua nửa đêm chia phần theo ngày; cộng tháng không đếm đôi.
+- WageRate versioned theo thời điểm hiệu lực; lưu tiền nguyên VND, thời gian nguyên phút/giây và công thức rounding rõ. OT, ca đêm, nghỉ lễ, mức lương và nghỉ có hưởng lương phải là policy được xác nhận, không tự áp một hệ số pháp luật từ trí nhớ.
+- Daily ledger và monthly payroll tham chiếu cùng session/rate snapshot; ngày là breakdown của tháng, không thêm tiền lần nữa nếu đã trả theo ngày. PaymentAllocation bảo đảm một nghĩa vụ không trả hai lần.
+- Trạng thái draft → reviewed → approved → partially_paid/paid; bản approved bất biến, điều chỉnh bằng revision/reversal có audit. Employee xem phiên/bảng ngày-tháng đã công bố của mình, phản hồi sai giờ/tiền.
+- PaymentRecord là ghi nhận đã trả với ngày, số tiền, phương thức và chứng từ; không tự chuyển khoản thật. Request retry/idempotency và khóa payroll chặn double payment; paid không được xóa rồi ghi lại.
+- Bảo hiểm/thuế/khấu trừ khác chưa có dữ liệu/policy nên không tự tính hoặc gọi net salary đúng luật. Phải chốt policy và kiểm chứng trước vận hành thanh toán.
+
+## Thiệt hại và bồi thường
+
+Incident: reported → investigating → awaiting_employee_response → resolved/no_liability/disputed. Tách giá trị thiệt hại ước tính, thiệt hại được xác minh và số bồi thường có căn cứ; không dùng "làm sai" chung chung để tự phạt.
+
+Owner ghi mô tả, thời gian, tài sản, bằng chứng, nhân viên liên quan; employee xem hồ sơ của mình, giải trình/khiếu nại. Quyết định có lý do, căn cứ và tài liệu; disputed không tự thành khoản khấu trừ. Collection là sổ riêng, không tự trừ vào payroll khi tạo incident.
+
+Nếu bổ sung khấu trừ lương, phải có quyết định hợp lệ và rule kiểm tra giới hạn theo pháp luật áp dụng. Bộ luật Lao động2019 Điều102/129 quy định điều kiện bồi thường và giới hạn khấu trừ; không suy bất kỳ hư hỏng nào cũng được thu toàn bộ giá trị. Tham khảo [văn bản Chính phủ](https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/12/45.signed.pdf); cần rà văn bản hiệu lực/policy khi triển khai nghiệp vụ thực. Bản đầu không có nút phạt/trừ tự động.
+
+## UI và task
+
+- Employee: Chấm công với step rõ vị trí → thiết bị → xác minh → ghi nhận; camera preview, pending/failed/exception, không giả thành công. Giờ thực theo ngày, phiếu lương tháng, hồ sơ sự cố và giải trình.
+- Owner: cơ sở → attendance cần duyệt → rate/policy → payroll breakdown → payment receipt; màn Sự cố tách khỏi bảng lương. Badge role chữ+màu vàngowner/xanhemployee/tímadmin; admin không thấy menu lương/face.
+- T19 Attendance schema/state/nonce và exception, T20 WebAuthn + geolocation, T21 adapter camera/liveness và consent (chờ lựa chọn), T22 approved work/rates/day-month payroll, T23 payment ledger + incidents/employee response, T24 tests/E2E/retention/UAT.
+- PG tests bắt buộc: quyền/IDOR, nonce race/replay, doublecheckin, checkout bất hợp lệ, correctionstale, rate change, overnight/month boundary, duplicate daily/month allocation, paid rollback, disputed deduction bị chặn.
+- Browser thiết bị thật: HTTPS/quyền camera/vị trí/passkey, denial/error/recovery, thiết bị mới, face spoof/liveness nếu bật. Không dùng mock passkey/ảnh mẫu để chứng nhận xác thực thật.

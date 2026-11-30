@@ -1,0 +1,11 @@
+await page.setViewportSize({width:1440,height:1000});
+await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();
+await page.getByLabel('Tài khoản',{exact:true}).fill(config.login);
+await page.getByLabel('Mật khẩu',{exact:true}).fill(config.password);
+await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+await page.getByRole('link',{name:'Đổi ca',exact:true}).click();
+await page.getByRole('button',{name:'Đồng ý đổi',exact:true}).click();
+await page.getByRole('button',{name:'Xác nhận',exact:true}).click();
+await expect(page.getByRole('dialog')).not.toBeVisible();
+await expect(page.getByText('Chờ quản lý duyệt',{exact:true})).toBeVisible();
+return {checks:['recipient accepts own received request','awaiting manager state'],url:page.url()};

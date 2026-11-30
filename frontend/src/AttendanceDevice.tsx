@@ -1,0 +1,1051 @@
+import { lazy, Suspense, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "./api";
+import {
+  Button,
+  Empty,
+  ErrorBox,
+  Field,
+  Form,
+  Loading,
+  Modal,
+} from "./components";
+import { useWorkspace } from "./workspace";
+import { date, clock, toISO } from "./time";
+import type { FaceSession } from "./AttendanceCamera";
+const Camera = lazy(() => import("./AttendanceCamera"));
+type Device = {
+  id: string;
+  label: string;
+  backed_up: boolean;
+  created_at: string;
+};
+type Session = {
+  id: string;
+  name: string;
+  start_at: string;
+  end_at: string | null;
+  version: number;
+  status: string;
+  correction_id: string | null;
+  events: {
+    kind: string;
+    server_time: string;
+    proof: Record<string, unknown>;
+  }[];
+};
+type Policy = {
+  active: boolean;
+  latitude: number;
+  longitude: number;
+  radius_m: number;
+  accuracy_m: number;
+  early_minutes: number;
+  max_hours: number;
+  require_face: boolean;
+  notice: string;
+};
+type Status = {
+  policy: Policy | null;
+  policy_version: number;
+  face_provider_configured: boolean;
+  devices: Device[];
+  face: {
+    id: string;
+    version: number;
+    status: string;
+    expires_at: string;
+  } | null;
+  open_session: Session | null;
+  shifts: { assignment_id: string; start_at: string; end_at: string }[];
+};
+type Options = {
+  challenge_id: string;
+  options: Record<string, unknown>;
+  requires_face?: boolean;
+};
+type Face = {
+  id: string;
+  name: string;
+  employee_id: string;
+  status: string;
+  version: number;
+  expires_at: string;
+};
+const labels: Record<string, string> = {
+  open: "Đang trong ca",
+  pending_review: "Chờ đối chiếu công",
+  pending: "Chờ duyệt",
+  approved: "Đã duyệt",
+  rejected: "Từ chối",
+  cancelled: "Đã hủy",
+  abandoned: "Kết thúc ngoại lệ — chưa có công",
+  expired: "Hết hạn",
+  revoked: "Đã thu hồi",
+};
+function binary(value: string): ArrayBuffer {
+  const raw = atob(value.replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0)).buffer;
+}
+function encoded(value: ArrayBuffer) {
+  let str = "";
+  for (const byte of new Uint8Array(value)) str += String.fromCharCode(byte);
+  return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function serialize(value: Credential | null) {
+  if (!value) throw new Error("Bạn đã hủy xác minh passkey.");
+  const credential = value as PublicKeyCredential,
+    response = credential.response;
+  const result: Record<string, unknown> = {
+    id: credential.id,
+    rawId: encoded(credential.rawId),
+    type: credential.type,
+    response: { clientDataJSON: encoded(response.clientDataJSON) },
+  };
+  if ("attestationObject" in response) {
+    const r = response as AuthenticatorAttestationResponse;
+    result.response = {
+      ...(result.response as object),
+      attestationObject: encoded(r.attestationObject),
+      transports: r.getTransports?.() || [],
+    };
+  } else {
+    const r = response as AuthenticatorAssertionResponse;
+    result.response = {
+      ...(result.response as object),
+      authenticatorData: encoded(r.authenticatorData),
+      signature: encoded(r.signature),
+      userHandle: r.userHandle ? encoded(r.userHandle) : null,
+    };
+  }
+  return result;
+}
+async function passkey(data: Options, register = false) {
+  const raw = data.options,
+    options = { ...raw, challenge: binary(String(raw.challenge)) };
+  if (register) {
+    const user = raw.user as Record<string, unknown>;
+    return serialize(
+      await navigator.credentials.create({
+        publicKey: {
+          ...options,
+          user: { ...user, id: binary(String(user.id)) },
+          excludeCredentials: (
+            (raw.excludeCredentials || []) as { id: string }[]
+          ).map((c) => ({ ...c, id: binary(c.id) })),
+        } as unknown as PublicKeyCredentialCreationOptions,
+      }),
+    );
+  }
+  return serialize(
+    await navigator.credentials.get({
+      publicKey: {
+        ...options,
+        allowCredentials: (
+          (raw.allowCredentials || []) as { id: string }[]
+        ).map((c) => ({ ...c, id: binary(c.id) })),
+      } as unknown as PublicKeyCredentialRequestOptions,
+    }),
+  );
+}
+function location(): Promise<{
+  latitude: number;
+  longitude: number;
+  accuracy: number;
+  timestamp: string;
+}> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("Trình duyệt chưa hỗ trợ vị trí."));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (p) =>
+        resolve({
+          latitude: p.coords.latitude,
+          longitude: p.coords.longitude,
+          accuracy: p.coords.accuracy,
+          timestamp: new Date(p.timestamp).toISOString(),
+        }),
+      () =>
+        reject(
+          new Error(
+            "Chưa lấy được vị trí mới. Bật quyền vị trí/chính xác, thử ngoài vùng che sóng hoặc gửi công ngoại lệ.",
+          ),
+        ),
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+    );
+  });
+}
+
+export function AttendanceCapture() {
+  const { me } = useWorkspace(),
+    client = useQueryClient();
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState<unknown>(null),
+    [message, setMessage] = useState(""),
+    [consentedVersion, setConsentedVersion] = useState<number | null>(null),
+    [breakStart, setBreakStart] = useState(""),
+    [breakEnd, setBreakEnd] = useState(""),
+    [action, setAction] = useState<{
+      type: "register" | "revoke" | "enroll" | "face_revoke" | "abandon";
+      device?: Device;
+    } | null>(null),
+    [camera, setCamera] = useState<{
+      session: FaceSession;
+      challenge_id: string;
+      credential?: Record<string, unknown>;
+      enroll?: boolean;
+      consent?: string;
+    } | null>(null),
+    [page, setPage] = useState(1);
+  const status = useQuery({
+    queryKey: ["attendance-device-status"],
+    queryFn: () => api<Status>("/attendance-device/status"),
+    enabled: !!me.employee_id,
+  });
+  const sessions = useQuery({
+    queryKey: ["attendance-device-sessions", page],
+    queryFn: () =>
+      api<{ items: Session[]; total: number }>(
+        `/attendance-device/sessions?page=${page}`,
+      ),
+  });
+  const consent = consentedVersion === status.data?.policy_version;
+  const supported = !!window.PublicKeyCredential && window.isSecureContext;
+  async function refresh() {
+    await client.invalidateQueries();
+  }
+  async function complete(cid: string, credential: Record<string, unknown>) {
+    const gps = await location();
+    await api("/attendance-device/proof", "POST", {
+      challenge_id: cid,
+      credential,
+      location: gps,
+      break_start:
+        status.data?.open_session && breakStart ? toISO(breakStart) : null,
+      break_end: status.data?.open_session && breakEnd ? toISO(breakEnd) : null,
+    });
+    setMessage(
+      "Đã ghi sự kiện thiết bị. Ra ca vẫn cần người độc lập đối chiếu trước khi tính công.",
+    );
+    setCamera(null);
+    await refresh();
+  }
+  async function start(action: "in" | "out", assignment_id?: string) {
+    setBusy(true);
+    setError(null);
+    setMessage("");
+    try {
+      const data = await api<Options>("/attendance-device/challenge", "POST", {
+        action,
+        assignment_id,
+        session_id:
+          action === "out" ? status.data?.open_session?.id : undefined,
+        consent: consent
+          ? `attendance-policy-v${status.data?.policy_version}`
+          : "",
+      });
+      const credential = await passkey(data);
+      if (data.requires_face) {
+        const session = await api<FaceSession>(
+          `/attendance-device/face/start/${data.challenge_id}`,
+          "POST",
+        );
+        setCamera({ session, challenge_id: data.challenge_id, credential });
+      } else await complete(data.challenge_id, credential);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="panel padded completed-feature">
+      <h2>Chấm công thiết bị</h2>
+      <p>
+        Passkey xác minh người dùng theo thiết bị (PIN, vân tay hoặc mặt). GPS
+        là tín hiệu có thể sai/giả; công chỉ được tính sau khi duyệt độc lập.
+        Không ghi nhận offline bằng giờ tự nhập.
+      </p>
+      {message && <p role="status">{message}</p>}
+      {!!error && <ErrorBox error={error} />}{" "}
+      {!me.employee_id ? (
+        <p>Tài khoản chưa gắn hồ sơ nhân viên để tự chấm công.</p>
+      ) : status.isLoading ? (
+        <Loading label="Đang tải chấm công thiết bị…" />
+      ) : status.error ? (
+        <ErrorBox error={status.error} retry={() => status.refetch()} />
+      ) : (
+        status.data && (
+          <>
+            <p>
+              {status.data.policy?.active
+                ? "Chấm công thiết bị đã bật"
+                : "Cơ sở chưa bật chấm công thiết bị. Bạn vẫn có thể gửi yêu cầu công ngoại lệ bên dưới."}
+            </p>
+            {status.data.policy && (
+              <>
+                <p>{status.data.policy.notice}</p>
+                {status.data.policy && (
+                  <>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) =>
+                          setConsentedVersion(
+                            e.target.checked
+                              ? status.data!.policy_version
+                              : null,
+                          )
+                        }
+                      />{" "}
+                      Tôi đồng ý thông báo xử lý khuôn mặt cho lần xác minh này
+                    </label>
+                    {status.data.policy.require_face &&
+                      !status.data.face_provider_configured && (
+                        <p role="status">
+                          Camera chưa được cấu hình; không thể bỏ qua xác minh
+                          khi cơ sở yêu cầu.
+                        </p>
+                      )}
+                  </>
+                )}
+              </>
+            )}
+            {!supported && (
+              <p role="status">
+                Passkey cần trình duyệt hỗ trợ và HTTPS (localhost được dùng khi
+                phát triển).
+              </p>
+            )}
+            <h3>Passkey của tôi</h3>
+            {status.data.devices.map((device) => (
+              <div className="panel padded" key={device.id}>
+                <p>
+                  {device.label} ·{" "}
+                  {device.backed_up
+                    ? "Có thể đồng bộ qua tài khoản thiết bị"
+                    : "Không báo sao lưu"}{" "}
+                  · {date(device.created_at)}
+                </p>
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => setAction({ type: "revoke", device })}
+                >
+                  Thu hồi {device.label}
+                </Button>
+              </div>
+            ))}
+            <Button
+              variant="secondary"
+              disabled={!supported || busy}
+              onClick={() => setAction({ type: "register" })}
+            >
+              Đăng ký passkey chấm công
+            </Button>
+            <h3>Hồ sơ camera của tôi</h3>
+            {status.data.face ? (
+              <>
+                <p>
+                  {labels[status.data.face.status]} · Hạn{" "}
+                  {date(status.data.face.expires_at)}
+                </p>
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => setAction({ type: "face_revoke" })}
+                >
+                  Thu hồi và xóa mẫu khuôn mặt
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="secondary"
+                disabled={
+                  busy || !status.data.face_provider_configured || !consent
+                }
+                onClick={() => setAction({ type: "enroll" })}
+              >
+                Đăng ký mẫu qua camera liveness
+              </Button>
+            )}
+            <h3>Vào / ra ca</h3>
+            {status.data.open_session ? (
+              <>
+                <p>
+                  Phiên đang mở: {date(status.data.open_session.start_at)}{" "}
+                  {clock(status.data.open_session.start_at)}
+                </p>
+                <p className="muted">
+                  Nếu có nghỉ không hưởng lương, khai đủ hai mốc. Mốc nghỉ do
+                  bạn khai cần được quản lý đối chiếu.
+                </p>
+                <Field label="Bắt đầu nghỉ không hưởng lương">
+                  <input
+                    type="datetime-local"
+                    value={breakStart}
+                    onChange={(e) => setBreakStart(e.target.value)}
+                  />
+                </Field>
+                <Field label="Kết thúc nghỉ không hưởng lương">
+                  <input
+                    type="datetime-local"
+                    value={breakEnd}
+                    onChange={(e) => setBreakEnd(e.target.value)}
+                  />
+                </Field>
+                <Button
+                  disabled={
+                    busy ||
+                    !supported ||
+                    (!!status.data.policy?.require_face && !consent)
+                  }
+                  onClick={() => start("out")}
+                >
+                  Xác minh và ra ca
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => setAction({ type: "abandon" })}
+                >
+                  Kết thúc ngoại lệ phiên mở
+                </Button>
+              </>
+            ) : !status.data.shifts.length ? (
+              <p>
+                Không có ca phát hành sắp bắt đầu hoặc đang diễn ra. Gửi ngoại
+                lệ nếu có công cần đối chiếu.
+              </p>
+            ) : (
+              status.data.shifts.map((shift) => (
+                <div className="panel padded" key={shift.assignment_id}>
+                  <p>
+                    {date(shift.start_at)} {clock(shift.start_at)} →{" "}
+                    {date(shift.end_at)} {clock(shift.end_at)}
+                  </p>
+                  <Button
+                    disabled={
+                      busy ||
+                      !supported ||
+                      !status.data.policy?.active ||
+                      (!!status.data.policy.require_face && !consent)
+                    }
+                    onClick={() => start("in", shift.assignment_id)}
+                  >
+                    Xác minh và vào ca
+                  </Button>
+                </div>
+              ))
+            )}
+          </>
+        )
+      )}
+      <h3>Lịch sử phiên thiết bị</h3>
+      {sessions.isLoading ? (
+        <Loading />
+      ) : sessions.error ? (
+        <ErrorBox error={sessions.error} retry={() => sessions.refetch()} />
+      ) : !sessions.data?.items.length ? (
+        <Empty
+          title="Chưa có phiên thiết bị"
+          description="Phiên được ghi bằng giờ server sẽ xuất hiện tại đây."
+        />
+      ) : (
+        sessions.data.items.map((item) => (
+          <details className="panel padded" key={item.id}>
+            <summary>
+              {item.name} · {date(item.start_at)} {clock(item.start_at)} →{" "}
+              {item.end_at
+                ? `${date(item.end_at)} ${clock(item.end_at)}`
+                : "Đang mở"}{" "}
+              · {labels[item.status]}
+            </summary>
+            {item.events.map((e, i) => (
+              <p key={i}>
+                {e.kind === "in"
+                  ? "Vào"
+                  : e.kind === "out"
+                    ? "Ra"
+                    : "Kết thúc ngoại lệ"}{" "}
+                · {date(e.server_time)} {clock(e.server_time)} ·{" "}
+                {e.proof.face === "provider_matched"
+                  ? "Camera đã khớp mẫu"
+                  : e.kind === "abandon"
+                    ? "Chưa có checkout xác minh"
+                    : "Passkey / GPS, không yêu cầu camera"}
+              </p>
+            ))}
+            {item.correction_id && (
+              <p>
+                Mở yêu cầu công bên dưới để xem tiến trình duyệt. Phiên này
+                không tự tạo công trả lương.
+              </p>
+            )}
+          </details>
+        ))
+      )}
+      <div className="row-actions">
+        <Button
+          variant="secondary"
+          disabled={page <= 1}
+          onClick={() => setPage(page - 1)}
+        >
+          Phiên trước
+        </Button>
+        <span>Trang {page}</span>
+        <Button
+          variant="secondary"
+          disabled={page * 30 >= (sessions.data?.total || 0)}
+          onClick={() => setPage(page + 1)}
+        >
+          Phiên sau
+        </Button>
+        <Button variant="secondary" disabled={busy} onClick={refresh}>
+          Tải lại chấm công thiết bị
+        </Button>
+      </div>
+      <Modal
+        open={!!action}
+        onClose={() => {
+          if (!busy) setAction(null);
+        }}
+        title={
+          action?.type === "register"
+            ? "Đăng ký passkey"
+            : action?.type === "abandon"
+              ? "Kết thúc phiên ngoại lệ"
+              : "Xác nhận bảo mật chấm công"
+        }
+      >
+        {action && (
+          <Form
+            label="Xác nhận thao tác thiết bị"
+            onSubmit={async (data) => {
+              setBusy(true);
+              try {
+                if (action.type === "register") {
+                  const options = await api<Options>(
+                    "/attendance-device/devices/options",
+                    "POST",
+                    { password: String(data.get("password")) },
+                  );
+                  const credential = await passkey(options, true);
+                  await api("/attendance-device/devices", "POST", {
+                    challenge_id: options.challenge_id,
+                    credential,
+                    label: String(data.get("label")),
+                  });
+                } else if (action.type === "revoke")
+                  await api(
+                    `/attendance-device/devices/${action.device!.id}/revoke`,
+                    "POST",
+                    { password: String(data.get("password")) },
+                  );
+                else if (action.type === "face_revoke")
+                  await api(
+                    `/attendance-device/faces/${status.data!.face!.id}/revoke`,
+                    "POST",
+                    {
+                      password: String(data.get("password")),
+                      version: status.data!.face!.version,
+                      reason: String(data.get("reason")),
+                    },
+                  );
+                else if (action.type === "abandon")
+                  await api(
+                    `/attendance-device/sessions/${status.data!.open_session!.id}/abandon`,
+                    "POST",
+                    {
+                      version: status.data!.open_session!.version,
+                      reason: String(data.get("reason")),
+                    },
+                  );
+                else {
+                  const consent = `attendance-policy-v${status.data!.policy_version}`;
+                  const result = await api<{ challenge_id: string }>(
+                    "/attendance-device/face/enroll",
+                    "POST",
+                    { password: String(data.get("password")), consent },
+                  );
+                  const session = await api<FaceSession>(
+                    `/attendance-device/face/start/${result.challenge_id}`,
+                    "POST",
+                  );
+                  setCamera({
+                    session,
+                    challenge_id: result.challenge_id,
+                    enroll: true,
+                    consent,
+                  });
+                }
+                setAction(null);
+                await refresh();
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {action.type === "register" && (
+              <Field label="Tên passkey">
+                <input name="label" required minLength={2} maxLength={80} />
+              </Field>
+            )}
+            {action.type !== "abandon" && (
+              <Field label="Mật khẩu xác nhận thiết bị">
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                />
+              </Field>
+            )}
+            {["face_revoke", "abandon"].includes(action.type) && (
+              <Field label="Lý do thao tác chấm công">
+                <textarea
+                  name="reason"
+                  required
+                  minLength={10}
+                  maxLength={500}
+                />
+              </Field>
+            )}
+            {action.type === "abandon" && (
+              <p>
+                Chỉ đóng phiên treo, không ghi checkout đã xác minh và không
+                tính công. Sau đó gửi yêu cầu công ngoại lệ với khoảng giờ thực
+                và bằng chứng.
+              </p>
+            )}
+          </Form>
+        )}
+      </Modal>
+      <Modal
+        open={!!camera}
+        onClose={() => {
+          if (!busy) setCamera(null);
+        }}
+        title="Xác minh camera liveness"
+      >
+        {camera && (
+          <Suspense fallback={<Loading label="Đang tải camera…" />}>
+            <Camera
+              session={camera.session}
+              failed={(e) => {
+                setError(e);
+                setCamera(null);
+              }}
+              complete={() => {
+                setBusy(true);
+                setError(null);
+                void (async () => {
+                  try {
+                    if (camera.enroll) {
+                      await api(
+                        "/attendance-device/face/enroll/finish",
+                        "POST",
+                        {
+                          challenge_id: camera.challenge_id,
+                          consent: camera.consent,
+                        },
+                      );
+                      setMessage(
+                        "Mẫu đã gửi; chủ cơ sở cần đối chiếu đúng người trước khi kích hoạt.",
+                      );
+                      setCamera(null);
+                      await refresh();
+                    } else
+                      await complete(camera.challenge_id, camera.credential!);
+                  } catch (e) {
+                    setCamera(null);
+                    setError(e);
+                  } finally {
+                    setBusy(false);
+                  }
+                })();
+              }}
+            />
+          </Suspense>
+        )}
+      </Modal>
+    </section>
+  );
+}
+
+export function AttendanceDeviceSettings() {
+  const client = useQueryClient();
+  const [devicePage, setDevicePage] = useState(1),
+    [revoking, setRevoking] = useState<{
+      id: string;
+      label: string;
+      name: string;
+    } | null>(null);
+  const managedDevices = useQuery({
+    queryKey: ["attendance-managed-devices", devicePage],
+    queryFn: () =>
+      api<{
+        items: { id: string; label: string; name: string }[];
+        total: number;
+      }>(`/attendance-device/managed-devices?page=${devicePage}`),
+  });
+  const [open, setOpen] = useState(false),
+    [selected, setSelected] = useState<Face | null>(null),
+    [image, setImage] = useState(""),
+    [error, setError] = useState<unknown>(null),
+    [page, setPage] = useState(1);
+  const policy = useQuery({
+    queryKey: ["attendance-device-policy"],
+    queryFn: () =>
+      api<{
+        version: number;
+        config: Policy | null;
+        face_provider_configured: boolean;
+      }>("/attendance-device/policy"),
+  });
+  const faces = useQuery({
+    queryKey: ["attendance-faces", page],
+    queryFn: () =>
+      api<{ items: Face[]; total: number }>(
+        `/attendance-device/faces?page=${page}`,
+      ),
+  });
+  return (
+    <section className="panel padded completed-feature">
+      <h2>Cấu hình chấm công thiết bị</h2>
+      <p>
+        Chủ cơ sở xác nhận tọa độ, phạm vi, thông báo xử lý dữ liệu và yêu cầu
+        camera trước khi bật. Wi-Fi do trình duyệt khai báo không dùng làm bằng
+        chứng.
+      </p>
+      {policy.isLoading ? (
+        <Loading />
+      ) : policy.error ? (
+        <ErrorBox error={policy.error} retry={() => policy.refetch()} />
+      ) : (
+        <>
+          <p>
+            Phiên bản {policy.data?.version} ·{" "}
+            {policy.data?.config?.active ? "Đang bật" : "Đang tắt"} · Camera{" "}
+            {policy.data?.face_provider_configured
+              ? "đã có biến cấu hình (cần UAT thật)"
+              : "chưa cấu hình"}
+          </p>
+          <Button onClick={() => setOpen(true)}>Cấu hình chấm công</Button>
+        </>
+      )}
+      <h3>Thu hồi passkey khi mất thiết bị</h3>
+      {managedDevices.isLoading ? (
+        <Loading />
+      ) : managedDevices.error ? (
+        <ErrorBox
+          error={managedDevices.error}
+          retry={() => managedDevices.refetch()}
+        />
+      ) : !managedDevices.data?.items.length ? (
+        <p>Chưa có passkey đang hoạt động.</p>
+      ) : (
+        managedDevices.data.items.map((device) => (
+          <div className="section-heading" key={device.id}>
+            <p>
+              {device.name} · {device.label}
+            </p>
+            <Button variant="secondary" onClick={() => setRevoking(device)}>
+              Thu hồi passkey của {device.name}
+            </Button>
+          </div>
+        ))
+      )}
+      <div className="row-actions">
+        <Button
+          variant="secondary"
+          disabled={devicePage <= 1}
+          onClick={() => setDevicePage(devicePage - 1)}
+        >
+          Thiết bị trước
+        </Button>
+        <span>Trang {devicePage}</span>
+        <Button
+          variant="secondary"
+          disabled={devicePage * 30 >= (managedDevices.data?.total || 0)}
+          onClick={() => setDevicePage(devicePage + 1)}
+        >
+          Thiết bị sau
+        </Button>
+      </div>
+      <Modal
+        open={!!revoking}
+        onClose={() => setRevoking(null)}
+        title="Thu hồi passkey nhân viên"
+      >
+        {revoking && (
+          <Form
+            label="Xác nhận thu hồi passkey"
+            onSubmit={async (data) => {
+              await api(
+                `/attendance-device/devices/${revoking.id}/revoke`,
+                "POST",
+                { password: String(data.get("password")) },
+              );
+              setRevoking(null);
+              await client.invalidateQueries();
+            }}
+          >
+            <p>
+              {revoking.name} · {revoking.label}. Khóa đã thu hồi không xác minh
+              được các lượt đang mở; nhân viên đăng ký khóa mới bằng mật khẩu
+              sau khi đã được xác minh danh tính.
+            </p>
+            <Field label="Mật khẩu thu hồi passkey">
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+            </Field>
+          </Form>
+        )}
+      </Modal>
+      <h3>Đối chiếu mẫu khuôn mặt</h3>
+      {!!error && <ErrorBox error={error} />}{" "}
+      {faces.isLoading ? (
+        <Loading />
+      ) : faces.error ? (
+        <ErrorBox error={faces.error} retry={() => faces.refetch()} />
+      ) : !faces.data?.items.length ? (
+        <p>Chưa có mẫu cần đối chiếu.</p>
+      ) : (
+        faces.data.items.map((item) => (
+          <div className="section-heading" key={item.id}>
+            <p>
+              {item.name} · {labels[item.status]} · Hạn {date(item.expires_at)}
+            </p>
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                setError(null);
+                try {
+                  const result = await api<{ image_base64: string }>(
+                    `/attendance-device/faces/${item.id}/reference`,
+                  );
+                  setImage(result.image_base64);
+                  setSelected(item);
+                } catch (e) {
+                  setError(e);
+                }
+              }}
+            >
+              Đối chiếu mẫu của {item.name}
+            </Button>
+          </div>
+        ))
+      )}
+      <div className="row-actions">
+        <Button
+          variant="secondary"
+          disabled={page <= 1}
+          onClick={() => setPage(page - 1)}
+        >
+          Mẫu trước
+        </Button>
+        <span>Trang {page}</span>
+        <Button
+          variant="secondary"
+          disabled={page * 30 >= (faces.data?.total || 0)}
+          onClick={() => setPage(page + 1)}
+        >
+          Mẫu sau
+        </Button>
+      </div>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Chính sách chấm công thiết bị"
+      >
+        {policy.data && (
+          <Form
+            key={policy.data.version}
+            label="Lưu chính sách chấm công"
+            onSubmit={async (d) => {
+              const numeric = Object.fromEntries(
+                [
+                  "latitude",
+                  "longitude",
+                  "radius_m",
+                  "accuracy_m",
+                  "early_minutes",
+                  "max_hours",
+                ].map((key) => [key, Number(d.get(key))]),
+              );
+              await api("/attendance-device/policy", "PUT", {
+                version: policy.data!.version,
+                ...numeric,
+                active: d.get("active") === "on",
+                require_face: d.get("require_face") === "on",
+                notice: String(d.get("notice")),
+                reason: String(d.get("reason")),
+                password: String(d.get("password")),
+              });
+              setOpen(false);
+              await client.invalidateQueries();
+            }}
+          >
+            <label>
+              <input
+                name="active"
+                type="checkbox"
+                defaultChecked={policy.data.config?.active || false}
+              />{" "}
+              Bật chấm công thiết bị
+            </label>
+            {(
+              [
+                {
+                  key: "latitude",
+                  label: "Vĩ độ cơ sở",
+                  min: -90,
+                  max: 90,
+                  step: "any",
+                },
+                {
+                  key: "longitude",
+                  label: "Kinh độ cơ sở",
+                  min: -180,
+                  max: 180,
+                  step: "any",
+                },
+                { key: "radius_m", label: "Bán kính mét", min: 20, max: 2000 },
+                {
+                  key: "accuracy_m",
+                  label: "Độ chính xác tối đa mét",
+                  min: 1,
+                  max: 200,
+                },
+                {
+                  key: "early_minutes",
+                  label: "Cho vào sớm tối đa phút",
+                  min: 0,
+                  max: 180,
+                },
+                {
+                  key: "max_hours",
+                  label: "Độ dài phiên tối đa giờ",
+                  min: 1,
+                  max: 24,
+                },
+              ] as const
+            ).map((item) => (
+              <Field key={item.key} label={item.label}>
+                <input
+                  name={item.key}
+                  type="number"
+                  required
+                  min={item.min}
+                  max={item.max}
+                  step={"step" in item ? item.step : 1}
+                  defaultValue={policy.data!.config?.[item.key]}
+                />
+              </Field>
+            ))}
+            <label>
+              <input
+                name="require_face"
+                type="checkbox"
+                defaultChecked={policy.data.config?.require_face || false}
+              />{" "}
+              Bắt buộc camera liveness và khớp mẫu đã đối chiếu
+            </label>
+            <Field label="Thông báo vị trí và khuôn mặt">
+              <textarea
+                name="notice"
+                required
+                minLength={20}
+                maxLength={2000}
+                defaultValue={policy.data.config?.notice || ""}
+              />
+            </Field>
+            <Field label="Lý do chính sách">
+              <textarea name="reason" required minLength={10} maxLength={500} />
+            </Field>
+            <Field label="Mật khẩu xác nhận chính sách">
+              <input
+                name="password"
+                type="password"
+                required
+                autoComplete="current-password"
+              />
+            </Field>
+          </Form>
+        )}
+      </Modal>
+      <Modal
+        open={!!selected}
+        onClose={() => {
+          setSelected(null);
+          setImage("");
+        }}
+        title="Đối chiếu đúng người"
+      >
+        {selected && (
+          <>
+            <p>
+              Đối chiếu trực tiếp danh tính {selected.name} với ảnh từ lượt
+              liveness. Không kích hoạt khi chưa có căn cứ đúng người.
+            </p>
+            <img
+              src={`data:image/jpeg;base64,${image}`}
+              alt={`Mẫu liveness của ${selected.name}`}
+              style={{ maxWidth: "100%", maxHeight: 320 }}
+            />
+            <Form
+              label={
+                selected.status === "pending"
+                  ? "Kích hoạt mẫu đã đối chiếu"
+                  : "Thu hồi và xóa mẫu"
+              }
+              onSubmit={async (d) => {
+                await api(
+                  `/attendance-device/faces/${selected.id}/${selected.status === "pending" ? "approve" : "revoke"}`,
+                  "POST",
+                  {
+                    version: selected.version,
+                    reason: String(d.get("reason")),
+                    password: String(d.get("password")),
+                  },
+                );
+                setSelected(null);
+                setImage("");
+                await client.invalidateQueries();
+              }}
+            >
+              <label>
+                <input type="checkbox" required /> Tôi đã đối chiếu đúng nhân
+                viên và có căn cứ xử lý dữ liệu
+              </label>
+              <Field label="Căn cứ đối chiếu mẫu">
+                <textarea
+                  name="reason"
+                  required
+                  minLength={10}
+                  maxLength={500}
+                />
+              </Field>
+              <Field label="Mật khẩu đối chiếu mẫu">
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                />
+              </Field>
+            </Form>
+          </>
+        )}
+      </Modal>
+    </section>
+  );
+}

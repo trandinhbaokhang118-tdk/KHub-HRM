@@ -1,0 +1,20 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "KHub - Database chi doc",
+      "Group": "KHub",
+      "Host": "127.0.0.1",
+      "Port": 55432,
+      "MaintenanceDB": "khub",
+      "Username": "khub_pgadmin_readonly",
+      "SSLMode": "prefer",
+      "DBRestriction": "khub",
+      "ConnectionParameters": {
+        "sslmode": "prefer",
+        "connect_timeout": 5,
+        "passfile": "D:/KLTN/.run/pgadmin-readonly.pgpass"
+      },
+      "Comment": "Chi doc database KHub. Khong dung de chay migration hay pytest."
+    }
+  }
+}

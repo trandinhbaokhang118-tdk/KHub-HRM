@@ -1,0 +1,14 @@
+import {createRequire} from 'node:module';import fs from 'node:fs/promises';
+const require=createRequire(new URL('../frontend/package.json',import.meta.url));const{chromium,expect}=require('@playwright/test');
+const dir='docs/verification/table-typography-2026-11-30';await fs.mkdir(dir,{recursive:true});const browser=await chromium.launch({channel:'msedge',headless:true});const results=[];
+try{for(const width of [1440,360]){const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(e.message));const branch={id:'b',name:'KHub Coffee · Nguyễn Huệ',active:true,address:'Địa chỉ kiểm thử',owner_name:'Chủ cơ sở',employee_count:1,version:1};
+await page.route('**/api/**',async route=>{const u=new URL(route.request().url()),p=u.pathname.replace('/api/v1','');let body=[];
+if(p==='/auth/refresh')body={access_token:'fixture'};
+else if(p==='/me')body={id:'owner',role:'owner',name:'Người kiểm thử',can_manage_branch:true,branch,mfa_enabled:true,mfa_verified:true};
+else if(p==='/branches')body=[branch];
+else if(p==='/employees')body={items:[{id:'e',code:'NV001',name:'Nguyễn Minh An',email:'employee@example.test',phone:'0900000001',position:'Nhân viên phục vụ',department_name:'Phục vụ',branch_name:branch.name,branch_id:'b',employment_status:'permanent',active:true,has_account:false,skills:[],version:1}],total:1};
+else if(p==='/payroll/access')body={enabled:false,plan_name:'Gói miễn phí'};
+else if(p==='/payroll')body={items:[{id:'p',employee_id:'e',name:'Nguyễn Minh An',month:'2026-11',status:'approved',version:2,total_vnd:300000,paid_vnd:0,remaining_vnd:300000,snapshot:{seconds:36000,days:[]}}],total:1};
+else if(p==='/catalog')body={items:[{id:'position',name:'Nhân viên phục vụ',active:true,version:1}],total:1};
+await route.fulfill({json:body});});
+for(const path of ['/employees','/payroll','/branches','/catalog/positions']){await page.goto('http://localhost:5173'+path);await expect(page.locator('main table tbody tr').first()).toBeVisible();await page.evaluate(()=>document.fonts.ready);const cells=await page.locator('main table :is(th,td),main table td strong,main table td small,main table td .button').evaluateAll(els=>els.map(e=>({tag:e.tagName,cls:e.className,font:getComputedStyle(e).fontFamily,size:getComputedStyle(e).fontSize,weight:getComputedStyle(e).fontWeight})));for(const c of cells){expect(c.font).toContain('Be Vietnam Pro');expect(c.size).toBe(c.tag==='SMALL'?'12px':'14px');}expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:`${dir}/${path.replaceAll('/','')}-${width}.png`,fullPage:true});results.push({path,width,cells:cells.length,font:'Be Vietnam Pro',primary:'14px',secondary:'12px'});}expect(errors).toEqual([]);await page.close();}}finally{await browser.close();}await fs.writeFile(`${dir}/results.json`,JSON.stringify(results,null,2));console.log(JSON.stringify(results));

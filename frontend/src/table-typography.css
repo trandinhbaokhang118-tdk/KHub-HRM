@@ -1,0 +1,49 @@
+/* Shared typography for app tables, including dialogs rendered in portals. */
+:root {
+  --table-font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --table-font-size: 14px;
+  --table-secondary-size: 12px;
+}
+
+:is(.app-shell, .modal, .ac-root) table,
+:is(.app-shell, .modal, .ac-root) table :is(th, td) {
+  font-family: var(--table-font-family);
+  font-size: var(--table-font-size);
+  line-height: 1.5;
+}
+
+:is(.app-shell, .modal, .ac-root) table th {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:is(.app-shell, .modal, .ac-root) table td {
+  font-weight: 400;
+}
+
+:is(.app-shell, .modal, .ac-root)
+  table
+  :is(th, td)
+  :is(div, p, span, a, button, input, select, textarea, strong, b) {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+:is(.app-shell, .modal, .ac-root) table td :is(strong, b) {
+  font-weight: 600;
+}
+
+:is(.app-shell, .modal, .ac-root) table :is(th, td) .button {
+  font-family: var(--table-font-family);
+  font-size: var(--table-font-size);
+  line-height: 1.5;
+}
+
+:is(.app-shell, .modal, .ac-root) table td :is(small, .badge, .tag),
+:is(.app-shell, .modal, .ac-root) table td :is(small, .badge, .tag) * {
+  font-family: var(--table-font-family);
+  font-size: var(--table-secondary-size);
+  line-height: 1.5;
+}

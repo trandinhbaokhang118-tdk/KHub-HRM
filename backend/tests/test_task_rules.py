@@ -1,0 +1,128 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import func, select
+
+from backend.app import models as m
+from backend.app.db import SessionLocal
+from backend.app.task_rules import next_run, run_due_once
+from conftest import post
+
+
+def payload(info):
+    return {
+        "employee_id": info["employees"][0],
+        "title": "Mở quầy theo lịch",
+        "description": "Quy tắc kiểm thử",
+        "checklist": ["Kiểm tra dụng cụ", "Vệ sinh quầy"],
+        "weekdays": [0, 1, 2, 3, 4, 5, 6],
+        "run_time": "08:00",
+        "due_minutes": 60,
+    }
+
+
+def rule(info, actor="manager"):
+    response = post(info["clients"][actor], "/task-rules", payload(info))
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def make_due(rid, minutes=1):
+    with SessionLocal.begin() as db:
+        db.get(m.TaskRule, rid).next_run_at = m.now() - timedelta(minutes=minutes)
+
+
+def test_weekday_timezone_and_worker_deduplication(fixture):
+    after = datetime(
+        2030, 1, 7, 1, tzinfo=timezone.utc
+    )  # Monday08HCM: exactly due, nextMonday.
+    assert next_run(after, [0], "08:00") == after + timedelta(days=7)
+    assert next_run(after - timedelta(seconds=1), [0], "08:00") == after
+    row = rule(fixture)
+    assert (
+        post(
+            fixture["clients"]["manager"],
+            f"/task-rules/{row['id']}/run",
+            {"version": row["version"]},
+        ).status_code
+        == 409
+    )
+    make_due(row["id"])
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: run_due_once(), (0, 1)))
+    assert sum(bool(result) for result in results) == 1
+    assert run_due_once() is False
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(m.StaffTask)) == 1
+        occurrence = db.scalar(select(m.TaskOccurrence))
+        assert occurrence.status == "created" and occurrence.task_id
+        task = db.get(m.StaffTask, occurrence.task_id)
+        assert task.employee_id == fixture["employees"][0]
+        assert task.status == "assigned" and not any(
+            item["done"] for item in task.checklist
+        )
+        assert db.get(m.TaskRule, row["id"]).next_run_at > m.now()
+    assert (
+        fixture["clients"]["alice"].get("/api/v1/staff-tasks?mine=true").json()["total"]
+        == 1
+    )
+    assert (
+        fixture["clients"]["bob"].get("/api/v1/staff-tasks?mine=true").json()["total"]
+        == 0
+    )
+
+
+def test_revoked_author_pauses_rule_and_skip_missed_run(fixture):
+    owner, alice = fixture["clients"]["manager"], fixture["clients"]["alice"]
+    grant = f"/api/v1/branches/{fixture['branch']}/managements/{fixture['users'][1]}"
+    assert owner.put(grant, json={"active": True, "version": 0}).status_code == 200
+    row = rule(fixture, "alice")
+    assert owner.put(grant, json={"active": False, "version": 1}).status_code == 200
+    make_due(row["id"])
+    assert run_due_once() is True
+    with SessionLocal() as db:
+        assert db.get(m.TaskRule, row["id"]).active is False
+        assert db.scalar(select(func.count()).select_from(m.StaffTask)) == 0
+    assert alice.get("/api/v1/task-rules").status_code == 403
+    current = owner.get("/api/v1/task-rules").json()["items"][0]
+    updated = owner.put(
+        f"/api/v1/task-rules/{row['id']}",
+        json={**payload(fixture), "active": True, "version": current["version"]},
+    )
+    assert updated.status_code == 200, updated.text
+    make_due(row["id"], minutes=61)
+    assert run_due_once() is True
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(m.StaffTask)) == 0
+        assert db.scalar(select(m.TaskOccurrence)).status == "skipped"
+    assert len(owner.get(f"/api/v1/task-rules/{row['id']}/runs").json()) == 1
+
+
+def test_rule_scope_even_inactive_and_personal_filter_for_manager(fixture):
+    owner, alice = fixture["clients"]["manager"], fixture["clients"]["alice"]
+    row = rule(fixture)
+    assert alice.get("/api/v1/task-rules").status_code == 403
+    with SessionLocal.begin() as db:
+        other = m.Branch(name="Foreign")
+        db.add(other)
+        db.flush()
+        employee = m.Employee(branch_id=other.id, code="PRIVATE", name="Private")
+        db.add(employee)
+        db.flush()
+        eid = employee.id
+    forbidden = owner.put(
+        f"/api/v1/task-rules/{row['id']}",
+        json={**payload(fixture), "employee_id": eid, "active": False, "version": 1},
+    )
+    assert forbidden.status_code == 404
+    assert owner.get("/api/v1/task-rules").json()["items"][0]["name"] == "Alice"
+    make_due(row["id"])
+    assert run_due_once() is True
+    grant = f"/api/v1/branches/{fixture['branch']}/managements/{fixture['users'][1]}"
+    assert owner.put(grant, json={"active": True, "version": 0}).status_code == 200
+    assert alice.get("/api/v1/staff-tasks?mine=true").json()["total"] == 1
+    assert owner.get("/api/v1/staff-tasks?mine=true").status_code == 403
+    assert (
+        post(owner, "/task-rules", {**payload(fixture), "weekdays": [0, 0]}).status_code
+        == 422
+    )

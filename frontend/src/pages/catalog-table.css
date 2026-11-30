@@ -1,0 +1,227 @@
+.catalog-toolbar .branch-card-actions {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.catalog-toolbar .field {
+  margin: 0;
+  flex: 1 1 180px;
+  max-width: 280px;
+  min-width: 0;
+}
+.catalog-list {
+  min-width: 0;
+  margin-top: 16px;
+  overflow: hidden;
+}
+.catalog-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #e4e9ec;
+}
+.catalog-list-heading h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.catalog-list-heading span,
+.catalog-help,
+.catalog-utility span {
+  color: #586a73;
+  font-size: 13px;
+}
+.catalog-table-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+.catalog-table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 780px;
+  font-size: 14px;
+}
+.catalog-table th {
+  background: #f6f8fa;
+  text-align: left;
+  white-space: nowrap;
+}
+.catalog-table th,
+.catalog-table td {
+  padding: 16px;
+  border-bottom: 1px solid #e8edf0;
+  vertical-align: middle;
+}
+.catalog-table td:first-child {
+  width: 48px;
+  color: #60727b;
+}
+.catalog-description {
+  max-width: 320px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.catalog-row-actions,
+.catalog-utility {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.catalog-row-actions button {
+  white-space: nowrap;
+}
+.catalog-utility {
+  margin-top: 10px;
+}
+.catalog-help {
+  margin-top: 12px;
+}
+.leave-balance-result {
+  margin-top: 16px;
+}
+.leave-balance-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.leave-balance-table th,
+.leave-balance-table td {
+  padding: 12px 8px;
+  text-align: left;
+  border-bottom: 1px solid #e4e9ec;
+}
+.leave-balance-table th {
+  background: #f6f8fa;
+}
+.leave-balance-result > div {
+  overflow: auto;
+}
+@media (max-width: 640px) {
+  .catalog-toolbar .field {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .catalog-toolbar button {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .catalog-list-heading {
+    padding: 14px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .catalog-row-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+.leave-catalog .catalog-toolbar {
+  padding: 8px;
+  box-shadow: none;
+}
+.leave-catalog .catalog-toolbar .branch-card-actions {
+  gap: 10px;
+}
+.leave-catalog .catalog-toolbar .field {
+  flex: 0 1 240px;
+}
+.leave-catalog .catalog-toolbar .field > span {
+  font-size: 12px;
+}
+.leave-catalog .leave-rule-button {
+  margin-left: auto;
+}
+.leave-catalog .catalog-toolbar .button {
+  background: #0867aa;
+  color: #fff;
+  border-color: #0867aa;
+  min-height: 44px;
+}
+.leave-catalog .catalog-toolbar .button:hover:not(:disabled) {
+  background: #07558c;
+  border-color: #07558c;
+}
+.leave-catalog .catalog-table-scroll {
+  min-height: min(52vh, 540px);
+  max-height: 58vh;
+}
+.leave-catalog .catalog-table {
+  min-width: 1120px;
+}
+.leave-catalog .catalog-table th {
+  font-size: 13px;
+  padding: 18px 14px;
+}
+.leave-catalog .catalog-table td {
+  padding: 14px;
+}
+.leave-catalog .catalog-table .empty {
+  padding: 80px 16px;
+}
+.leave-type-code {
+  display: block;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: monospace;
+  font-size: 12px;
+}
+.leave-catalog-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.leave-catalog-pagination > span,
+.leave-catalog-pagination .button,
+.leave-catalog-pagination select {
+  min-height: 36px;
+  border: 1px solid #d8e1eb;
+  border-radius: 0;
+  padding: 8px 12px;
+  background: #fff;
+  color: #36536b;
+  font-size: 13px;
+}
+.leave-catalog-pagination .button {
+  min-width: 36px;
+}
+.leave-catalog-pagination .button:disabled {
+  color: #8494a5;
+  background: #f7f9fc;
+}
+.leave-catalog-pagination .button:hover:not(:disabled) {
+  background: #eaf3fb;
+  color: #07558c;
+}
+.leave-catalog-pagination select {
+  border-radius: 6px 0 0 6px;
+}
+.leave-catalog-pagination > :last-child {
+  border-radius: 0 6px 6px 0;
+}
+@media (max-width: 1000px) {
+  .leave-catalog .leave-rule-button {
+    margin-left: 0;
+  }
+}
+@media (max-width: 640px) {
+  .leave-catalog .catalog-toolbar .field {
+    flex-basis: 100%;
+  }
+  .leave-catalog .catalog-toolbar .button {
+    flex: 1 1 auto;
+  }
+  .leave-catalog-pagination {
+    justify-content: flex-start;
+    row-gap: 8px;
+  }
+  .leave-catalog .catalog-table-scroll {
+    min-height: 300px;
+  }
+}

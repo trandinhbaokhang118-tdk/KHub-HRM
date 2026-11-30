@@ -1,0 +1,2816 @@
+[
+  {
+    "table": "account_invitations",
+    "name": "account_invitations_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "account_invitations",
+    "name": "account_invitations_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "account_invitations",
+    "name": "account_invitations_issued_by_fkey",
+    "constrained_columns": [
+      "issued_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "active_assignments",
+    "name": "active_assignments_assignment_id_fkey",
+    "constrained_columns": [
+      "assignment_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "assignments",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "active_assignments",
+    "name": "active_assignments_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "active_assignments",
+    "name": "active_assignments_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "active_assignments",
+    "name": "active_assignments_period_id_fkey",
+    "constrained_columns": [
+      "period_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "periods",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "ai_usage",
+    "name": "ai_usage_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "approval_case_events",
+    "name": "approval_case_events_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "approval_case_events",
+    "name": "approval_case_events_case_id_fkey",
+    "constrained_columns": [
+      "case_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "approval_cases",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "approval_cases",
+    "name": "approval_cases_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "approval_cases",
+    "name": "approval_cases_definition_id_fkey",
+    "constrained_columns": [
+      "definition_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "approval_definitions",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "approval_cases",
+    "name": "approval_cases_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "approval_definitions",
+    "name": "approval_definitions_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "approval_definitions",
+    "name": "approval_definitions_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "approved_work",
+    "name": "approved_work_approved_by_fkey",
+    "constrained_columns": [
+      "approved_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "approved_work",
+    "name": "approved_work_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "approved_work",
+    "name": "approved_work_correction_id_fkey",
+    "constrained_columns": [
+      "correction_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "work_corrections",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "approved_work",
+    "name": "approved_work_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "assignments",
+    "name": "assignments_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "assignments",
+    "name": "assignments_requirement_id_fkey",
+    "constrained_columns": [
+      "requirement_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "requirements",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "assignments",
+    "name": "assignments_schedule_id_fkey",
+    "constrained_columns": [
+      "schedule_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "schedules",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "assignments",
+    "name": "assignments_shift_id_fkey",
+    "constrained_columns": [
+      "shift_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "shifts",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_challenges",
+    "name": "attendance_challenges_assignment_id_fkey",
+    "constrained_columns": [
+      "assignment_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "assignments",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_challenges",
+    "name": "attendance_challenges_auth_session_id_fkey",
+    "constrained_columns": [
+      "auth_session_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "auth_sessions",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_challenges",
+    "name": "attendance_challenges_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_challenges",
+    "name": "attendance_challenges_policy_id_fkey",
+    "constrained_columns": [
+      "policy_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "attendance_policies",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_challenges",
+    "name": "attendance_challenges_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_challenges",
+    "name": "fk_attendance_challenge_session",
+    "constrained_columns": [
+      "attendance_session_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "attendance_sessions",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_credentials",
+    "name": "attendance_credentials_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_credentials",
+    "name": "attendance_credentials_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_events",
+    "name": "attendance_events_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_events",
+    "name": "attendance_events_challenge_id_fkey",
+    "constrained_columns": [
+      "challenge_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "attendance_challenges",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_events",
+    "name": "attendance_events_credential_id_fkey",
+    "constrained_columns": [
+      "credential_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "attendance_credentials",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_events",
+    "name": "attendance_events_session_id_fkey",
+    "constrained_columns": [
+      "session_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "attendance_sessions",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_faces",
+    "name": "attendance_faces_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_faces",
+    "name": "attendance_faces_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_faces",
+    "name": "attendance_faces_reviewer_id_fkey",
+    "constrained_columns": [
+      "reviewer_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_faces",
+    "name": "attendance_faces_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_policies",
+    "name": "attendance_policies_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_policies",
+    "name": "attendance_policies_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_sessions",
+    "name": "attendance_sessions_assignment_id_fkey",
+    "constrained_columns": [
+      "assignment_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "assignments",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_sessions",
+    "name": "attendance_sessions_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_sessions",
+    "name": "attendance_sessions_correction_id_fkey",
+    "constrained_columns": [
+      "correction_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "work_corrections",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_sessions",
+    "name": "attendance_sessions_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "attendance_sessions",
+    "name": "attendance_sessions_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "audit",
+    "name": "audit_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "audit",
+    "name": "audit_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "auth_sessions",
+    "name": "auth_sessions_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "availability",
+    "name": "availability_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "availability",
+    "name": "availability_period_id_fkey",
+    "constrained_columns": [
+      "period_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "periods",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_access_events",
+    "name": "branch_access_events_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_access_events",
+    "name": "branch_access_events_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_access_grants",
+    "name": "branch_access_grants_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_access_grants",
+    "name": "branch_access_grants_department_id_fkey",
+    "constrained_columns": [
+      "department_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "departments",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_access_grants",
+    "name": "branch_access_grants_granted_by_fkey",
+    "constrained_columns": [
+      "granted_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_access_grants",
+    "name": "branch_access_grants_role_id_fkey",
+    "constrained_columns": [
+      "role_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branch_access_roles",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_access_grants",
+    "name": "branch_access_grants_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_access_roles",
+    "name": "branch_access_roles_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_managements",
+    "name": "branch_managements_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_managements",
+    "name": "branch_managements_granted_by_fkey",
+    "constrained_columns": [
+      "granted_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_managements",
+    "name": "branch_managements_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_ownerships",
+    "name": "branch_ownerships_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_ownerships",
+    "name": "branch_ownerships_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_signing_certificates",
+    "name": "branch_signing_certificates_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branch_signing_certificates",
+    "name": "branch_signing_certificates_updated_by_fkey",
+    "constrained_columns": [
+      "updated_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "branches",
+    "name": "fk_branch_organization",
+    "constrained_columns": [
+      "organization_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "organizations",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "candidate_events",
+    "name": "candidate_events_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "candidate_events",
+    "name": "candidate_events_candidate_id_fkey",
+    "constrained_columns": [
+      "candidate_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "candidates",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "candidates",
+    "name": "candidates_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "candidates",
+    "name": "candidates_channel_id_fkey",
+    "constrained_columns": [
+      "channel_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "recruitment_channels",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "candidates",
+    "name": "candidates_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "candidates",
+    "name": "candidates_post_id_fkey",
+    "constrained_columns": [
+      "post_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "recruitment_posts",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "catalog_entries",
+    "name": "catalog_entries_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "contract_events",
+    "name": "contract_events_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "contract_events",
+    "name": "contract_events_contract_id_fkey",
+    "constrained_columns": [
+      "contract_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employment_contracts",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "contract_revisions",
+    "name": "contract_revisions_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "contract_revisions",
+    "name": "contract_revisions_contract_id_fkey",
+    "constrained_columns": [
+      "contract_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employment_contracts",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "contract_revisions",
+    "name": "contract_revisions_template_revision_id_fkey",
+    "constrained_columns": [
+      "template_revision_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "contract_template_revisions",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "contract_template_revisions",
+    "name": "contract_template_revisions_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "contract_template_revisions",
+    "name": "contract_template_revisions_template_id_fkey",
+    "constrained_columns": [
+      "template_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "contract_templates",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "contract_templates",
+    "name": "contract_templates_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "departments",
+    "name": "departments_organization_id_fkey",
+    "constrained_columns": [
+      "organization_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "organizations",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "employee_skills",
+    "name": "employee_skills_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "employee_skills",
+    "name": "employee_skills_skill_id_fkey",
+    "constrained_columns": [
+      "skill_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "skills",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "employees",
+    "name": "employees_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "employees",
+    "name": "employees_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "employees",
+    "name": "fk_employee_catalog_area_id",
+    "constrained_columns": [
+      "area_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "catalog_entries",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "employees",
+    "name": "fk_employee_catalog_level_id",
+    "constrained_columns": [
+      "level_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "catalog_entries",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "employees",
+    "name": "fk_employee_catalog_position_id",
+    "constrained_columns": [
+      "position_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "catalog_entries",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "employees",
+    "name": "fk_employee_department",
+    "constrained_columns": [
+      "department_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "departments",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "employment_contracts",
+    "name": "employment_contracts_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "employment_contracts",
+    "name": "employment_contracts_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "employment_contracts",
+    "name": "employment_contracts_parent_id_fkey",
+    "constrained_columns": [
+      "parent_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employment_contracts",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "google_flows",
+    "name": "google_flows_session_id_fkey",
+    "constrained_columns": [
+      "session_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "auth_sessions",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "google_flows",
+    "name": "google_flows_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "google_identities",
+    "name": "google_identities_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "idempotency",
+    "name": "idempotency_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "incident_collections",
+    "name": "incident_collections_incident_id_fkey",
+    "constrained_columns": [
+      "incident_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "incidents",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "incident_collections",
+    "name": "incident_collections_recorded_by_fkey",
+    "constrained_columns": [
+      "recorded_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "incident_events",
+    "name": "incident_events_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "incident_events",
+    "name": "incident_events_incident_id_fkey",
+    "constrained_columns": [
+      "incident_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "incidents",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "incidents",
+    "name": "incidents_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "incidents",
+    "name": "incidents_created_by_fkey",
+    "constrained_columns": [
+      "created_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "incidents",
+    "name": "incidents_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "internal_post_events",
+    "name": "internal_post_events_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "internal_post_events",
+    "name": "internal_post_events_post_id_fkey",
+    "constrained_columns": [
+      "post_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "internal_posts",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "internal_posts",
+    "name": "internal_posts_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "internal_publications",
+    "name": "internal_publications_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "internal_publications",
+    "name": "internal_publications_revision_id_fkey",
+    "constrained_columns": [
+      "revision_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "internal_revisions",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "internal_reads",
+    "name": "internal_reads_revision_id_fkey",
+    "constrained_columns": [
+      "revision_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "internal_revisions",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "internal_reads",
+    "name": "internal_reads_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "internal_revisions",
+    "name": "internal_revisions_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "internal_revisions",
+    "name": "internal_revisions_post_id_fkey",
+    "constrained_columns": [
+      "post_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "internal_posts",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "jobs",
+    "name": "jobs_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "jobs",
+    "name": "jobs_owner_id_fkey",
+    "constrained_columns": [
+      "owner_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "jobs",
+    "name": "jobs_schedule_id_fkey",
+    "constrained_columns": [
+      "schedule_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "schedules",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "kpi_assessments",
+    "name": "kpi_assessments_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "kpi_assessments",
+    "name": "kpi_assessments_created_by_fkey",
+    "constrained_columns": [
+      "created_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "kpi_assessments",
+    "name": "kpi_assessments_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "kpi_events",
+    "name": "kpi_events_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "kpi_events",
+    "name": "kpi_events_assessment_id_fkey",
+    "constrained_columns": [
+      "assessment_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "kpi_assessments",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "leave_decisions",
+    "name": "leave_decisions_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "leave_decisions",
+    "name": "leave_decisions_request_id_fkey",
+    "constrained_columns": [
+      "request_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "leave_requests",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "leave_requests",
+    "name": "leave_requests_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "leave_requests",
+    "name": "leave_requests_decided_by_fkey",
+    "constrained_columns": [
+      "decided_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "leave_requests",
+    "name": "leave_requests_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "leave_requests",
+    "name": "leave_requests_type_id_fkey",
+    "constrained_columns": [
+      "type_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "leave_types",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "leave_types",
+    "name": "leave_types_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "notifications",
+    "name": "notifications_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "organizations",
+    "name": "organizations_owner_id_fkey",
+    "constrained_columns": [
+      "owner_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "owner_activations",
+    "name": "owner_activations_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "owner_activations",
+    "name": "owner_activations_issued_by_fkey",
+    "constrained_columns": [
+      "issued_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "owner_activations",
+    "name": "owner_activations_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "password_recoveries",
+    "name": "password_recoveries_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "password_recoveries",
+    "name": "password_recoveries_issued_by_fkey",
+    "constrained_columns": [
+      "issued_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "password_recoveries",
+    "name": "password_recoveries_user_id_fkey",
+    "constrained_columns": [
+      "user_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_payments",
+    "name": "payroll_payments_payroll_id_fkey",
+    "constrained_columns": [
+      "payroll_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "payrolls",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_payments",
+    "name": "payroll_payments_recorded_by_fkey",
+    "constrained_columns": [
+      "recorded_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_policies",
+    "name": "payroll_policies_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_policies",
+    "name": "payroll_policies_created_by_fkey",
+    "constrained_columns": [
+      "created_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_policy_executions",
+    "name": "payroll_policy_executions_created_by_fkey",
+    "constrained_columns": [
+      "created_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_policy_executions",
+    "name": "payroll_policy_executions_policy_id_fkey",
+    "constrained_columns": [
+      "policy_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "payroll_policies",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_voucher_events",
+    "name": "payroll_voucher_events_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_voucher_events",
+    "name": "payroll_voucher_events_voucher_id_fkey",
+    "constrained_columns": [
+      "voucher_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "payroll_vouchers",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_vouchers",
+    "name": "payroll_vouchers_assessment_id_fkey",
+    "constrained_columns": [
+      "assessment_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "kpi_assessments",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_vouchers",
+    "name": "payroll_vouchers_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_vouchers",
+    "name": "payroll_vouchers_created_by_fkey",
+    "constrained_columns": [
+      "created_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_vouchers",
+    "name": "payroll_vouchers_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payroll_vouchers",
+    "name": "payroll_vouchers_incident_id_fkey",
+    "constrained_columns": [
+      "incident_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "incidents",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payrolls",
+    "name": "payrolls_approved_by_fkey",
+    "constrained_columns": [
+      "approved_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payrolls",
+    "name": "payrolls_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payrolls",
+    "name": "payrolls_created_by_fkey",
+    "constrained_columns": [
+      "created_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "payrolls",
+    "name": "payrolls_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "periods",
+    "name": "periods_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "private_files",
+    "name": "private_files_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "private_files",
+    "name": "private_files_contract_revision_id_fkey",
+    "constrained_columns": [
+      "contract_revision_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "contract_revisions",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "private_files",
+    "name": "private_files_created_by_fkey",
+    "constrained_columns": [
+      "created_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "private_files",
+    "name": "private_files_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "private_files",
+    "name": "private_files_task_id_fkey",
+    "constrained_columns": [
+      "task_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "staff_tasks",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "profile_events",
+    "name": "profile_events_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "profile_events",
+    "name": "profile_events_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "profile_events",
+    "name": "profile_events_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "profile_requests",
+    "name": "profile_requests_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "profile_requests",
+    "name": "profile_requests_decided_by_fkey",
+    "constrained_columns": [
+      "decided_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "profile_requests",
+    "name": "profile_requests_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "recruitment_channels",
+    "name": "recruitment_channels_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "recruitment_posts",
+    "name": "recruitment_posts_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "registrations",
+    "name": "registrations_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "registrations",
+    "name": "registrations_shift_id_fkey",
+    "constrained_columns": [
+      "shift_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "shifts",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "requirements",
+    "name": "requirements_shift_id_fkey",
+    "constrained_columns": [
+      "shift_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "shifts",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "schedules",
+    "name": "schedules_period_id_fkey",
+    "constrained_columns": [
+      "period_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "periods",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "shift_templates",
+    "name": "shift_templates_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "shifts",
+    "name": "shifts_period_id_fkey",
+    "constrained_columns": [
+      "period_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "periods",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "signed_contract_pdfs",
+    "name": "signed_contract_pdfs_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "signed_contract_pdfs",
+    "name": "signed_contract_pdfs_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "signed_contract_pdfs",
+    "name": "signed_contract_pdfs_revision_id_fkey",
+    "constrained_columns": [
+      "revision_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "contract_revisions",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "skills",
+    "name": "skills_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "staff_task_events",
+    "name": "staff_task_events_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "staff_task_events",
+    "name": "staff_task_events_task_id_fkey",
+    "constrained_columns": [
+      "task_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "staff_tasks",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "staff_tasks",
+    "name": "staff_tasks_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "staff_tasks",
+    "name": "staff_tasks_created_by_fkey",
+    "constrained_columns": [
+      "created_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "staff_tasks",
+    "name": "staff_tasks_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "swaps",
+    "name": "swaps_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "swaps",
+    "name": "swaps_recipient_id_fkey",
+    "constrained_columns": [
+      "recipient_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "swaps",
+    "name": "swaps_requester_id_fkey",
+    "constrained_columns": [
+      "requester_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "swaps",
+    "name": "swaps_source_id_fkey",
+    "constrained_columns": [
+      "source_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "assignments",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "swaps",
+    "name": "swaps_target_id_fkey",
+    "constrained_columns": [
+      "target_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "assignments",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "task_occurrences",
+    "name": "task_occurrences_rule_id_fkey",
+    "constrained_columns": [
+      "rule_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "task_rules",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "task_occurrences",
+    "name": "task_occurrences_task_id_fkey",
+    "constrained_columns": [
+      "task_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "staff_tasks",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "task_rules",
+    "name": "task_rules_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "task_rules",
+    "name": "task_rules_created_by_fkey",
+    "constrained_columns": [
+      "created_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "task_rules",
+    "name": "task_rules_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "users",
+    "name": "users_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "wage_rates",
+    "name": "wage_rates_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "wage_rates",
+    "name": "wage_rates_created_by_fkey",
+    "constrained_columns": [
+      "created_by"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "wage_rates",
+    "name": "wage_rates_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "work_corrections",
+    "name": "work_corrections_branch_id_fkey",
+    "constrained_columns": [
+      "branch_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "branches",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "work_corrections",
+    "name": "work_corrections_employee_id_fkey",
+    "constrained_columns": [
+      "employee_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "employees",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "work_decisions",
+    "name": "work_decisions_actor_id_fkey",
+    "constrained_columns": [
+      "actor_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "users",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  },
+  {
+    "table": "work_decisions",
+    "name": "work_decisions_correction_id_fkey",
+    "constrained_columns": [
+      "correction_id"
+    ],
+    "referred_schema": "public",
+    "referred_table": "work_corrections",
+    "referred_columns": [
+      "id"
+    ],
+    "options": {},
+    "comment": null
+  }
+]

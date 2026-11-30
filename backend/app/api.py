@@ -1,0 +1,1780 @@
+from datetime import date, timedelta
+from hashlib import sha256
+import json
+import secrets
+from typing import Literal
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, Header, Query
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy import select, delete, func
+from .db import get_db
+from . import models as m, schemas as s, services as svc
+from .security import (
+    actor,
+    manager,
+    owner,
+    is_manager,
+    own_employee,
+    verify_password,
+    hasher,
+    dummy_hash,
+    hash_token,
+    access_token,
+)
+from .config import ENV, ORIGIN
+from .rate_limit import limiter, auth_limit
+from .cache import reference_cache
+from .domain import covered, minutes
+
+router = APIRouter(prefix="/api/v1")
+attempts = limiter  # Compatibility for dev/test reset; never flush shared Redis.
+
+
+def origin_check(request):
+    if request.headers.get("origin") != ORIGIN:
+        raise HTTPException(403, "Nguồn truy cập không được phép.")
+
+
+def set_refresh(response, token):
+    response.set_cookie(
+        "khub_refresh",
+        token,
+        httponly=True,
+        secure=ENV == "production",
+        samesite="strict",
+        max_age=7 * 86400,
+        path="/api/v1/auth",
+    )
+
+
+def tokens(db, user, response, session=None, mfa_verified=False, request=None):
+    refresh = secrets.token_urlsafe(48)
+    if not session:
+        session = m.AuthSession(
+            user_id=user.id,
+            user_agent=request.headers.get("user-agent", "")[:500] if request else None,
+            created_at=m.now(),
+            refresh_hash=hash_token(refresh),
+            expires_at=m.now() + timedelta(days=7),
+            mfa_verified=mfa_verified,
+        )
+        db.add(session)
+        db.flush()
+    else:
+        session.refresh_hash = hash_token(refresh)
+    set_refresh(response, refresh)
+    return {"access_token": access_token(user, session), "token_type": "bearer"}
+
+
+def idem(db, user, key, path, body, callback):
+    if not key or len(key) > 100:
+        raise HTTPException(422, "Idempotency-Key bắt buộc, tối đa 100 ký tự.")
+    digest = sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
+    old = db.get(m.Idempotency, (user.id, key))
+    if old:
+        if old.path != path or old.body_hash != digest:
+            raise HTTPException(
+                409, "Idempotency-Key đã được sử dụng cho dữ liệu khác."
+            )
+        return old.response
+    result = jsonable_encoder(callback())
+    db.add(
+        m.Idempotency(
+            user_id=user.id, key=key, path=path, body_hash=digest, response=result
+        )
+    )
+    db.flush()
+    return result
+
+
+@router.post("/auth/login")
+def login(data: s.Login, request: Request, response: Response, db=Depends(get_db)):
+    if request.headers.get("origin") and request.headers["origin"] != ORIGIN:
+        raise HTTPException(403, "Nguồn truy cập không được phép.")
+    auth_limit(request, "login-account", data.login.lower())
+    user = db.scalar(
+        select(m.User).where(m.User.login == data.login.lower()).with_for_update()
+    )
+    ok = verify_password(user.password_hash if user else dummy_hash, data.password)
+    if not user or not ok or not user.active:
+        raise HTTPException(401, "Tài khoản hoặc mật khẩu không đúng.")
+    verified = False
+    if user.mfa_secret:
+        from .mfa import consume
+
+        if not data.otp:
+            raise HTTPException(
+                401,
+                {
+                    "code": "MFA_REQUIRED",
+                    "message": "Nhập mã xác thực hai bước để tiếp tục.",
+                },
+            )
+        if not consume(user, data.otp):
+            raise HTTPException(
+                401,
+                {
+                    "code": "MFA_INVALID",
+                    "message": "Mã xác thực không đúng, đã dùng hoặc hết hạn.",
+                },
+            )
+        verified = True
+    return tokens(db, user, response, mfa_verified=verified, request=request)
+
+
+@router.post("/auth/refresh")
+def refresh(request: Request, response: Response, db=Depends(get_db)):
+    origin_check(request)
+    cookie = request.cookies.get("khub_refresh", "")
+    auth_limit(request, "refresh-token", cookie)
+    session = db.scalar(
+        select(m.AuthSession)
+        .where(m.AuthSession.refresh_hash == hash_token(cookie))
+        .with_for_update()
+    )
+    if not session or session.revoked or session.expires_at <= m.now():
+        raise HTTPException(401, "Phiên đăng nhập đã hết hạn.")
+    user = db.get(m.User, session.user_id)
+    if not user.active:
+        raise HTTPException(401, "Tài khoản đã bị khóa.")
+    return tokens(db, user, response, session)
+
+
+@router.post("/employees/{eid}/account-invitation", status_code=201)
+def account_invitation(eid: str, user=Depends(manager), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    emp = svc.scoped(db, m.Employee, eid, user.branch_id)
+    if not emp.active or emp.user_id:
+        raise HTTPException(
+            409, "Chỉ mời nhân viên đang hoạt động và chưa có tài khoản."
+        )
+    for old in db.scalars(
+        select(m.AccountInvitation).where(
+            m.AccountInvitation.employee_id == emp.id,
+            m.AccountInvitation.consumed_at.is_(None),
+        )
+    ):
+        old.revoked = True
+    raw = secrets.token_urlsafe(32)
+    invite = m.AccountInvitation(
+        branch_id=user.branch_id,
+        employee_id=emp.id,
+        issued_by=user.id,
+        token_hash=hash_token(raw),
+        expires_at=m.now() + timedelta(days=7),
+    )
+    db.add(invite)
+    db.flush()
+    svc.audit(db, user, "auth.invitation.create", emp.id)
+    from .employee_mail import enqueue
+
+    delivery = enqueue(db, emp, invite, raw)
+    return {
+        "invitation": raw,
+        "expires_at": invite.expires_at,
+        "email_delivery": delivery,
+    }
+
+
+@router.delete("/employees/{eid}/account-invitation")
+def revoke_account_invitation(eid: str, user=Depends(manager), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    emp = svc.scoped(db, m.Employee, eid, user.branch_id)
+    revoked = 0
+    for invite in db.scalars(
+        select(m.AccountInvitation).where(
+            m.AccountInvitation.employee_id == emp.id,
+            m.AccountInvitation.consumed_at.is_(None),
+            m.AccountInvitation.revoked.is_(False),
+        )
+    ):
+        invite.revoked = True
+        revoked += 1
+    svc.audit(db, user, "auth.invitation.revoke", emp.id)
+    return {"ok": True, "revoked": revoked}
+
+
+@router.post("/auth/register-owner", status_code=201)
+def owner_register(
+    data: s.OwnerRegister, request: Request, response: Response, db=Depends(get_db)
+):
+    origin_check(request)
+    auth_limit(request, "register-owner-account", data.login)
+    if db.scalar(select(m.User.id).where(m.User.login == data.login)):
+        raise HTTPException(
+            409, "Email đã được sử dụng. Vui lòng đăng nhập hoặc chọn email khác."
+        )
+    # The transaction owns every new record; no caller-supplied role or branch.
+    branch = m.Branch(name="Chi nhánh mới", onboarding_pending=True, demo=False)
+    db.add(branch)
+    db.flush()
+    user = m.User(
+        branch_id=branch.id,
+        login=data.login,
+        password_hash=hasher.hash(data.password),
+        role="owner",
+        name=data.login,
+    )
+    db.add(user)
+    db.flush()
+    organization = m.Organization(owner_id=user.id, name="Doanh nghiệp mới")
+    db.add(organization)
+    db.flush()
+    branch.organization_id = organization.id
+    db.add(m.BranchOwnership(branch_id=branch.id, user_id=user.id))
+    svc.audit(db, user, "auth.owner.register", organization.id)
+    return tokens(db, user, response, request=request)
+
+
+@router.post("/auth/register", status_code=201)
+def account_register(
+    data: s.AccountRegister, request: Request, response: Response, db=Depends(get_db)
+):
+    from .authorization import permits_employee
+
+    origin_check(request)
+    auth_limit(request, "register-token", data.invitation)
+    digest = hash_token(data.invitation)
+    invite = db.scalar(
+        select(m.AccountInvitation).where(m.AccountInvitation.token_hash == digest)
+    )
+    invalid = (
+        "Mã mời không hợp lệ, đã dùng hoặc hết hạn. Liên hệ quản lý để nhận mã mới."
+    )
+    if not invite:
+        raise HTTPException(422, invalid)
+    # Same branch-first lock order as management mutations. One claim can win.
+    db.scalar(select(m.Branch).where(m.Branch.id == invite.branch_id).with_for_update())
+    db.refresh(invite, with_for_update=True)
+    emp = db.get(m.Employee, invite.employee_id)
+    issuer = db.get(m.User, invite.issued_by)
+    db.refresh(emp, with_for_update=True)
+    if (
+        invite.revoked
+        or invite.consumed_at
+        or invite.expires_at <= m.now()
+        or not emp.active
+        or emp.user_id
+        or emp.branch_id != invite.branch_id
+        or not issuer.active
+        or not permits_employee(db, issuer, invite.branch_id, "employees.invite", emp)
+        or not db.get(m.Branch, invite.branch_id).active
+    ):
+        raise HTTPException(422, invalid)
+    login = data.login.lower()
+    if db.scalar(select(m.User.id).where(m.User.login == login)):
+        raise HTTPException(
+            409, "Không thể sử dụng tài khoản này. Hãy chọn tên tài khoản khác."
+        )
+    user = m.User(
+        branch_id=invite.branch_id,
+        login=login,
+        password_hash=hasher.hash(data.password),
+        role="employee",
+        name=emp.name,
+    )
+    db.add(user)
+    db.flush()
+    emp.user_id = user.id
+    emp.version += 1
+    invite.consumed_at = m.now()
+    svc.audit(db, user, "auth.register", emp.id)
+    return tokens(db, user, response, request=request)
+
+
+@router.post("/auth/logout")
+def logout(request: Request, response: Response, db=Depends(get_db)):
+    origin_check(request)
+    session = db.scalar(
+        select(m.AuthSession)
+        .where(
+            m.AuthSession.refresh_hash
+            == hash_token(request.cookies.get("khub_refresh", ""))
+        )
+        .with_for_update()
+    )
+    if session:
+        session.revoked = True
+    response.delete_cookie("khub_refresh", path="/api/v1/auth")
+    return {"ok": True}
+
+
+@router.get("/auth/sessions")
+def account_sessions(user=Depends(actor), db=Depends(get_db)):
+    return [
+        {
+            "id": r.id,
+            "user_agent": r.user_agent,
+            "created_at": r.created_at,
+            "expires_at": r.expires_at,
+            "current": r.id == user._session_id,
+        }
+        for r in db.scalars(
+            select(m.AuthSession)
+            .where(
+                m.AuthSession.user_id == user.id,
+                m.AuthSession.revoked.is_(False),
+                m.AuthSession.expires_at > m.now(),
+            )
+            .order_by(m.AuthSession.created_at.desc().nullslast(), m.AuthSession.id)
+        )
+    ]
+
+
+def lock_account_sessions(db, user):
+    db.execute(select(m.User).where(m.User.id == user.id).with_for_update())
+    live = db.scalar(
+        select(m.AuthSession)
+        .where(m.AuthSession.id == user._session_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if not live or live.revoked or live.expires_at <= m.now():
+        raise HTTPException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi.")
+
+
+@router.post("/auth/sessions/revoke-all")
+def revoke_all_sessions(response: Response, user=Depends(actor), db=Depends(get_db)):
+    lock_account_sessions(db, user)
+    for row in db.scalars(
+        select(m.AuthSession)
+        .where(m.AuthSession.user_id == user.id)
+        .order_by(m.AuthSession.id)
+        .with_for_update()
+    ):
+        row.revoked = True
+    response.delete_cookie("khub_refresh", path="/api/v1/auth")
+    svc.audit(db, user, "auth.sessions.revoke_all", user.id)
+    return {"ok": True}
+
+
+@router.post("/auth/sessions/{sid}/revoke")
+def revoke_session(
+    sid: str, response: Response, user=Depends(actor), db=Depends(get_db)
+):
+    lock_account_sessions(db, user)
+    row = db.scalar(
+        select(m.AuthSession)
+        .where(m.AuthSession.id == sid, m.AuthSession.user_id == user.id)
+        .with_for_update()
+    )
+    if not row:
+        raise HTTPException(404, "Không tìm thấy phiên đăng nhập.")
+    row.revoked = True
+    if sid == user._session_id:
+        response.delete_cookie("khub_refresh", path="/api/v1/auth")
+    svc.audit(db, user, "auth.sessions.revoke", sid)
+    return {"ok": True}
+
+
+@router.put("/auth/password")
+def password(data: s.Password, user=Depends(actor), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    if not verify_password(user.password_hash, data.current_password):
+        raise HTTPException(422, "Mật khẩu hiện tại không đúng.")
+    user.password_hash = hasher.hash(data.new_password)
+    for session in db.scalars(
+        select(m.AuthSession).where(m.AuthSession.user_id == user.id)
+    ).all():
+        session.revoked = True
+    svc.audit(db, user, "auth.password", user.id)
+    return {"ok": True}
+
+
+@router.get("/me")
+def me(user=Depends(actor), db=Depends(get_db)):
+    emp = db.scalar(
+        select(m.Employee).where(
+            m.Employee.user_id == user.id, m.Employee.branch_id == user.branch_id
+        )
+    )
+    branch = db.get(m.Branch, user.branch_id)
+    return {
+        "id": user.id,
+        "name": user.name,
+        "login": user.login,
+        "role": user.role,
+        "can_manage_branch": is_manager(user),
+        "permissions": sorted(getattr(user, "_access_permissions", {})),
+        "permission_scopes": {
+            key: None if value is None else sorted(value)
+            for key, value in getattr(user, "_access_permissions", {}).items()
+        },
+        "legacy_management": bool(getattr(user, "_legacy_management", False)),
+        "mfa_enabled": bool(user.mfa_secret),
+        "mfa_verified": bool(getattr(user, "_mfa_verified", False)),
+        "employee_id": emp.id if emp else None,
+        "branch": {
+            "id": branch.id,
+            "name": branch.name,
+            "revision": branch.revision,
+            "onboarding_pending": branch.onboarding_pending,
+            "demo": branch.demo,
+            "rest_minutes": branch.rest_minutes,
+            "daily_minutes": branch.daily_minutes,
+        },
+    }
+
+
+@router.get("/skills")
+def skills(user=Depends(actor), db=Depends(get_db)):
+    branch = db.get(m.Branch, user.branch_id)
+
+    def load():
+        return [
+            {"id": x.id, "name": x.name}
+            for x in db.scalars(
+                select(m.Skill)
+                .where(m.Skill.branch_id == user.branch_id)
+                .order_by(m.Skill.name)
+            )
+        ]
+
+    return reference_cache(user.branch_id, branch.revision, "skills", load)
+
+
+@router.post("/skills", status_code=201)
+def skill_create(data: s.SkillCreate, user=Depends(manager), db=Depends(get_db)):
+    branch = svc.lock_branch(db, user)
+    item = m.Skill(branch_id=user.branch_id, name=data.name)
+    db.add(item)
+    db.flush()
+    branch.revision += 1
+    svc.audit(db, user, "skill.create", item.id)
+    return {"id": item.id, "name": item.name}
+
+
+@router.get("/employees")
+def employees(
+    q: str = Query("", max_length=120),
+    page: int = 1,
+    page_size: int = 50,
+    active: bool | None = None,
+    has_account: bool | None = None,
+    skill_id: str | None = None,
+    catalog_id: str | None = None,
+    department_id: str | None = None,
+    employment_status: str | None = None,
+    position_id: str | None = None,
+    level_id: str | None = None,
+    work_form: Literal["FULLTIME", "PARTTIME"] | None = None,
+    birth_date: date | None = None,
+    purpose: Literal["tasks.write", "tasks.automation", "employees.invite"]
+    | None = None,
+    user=Depends(manager),
+    db=Depends(get_db),
+):
+    page, page_size = max(1, page), min(100, max(1, page_size))
+    stmt = select(m.Employee).where(m.Employee.branch_id == user.branch_id)
+    from .authorization import employee_condition
+
+    stmt = stmt.where(employee_condition(db, m.Employee.id))
+    if department_id:
+        stmt = stmt.where(m.Employee.department_id == department_id)
+    for kind, entry_id in (("position", position_id), ("level", level_id)):
+        if entry_id:
+            entry = svc.scoped(db, m.CatalogEntry, entry_id, user.branch_id)
+            if entry.kind != kind:
+                raise HTTPException(422, "Danh mục không đúng loại bộ lọc.")
+            stmt = stmt.where(getattr(m.Employee, kind + "_id") == entry_id)
+    if work_form:
+        stmt = stmt.where(m.Employee.profile_data["work_form"].astext == work_form)
+    if birth_date:
+        stmt = stmt.where(
+            m.Employee.profile_data["birth_date"].astext == birth_date.isoformat()
+        )
+    if employment_status:
+        if employment_status not in {
+            "permanent",
+            "probation",
+            "part_time",
+            "unspecified",
+        }:
+            raise HTTPException(422, "Trạng thái nhân viên không hợp lệ.")
+        stmt = stmt.where(m.Employee.employment_status == employment_status)
+    if purpose:
+        if user.role != "owner" and purpose not in getattr(
+            user, "_access_permissions", {}
+        ):
+            raise HTTPException(403, "Bạn chưa được cấp hành động chọn người nhận này.")
+        stmt = stmt.where(
+            employee_condition(db, m.Employee.id, purpose, include_own=False)
+        )
+    if active is not None:
+        stmt = stmt.where(m.Employee.active == active)
+    if has_account is not None:
+        stmt = stmt.where(
+            m.Employee.user_id.is_not(None)
+            if has_account
+            else m.Employee.user_id.is_(None)
+        )
+    if skill_id:
+        svc.scoped(db, m.Skill, skill_id, user.branch_id)
+        stmt = stmt.where(
+            m.Employee.id.in_(
+                select(m.EmployeeSkill.employee_id).where(
+                    m.EmployeeSkill.skill_id == skill_id
+                )
+            )
+        )
+    if catalog_id:
+        entry = svc.scoped(db, m.CatalogEntry, catalog_id, user.branch_id)
+        stmt = stmt.where(getattr(m.Employee, entry.kind + "_id") == catalog_id)
+    if q:
+        pattern = "%" + q[:120].replace("%", r"\%").replace("_", r"\_") + "%"
+        stmt = stmt.where(
+            m.Employee.name.ilike(pattern) | m.Employee.code.ilike(pattern)
+        )
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = db.scalars(
+        stmt.order_by(m.Employee.active.desc(), m.Employee.name, m.Employee.id)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
+    return {
+        "items": [svc.employee_dict(db, e) for e in rows],
+        "total": total,
+        "page": page,
+    }
+
+
+def employee_write(db, data, user, emp=None):
+    if emp and emp.user_id:
+        account = db.get(m.User, emp.user_id)
+        if account.role != "employee":
+            raise HTTPException(
+                403, "Không thay đổi tài khoản đặc quyền qua hồ sơ nhân viên."
+            )
+    if any(
+        not db.scalar(
+            select(m.Skill).where(
+                m.Skill.id == x.skill_id, m.Skill.branch_id == user.branch_id
+            )
+        )
+        for x in data.skills
+    ):
+        raise HTTPException(422, "Kỹ năng không thuộc cơ sở.")
+    if not emp:
+        account = None
+        if data.login:
+            account = m.User(
+                branch_id=user.branch_id,
+                login=data.login.lower(),
+                password_hash=hasher.hash(data.password),
+                role="employee",
+                name=data.name,
+            )
+            db.add(account)
+            db.flush()
+        emp = m.Employee(
+            branch_id=user.branch_id, user_id=account.id if account else None
+        )
+        db.add(emp)
+    elif data.login or data.password:
+        raise HTTPException(
+            422, "Không thay đổi thông tin đăng nhập qua hồ sơ nhân viên."
+        )
+    if emp.position != data.position:
+        emp.position_id = None
+    emp.code, emp.name, emp.position = data.code, data.name, data.position
+    emp.weekly_minutes, emp.target_minutes = data.weekly_minutes, data.target_minutes
+    if isinstance(data, s.EmployeeUpdate):
+        emp.active = data.active
+        emp.version += 1
+        if emp.user_id:
+            account = db.get(m.User, emp.user_id)
+            account.name, account.active = emp.name, emp.active
+    db.flush()
+    db.execute(delete(m.EmployeeSkill).where(m.EmployeeSkill.employee_id == emp.id))
+    for level in data.skills:
+        db.add(
+            m.EmployeeSkill(
+                employee_id=emp.id, skill_id=level.skill_id, level=level.level
+            )
+        )
+    return emp
+
+
+@router.post("/employees", status_code=201)
+def employee_create(data: s.EmployeeCreate, user=Depends(manager), db=Depends(get_db)):
+    branch = svc.lock_branch(db, user)
+    emp = employee_write(db, data, user)
+    branch.revision += 1
+    svc.audit(db, user, "employee.create", emp.id)
+    db.flush()
+    return svc.employee_dict(db, emp)
+
+
+@router.patch("/employees/{eid}")
+def employee_update(
+    eid: str, data: s.EmployeeUpdate, user=Depends(manager), db=Depends(get_db)
+):
+    branch = svc.lock_branch(db, user)
+    emp = svc.scoped(db, m.Employee, eid, user.branch_id)
+    svc.expected(emp.version, data.version)
+    from .profiles import snapshot as profile_snapshot, record as record_profile
+
+    before = profile_snapshot(emp)
+    employee_write(db, data, user, emp)
+    record_profile(db, user, emp, before, "Cập nhật hồ sơ nhân viên")
+    svc.preserve_published(db, branch)
+    branch.revision += 1
+    svc.audit(db, user, "employee.update", emp.id)
+    return svc.employee_dict(db, emp)
+
+
+@router.delete("/employees/{eid}")
+def employee_archive(eid: str, version: int, user=Depends(manager), db=Depends(get_db)):
+    branch = svc.lock_branch(db, user)
+    emp = svc.scoped(db, m.Employee, eid, user.branch_id)
+    if emp.user_id and db.get(m.User, emp.user_id).role != "employee":
+        raise HTTPException(403, "Không khóa tài khoản đặc quyền qua hồ sơ nhân viên.")
+    svc.expected(emp.version, version)
+    from .profiles import snapshot as profile_snapshot, record as record_profile
+
+    before = profile_snapshot(emp)
+    emp.active = False
+    emp.version += 1
+    record_profile(db, user, emp, before, "Ngừng hoạt động hồ sơ")
+    if emp.user_id:
+        db.get(m.User, emp.user_id).active = False
+    svc.preserve_published(db, branch)
+    branch.revision += 1
+    svc.audit(db, user, "employee.archive", emp.id)
+    return {"ok": True}
+
+
+@router.get("/periods")
+def periods(user=Depends(actor), db=Depends(get_db)):
+    rows = db.scalars(
+        select(m.Period)
+        .where(m.Period.branch_id == user.branch_id)
+        .order_by(m.Period.start_at.desc())
+        .limit(100)
+    ).all()
+    return [
+        {
+            "id": p.id,
+            "start_at": p.start_at,
+            "end_at": p.end_at,
+            "deadline": p.deadline,
+            "registration_open": p.registration_open and p.deadline > m.now(),
+        }
+        for p in rows
+    ]
+
+
+@router.post("/periods", status_code=201)
+def period_create(data: s.PeriodCreate, user=Depends(manager), db=Depends(get_db)):
+    from .domain import TZ
+
+    start, end = data.start_at.astimezone(TZ), data.end_at.astimezone(TZ)
+    if (
+        start.weekday() != 0
+        or start.hour
+        or start.minute
+        or minutes(start, end) != 10080
+    ):
+        raise HTTPException(
+            422, "Đợt lập lịch phải là một tuần, bắt đầu 00:00 thứ Hai tại Việt Nam."
+        )
+    branch = svc.lock_branch(db, user)
+    p = m.Period(branch_id=user.branch_id, **data.model_dump())
+    db.add(p)
+    db.flush()
+    branch.revision += 1
+    svc.audit(db, user, "period.create", p.id)
+    return {"id": p.id}
+
+
+@router.patch("/periods/{pid}")
+def period_update(
+    pid: str, data: s.PeriodUpdate, user=Depends(manager), db=Depends(get_db)
+):
+    if data.deadline.tzinfo is None:
+        raise HTTPException(422, "Deadline phải có múi giờ.")
+    branch = svc.lock_branch(db, user)
+    svc.expected(branch.revision, data.revision)
+    p = svc.scoped(db, m.Period, pid, user.branch_id)
+    p.deadline, p.registration_open = data.deadline, data.registration_open
+    branch.revision += 1
+    svc.audit(db, user, "period.registration", pid)
+    return {"ok": True, "revision": branch.revision}
+
+
+@router.get("/periods/{pid}/shifts")
+def shifts(pid: str, user=Depends(actor), db=Depends(get_db)):
+    svc.scoped(db, m.Period, pid, user.branch_id)
+    return [
+        svc.shift_dict(db, x)
+        for x in db.scalars(
+            select(m.Shift)
+            .where(m.Shift.period_id == pid)
+            .order_by(m.Shift.start_at, m.Shift.id)
+        ).all()
+    ]
+
+
+def template_dict(x):
+    return {
+        k: getattr(x, k)
+        for k in ["id", "name", "start_minute", "end_minute", "requirements", "version"]
+    }
+
+
+def template_skills(db, user, data):
+    for req in data.requirements:
+        for sid in req.skills:
+            svc.scoped(db, m.Skill, sid, user.branch_id)
+
+
+@router.get("/shift-templates")
+def templates(user=Depends(manager), db=Depends(get_db)):
+    branch = db.get(m.Branch, user.branch_id)
+
+    def load():
+        return [
+            template_dict(x)
+            for x in db.scalars(
+                select(m.ShiftTemplate)
+                .where(m.ShiftTemplate.branch_id == user.branch_id)
+                .order_by(m.ShiftTemplate.name)
+            )
+        ]
+
+    return reference_cache(user.branch_id, branch.revision, "templates", load)
+
+
+@router.post("/shift-templates", status_code=201)
+def template_create(data: s.TemplateCreate, user=Depends(manager), db=Depends(get_db)):
+    branch = svc.lock_branch(db, user)
+    branch.revision += 1
+    template_skills(db, user, data)
+    item = m.ShiftTemplate(branch_id=user.branch_id, **data.model_dump())
+    db.add(item)
+    db.flush()
+    svc.audit(db, user, "template.create", item.id)
+    return template_dict(item)
+
+
+@router.patch("/shift-templates/{tid}")
+def template_update(
+    tid: str, data: s.TemplateUpdate, user=Depends(manager), db=Depends(get_db)
+):
+    branch = svc.lock_branch(db, user)
+    branch.revision += 1
+    item = svc.scoped(db, m.ShiftTemplate, tid, user.branch_id)
+    svc.expected(item.version, data.version)
+    template_skills(db, user, data)
+    for key, value in data.model_dump(exclude={"version"}).items():
+        setattr(item, key, value)
+    item.version += 1
+    svc.audit(db, user, "template.update", tid)
+    return template_dict(item)
+
+
+@router.delete("/shift-templates/{tid}")
+def template_delete(tid: str, version: int, user=Depends(manager), db=Depends(get_db)):
+    branch = svc.lock_branch(db, user)
+    branch.revision += 1
+    item = svc.scoped(db, m.ShiftTemplate, tid, user.branch_id)
+    svc.expected(item.version, version)
+    db.delete(item)
+    svc.audit(db, user, "template.delete", tid)
+    return {"ok": True}
+
+
+@router.post("/periods/{pid}/shifts", status_code=201)
+def shift_create(
+    pid: str, data: s.ShiftCreate, user=Depends(manager), db=Depends(get_db)
+):
+    branch = svc.lock_branch(db, user)
+    p = svc.scoped(db, m.Period, pid, user.branch_id)
+    if (
+        not p.start_at <= data.start_at < p.end_at
+        or minutes(data.start_at, data.end_at) > 1440
+    ):
+        raise HTTPException(422, "Ca phải bắt đầu trong tuần và không dài quá 24 giờ.")
+    if db.scalar(
+        select(m.Schedule).where(
+            m.Schedule.period_id == pid, m.Schedule.state == "published"
+        )
+    ):
+        raise HTTPException(
+            409,
+            "Tuần đã công bố. Hãy tạo tuần khác; không thêm ca vào lịch đã công bố.",
+        )
+    for r in data.requirements:
+        for sid in r.skills:
+            svc.scoped(db, m.Skill, sid, user.branch_id)
+    shift = m.Shift(
+        period_id=pid, label=data.label, start_at=data.start_at, end_at=data.end_at
+    )
+    db.add(shift)
+    db.flush()
+    for req in data.requirements:
+        db.add(m.Requirement(shift_id=shift.id, **req.model_dump()))
+    branch.revision += 1
+    svc.audit(db, user, "shift.create", shift.id)
+    db.flush()
+    return svc.shift_dict(db, shift)
+
+
+@router.patch("/shifts/{sid}")
+def shift_update(
+    sid: str, data: s.ShiftUpdate, user=Depends(manager), db=Depends(get_db)
+):
+    branch = svc.lock_branch(db, user)
+    shift = svc.scoped(db, m.Shift, sid, user.branch_id)
+    svc.expected(shift.version, data.version)
+    period = db.get(m.Period, shift.period_id)
+    if db.scalar(
+        select(m.Assignment.id).where(m.Assignment.shift_id == sid)
+    ) or db.scalar(
+        select(m.Schedule.id).where(
+            m.Schedule.period_id == period.id, m.Schedule.state == "published"
+        )
+    ):
+        raise HTTPException(
+            409, "Ca có lịch sử phân công hoặc tuần đã công bố; không đổi cấu trúc ca."
+        )
+    if (
+        not period.start_at <= data.start_at < period.end_at
+        or minutes(data.start_at, data.end_at) > 1440
+    ):
+        raise HTTPException(422, "Ca phải bắt đầu trong tuần và không dài quá 24 giờ.")
+    for req in data.requirements:
+        for skill_id in req.skills:
+            svc.scoped(db, m.Skill, skill_id, branch.id)
+    db.execute(delete(m.Requirement).where(m.Requirement.shift_id == sid))
+    shift.label, shift.start_at, shift.end_at = data.label, data.start_at, data.end_at
+    shift.version += 1
+    for req in data.requirements:
+        db.add(m.Requirement(shift_id=sid, **req.model_dump()))
+    branch.revision += 1
+    svc.audit(db, user, "shift.update", sid)
+    db.flush()
+    return svc.shift_dict(db, shift)
+
+
+@router.delete("/shifts/{sid}")
+def shift_delete(sid: str, version: int, user=Depends(manager), db=Depends(get_db)):
+    branch = svc.lock_branch(db, user)
+    shift = svc.scoped(db, m.Shift, sid, user.branch_id)
+    svc.expected(shift.version, version)
+    if db.scalar(select(m.Assignment).where(m.Assignment.shift_id == sid)):
+        raise HTTPException(409, "Ca có lịch sử phân công, không được xóa.")
+    if db.scalar(
+        select(m.Schedule).where(
+            m.Schedule.period_id == shift.period_id, m.Schedule.state == "published"
+        )
+    ):
+        raise HTTPException(409, "Không được sửa ca trong tuần đã công bố.")
+    db.execute(delete(m.Registration).where(m.Registration.shift_id == sid))
+    db.execute(delete(m.Requirement).where(m.Requirement.shift_id == sid))
+    db.delete(shift)
+    branch.revision += 1
+    svc.audit(db, user, "shift.delete", sid)
+    return {"ok": True}
+
+
+def registration_allowed(period, db):
+    from .registration_settings import allowed
+
+    allowed(db, period)
+    if not period.registration_open or period.deadline <= m.now():
+        raise HTTPException(409, "Đợt đăng ký đã đóng hoặc quá hạn.")
+
+
+@router.get("/periods/{pid}/availability")
+def availability(pid: str, user=Depends(actor), db=Depends(get_db)):
+    from .authorization import employee_condition
+
+    svc.scoped(db, m.Period, pid, user.branch_id)
+    stmt = (
+        select(m.Availability).where(m.Availability.period_id == pid).join(m.Employee)
+    )
+    if user.role == "employee" and not is_manager(user):
+        stmt = stmt.where(m.Employee.user_id == user.id)
+    else:
+        stmt = stmt.where(
+            m.Employee.branch_id == user.branch_id,
+            employee_condition(db, m.Employee.id),
+        )
+    return [
+        {
+            "id": a.id,
+            "employee_id": a.employee_id,
+            "start_at": a.start_at,
+            "end_at": a.end_at,
+        }
+        for a in db.scalars(stmt).all()
+    ]
+
+
+@router.put("/periods/{pid}/availability/me")
+def availability_update(
+    pid: str, data: s.AvailabilityInput, user=Depends(actor), db=Depends(get_db)
+):
+    branch = svc.lock_branch(db, user)
+    svc.expected(branch.revision, data.revision)
+    emp = own_employee(db, user)
+    p = svc.scoped(db, m.Period, pid, user.branch_id)
+    registration_allowed(p, db)
+    for interval in data.intervals:
+        if interval.start_at < p.start_at or interval.end_at > p.end_at + timedelta(
+            days=1
+        ):
+            raise HTTPException(
+                422, "Khoảng rảnh phải thuộc tuần, có thể kéo dài qua đêm cuối tuần."
+            )
+    db.execute(
+        delete(m.Availability).where(
+            m.Availability.period_id == pid, m.Availability.employee_id == emp.id
+        )
+    )
+    for item in data.intervals:
+        db.add(m.Availability(employee_id=emp.id, period_id=pid, **item.model_dump()))
+    svc.preserve_published(db, branch)
+    branch.revision += 1
+    svc.audit(db, user, "availability.update", pid)
+    return {"ok": True, "revision": branch.revision}
+
+
+@router.get("/branches/{bid}/registrations")
+def admin_registrations(
+    bid: str, offset: int = Query(0, ge=0), user=Depends(actor), db=Depends(get_db)
+):
+    if user.role != "admin":
+        raise HTTPException(403, "Chỉ quản trị viên được xem tổng hợp này.")
+    if not db.get(m.Branch, bid):
+        raise HTTPException(404, "Không tìm thấy cơ sở.")
+    rows = db.execute(
+        select(m.Registration, m.Employee, m.Shift)
+        .join(m.Employee, m.Employee.id == m.Registration.employee_id)
+        .join(m.Shift, m.Shift.id == m.Registration.shift_id)
+        .join(m.Period, m.Period.id == m.Shift.period_id)
+        .where(m.Employee.branch_id == bid, m.Period.branch_id == bid)
+        .order_by(m.Shift.start_at.desc(), m.Employee.id, m.Shift.id)
+        .offset(offset)
+        .limit(100)
+    ).all()
+    return [
+        {
+            "employee_id": e.id,
+            "employee_name": e.name,
+            "shift_id": shift.id,
+            "label": shift.label,
+            "start_at": shift.start_at,
+            "end_at": shift.end_at,
+        }
+        for _, e, shift in rows
+    ]
+
+
+@router.get("/periods/{pid}/registrations")
+def period_registrations(pid: str, user=Depends(actor), db=Depends(get_db)):
+    from .authorization import employee_condition
+
+    svc.scoped(db, m.Period, pid, user.branch_id)
+    rows = db.execute(
+        select(m.Registration, m.Employee, m.Shift)
+        .join(m.Employee, m.Employee.id == m.Registration.employee_id)
+        .join(m.Shift, m.Shift.id == m.Registration.shift_id)
+        .where(
+            m.Shift.period_id == pid,
+            m.Employee.branch_id == user.branch_id,
+            employee_condition(db, m.Employee.id),
+        )
+    ).all()
+    from .registration_settings import policy
+
+    settings = policy(db, user.branch_id)
+    own = own_employee(db, user).id if user.role != "owner" else None
+    return [
+        {
+            "employee_id": e.id
+            if user.role == "owner" or e.id == own or settings.show_names
+            else "hidden",
+            "employee_name": e.name
+            if user.role == "owner" or e.id == own or settings.show_names
+            else "Nhân viên đã đăng ký",
+            "shift_id": shift.id,
+            "label": shift.label,
+            "start_at": shift.start_at,
+            "end_at": shift.end_at,
+        }
+        for _, e, shift in rows
+        if user.role == "owner"
+        or e.id == own
+        or settings.show_count
+        or settings.show_names
+    ]
+
+
+@router.get("/periods/{pid}/registrations/me")
+def my_registrations(pid: str, user=Depends(actor), db=Depends(get_db)):
+    emp = own_employee(db, user)
+    svc.scoped(db, m.Period, pid, user.branch_id)
+    return list(
+        db.scalars(
+            select(m.Registration.shift_id)
+            .join(m.Shift)
+            .where(m.Registration.employee_id == emp.id, m.Shift.period_id == pid)
+        ).all()
+    )
+
+
+@router.post("/shifts/{sid}/registrations/me")
+def register(sid: str, user=Depends(actor), db=Depends(get_db)):
+    branch = svc.lock_branch(db, user)
+    emp = own_employee(db, user)
+    shift = svc.scoped(db, m.Shift, sid, user.branch_id)
+    p = db.get(m.Period, shift.period_id)
+    registration_allowed(p, db)
+    if db.scalar(
+        select(m.LeaveRequest.id).where(
+            m.LeaveRequest.employee_id == emp.id,
+            m.LeaveRequest.status == "approved",
+            m.LeaveRequest.start_at < shift.end_at,
+            m.LeaveRequest.end_at > shift.start_at,
+        )
+    ):
+        raise HTTPException(422, "Ca trùng thời gian nghỉ đã được duyệt.")
+    intervals = db.scalars(
+        select(m.Availability).where(m.Availability.employee_id == emp.id)
+    ).all()
+    if not covered(
+        [{"start_at": a.start_at, "end_at": a.end_at} for a in intervals],
+        svc.shift_dict(db, shift),
+    ):
+        db.add(
+            m.Availability(
+                employee_id=emp.id,
+                period_id=p.id,
+                start_at=shift.start_at,
+                end_at=shift.end_at,
+            )
+        )
+        svc.preserve_published(db, branch)
+        branch.revision += 1
+    if not db.get(m.Registration, (emp.id, sid)):
+        db.add(m.Registration(employee_id=emp.id, shift_id=sid))
+        svc.audit(db, user, "registration.create", sid)
+        branch.revision += 1
+    return {"ok": True}
+
+
+@router.delete("/shifts/{sid}/registrations/me")
+def unregister(sid: str, user=Depends(actor), db=Depends(get_db)):
+    branch = svc.lock_branch(db, user)
+    emp = own_employee(db, user)
+    shift = svc.scoped(db, m.Shift, sid, user.branch_id)
+    registration_allowed(db.get(m.Period, shift.period_id), db)
+    db.execute(
+        delete(m.Registration).where(
+            m.Registration.employee_id == emp.id, m.Registration.shift_id == sid
+        )
+    )
+    branch.revision += 1
+    return {"ok": True}
+
+
+def schedule_response(db, schedule):
+    return {
+        "id": schedule.id,
+        "period_id": schedule.period_id,
+        "revision": schedule.revision,
+        "version": schedule.version,
+        "input_revision": schedule.input_revision,
+        "state": schedule.state,
+        "assignments": svc.schedule_assignments(db, schedule),
+    }
+
+
+@router.get("/periods/{pid}/schedules")
+def schedules(pid: str, user=Depends(manager), db=Depends(get_db)):
+    svc.scoped(db, m.Period, pid, user.branch_id)
+    return [
+        schedule_response(db, x)
+        for x in db.scalars(
+            select(m.Schedule)
+            .where(m.Schedule.period_id == pid)
+            .order_by(m.Schedule.revision.desc())
+        ).all()
+    ]
+
+
+@router.post("/periods/{pid}/schedules", status_code=201)
+def schedule_create(pid: str, user=Depends(manager), db=Depends(get_db)):
+    branch = svc.lock_branch(db, user)
+    period = svc.scoped(db, m.Period, pid, user.branch_id)
+    old_draft = db.scalar(
+        select(m.Schedule).where(
+            m.Schedule.period_id == pid, m.Schedule.state == "draft"
+        )
+    )
+    if old_draft:
+        return schedule_response(db, old_draft)
+    published = db.scalar(
+        select(m.Schedule).where(
+            m.Schedule.period_id == pid, m.Schedule.state == "published"
+        )
+    )
+    new = svc.draft(db, period, branch, published)
+    svc.audit(db, user, "schedule.draft", new.id)
+    return schedule_response(db, new)
+
+
+def draft_only(schedule, version):
+    if schedule.state != "draft":
+        raise HTTPException(
+            409, "Lịch công bố không thể sửa trực tiếp. Tạo bản nháp mới."
+        )
+    svc.expected(schedule.version, version)
+
+
+@router.post("/schedules/{sid}/assignments")
+def assign(sid: str, data: s.AssignInput, user=Depends(manager), db=Depends(get_db)):
+    branch = svc.lock_branch(db, user)
+    schedule = svc.scoped(db, m.Schedule, sid, user.branch_id)
+    draft_only(schedule, data.version)
+    svc.scoped(db, m.Employee, data.employee_id, user.branch_id)
+    req = svc.scoped(db, m.Requirement, data.requirement_id, user.branch_id)
+    if db.get(m.Shift, req.shift_id).period_id != schedule.period_id:
+        raise HTTPException(422, "Vị trí không thuộc tuần lập lịch.")
+    item = m.Assignment(
+        schedule_id=sid,
+        employee_id=data.employee_id,
+        shift_id=req.shift_id,
+        requirement_id=req.id,
+        locked=data.locked,
+    )
+    db.add(item)
+    db.flush()
+    svc.demand_valid(svc.check_rules(db, schedule, branch))
+    schedule.version += 1
+    schedule.input_revision = branch.revision
+    svc.audit(db, user, "assignment.create", item.id)
+    return schedule_response(db, schedule)
+
+
+@router.delete("/schedules/{sid}/assignments/{aid}")
+def unassign(
+    sid: str, aid: str, version: int, user=Depends(manager), db=Depends(get_db)
+):
+    branch = svc.lock_branch(db, user)
+    schedule = svc.scoped(db, m.Schedule, sid, user.branch_id)
+    draft_only(schedule, version)
+    item = svc.scoped(db, m.Assignment, aid, user.branch_id)
+    if item.schedule_id != sid:
+        raise HTTPException(404, "Không tìm thấy phân công.")
+    db.delete(item)
+    schedule.version += 1
+    schedule.input_revision = branch.revision
+    svc.audit(db, user, "assignment.delete", aid)
+    return {"ok": True}
+
+
+@router.post("/schedules/{sid}/validate")
+def validate_schedule(sid: str, user=Depends(manager), db=Depends(get_db)):
+    schedule = svc.scoped(db, m.Schedule, sid, user.branch_id)
+    return svc.check_rules(db, schedule, db.get(m.Branch, user.branch_id), True)
+
+
+@router.post("/schedules/{sid}/publish")
+def publish_schedule(
+    sid: str,
+    data: s.PublishInput,
+    key: str = Header(default="", alias="Idempotency-Key"),
+    user=Depends(manager),
+    db=Depends(get_db),
+):
+    branch = svc.lock_branch(db, user)
+
+    def execute():
+        schedule = svc.scoped(db, m.Schedule, sid, user.branch_id)
+        draft_only(schedule, data.version)
+        svc.expected(branch.revision, data.input_revision)
+        svc.publish(db, schedule, branch, user)
+        return schedule_response(db, schedule)
+
+    return idem(db, user, key, f"publish:{sid}", data.model_dump(), execute)
+
+
+@router.get("/me/schedule")
+def my_schedule(pid: str | None = None, user=Depends(actor), db=Depends(get_db)):
+    emp = own_employee(db, user)
+    stmt = select(m.ActiveAssignment).where(m.ActiveAssignment.employee_id == emp.id)
+    if pid:
+        svc.scoped(db, m.Period, pid, user.branch_id)
+        stmt = stmt.where(m.ActiveAssignment.period_id == pid)
+    return [
+        {
+            "assignment_id": a.assignment_id,
+            "shift": svc.shift_dict(
+                db, db.get(m.Shift, db.get(m.Assignment, a.assignment_id).shift_id)
+            ),
+            "requirement_id": db.get(m.Assignment, a.assignment_id).requirement_id,
+            "teammates": [
+                {"employee_id": e.id, "name": e.name}
+                for e in db.scalars(
+                    select(m.Employee)
+                    .join(
+                        m.ActiveAssignment,
+                        m.ActiveAssignment.employee_id == m.Employee.id,
+                    )
+                    .join(
+                        m.Assignment,
+                        m.Assignment.id == m.ActiveAssignment.assignment_id,
+                    )
+                    .where(
+                        m.Assignment.shift_id
+                        == db.get(m.Assignment, a.assignment_id).shift_id,
+                        m.Employee.branch_id == user.branch_id,
+                        m.Employee.id != emp.id,
+                    )
+                    .order_by(m.Employee.name)
+                ).all()
+            ],
+            "coworkers": list(
+                db.scalars(
+                    select(m.Employee.name)
+                    .join(
+                        m.ActiveAssignment,
+                        m.ActiveAssignment.employee_id == m.Employee.id,
+                    )
+                    .join(
+                        m.Assignment,
+                        m.Assignment.id == m.ActiveAssignment.assignment_id,
+                    )
+                    .where(
+                        m.Assignment.shift_id
+                        == db.get(m.Assignment, a.assignment_id).shift_id,
+                        m.Employee.branch_id == user.branch_id,
+                        m.Employee.id != emp.id,
+                    )
+                    .order_by(m.Employee.name)
+                ).all()
+            ),
+        }
+        for a in db.scalars(stmt.order_by(m.ActiveAssignment.start_at)).all()
+    ]
+
+
+@router.get("/periods/{pid}/swap-options")
+def swap_options(pid: str, user=Depends(actor), db=Depends(get_db)):
+    emp = own_employee(db, user)
+    svc.scoped(db, m.Period, pid, user.branch_id)
+    rows = db.scalars(
+        select(m.ActiveAssignment).where(
+            m.ActiveAssignment.period_id == pid,
+            m.ActiveAssignment.employee_id != emp.id,
+        )
+    ).all()
+    return [
+        {
+            "assignment_id": a.assignment_id,
+            "employee_id": a.employee_id,
+            "employee_name": db.get(m.Employee, a.employee_id).name,
+            "shift": svc.shift_dict(
+                db, db.get(m.Shift, db.get(m.Assignment, a.assignment_id).shift_id)
+            ),
+        }
+        for a in rows
+    ]
+
+
+def swap_response(db, x):
+    from .approval_workflows import progress
+
+    source, target = (
+        db.get(m.Assignment, x.source_id),
+        db.get(m.Assignment, x.target_id),
+    )
+    return {
+        "id": x.id,
+        "requester_id": x.requester_id,
+        "workflow": progress(db, "swap", x),
+        "recipient_id": x.recipient_id,
+        "requester_name": db.get(m.Employee, x.requester_id).name,
+        "recipient_name": db.get(m.Employee, x.recipient_id).name,
+        "source_shift": svc.shift_dict(db, db.get(m.Shift, source.shift_id)),
+        "target_shift": svc.shift_dict(db, db.get(m.Shift, target.shift_id)),
+        "status": x.status,
+        "version": x.version,
+        "reason": x.reason,
+        "created_at": x.created_at,
+    }
+
+
+@router.get("/swap-requests")
+def swaps(user=Depends(actor), db=Depends(get_db)):
+    stmt = select(m.Swap).where(m.Swap.branch_id == user.branch_id)
+    if user.role == "employee" and not is_manager(user):
+        emp = own_employee(db, user)
+        stmt = stmt.where(
+            (m.Swap.requester_id == emp.id) | (m.Swap.recipient_id == emp.id)
+        )
+    return [
+        swap_response(db, x)
+        for x in db.scalars(stmt.order_by(m.Swap.created_at.desc()).limit(100)).all()
+    ]
+
+
+@router.post("/swap-requests", status_code=201)
+def swap_create(data: s.SwapCreate, user=Depends(actor), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    emp = own_employee(db, user)
+    a, b = (
+        svc.scoped(db, m.Assignment, data.source_id, user.branch_id),
+        svc.scoped(db, m.Assignment, data.target_id, user.branch_id),
+    )
+    if a.employee_id != emp.id or b.employee_id == emp.id:
+        raise HTTPException(
+            403, "Chỉ gửi yêu cầu từ ca của mình đến một nhân viên khác."
+        )
+    if (
+        a.schedule_id != b.schedule_id
+        or db.get(m.Schedule, a.schedule_id).state != "published"
+    ):
+        raise HTTPException(409, "Hai ca phải thuộc cùng lịch công bố hiện hành.")
+    if (
+        min(db.get(m.Shift, a.shift_id).start_at, db.get(m.Shift, b.shift_id).start_at)
+        <= m.now()
+    ):
+        raise HTTPException(409, "Chỉ đổi được ca chưa bắt đầu.")
+    pending = db.scalar(
+        select(m.Swap).where(
+            m.Swap.status.in_(["awaiting_recipient", "awaiting_manager"]),
+            (m.Swap.source_id.in_([a.id, b.id]) | m.Swap.target_id.in_([a.id, b.id])),
+        )
+    )
+    if pending:
+        raise HTTPException(409, "Một trong hai ca đang có yêu cầu đổi chờ xử lý.")
+    item = m.Swap(
+        branch_id=user.branch_id,
+        requester_id=emp.id,
+        recipient_id=b.employee_id,
+        source_id=a.id,
+        target_id=b.id,
+        reason=data.reason,
+    )
+    db.add(item)
+    db.flush()
+    svc.notify(db, b.employee_id, f"{emp.name} gửi yêu cầu đổi ca với bạn.")
+    svc.audit(db, user, "swap.create", item.id)
+    return swap_response(db, item)
+
+
+@router.post("/swap-requests/{rid}/{action}")
+def swap_action(
+    rid: str,
+    action: str,
+    data: s.Version,
+    key: str = Header(default="", alias="Idempotency-Key"),
+    user=Depends(actor),
+    db=Depends(get_db),
+):
+    branch = svc.lock_branch(db, user)
+
+    def execute():
+        item = svc.scoped(db, m.Swap, rid, user.branch_id)
+        svc.expected(item.version, data.version)
+        a, b = (
+            db.get(m.Assignment, item.source_id),
+            db.get(m.Assignment, item.target_id),
+        )
+        if not is_manager(user):
+            emp = own_employee(db, user)
+            if emp.id not in [item.requester_id, item.recipient_id]:
+                raise HTTPException(404, "Không tìm thấy yêu cầu.")
+        if item.status not in ["awaiting_recipient", "awaiting_manager"]:
+            raise HTTPException(409, "Yêu cầu đã kết thúc.")
+        old = db.get(m.Schedule, a.schedule_id)
+        if (
+            old.state != "published"
+            or min(
+                db.get(m.Shift, a.shift_id).start_at,
+                db.get(m.Shift, b.shift_id).start_at,
+            )
+            <= m.now()
+        ):
+            raise HTTPException(
+                409, "Ca đã bắt đầu hoặc lịch đã thay đổi. Hãy tạo yêu cầu mới."
+            )
+        if action == "accept":
+            if (
+                user.role != "employee"
+                or own_employee(db, user).id != item.recipient_id
+            ):
+                raise HTTPException(403, "Chỉ người nhận được đồng ý.")
+            if item.status != "awaiting_recipient":
+                raise HTTPException(409, "Yêu cầu không ở bước chờ người nhận.")
+            item.status = "awaiting_manager"
+        elif action == "approve":
+            if not is_manager(user):
+                raise HTTPException(403, "Chỉ quản lý được duyệt.")
+            if user.role == "employee" and own_employee(db, user).id in [
+                item.requester_id,
+                item.recipient_id,
+            ]:
+                raise HTTPException(
+                    403, "Không tự duyệt yêu cầu đổi ca có mình tham gia."
+                )
+            if item.status != "awaiting_manager":
+                raise HTTPException(409, "Người nhận chưa đồng ý.")
+            if db.scalar(
+                select(m.Schedule).where(
+                    m.Schedule.period_id == old.period_id, m.Schedule.state == "draft"
+                )
+            ):
+                raise HTTPException(
+                    409,
+                    "Tuần đang có bản điều chỉnh. Hoàn tất bản điều chỉnh và tạo lại yêu cầu trước khi đổi ca.",
+                )
+            from .approval_workflows import gate_decision
+
+            if not gate_decision(
+                db, user, item, "swap", "approve", "Duyệt bước đổi ca"
+            ):
+                return swap_response(db, item)
+            new = svc.draft(db, db.get(m.Period, old.period_id), branch, old)
+            rows = db.scalars(
+                select(m.Assignment).where(m.Assignment.schedule_id == new.id)
+            ).all()
+            first = next(
+                x
+                for x in rows
+                if x.employee_id == a.employee_id and x.shift_id == a.shift_id
+            )
+            second = next(
+                x
+                for x in rows
+                if x.employee_id == b.employee_id and x.shift_id == b.shift_id
+            )
+            # Delete both before replacing so the unique constraint is never transiently violated.
+            db.delete(first)
+            db.delete(second)
+            db.flush()
+            db.add_all(
+                [
+                    m.Assignment(
+                        schedule_id=new.id,
+                        employee_id=b.employee_id,
+                        shift_id=a.shift_id,
+                        requirement_id=a.requirement_id,
+                    ),
+                    m.Assignment(
+                        schedule_id=new.id,
+                        employee_id=a.employee_id,
+                        shift_id=b.shift_id,
+                        requirement_id=b.requirement_id,
+                    ),
+                ]
+            )
+            db.flush()
+            svc.publish(db, new, branch, user)
+            item.status = "approved"
+        elif action == "reject":
+            if not is_manager(user) and own_employee(db, user).id != item.recipient_id:
+                raise HTTPException(403, "Chỉ người nhận hoặc quản lý được từ chối.")
+            from .approval_workflows import gate_decision
+
+            recipient = db.get(m.Employee, item.recipient_id)
+            gate_decision(
+                db,
+                user,
+                item,
+                "swap",
+                "cancel" if recipient.user_id == user.id else "reject",
+                "Từ chối hoặc rút đồng ý đổi ca",
+            )
+            item.status = "rejected"
+        elif action == "cancel":
+            if (
+                user.role != "employee"
+                or own_employee(db, user).id != item.requester_id
+            ):
+                raise HTTPException(403, "Chỉ người gửi được hủy.")
+            from .approval_workflows import gate_decision
+
+            gate_decision(db, user, item, "swap", "cancel", "Người gửi hủy đổi ca")
+            item.status = "cancelled"
+        else:
+            raise HTTPException(404, "Thao tác không tồn tại.")
+        item.version += 1
+        if action == "accept":
+            from .approval_workflows import start_case
+
+            start_case(db, user, item, "swap")
+        svc.audit(db, user, f"swap.{action}", item.id)
+        svc.notify(db, item.requester_id, f"Yêu cầu đổi ca cập nhật: {item.status}.")
+        svc.notify(db, item.recipient_id, f"Yêu cầu đổi ca cập nhật: {item.status}.")
+        return swap_response(db, item)
+
+    return idem(db, user, key, f"swap:{rid}:{action}", data.model_dump(), execute)
+
+
+@router.post("/schedules/{sid}/optimization-jobs", status_code=202)
+def job_create(
+    sid: str,
+    data: s.JobCreate,
+    key: str = Header(default="", alias="Idempotency-Key"),
+    user=Depends(manager),
+    db=Depends(get_db),
+):
+    branch = svc.lock_branch(db, user)
+
+    def execute():
+        schedule = svc.scoped(db, m.Schedule, sid, user.branch_id)
+        draft_only(schedule, data.version)
+        running = db.scalar(
+            select(func.count())
+            .select_from(m.Job)
+            .where(
+                m.Job.branch_id == branch.id, m.Job.status.in_(["queued", "running"])
+            )
+        )
+        if running >= 3:
+            raise HTTPException(429, "Đang có nhiều tác vụ tối ưu. Vui lòng chờ.")
+        snap = svc.snapshot(db, db.get(m.Period, schedule.period_id), branch)
+        snap["locked"] = [
+            a for a in svc.schedule_assignments(db, schedule) if a["locked"]
+        ]
+        snap["diagnostic"] = data.diagnostic
+        job = m.Job(
+            branch_id=branch.id,
+            schedule_id=sid,
+            owner_id=user.id,
+            input_revision=branch.revision,
+            schedule_version=schedule.version,
+            snapshot=snap,
+        )
+        db.add(job)
+        db.flush()
+        svc.audit(db, user, "optimization.create", job.id)
+        return {"id": job.id, "status": job.status}
+
+    return idem(db, user, key, f"job:{sid}", data.model_dump(), execute)
+
+
+@router.get("/optimization-jobs/{jid}")
+def job_get(jid: str, user=Depends(manager), db=Depends(get_db)):
+    job = svc.scoped(db, m.Job, jid, user.branch_id)
+    return {
+        "id": job.id,
+        "status": job.status,
+        "result": job.result,
+        "created_at": job.created_at,
+    }
+
+
+@router.post("/optimization-jobs/{jid}/apply")
+def job_apply(
+    jid: str,
+    data: s.Version,
+    key: str = Header(default="", alias="Idempotency-Key"),
+    user=Depends(manager),
+    db=Depends(get_db),
+):
+    branch = svc.lock_branch(db, user)
+
+    def execute():
+        job = svc.scoped(db, m.Job, jid, user.branch_id)
+        schedule = svc.scoped(db, m.Schedule, job.schedule_id, user.branch_id)
+        draft_only(schedule, data.version)
+        if (
+            job.status != "completed"
+            or not job.result
+            or job.result.get("solver_status") not in ["OPTIMAL", "FEASIBLE"]
+        ):
+            raise HTTPException(409, "Tác vụ chưa có kết quả hợp lệ.")
+        svc.expected(branch.revision, job.input_revision)
+        svc.expected(schedule.version, job.schedule_version)
+        svc.demand_valid(
+            svc.check_rules(db, schedule, branch, items=job.result["assignments"])
+        )
+        db.execute(delete(m.Assignment).where(m.Assignment.schedule_id == schedule.id))
+        for item in job.result["assignments"]:
+            db.add(
+                m.Assignment(
+                    schedule_id=schedule.id,
+                    employee_id=item["employee_id"],
+                    shift_id=item["shift_id"],
+                    requirement_id=item["requirement_id"],
+                    locked=item.get("locked", False),
+                )
+            )
+        schedule.version += 1
+        schedule.input_revision = branch.revision
+        svc.audit(db, user, "optimization.apply", job.id)
+        db.flush()
+        return schedule_response(db, schedule)
+
+    return idem(db, user, key, f"apply:{jid}", data.model_dump(), execute)
+
+
+@router.post("/recommendations")
+def recommendations(
+    data: s.RecommendationInput, user=Depends(manager), db=Depends(get_db)
+):
+    from .ai import recommend
+
+    branch = svc.lock_branch(db, user)
+    schedule = svc.scoped(db, m.Schedule, data.schedule_id, branch.id)
+    req = svc.scoped(db, m.Requirement, data.requirement_id, branch.id)
+    if db.get(m.Shift, req.shift_id).period_id != schedule.period_id:
+        raise HTTPException(422, "Ca không thuộc lịch.")
+    count = db.scalar(
+        select(func.count())
+        .select_from(m.AIUsage)
+        .where(
+            m.AIUsage.branch_id == branch.id,
+            m.AIUsage.created_at > m.now() - timedelta(days=1),
+        )
+    )
+    if count >= 100:
+        raise HTTPException(429, "Đã đạt giới hạn 100 lượt gợi ý/ngày.")
+    snapshot = svc.snapshot(db, db.get(m.Period, schedule.period_id), branch)
+    assignments = svc.schedule_assignments(db, schedule)
+    requirement_id = req.id
+    names = {
+        e.id: e.name
+        for e in db.scalars(select(m.Employee).where(m.Employee.branch_id == branch.id))
+    }
+    usage = m.AIUsage(branch_id=branch.id, mode="reserved")
+    db.add(usage)
+    db.flush()
+    usage_id = usage.id
+    # Reserve quota atomically, then release branch lock before external I/O.
+    db.commit()
+    result = recommend(snapshot, assignments, requirement_id)
+    # Only names already authorized for this manager are attached after provider validation.
+    for item in result["candidates"]:
+        item["name"] = names[item["candidate_id"]]
+    db.get(m.AIUsage, usage_id).mode = result["mode"]
+    return result
+
+
+@router.get("/reports")
+def reports(pid: str, user=Depends(actor), db=Depends(get_db)):
+    period = svc.scoped(db, m.Period, pid, user.branch_id)
+    stmt = select(m.Employee).where(m.Employee.branch_id == user.branch_id)
+    if user.role == "employee" and not is_manager(user):
+        stmt = stmt.where(m.Employee.user_id == user.id)
+    rows = []
+    for emp in db.scalars(stmt.order_by(m.Employee.name)).all():
+        allocated = db.scalars(
+            select(m.ActiveAssignment).where(
+                m.ActiveAssignment.period_id == pid,
+                m.ActiveAssignment.employee_id == emp.id,
+            )
+        ).all()
+        total = sum(
+            max(
+                0,
+                minutes(max(a.start_at, period.start_at), min(a.end_at, period.end_at)),
+            )
+            for a in allocated
+        )
+        rows.append(
+            {
+                "id": emp.id,
+                "name": emp.name,
+                "code": emp.code,
+                "minutes": total,
+                "shifts": len(allocated),
+                "target_minutes": emp.target_minutes,
+            }
+        )
+    published = db.scalar(
+        select(m.Schedule).where(
+            m.Schedule.period_id == pid, m.Schedule.state == "published"
+        )
+    )
+    return {
+        "items": rows,
+        "total_minutes": sum(x["minutes"] for x in rows),
+        "total_assignments": sum(x["shifts"] for x in rows),
+        "published_revision": published.revision if published else None,
+    }
+
+
+@router.get("/notifications")
+def notifications(user=Depends(actor), db=Depends(get_db)):
+    return [
+        {"id": n.id, "message": n.message, "read": n.read, "created_at": n.created_at}
+        for n in db.scalars(
+            select(m.Notification)
+            .where(m.Notification.user_id == user.id)
+            .order_by(m.Notification.created_at.desc())
+            .limit(100)
+        ).all()
+    ]
+
+
+@router.patch("/notifications/{nid}")
+def notification_read(nid: str, user=Depends(actor), db=Depends(get_db)):
+    item = db.get(m.Notification, nid)
+    if not item or item.user_id != user.id:
+        raise HTTPException(404, "Không tìm thấy thông báo.")
+    item.read = True
+    return {"ok": True}
+
+
+@router.get("/settings-snapshot")
+def settings_snapshot(
+    pid: str | None = None, user=Depends(manager), db=Depends(get_db)
+):
+    branch = svc.lock_branch(db, user)
+    period = svc.scoped(db, m.Period, pid, user.branch_id) if pid else None
+    return {
+        "policy": {
+            "revision": branch.revision,
+            "rest_minutes": branch.rest_minutes,
+            "daily_minutes": branch.daily_minutes,
+        },
+        "registration": {
+            "id": period.id,
+            "deadline": period.deadline,
+            "registration_open": period.registration_open,
+            "revision": branch.revision,
+        }
+        if period
+        else None,
+    }
+
+
+@router.put("/policy")
+def policy(data: s.PolicyUpdate, user=Depends(owner), db=Depends(get_db)):
+    branch = svc.lock_branch(db, user)
+    svc.expected(branch.revision, data.revision)
+    branch.rest_minutes, branch.daily_minutes = data.rest_minutes, data.daily_minutes
+    svc.preserve_published(db, branch)
+    branch.revision += 1
+    svc.audit(db, user, "policy.update", branch.id)
+    return {
+        "ok": True,
+        "revision": branch.revision,
+        "rest_minutes": branch.rest_minutes,
+        "daily_minutes": branch.daily_minutes,
+    }
+
+
+@router.get("/audit")
+def audit_log(user=Depends(manager), db=Depends(get_db)):
+    return [
+        {
+            "id": a.id,
+            "action": a.action,
+            "resource_id": a.resource_id,
+            "created_at": a.created_at,
+            "actor": db.get(m.User, a.actor_id).name,
+        }
+        for a in db.scalars(
+            select(m.Audit)
+            .where(m.Audit.branch_id == user.branch_id)
+            .order_by(m.Audit.created_at.desc())
+            .limit(100)
+        ).all()
+    ]

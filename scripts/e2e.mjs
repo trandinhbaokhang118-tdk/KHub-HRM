@@ -1,0 +1,21 @@
+import {spawnSync} from 'node:child_process';
+import {readFileSync, mkdirSync, writeFileSync} from 'node:fs';
+import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+process.chdir(fileURLToPath(new URL('..',import.meta.url)));
+const cli=join(process.env.LOCALAPPDATA||'', 'Tabbit','LocalAgent','bin','tabbit-cli.exe');
+const config={url:process.env.E2E_URL||'http://localhost:5173',login:process.env.E2E_LOGIN,password:process.env.E2E_PASSWORD};
+if(process.env.E2E_SWAP_FIXTURE) config.swap=JSON.parse(readFileSync(process.env.E2E_SWAP_FIXTURE,'utf8'));
+if(!config.login||!config.password)throw new Error('Set E2E_LOGIN and E2E_PASSWORD for an explicit demo fixture.');
+const tab=process.env.E2E_TAB;
+if(!tab)throw new Error('Set E2E_TAB to the observed owned test tab ID.');
+const test=process.argv[2]||'manager-workflow';
+if(!/^[a-z-]+$/.test(test))throw new Error('Invalid test name');
+const code='const config='+JSON.stringify(config)+';\n'+readFileSync(resolve('tests/e2e',test+'.js'),'utf8');
+const args=['nodejs','--task','khub-e2e','--tab',tab,'--request-id',test+'-'+Date.now(),'--timeout-ms','60000'];
+const result=spawnSync(cli,args,{input:code,encoding:'utf8',timeout:80000,windowsHide:true});
+mkdirSync('test-results',{recursive:true});
+// Receipts contain assertions/errors, never the submitted program or credentials.
+writeFileSync(join('test-results',test+'.receipt.txt'),result.stdout||result.stderr||String(result.error));
+process.stdout.write(result.stdout||result.stderr||String(result.error));
+process.exitCode=result.status??1;

@@ -1,0 +1,14 @@
+.venv
+**/node_modules
+**/dist
+.run
+.env
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+.git
+rag
+*.docx
+*.pdf
+*.zip
+test-results

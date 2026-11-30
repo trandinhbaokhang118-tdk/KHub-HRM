@@ -1,0 +1,660 @@
+import { BrandLogo } from "../Brand";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  ChevronLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  LogIn,
+  KeyRound,
+  ShieldCheck,
+  Store,
+  UserPlus,
+} from "lucide-react";
+import { api, ApiError, setToken, setActiveBranch } from "../api";
+import { Field, Form } from "../components";
+import { registrationLink } from "../registration-link";
+import { attendanceLink } from "../attendance-link";
+import "../auth-clean.css";
+import { useLocale } from "../locale";
+import { authEnglish, type AuthMessage } from "../auth-messages";
+import { accountError } from "../auth-errors";
+
+function useAccountLanguage() {
+  const { locale, setLocale } = useLocale();
+  const t = (key: AuthMessage) => (locale === "en" ? authEnglish[key] : key);
+  return { locale, setLocale, t };
+}
+function AccountForm(props: React.ComponentProps<typeof Form>) {
+  const { locale, t } = useAccountLanguage();
+  return (
+    <Form
+      {...props}
+      pendingLabel={t("Đang xử lý…")}
+      formatError={(error) => accountError(error, locale)}
+    />
+  );
+}
+
+type AuthMode = "login" | "register" | "forgot" | "activate";
+const copy = {
+  login: {
+    eyebrow: "KHÔNG GIAN CỦA ĐỘI NGŨ",
+    title: "Đăng nhập",
+    description: "Một lịch rõ ràng. Một ngày nhẹ nhàng hơn.",
+    icon: LogIn,
+  },
+  register: {
+    eyebrow: "CÙNG NHAU BẮT ĐẦU",
+    title: "Đăng ký",
+    description: "Kết nối với cơ sở bằng mã mời từ quản lý.",
+    icon: UserPlus,
+  },
+  forgot: {
+    eyebrow: "LẤY LẠI QUYỀN TRUY CẬP",
+    title: "Bắt đầu lại, an tâm.",
+    description: "Đặt mật khẩu mới bằng mã khôi phục đã được cấp.",
+    icon: KeyRound,
+  },
+  activate: {
+    eyebrow: "KHÔNG GIAN DOANH NGHIỆP",
+    title: "Sẵn sàng vận hành.",
+    description: "Kích hoạt tài khoản chủ doanh nghiệp của bạn.",
+    icon: Store,
+  },
+};
+
+function PasswordField({
+  label,
+  name = "password",
+  fresh = false,
+}: {
+  label: string;
+  name?: string;
+  fresh?: boolean;
+}) {
+  const { t } = useAccountLanguage();
+  const [visible, setVisible] = useState(false),
+    [caps, setCaps] = useState(false);
+  return (
+    <div className="portal-password">
+      <Field label={label}>
+        <input
+          name={name}
+          type={visible ? "text" : "password"}
+          autoComplete={fresh ? "new-password" : "current-password"}
+          placeholder={t(fresh ? "Ít nhất 12 ký tự" : "Nhập mật khẩu của bạn")}
+          minLength={fresh ? 12 : undefined}
+          maxLength={128}
+          required
+          onKeyUp={(e) => setCaps(e.getModifierState("CapsLock"))}
+          onBlur={() => setCaps(false)}
+        />
+      </Field>
+      <button
+        className="portal-password-eye"
+        type="button"
+        aria-label={`${t(visible ? "Ẩn" : "Hiện")} ${label.toLocaleLowerCase("vi")}`}
+        aria-pressed={visible}
+        onClick={() => setVisible(!visible)}
+      >
+        {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+      </button>
+      {caps && (
+        <small className="portal-caps" role="status">
+          {t("Caps Lock đang bật.")}
+        </small>
+      )}
+    </div>
+  );
+}
+
+export function AuthPage({
+  onLogin,
+  mode = "login",
+  employeeRegistration = false,
+}: {
+  onLogin: () => void;
+  mode?: AuthMode;
+  employeeRegistration?: boolean;
+}) {
+  const navigate = useNavigate();
+  const { locale, setLocale, t } = useAccountLanguage();
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = `${locale === "en" ? authEnglish[copy[mode].title as AuthMessage] : copy[mode].title} | KHub`;
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [locale, mode]);
+  const languageMenu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function dismiss(event: PointerEvent) {
+      if (!languageMenu.current?.contains(event.target as Node))
+        languageMenu.current?.removeAttribute("open");
+    }
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, []);
+  const [recovered, setRecovered] = useState(false);
+  const [googleNotice, setGoogleNotice] = useState(false);
+  const googleResult = new URLSearchParams(window.location.search).get(
+    "google",
+  );
+  const [googleAvailable, setGoogleAvailable] = useState(false),
+    [googleError, setGoogleError] = useState("");
+  const [mfaRequired, setMfaRequired] = useState(googleResult === "mfa");
+  useEffect(() => {
+    let current = true;
+    api<{ configured: boolean }>("/auth/google/status")
+      .then((data) => {
+        if (current) setGoogleAvailable(data.configured);
+      })
+      .catch(() => {
+        if (current) setGoogleAvailable(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, []);
+  const loginProof = useRef<{ login: string; password: string } | null>(null);
+  useEffect(() => {
+    setMfaRequired(googleResult === "mfa");
+    loginProof.current = null;
+  }, [mode, googleResult]);
+  const inFlight = useRef(false);
+  const content = copy[mode],
+    Icon = content.icon;
+  const hash = window.location.hash;
+  const context = registrationLink(
+    `${window.location.origin}/availability${hash}`,
+  );
+  const attendanceContext = attendanceLink(
+    `${window.location.origin}/attendance${hash}`,
+  );
+  const route = (path: string) =>
+    `${path}${context || attendanceContext ? hash : ""}`;
+  async function authenticate(path: string, body: unknown) {
+    if (inFlight.current)
+      throw new Error("Yêu cầu đang được xử lý. Vui lòng đợi.");
+    inFlight.current = true;
+    try {
+      const result = await api<{ access_token: string }>(path, "POST", body);
+      setToken(result.access_token);
+      setActiveBranch("");
+      navigate(
+        path === "/auth/register-owner"
+          ? "/branches"
+          : context
+            ? `/availability${hash}`
+            : attendanceContext
+              ? `/attendance${hash}`
+              : "/app",
+        { replace: true },
+      );
+      loginProof.current = null;
+      onLogin();
+    } catch (error) {
+      if (
+        path === "/auth/login" &&
+        error instanceof ApiError &&
+        error.code === "MFA_REQUIRED"
+      ) {
+        const proof = body as { login: string; password: string };
+        loginProof.current = { login: proof.login, password: proof.password };
+        setMfaRequired(true);
+        return;
+      }
+      throw error;
+    } finally {
+      inFlight.current = false;
+    }
+  }
+  function requireMatchingPasswords(data: FormData) {
+    if (data.get("password") !== data.get("confirm"))
+      throw new Error("Mật khẩu xác nhận chưa khớp. Vui lòng kiểm tra lại.");
+  }
+  return (
+    <div lang={locale} className={`auth-portal auth-portal--${mode}`}>
+      <section
+        className="portal-scene"
+        aria-label={t("KHub - quản lý đội ngũ F&B")}
+      >
+        <img
+          className="portal-hero-image"
+          src="/images/auth-team-starlight.png"
+          alt={t(
+            "Người quản lý kết nối đội ngũ nhân viên và lịch làm việc trong không gian F&B",
+          )}
+        />
+        <div className="portal-editorial">
+          <h2 lang="en">
+            Smarter
+            <br />
+            Shift
+            <br />
+            Planning
+          </h2>
+        </div>
+      </section>
+      <main className="portal-entry" id="main">
+        <header className="portal-entry-header">
+          {mode === "register" && (
+            <Link className="portal-back" to={route("/login")}>
+              <ChevronLeft size={18} />
+              {t("Quay lại")}
+            </Link>
+          )}
+          <Link to="/" aria-label={t("KHub - trang chủ")}>
+            <BrandLogo />
+          </Link>
+          <details
+            className="portal-locale"
+            ref={languageMenu}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                languageMenu.current?.removeAttribute("open");
+                languageMenu.current?.querySelector("summary")?.focus();
+              }
+            }}
+          >
+            <summary aria-label={t("Chọn ngôn ngữ")}>
+              <span
+                className={`portal-flag portal-flag--${locale}`}
+                aria-hidden="true"
+              >
+                {locale === "vi" ? "★" : ""}
+              </span>
+              <ChevronDown size={14} />
+            </summary>
+            <div className="portal-language-options">
+              {(
+                [
+                  ["vi", "Tiếng Việt"],
+                  ["en", "English"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  lang={value}
+                  aria-pressed={locale === value}
+                  onClick={() => {
+                    setLocale(value);
+                    languageMenu.current?.removeAttribute("open");
+                    languageMenu.current?.querySelector("summary")?.focus();
+                  }}
+                >
+                  <span
+                    className={`portal-flag portal-flag--${value}`}
+                    aria-hidden="true"
+                  >
+                    {value === "vi" ? "★" : ""}
+                  </span>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </details>
+        </header>
+        <section
+          className="portal-form-card"
+          key={mode}
+          aria-labelledby="portal-title"
+        >
+          <div className="portal-heading">
+            {mode !== "login" && (
+              <span className="portal-mode-icon">
+                <Icon size={23} />
+              </span>
+            )}
+            <h1 id="portal-title">
+              {mode === "login" && mfaRequired
+                ? t("Xác thực hai bước")
+                : t(content.title as AuthMessage)}
+            </h1>
+            {mode !== "login" && mode !== "register" && (
+              <p>{t(content.description as AuthMessage)}</p>
+            )}
+          </div>
+          {context && (
+            <div className="portal-info">
+              <ShieldCheck size={18} />
+              <p>
+                {t(
+                  "Liên kết đăng ký lịch của cơ sở được giữ lại sau khi đăng nhập.",
+                )}
+              </p>
+            </div>
+          )}
+          {mode === "login" &&
+            (mfaRequired ? (
+              <AccountForm
+                key="mfa"
+                label={t("Xác nhận")}
+                onSubmit={(f) => {
+                  if (googleResult === "mfa")
+                    return authenticate("/auth/google/mfa", {
+                      otp: f.get("otp"),
+                    });
+                  if (!loginProof.current)
+                    throw new Error("Vui lòng đăng nhập lại.");
+                  return authenticate("/auth/login", {
+                    ...loginProof.current,
+                    otp: f.get("otp"),
+                  });
+                }}
+              >
+                <Field label={t("Mã xác thực hoặc mã khôi phục")}>
+                  <input
+                    name="otp"
+                    autoComplete="one-time-code"
+                    maxLength={64}
+                    required
+                    autoFocus
+                  />
+                </Field>
+                <button
+                  type="button"
+                  className="portal-forgot"
+                  onClick={() => {
+                    loginProof.current = null;
+                    setMfaRequired(false);
+                  }}
+                >
+                  {t("Quay lại đăng nhập")}
+                </button>
+              </AccountForm>
+            ) : (
+              <AccountForm
+                key="password"
+                label={t("Đăng nhập")}
+                onSubmit={(f) =>
+                  authenticate("/auth/login", {
+                    login: f.get("login"),
+                    password: f.get("password"),
+                    otp: f.get("otp") || "",
+                  })
+                }
+              >
+                <Field label={t("Tài khoản")}>
+                  <input
+                    name="login"
+                    autoComplete="username"
+                    placeholder={t("Tên tài khoản hoặc email")}
+                    maxLength={120}
+                    required
+                  />
+                </Field>
+                <PasswordField label={t("Mật khẩu")} />
+                <Link className="portal-forgot" to={route("/forgot-password")}>
+                  {t("Quên mật khẩu?")}
+                </Link>
+              </AccountForm>
+            ))}
+          {mode === "register" && (
+            <AccountForm
+              label={t("Đăng ký")}
+              onSubmit={async (f) => {
+                requireMatchingPasswords(f);
+                await authenticate(
+                  employeeRegistration
+                    ? "/auth/register"
+                    : "/auth/register-owner",
+                  {
+                    ...(employeeRegistration
+                      ? { invitation: f.get("invitation") }
+                      : {}),
+                    login: f.get("login"),
+                    password: f.get("password"),
+                  },
+                );
+              }}
+            >
+              <Field label={t("Email")}>
+                <input
+                  name="login"
+                  type="email"
+                  autoComplete="username"
+                  placeholder={t("Nhập email")}
+                  minLength={3}
+                  maxLength={120}
+                  pattern="[A-Za-z0-9._@+\-]+"
+                  required
+                />
+              </Field>
+              <PasswordField label={t("Mật khẩu")} fresh />
+              <PasswordField
+                label={t("Nhập lại mật khẩu")}
+                name="confirm"
+                fresh
+              />
+              {employeeRegistration && (
+                <Field label={t("Mã mời từ quản lý")}>
+                  <input
+                    name="invitation"
+                    required
+                    minLength={32}
+                    maxLength={128}
+                    autoComplete="off"
+                    placeholder={t("Dán mã mời của bạn")}
+                  />
+                </Field>
+              )}
+            </AccountForm>
+          )}
+          {(mode === "register" || (mode === "login" && !mfaRequired)) && (
+            <div className="portal-google-section">
+              <div className="portal-divider">
+                <span>{t("Hoặc")}</span>
+              </div>
+              <button
+                type="button"
+                className="portal-google-button"
+                aria-disabled={!googleAvailable}
+                aria-describedby="google-status"
+                onClick={async () => {
+                  setGoogleNotice(true);
+                  if (!googleAvailable || inFlight.current) return;
+                  inFlight.current = true;
+                  setGoogleError("");
+                  try {
+                    const result = await api<{ authorization_url: string }>(
+                      "/auth/google/start",
+                      "POST",
+                      {},
+                    );
+                    window.location.assign(result.authorization_url);
+                  } catch (error) {
+                    setGoogleError(
+                      error instanceof Error
+                        ? error.message
+                        : "Không thể bắt đầu Google.",
+                    );
+                  } finally {
+                    inFlight.current = false;
+                  }
+                }}
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#4285F4"
+                    d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 22c2.7 0 4.96-.9 6.62-2.41l-3.24-2.51c-.9.6-2.04.97-3.38.97-2.6 0-4.8-1.76-5.59-4.12H3.07v2.59A10 10 0 0 0 12 22Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M6.41 13.93a6 6 0 0 1 0-3.86V7.48H3.07a10 10 0 0 0 0 9.04l3.34-2.59Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 5.95c1.47 0 2.79.51 3.83 1.51l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.93 5.48l3.34 2.59C7.2 7.71 9.4 5.95 12 5.95Z"
+                  />
+                </svg>
+                {t("Tiếp tục với Google")}
+              </button>
+              <p
+                id="google-status"
+                className={googleNotice ? "portal-google-status" : "sr-only"}
+                role="status"
+              >
+                {googleError ||
+                  (googleAvailable
+                    ? locale === "en"
+                      ? "Use a Google account linked in Settings. New accounts must be registered first."
+                      : "Dùng Google đã liên kết trong Cài đặt. Tài khoản mới cần đăng ký trước."
+                    : t(
+                        mode === "register"
+                          ? "Đăng ký Google chưa được cấu hình."
+                          : "Đăng nhập Google chưa được cấu hình.",
+                      ))}
+              </p>
+            </div>
+          )}
+          {googleResult && googleResult !== "mfa" && (
+            <p className="portal-google-status" role="status">
+              {googleResult === "unlinked"
+                ? "Google này chưa được liên kết. Đăng nhập bằng mật khẩu rồi liên kết Google trong Cài đặt."
+                : googleResult === "cancelled"
+                  ? "Đã hủy xác thực Google. Bạn có thể bắt đầu lại."
+                  : "Không thể hoàn tất xác thực Google. Hãy bắt đầu lại và kiểm tra cấu hình."}
+            </p>
+          )}
+          {mode === "activate" && (
+            <AccountForm
+              label={t("Kích hoạt và đăng nhập")}
+              onSubmit={async (f) => {
+                requireMatchingPasswords(f);
+                await authenticate("/auth/activate-owner", {
+                  token: f.get("token"),
+                  password: f.get("password"),
+                });
+              }}
+            >
+              <Field label={t("Mã kích hoạt")}>
+                <input
+                  name="token"
+                  required
+                  minLength={32}
+                  maxLength={128}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={t("Mã do quản trị viên cấp")}
+                />
+              </Field>
+              <PasswordField label={t("Mật khẩu của bạn")} fresh />
+              <PasswordField
+                label={t("Xác nhận mật khẩu của bạn")}
+                name="confirm"
+                fresh
+              />
+              <div className="portal-info">
+                <Store size={18} />
+                <p>
+                  {t(
+                    "Tài khoản chủ doanh nghiệp được quản trị viên cấp. Bạn tự đặt mật khẩu khi kích hoạt.",
+                  )}
+                </p>
+              </div>
+            </AccountForm>
+          )}
+          {mode === "forgot" &&
+            (recovered ? (
+              <div className="portal-success" role="status">
+                <CheckCircle2 size={36} />
+                <h3>{t("Mật khẩu đã được đổi.")}</h3>
+                <p>
+                  {t(
+                    "Đăng nhập bằng mật khẩu mới. Xác thực hai bước vẫn được giữ nguyên nếu đã bật.",
+                  )}
+                </p>
+                <Link className="portal-primary-link" to={route("/login")}>
+                  {t("Quay lại đăng nhập")}
+                  <ArrowUpRight size={17} />
+                </Link>
+              </div>
+            ) : (
+              <>
+                <div className="portal-info">
+                  <KeyRound size={18} />
+                  <p>
+                    {t(
+                      "Liên hệ chủ cơ sở hoặc quản trị viên để xác minh danh tính và nhận mã khôi phục. Mã có hiệu lực 30 phút.",
+                    )}
+                  </p>
+                </div>
+                <AccountForm
+                  label={t("Đặt lại mật khẩu")}
+                  onSubmit={async (f) => {
+                    requireMatchingPasswords(f);
+                    if (inFlight.current)
+                      throw new Error("Yêu cầu đang được xử lý.");
+                    inFlight.current = true;
+                    try {
+                      await api("/auth/reset-password", "POST", {
+                        token: f.get("token"),
+                        password: f.get("password"),
+                      });
+                      setRecovered(true);
+                    } finally {
+                      inFlight.current = false;
+                    }
+                  }}
+                >
+                  <Field label={t("Mã khôi phục mật khẩu")}>
+                    <input
+                      name="token"
+                      required
+                      minLength={32}
+                      maxLength={128}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder={t("Dán mã khôi phục đã được cấp")}
+                    />
+                  </Field>
+                  <PasswordField label={t("Mật khẩu khôi phục mới")} fresh />
+                  <PasswordField
+                    label={t("Xác nhận mật khẩu khôi phục")}
+                    name="confirm"
+                    fresh
+                  />
+                </AccountForm>
+              </>
+            ))}
+          {mode === "login" && (
+            <p className="portal-switch">
+              {t("Bạn chưa có tài khoản?")}{" "}
+              <Link to={route("/register")}>{t("Đăng ký ngay")}</Link>
+            </p>
+          )}
+          {mode !== "login" && mode !== "register" && (
+            <div className="portal-secondary">
+              {mode === "activate" ? (
+                <Link to={route("/login")}>
+                  {t("Đã kích hoạt? Đăng nhập")}
+                  <ArrowUpRight size={15} />
+                </Link>
+              ) : (
+                <Link to={route("/activate-owner")}>
+                  <Store size={16} /> {t("Kích hoạt chủ doanh nghiệp")}{" "}
+                  <ArrowUpRight size={15} />
+                </Link>
+              )}
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}

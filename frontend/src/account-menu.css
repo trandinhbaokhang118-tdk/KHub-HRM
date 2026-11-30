@@ -1,0 +1,148 @@
+.employee-account {
+  position: relative;
+  flex-shrink: 0;
+}
+.employee-avatar-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.employee-avatar-trigger:hover,
+.employee-avatar-trigger[aria-expanded="true"] {
+  background: #eaf1f7;
+  border-color: #d4dfe9;
+}
+.employee-account .employee-account-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  z-index: 90;
+  width: min(350px, calc(100vw - 32px));
+  padding: 0;
+  background: #fff;
+  border: 1px solid #e4e8ee;
+  border-radius: 9px;
+  box-shadow: 0 15px 40px #25324729;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: #394453;
+}
+.account-menu-identity {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 24px 20px;
+  border-bottom: 1px solid #e8edf2;
+}
+.account-menu-identity > div {
+  min-width: 0;
+}
+.account-menu-identity strong {
+  display: block;
+  font-size: 15px;
+}
+.account-menu-identity > div > span {
+  display: block;
+  margin-top: 5px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.employee-account .employee-account-panel > a,
+.employee-account .employee-account-panel > button,
+.account-menu-language {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 18px 20px;
+  border: 0;
+  border-bottom: 1px solid #e8edf2;
+  border-radius: 0;
+  background: #fff;
+  color: #394453;
+  text-decoration: none;
+  text-align: left;
+  font-size: 14px;
+}
+.employee-account .employee-account-panel > a:hover {
+  background: #eef5fc;
+  color: #0867aa;
+}
+.employee-account .employee-account-panel > a > svg,
+.employee-account .employee-account-panel > button > svg,
+.account-menu-language > svg {
+  color: #7c829b;
+  flex-shrink: 0;
+}
+.employee-account .employee-account-panel > .account-action,
+.employee-account .employee-account-panel > .account-unavailable {
+  color: #394453;
+}
+.employee-account .employee-account-panel > .account-action:hover {
+  background: #f4f7fb;
+  color: #0867aa;
+}
+.employee-account .employee-account-panel > .account-unavailable {
+  opacity: 1;
+  background: #f8f9fb;
+  color: #727b88;
+  cursor: not-allowed;
+}
+.employee-account .employee-account-panel > .account-unavailable:hover {
+  background: #f8f9fb;
+  color: #727b88;
+}
+.employee-account-panel > button > small {
+  margin-left: auto;
+  font-size: 9px;
+  white-space: nowrap;
+  color: #6b7585;
+}
+.employee-account-panel .account-app-badge {
+  border: 1px solid #dce1e8;
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.account-menu-language .account-language-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #e8edf2;
+  border-radius: 5px;
+  padding: 4px 8px;
+}
+.employee-account-panel > button:last-of-type > svg {
+  color: #d12b33;
+}
+.employee-account-panel > a:focus-visible,
+.employee-account-panel > button:focus-visible {
+  outline: 2px solid #0867aa;
+  outline-offset: -3px;
+}
+@media (max-width: 600px) {
+  .employee-account .employee-account-panel {
+    position: fixed;
+    right: 12px;
+    top: 66px;
+    max-height: calc(100dvh - 80px);
+  }
+}
+.employee-account .employee-account-panel > button {
+  color: #c52b32;
+}
+.employee-account .employee-account-panel > button:hover {
+  background: #fff0f0;
+  color: #a62128;
+}
+.account-menu-language span {
+  margin-left: auto;
+  font-size: 12px;
+  color: #64748b;
+}
