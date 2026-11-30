@@ -1,3 +1,16 @@
+import {
+  EmployeeMessages,
+  EmployeeServiceRequests,
+  EmployeeAttendanceHistory,
+  EmployeePayHub,
+} from "./pages/EmployeeServices";
+import {
+  MobileEmployeeHome,
+  EmployeeBottomNav,
+  EmployeeUtilities,
+  EmployeeMobileAccount,
+  EmployeeMobileAttendance,
+} from "./pages/EmployeeMobile";
 import { AccountSecurityPage } from "./pages/AccountSecurity";
 import { EmployeeAccountMenu, LogoutControl } from "./AccountMenu";
 import { HeaderTools } from "./HeaderTools";
@@ -6,7 +19,7 @@ import {
   useApprovalSummary,
   visibleApprovalCategories,
 } from "./approval-categories";
-import { EmployeeHome, EmployeeNotifications } from "./pages/EmployeeHome";
+import { EmployeeNotifications } from "./pages/EmployeeHome";
 import { AdminWorkspace } from "./admin/AdminWorkspace";
 import { BrandLogo, BrandMark } from "./Brand";
 import { ConnectionStatus } from "./MobileApp";
@@ -54,6 +67,7 @@ import { EmployeesPage } from "./pages/Employees";
 import { SchedulePage, ShiftsPage } from "./pages/Schedule";
 import { AvailabilityPage, MySchedulePage, SwapsPage } from "./pages/Employee";
 import { ReportsPage, SettingsPage } from "./pages/Reports";
+import { AttendanceWifiPage } from "./pages/AttendanceWifi";
 import { WorkspaceContext, useWorkspace } from "./workspace";
 import { Avatar } from "./components";
 const AuthPage = lazy(() =>
@@ -433,6 +447,8 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
     ? ([
         ["/app", "Tổng quan", LayoutDashboard],
         ["/approvals", "Yêu cầu chờ duyệt", Clock3],
+        ["/employee/requests", "Yêu cầu nhân viên", ClipboardCheck],
+        ["/employee/messages", "Tin nhắn đội ngũ", Bell],
         ["/employees", "Nhân viên", Users],
         ["/recruitment/posts", "Tuyển dụng", ContactRound],
         [
@@ -498,19 +514,18 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
             <div className="employee-app-brand">
               <BrandMark size={30} />
               <div>
-                <strong>KHub · Nhân viên</strong>
+                <strong>Khub HRM</strong>
                 <span>{me.branch.name}</span>
               </div>
             </div>
             <nav aria-label="Điều hướng ứng dụng nhân viên">
-              <NavLink to="/employee">Hôm nay</NavLink>
+              <NavLink end to="/employee">
+                Hôm nay
+              </NavLink>
+              <NavLink to="/employee/work">Tiện ích</NavLink>
+              <NavLink to="/attendance">Chấm công</NavLink>
               <NavLink to="/my-schedule">Lịch làm</NavLink>
-              <NavLink to="/availability">Đăng ký ca</NavLink>
-              <NavLink to="/leave">Yêu cầu nghỉ</NavLink>
-              <NavLink to="/notifications">Thông báo</NavLink>
-              <NavLink to="/internal/policies">Nội quy</NavLink>
-              <NavLink to="/profiles">Cá nhân</NavLink>
-              <NavLink to="/settings">Tài khoản</NavLink>
+              <NavLink to="/employee/messages">Tin nhắn</NavLink>
             </nav>
             <div className="topbar-actions employee-header-tools">
               <Notifications />
@@ -521,6 +536,9 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
               />
             </div>
           </header>
+        )}
+        {me.role === "employee" && !me.can_manage_branch && (
+          <EmployeeBottomNav />
         )}
         <aside
           id="workspace-navigation"
@@ -981,7 +999,43 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                         path="/employee"
                         element={
                           me.role === "employee" && !me.can_manage_branch ? (
-                            <EmployeeHome />
+                            <MobileEmployeeHome />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/employee/messages"
+                        element={<EmployeeMessages />}
+                      />
+                      <Route
+                        path="/employee/requests"
+                        element={<EmployeeServiceRequests />}
+                      />
+                      <Route
+                        path="/employee/history"
+                        element={<EmployeeAttendanceHistory />}
+                      />
+                      <Route
+                        path="/employee/pay"
+                        element={<EmployeePayHub />}
+                      />
+                      <Route
+                        path="/employee/work"
+                        element={
+                          me.role === "employee" && !me.can_manage_branch ? (
+                            <EmployeeUtilities />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
+                      />
+                      <Route
+                        path="/employee/account"
+                        element={
+                          me.role === "employee" && !me.can_manage_branch ? (
+                            <EmployeeMobileAccount onLogout={onLogout} />
                           ) : (
                             <Navigate to="/app" replace />
                           )
@@ -1203,7 +1257,13 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       />
                       <Route
                         path="/attendance"
-                        element={<AttendanceCalendar />}
+                        element={
+                          me.role === "employee" && !me.can_manage_branch ? (
+                            <EmployeeMobileAttendance />
+                          ) : (
+                            <AttendanceCalendar />
+                          )
+                        }
                       />
                       <Route path="/payroll" element={<PayrollPage />} />
                       <Route
@@ -1402,6 +1462,16 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                         path="/settings"
                         element={
                           <SettingsPage key={period?.id || "no-period"} />
+                        }
+                      />
+                      <Route
+                        path="/settings/wifi"
+                        element={
+                          me.role === "owner" ? (
+                            <AttendanceWifiPage />
+                          ) : (
+                            <Navigate to="/settings" replace />
+                          )
                         }
                       />
                       <Route path="*" element={<Navigate to="/app" />} />

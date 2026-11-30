@@ -1,0 +1,309 @@
+.mobile-account {
+  font-family:
+    "SF Pro Display",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-size: 15px;
+  color: #202124;
+  padding-top: 12px;
+}
+.ma-group {
+  background: white;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.ma-profile {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  padding: 20px 15px;
+  color: #202124;
+  min-width: 0;
+}
+.ma-profile > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.ma-profile strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.ma-profile small {
+  display: block;
+  font-size: 13px;
+  color: #92969b;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.ma-profile > svg {
+  color: #a1a5ab;
+  flex-shrink: 0;
+}
+.ma-avatar {
+  position: relative;
+  flex-shrink: 0;
+}
+.ma-avatar .avatar {
+  width: 51px;
+  height: 51px;
+  background: #f4f8fb;
+  color: #1975a8;
+  border: 1px solid #edf0f3;
+  font-size: 17px;
+}
+.ma-avatar i {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 2px 8px #172a3810;
+  color: #1975a8;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+}
+.mobile-account .ma-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 57px;
+  padding: 15px 16px;
+  background: white;
+  width: 100%;
+  color: #202124;
+  font-size: 15px;
+  font-weight: 400;
+  text-align: left;
+  border: 0;
+  border-top: 1px solid #f0f1f3;
+  box-sizing: border-box;
+}
+.ma-group > .ma-row:first-child {
+  border-top: 0;
+}
+.ma-row > span {
+  flex: 1;
+  min-width: 0;
+}
+.ma-row > svg {
+  width: 22px;
+  height: 22px;
+  color: #8b8e92;
+  flex-shrink: 0;
+}
+.ma-row > svg:last-child {
+  height: 17px;
+  width: 17px;
+  color: #b3b6ba;
+}
+.ma-row small {
+  color: #999da3;
+  font-size: 14px;
+  max-width: 45%;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ma-row svg.ma-gift {
+  color: #f4a123;
+}
+.ma-logout > button {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 60px;
+  width: 100%;
+  padding: 17px;
+  color: #e64c43;
+  background: white;
+  font-size: 16px;
+  text-align: left;
+}
+.ma-logout > button svg {
+  width: 22px;
+}
+.ma-detail {
+  font-family: inherit;
+  font-size: 15px;
+  color: #202124;
+}
+.ma-detail p {
+  line-height: 1.6;
+  margin: 12px 0;
+}
+.ma-detail h3 {
+  font-size: 17px;
+  margin: 16px 0;
+}
+.ma-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  background: white;
+  padding: 14px 8px;
+  border-bottom: 1px solid #edf0f4;
+  color: #202124;
+  font-size: 15px;
+  text-align: left;
+}
+.ma-choice[aria-pressed="true"] {
+  color: #086da8;
+}
+.ma-muted {
+  color: #87909d;
+  font-size: 13px;
+}
+.ma-nav-previews {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.ma-nav-previews > button {
+  background: white;
+  border: 1px solid #e4e9ef;
+  border-radius: 12px;
+  padding: 15px;
+  color: #263547;
+  font-size: 13px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.ma-nav-previews > button.selected {
+  border-color: #0871b9;
+  background: #f3faff;
+}
+.ma-mini-phone {
+  border: 2px solid #e1e6ec;
+  border-radius: 9px;
+  width: 95px;
+  height: 128px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 5px;
+  box-sizing: border-box;
+}
+.ma-mini-phone > i {
+  height: 16px;
+  background: #f0f4f8;
+  border-radius: 4px;
+  display: block;
+}
+.ma-mini-phone > div {
+  display: flex;
+  justify-content: space-around;
+  margin-top: auto;
+  background: #f0f6fa;
+  padding: 5px 0;
+}
+.ma-mini-phone.floating > div {
+  border-radius: 15px;
+  margin: 0 3px;
+  margin-top: auto;
+  box-shadow: 0 2px 5px #26344515;
+}
+.ma-referral-banner {
+  text-align: center;
+  padding: 24px;
+  background: linear-gradient(130deg, #dbefff, #f3ecff);
+  border-radius: 15px;
+  color: #17679c;
+}
+.ma-feedback-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #f1f4f7;
+  padding: 4px;
+  border-radius: 9px;
+}
+.ma-feedback-tabs button {
+  padding: 11px;
+  background: transparent;
+  border-radius: 7px;
+  color: #8b95a3;
+  font-size: 14px;
+}
+.ma-feedback-tabs button[aria-pressed="true"] {
+  background: white;
+  color: #086ca8;
+  box-shadow: 0 1px 5px #26354612;
+}
+.ma-info {
+  padding: 12px;
+  background: #e7f2f8;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #557083;
+}
+.ma-detail textarea {
+  font-size: 15px;
+}
+.ma-detail .button {
+  background: #086da8;
+  color: white;
+  border: 0;
+  border-radius: 7px;
+}
+.ma-detail-feedback form > .button {
+  width: 100%;
+}
+.modal:has(.ma-detail) {
+  width: min(620px, calc(100vw - 24px));
+}
+.ma-detail-feedback .field {
+  margin-top: 18px;
+}
+@media (max-width: 700px) {
+  .app-shell.employee-shell:has(.mobile-account) {
+    background: #f4f4f5;
+  }
+  .employee-shell:has(.mobile-account) > .employee-app-header {
+    display: none;
+  }
+  .employee-shell .main-content:has(.mobile-account) {
+    padding: 18px 12px calc(100px + env(safe-area-inset-bottom));
+  }
+  .mobile-account {
+    padding-top: env(safe-area-inset-top);
+  }
+  .ma-profile {
+    padding: 22px 15px;
+  }
+  .ma-profile strong {
+    font-size: 18px;
+  }
+  .ma-group {
+    border-radius: 19px;
+    margin-bottom: 12px;
+  }
+  html[data-hrm-nav="floating"] .employee-shell > .hrm-bottom-nav {
+    left: 12px;
+    right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    border-radius: 23px;
+    box-shadow: 0 5px 25px #1c35512a;
+    border: 1px solid #eef1f5;
+    padding: 6px 8px;
+  }
+  html[data-hrm-nav="floating"]
+    .employee-shell:has(.phone-home)
+    > .hrm-bottom-nav {
+    height: 66px;
+  }
+  html[data-hrm-nav="floating"] .phone-home {
+    height: calc(100dvh - 90px - env(safe-area-inset-bottom));
+  }
+}
+@media(max-width:700px){.app-shell.employee-shell:has(.mobile-account) .employee-app-header{display:none}.app-shell.employee-shell .main-content:has(.mobile-account){padding-top:max(18px,env(safe-area-inset-top))}.mobile-account .ma-row{color:#202124}.mobile-account .ma-row span{color:#202124}.ma-group .ma-profile{color:#202124}}

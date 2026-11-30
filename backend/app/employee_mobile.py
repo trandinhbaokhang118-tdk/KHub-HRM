@@ -1,0 +1,493 @@
+"""Branch-private messages and reviewed requests; never automatic payroll writes."""
+
+from typing import Literal
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import Field
+from sqlalchemy import select
+from . import models as m, services as svc
+from .db import get_db
+from .schemas import Schema
+from .security import actor, own_employee
+
+router = APIRouter(prefix="/api/v1/mobile")
+
+
+@router.get("/operations")
+def operations(user=Depends(actor), db=Depends(get_db)):
+    eligible(db, user)
+    rows = []
+
+    def add(key, kind, title, body, created, href, read=True, notification_id=None):
+        rows.append(
+            dict(
+                id=key,
+                kind=kind,
+                title=title,
+                body=body,
+                created_at=created,
+                href=href,
+                read=read,
+                notification_id=notification_id,
+            )
+        )
+
+    for n in db.scalars(
+        select(m.Notification)
+        .where(m.Notification.user_id == user.id)
+        .order_by(m.Notification.created_at.desc())
+        .limit(100)
+    ):
+        add(
+            "notice:" + n.id,
+            "notification",
+            "Thông báo hệ thống",
+            n.message,
+            n.created_at,
+            "/notifications",
+            n.read,
+            n.id,
+        )
+    sessions_stmt = select(m.AttendanceSession).where(
+        m.AttendanceSession.branch_id == user.branch_id
+    )
+    if user.role != "owner":
+        sessions_stmt = sessions_stmt.where(m.AttendanceSession.user_id == user.id)
+    for s in db.scalars(
+        sessions_stmt.order_by(m.AttendanceSession.start_at.desc()).limit(100)
+    ):
+        employee_name = db.get(m.Employee, s.employee_id).name
+        add(
+            "in:" + s.id,
+            "attendance",
+            f"{employee_name} · Check-in ca làm việc",
+            "Đã ghi nhận vào ca theo giờ server.",
+            s.start_at,
+            "/employee/history",
+        )
+        if s.end_at:
+            add(
+                "out:" + s.id,
+                "attendance",
+                f"{employee_name} · Check-out ca làm việc"
+                if s.status != "abandoned"
+                else f"{employee_name} · Kết thúc phiên ngoại lệ",
+                "Công cần được quản lý đối chiếu; xem nhật ký để kiểm tra trạng thái.",
+                s.end_at,
+                "/employee/history",
+            )
+    requests_stmt = select(m.StaffServiceRequest).where(
+        m.StaffServiceRequest.branch_id == user.branch_id
+    )
+    if user.role != "owner":
+        requests_stmt = requests_stmt.where(m.StaffServiceRequest.user_id == user.id)
+    labels = {
+        "advance": "Tạm ứng lương",
+        "salary_review": "Đề nghị điều chỉnh lương",
+        "feedback": "Góp ý / báo lỗi",
+    }
+    for r in db.scalars(
+        requests_stmt.order_by(m.StaffServiceRequest.created_at.desc()).limit(50)
+    ):
+        add(
+            "request:" + r.id,
+            "request",
+            labels[r.kind],
+            f"{db.get(m.User, r.user_id).name} · {r.status}\n{r.reason}"
+            + (f"\nKết quả: {r.decision_reason}" if r.decision_reason else ""),
+            r.created_at,
+            "/employee/requests",
+        )
+    if user.role == "employee":
+        emp = own_employee(db, user)
+        for r in db.scalars(
+            select(m.WorkCorrection)
+            .where(
+                m.WorkCorrection.branch_id == user.branch_id,
+                m.WorkCorrection.employee_id == emp.id,
+            )
+            .order_by(m.WorkCorrection.created_at.desc())
+            .limit(50)
+        ):
+            add(
+                "correction:" + r.id,
+                "request",
+                "Yêu cầu bổ sung công",
+                f"{r.status} · {r.reason}",
+                r.created_at,
+                "/attendance?tab=requests",
+            )
+    stmt = (
+        select(m.InternalPost, m.InternalRevision, m.InternalPublication)
+        .join(
+            m.InternalRevision,
+            (m.InternalRevision.post_id == m.InternalPost.id)
+            & (m.InternalRevision.revision == m.InternalPost.active_revision),
+        )
+        .join(
+            m.InternalPublication,
+            m.InternalPublication.revision_id == m.InternalRevision.id,
+        )
+        .where(
+            m.InternalPost.branch_id == user.branch_id,
+            m.InternalPost.archived.is_(False),
+        )
+        .order_by(m.InternalPublication.created_at.desc())
+        .limit(50)
+    )
+    for post, rev, pub in db.execute(stmt):
+        add(
+            "publication:" + pub.id,
+            "publication",
+            rev.title,
+            rev.body,
+            pub.created_at,
+            "/internal/policies" if post.kind == "policy" else "/internal/bulletins",
+        )
+    rows.sort(key=lambda x: (x["created_at"], x["id"]), reverse=True)
+    return rows[:200]
+
+
+@router.get("/wage-history")
+def wage_history(user=Depends(actor), db=Depends(get_db)):
+    eligible(db, user)
+    emp = own_employee(db, user)
+    return [
+        dict(
+            id=r.id,
+            effective_day=r.effective_day,
+            hourly_vnd=r.hourly_vnd,
+            monthly_vnd=r.monthly_vnd,
+            reason=r.reason,
+        )
+        for r in db.scalars(
+            select(m.WageRate)
+            .where(
+                m.WageRate.branch_id == user.branch_id, m.WageRate.employee_id == emp.id
+            )
+            .order_by(m.WageRate.effective_day.desc())
+        )
+    ]
+
+
+def eligible(db, user):
+    if user.role == "admin":
+        raise HTTPException(403, "Quản trị nền tảng không tham gia tin nhắn cơ sở.")
+    if user.role != "owner":
+        emp = own_employee(db, user)
+        if not emp.active:
+            raise HTTPException(403, "Hồ sơ nhân viên không còn hoạt động.")
+
+
+def peers(db, user):
+    ids = list(
+        db.scalars(
+            select(m.Employee.user_id).where(
+                m.Employee.branch_id == user.branch_id,
+                m.Employee.active.is_(True),
+                m.Employee.user_id.is_not(None),
+            )
+        )
+    )
+    ids.extend(
+        db.scalars(
+            select(m.BranchOwnership.user_id).where(
+                m.BranchOwnership.branch_id == user.branch_id
+            )
+        )
+    )
+    return list(
+        db.scalars(
+            select(m.User)
+            .where(m.User.id.in_(ids), m.User.active.is_(True), m.User.role != "admin")
+            .order_by(m.User.name, m.User.id)
+        )
+    )
+
+
+@router.get("/peers")
+def peer_list(user=Depends(actor), db=Depends(get_db)):
+    eligible(db, user)
+    return [dict(id=u.id, name=u.name) for u in peers(db, user) if u.id != user.id]
+
+
+def conversation(db, user, cid):
+    eligible(db, user)
+    row = db.get(m.StaffConversation, cid)
+    if not row or row.branch_id != user.branch_id or user.id not in row.members:
+        raise HTTPException(404, "Không tìm thấy cuộc trò chuyện.")
+    return row
+
+
+def conversation_dto(db, row):
+    latest = db.scalar(
+        select(m.StaffMessage)
+        .where(m.StaffMessage.conversation_id == row.id)
+        .order_by(m.StaffMessage.created_at.desc(), m.StaffMessage.id.desc())
+        .limit(1)
+    )
+    return dict(
+        id=row.id,
+        title=row.title,
+        members=[dict(id=uid, name=db.get(m.User, uid).name) for uid in row.members],
+        group=row.direct_key is None,
+        last_message=latest.body if latest else None,
+        updated_at=latest.created_at if latest else row.created_at,
+    )
+
+
+@router.get("/conversations")
+def conversations(page: int = Query(1, ge=1), user=Depends(actor), db=Depends(get_db)):
+    eligible(db, user)
+    rows = db.scalars(
+        select(m.StaffConversation)
+        .where(
+            m.StaffConversation.branch_id == user.branch_id,
+            m.StaffConversation.members.contains([user.id]),
+        )
+        .order_by(m.StaffConversation.created_at.desc(), m.StaffConversation.id)
+        .offset((page - 1) * 30)
+        .limit(30)
+    ).all()
+    return [conversation_dto(db, row) for row in rows]
+
+
+class ConversationCreate(Schema):
+    members: list[str] = Field(min_length=1, max_length=49)
+    title: str = Field(default="", max_length=120)
+    group: bool = False
+
+
+@router.post("/conversations", status_code=201)
+def create_conversation(
+    data: ConversationCreate, user=Depends(actor), db=Depends(get_db)
+):
+    svc.lock_branch(db, user)
+    eligible(db, user)
+    members = sorted(set(data.members) | {user.id})
+    allowed = {u.id: u.name for u in peers(db, user)}
+    if len(members) < 2 or any(uid not in allowed for uid in members):
+        raise HTTPException(422, "Chọn người đang hoạt động trong cùng chi nhánh.")
+    if not data.group and len(members) != 2:
+        raise HTTPException(422, "Tin nhắn cá nhân cần đúng một người nhận.")
+    key = ":".join(members) if not data.group else None
+    existing = (
+        db.scalar(
+            select(m.StaffConversation).where(
+                m.StaffConversation.branch_id == user.branch_id,
+                m.StaffConversation.direct_key == key,
+            )
+        )
+        if key
+        else None
+    )
+    if existing:
+        return conversation_dto(db, existing)
+    title = (
+        data.title.strip()
+        if data.group
+        else " · ".join(allowed[uid] for uid in members)
+    )
+    if not title:
+        raise HTTPException(422, "Nhập tên nhóm.")
+    row = m.StaffConversation(
+        branch_id=user.branch_id,
+        title=title[:120],
+        members=members,
+        direct_key=key,
+        created_by=user.id,
+    )
+    db.add(row)
+    db.flush()
+    svc.audit(db, user, "mobile.conversation.create", row.id)
+    return conversation_dto(db, row)
+
+
+@router.get("/conversations/{cid}/messages")
+def messages(
+    cid: str, page: int = Query(1, ge=1), user=Depends(actor), db=Depends(get_db)
+):
+    conversation(db, user, cid)
+    rows = db.scalars(
+        select(m.StaffMessage)
+        .where(m.StaffMessage.conversation_id == cid)
+        .order_by(m.StaffMessage.created_at.desc(), m.StaffMessage.id.desc())
+        .offset((page - 1) * 50)
+        .limit(50)
+    ).all()
+    return [
+        dict(
+            id=x.id,
+            sender_id=x.sender_id,
+            sender_name=db.get(m.User, x.sender_id).name,
+            body=x.body,
+            created_at=x.created_at,
+        )
+        for x in reversed(rows)
+    ]
+
+
+class MessageCreate(Schema):
+    body: str = Field(min_length=1, max_length=2000)
+    client_key: str = Field(min_length=8, max_length=80)
+
+
+@router.post("/conversations/{cid}/messages", status_code=201)
+def send_message(
+    cid: str, data: MessageCreate, user=Depends(actor), db=Depends(get_db)
+):
+    svc.lock_branch(db, user)
+    row = conversation(db, user, cid)
+    if not data.body.strip():
+        raise HTTPException(422, "Tin nhắn không được để trống.")
+    existing = db.scalar(
+        select(m.StaffMessage).where(
+            m.StaffMessage.sender_id == user.id,
+            m.StaffMessage.client_key == data.client_key,
+        )
+    )
+    if existing:
+        if existing.conversation_id != cid or existing.body != data.body.strip():
+            raise HTTPException(409, "Mã chống trùng đã dùng cho nội dung khác.")
+        return dict(id=existing.id)
+    item = m.StaffMessage(
+        conversation_id=cid,
+        sender_id=user.id,
+        body=data.body.strip(),
+        client_key=data.client_key,
+    )
+    db.add(item)
+    db.flush()
+    allowed = {u.id for u in peers(db, user)}
+    for uid in row.members:
+        if uid != user.id and uid in allowed:
+            db.add(
+                m.Notification(
+                    user_id=uid,
+                    message=f"{user.name} đã gửi tin nhắn trong {row.title}. Mở Tin nhắn để xem."[
+                        :300
+                    ],
+                )
+            )
+    svc.audit(db, user, "mobile.message.send", item.id)
+    return dict(id=item.id)
+
+
+def request_dto(db, row):
+    return dict(
+        id=row.id,
+        name=db.get(m.User, row.user_id).name,
+        kind=row.kind,
+        amount_vnd=row.amount_vnd,
+        reason=row.reason,
+        status=row.status,
+        decision_reason=row.decision_reason,
+        version=row.version,
+        created_at=row.created_at,
+    )
+
+
+@router.get("/requests")
+def requests(page: int = Query(1, ge=1), user=Depends(actor), db=Depends(get_db)):
+    eligible(db, user)
+    stmt = select(m.StaffServiceRequest).where(
+        m.StaffServiceRequest.branch_id == user.branch_id
+    )
+    if user.role != "owner":
+        stmt = stmt.where(m.StaffServiceRequest.user_id == user.id)
+    return [
+        request_dto(db, row)
+        for row in db.scalars(
+            stmt.order_by(
+                m.StaffServiceRequest.created_at.desc(), m.StaffServiceRequest.id
+            )
+            .offset((page - 1) * 30)
+            .limit(30)
+        )
+    ]
+
+
+class ServiceRequest(Schema):
+    kind: Literal["advance", "salary_review", "feedback"]
+    amount_vnd: int | None = Field(default=None, strict=True, ge=1, le=1000000000)
+    reason: str = Field(min_length=10, max_length=1000)
+    client_key: str = Field(min_length=8, max_length=80)
+
+
+@router.post("/requests", status_code=201)
+def create_request(data: ServiceRequest, user=Depends(actor), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    eligible(db, user)
+    if user.role != "employee":
+        raise HTTPException(403, "Chức năng gửi dành cho nhân viên.")
+    if len(data.reason.strip()) < 10 or data.kind == "advance" and not data.amount_vnd:
+        raise HTTPException(422, "Nhập lý do đủ 10 ký tự và số tiền khi tạm ứng.")
+    old = db.scalar(
+        select(m.StaffServiceRequest).where(
+            m.StaffServiceRequest.user_id == user.id,
+            m.StaffServiceRequest.client_key == data.client_key,
+        )
+    )
+    if old:
+        if (old.kind, old.reason, old.amount_vnd) != (
+            data.kind,
+            data.reason.strip(),
+            data.amount_vnd,
+        ):
+            raise HTTPException(409, "Mã chống trùng đã dùng cho yêu cầu khác.")
+        return request_dto(db, old)
+    row = m.StaffServiceRequest(
+        branch_id=user.branch_id, user_id=user.id, **data.model_dump()
+    )
+    row.reason = row.reason.strip()
+    db.add(row)
+    db.flush()
+    for uid in db.scalars(
+        select(m.BranchOwnership.user_id).where(
+            m.BranchOwnership.branch_id == user.branch_id
+        )
+    ):
+        db.add(
+            m.Notification(
+                user_id=uid,
+                message=f"{user.name} gửi yêu cầu nhân viên mới. Mở Tiện ích nhân viên để xử lý."[
+                    :300
+                ],
+            )
+        )
+    svc.audit(db, user, "mobile.request.create", row.id)
+    return request_dto(db, row)
+
+
+class RequestDecision(Schema):
+    action: Literal["approve", "reject", "cancel"]
+    version: int = Field(ge=1)
+    reason: str = Field(min_length=10, max_length=1000)
+
+
+@router.post("/requests/{rid}/decision")
+def decide(rid: str, data: RequestDecision, user=Depends(actor), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    eligible(db, user)
+    row = svc.scoped(db, m.StaffServiceRequest, rid, user.branch_id)
+    if data.action == "cancel":
+        if row.user_id != user.id:
+            raise HTTPException(404, "Không tìm thấy yêu cầu.")
+    elif user.role != "owner" or row.user_id == user.id:
+        raise HTTPException(403, "Chỉ chủ cơ sở được xử lý yêu cầu của nhân viên khác.")
+    svc.expected(row.version, data.version)
+    if row.status != "pending":
+        raise HTTPException(409, "Yêu cầu đã được xử lý.")
+    row.status = {"approve": "approved", "reject": "rejected", "cancel": "cancelled"}[
+        data.action
+    ]
+    row.decision_reason = data.reason
+    row.decided_by = user.id
+    row.version += 1
+    db.add(
+        m.Notification(
+            user_id=row.user_id,
+            message="Yêu cầu nhân viên đã có kết quả xử lý. Mở Tiện ích → Yêu cầu để xem. Không có khoản tiền tự động được ghi nhận.",
+        )
+    )
+    svc.audit(db, user, "mobile.request." + data.action, row.id)
+    return request_dto(db, row)

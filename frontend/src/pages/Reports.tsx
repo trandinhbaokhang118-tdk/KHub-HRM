@@ -1,4 +1,5 @@
 import { ChangePasswordButton } from "../ChangePasswordButton";
+import { WifiSettingsLink } from "./AttendanceWifi";
 import { AttendanceDeviceSettings } from "../AttendanceDevice";
 import { MobileInstallCard } from "../MobileApp";
 import { useEffect, useState } from "react";
@@ -283,6 +284,8 @@ export function SettingsPage() {
         }
       />
       <MobileInstallCard />
+      <WifiSettingsLink />
+      <div id="general-settings" />
       {me.can_manage_branch && snapshotQuery.error && (
         <ErrorBox
           error={snapshotQuery.error}

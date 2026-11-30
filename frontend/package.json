@@ -9,10 +9,16 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "test": "vitest run",
-    "e2e": "node ../scripts/e2e.mjs"
+    "e2e": "node ../scripts/e2e.mjs",
+    "mobile:sync": "cap sync",
+    "mobile:android": "cap open android",
+    "mobile:ios": "cap open ios"
   },
   "dependencies": {
     "@aws-amplify/ui-react-liveness": "3.7.0",
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
     "@gsap/react": "2.1.2",
     "@radix-ui/react-dialog": "1.1.6",
     "@tanstack/react-query": "5.80.7",
@@ -25,6 +31,7 @@
     "three": "0.186.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "@eslint/js": "9.28.0",
     "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "4.1.8",

@@ -16,6 +16,7 @@ import { dayKey, clock, hours } from "../time";
 import type { Schedule, Shift } from "../types";
 import type { Task } from "../task-types";
 import "./dashboard.css";
+import { WifiAttendanceAction } from "./AttendanceWifi";
 
 function CafeScene({ empty = false }: { empty?: boolean }) {
   return (
@@ -242,6 +243,7 @@ export function Dashboard() {
           <RotateCw size={18} />
         </button>
       </form>
+      <WifiAttendanceAction />
       <div className="od-columns">
         <div className="od-left">
           <section className="od-hero">

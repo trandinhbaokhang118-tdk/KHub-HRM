@@ -24,3 +24,7 @@ MySchedulePage dùng ShiftWeekCalendar7cột ngày theo kỳ đang chọn; thẻ
 
 ## Chọn đồng nghiệp để xin đổi ca
 Tên đồng nghiệp cùng active shift trở thành nút; API ownschedule bổ sung teammates employee_id/name tốithiểu, swapoptions thêm employee_id. Bấm mở modal chỉtên/ca/giờ rồi Xin đổi ca → chọn ca khác chưa bắtđầu của đúngngười trong tuần + lýdobắtbuộc. Khôngtựnhậpgiờ thayca côngbố, khôngcho chọn cùngshift; ca hiện tại/đãbắtđầu khôngđổi. Không cóca phùhợp thì empty/khóagửi. Giữ quyền/sourceown/lifecycleawaitingrecipient→manager từ API hiệnhữu; đổi chỉ khi validate lại.
+
+## Native mobile WiFi —30/11/2026
+Yêu cầu trực tiếp thay baseline web/PWA: app nhânviên Android/iOS được phép thêm native bridge để đọcSSID/BSSID; webowner chỉ cấuhình. Capacitor8.6.3 táidùng React qua HTTPS origin cùng APP_ORIGIN, không tựdeploy. PluginAndroid xin vịtríchínhxác, kiểmWiFi active/noVPN, iOSNEHotspotNetwork+locationprecise+WiFientitlement. Khôngđọc bằng trìnhduyệt/fakeSSID. Backend bắt đối chiếuSSID/BSSID khi branch cóMACcấuhình, áp dụng proof vào/ra, evidence client_reported_match (khôngtuyênbố attested), giữpasskey/GPS/nonce/independentreview. Khôngtựlấygờlịchtínhlương.
+Acceptance: PG missing/wrongSSID/wrongBSSID/checkout/replay/concurrency; nativecompileAndroid/iOS khi hostcótool; thiếtbịthật cấp/từchốiquyền/đổimạng/HTTPS/passkey cần nghiệmthu. Status ghi phầnchưa kiểmchứng, khôngcoi simulatorWiFi hoặcAPKshelllà chạyE2E.

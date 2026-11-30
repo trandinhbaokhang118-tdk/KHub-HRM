@@ -32,6 +32,7 @@ export function wholeBranchPermission(me: Me, permission: string) {
 }
 export function routeAllowed(me: Me, path: string) {
   if (me.role === "owner") return true;
+  if (path === "/settings/wifi") return false;
   if (
     path.startsWith("/access") ||
     path.startsWith("/payroll-config") ||

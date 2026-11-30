@@ -13,7 +13,27 @@ Cập nhật: 12/10/2026. Phạm vi: workspace `D:\KLTN`. Đây là sổ tích l
 
 Không lưu password/token/cookie/connection URL có credential/PII vào sổ. Không chép toàn bộ log có dữ liệu nhạy cảm. Không coi skip, timeout của công cụ, request đã dispatch hoặc health200 là bằng chứng toàn workflow pass. Không dùng reset Docker/xóa volume/khôi phục đè database như cách sửa mặc định.
 
+## ERR-079 Typecheck trong lúc source đang thay đổi —30/11/2026
+
+- Loại/trạng thái: kiểm chứng frontend; đang xác nhận lại bản nguồn hiện tại.
+- Command: `npm run typecheck` tại frontend, báo `src/pages/EmployeeServices.tsx(66,1767): error TS1005: '}' expected.`
+- Đọc lại file sau command cho thấy dòng66 thuộc queryFn, không còn cấu trúc một dòng tương ứng diagnostic. Source thay đổi trong lúc rà soát; chưa xác minh nguyên nhân cú pháp của bản tại thời điểm compiler đọc. Không sửa code trong task đối chiếu.
+- Lệnh shell kế tiếp chạy Vitest nên exit0 của cả shell không chứng nhận typecheck pass. Vitest riêng: 6 suites/19 tests pass.
+- Lượt pytest `--noconftest` đầu exit1 không có output; chưa xác minh nguyên nhân. Lượt sau đặt JWT_SECRET tổng hợp chỉ trong process, chạy cùng6tests với `-s`: 6passed22.70s. Không suy lượt đầu thất bại assertion sản phẩm.
+- Tiếp: typecheck độc lập bản cuối, kiểm chứng build/backend PostgreSQL/E2E riêng trước nghiệm thu. Evidence: [đối chiếu nhiệm vụ](../verification/THESIS-REQUIREMENTS-AUDIT-2026-11-30.md).
+
+## ERR-080 Argon2 fixture thiếu bộ nhớ khi chạy PostgreSQL mobile messages —30/11/2026
+
+- Loại/trạng thái: môi trường kiểm thử; đang điều tra.
+- Command: `python scripts/run-mobile-services-tests.py` sau khi thêm kiểm tra scope attendance cho `/api/v1/mobile/operations`.
+- Triệu chứng: 4 test qua, sau đó fixture setup tại `hasher.hash(PASSWORD)` lỗi `argon2.exceptions.HashingError: Memory allocation error`; pytest dừng, tổng 4 passed/1 error trong 49.10s. Test scope owner attendance ở sau fixture lỗi nên chưa có kết quả cuối.
+- Nguyên nhân: chưa xác minh. Không đổi Argon2 parameters hoặc fixture auth để né.
+- Tiếp: khi tài nguyên máy ổn định, chạy lại runner cách ly `khub_mobile_services_test`; ghi kết quả JUnit thực tế. Không dùng lượt lỗi để tuyên bố suite pass.
+
 ## Tra cứu nhanh
+
+- ERR-079: rà soát tiêu chí khóa luận 30/11/2026; xem mục cuối sổ: typecheck gặp TS1005 trong lúc source thay đổi.
+- ERR-080: Argon2 fixture memory allocation; xem mục cuối sổ.
 
 | ID | Triệu chứng / từ khóa | Mục |
 |---|---|---|
@@ -284,6 +304,8 @@ Nếu chính cluster workspace mình vừa mở chạy sai cổng, dùng cùng c
 - **Lần gặp13/10/2026:** 13/10 rebrand: build đầu pass11m29s nhưng có sửa brand tiếp. Hai build trung gian bị chủ động dừng sau khi QA phát hiện palette/sidebar cần sửa; chỉ build cuối sau mọi sửa nguồn dùng nghiệm thu. Xem KHUB-BRAND-2026-10-13.md.
 
 ## ERR-017 Sai working directory hoặc tool flags
+
+- 30/11 rà tiêu chí: đọc nhầm `frontend/tsconfig.app.json` không tồn tại; `frontend/tsconfig.json` đã đọc được. Không đổi config sản phẩm; dùng file thực tế cho review, tránh suy tên theo template Vite.
 
 - **Tái diễn 14/11/2026, auth sạch:** `git status --short` báo workspace không có repository; `rg --files` báo không có executable trong PATH. Không đổi file sản phẩm. Dừng dùng Git và chuyển tìm file bằng `Get-ChildItem`/`Select-String`, đọc UTF-8 rõ ràng. Kiểm chứng frontend trực tiếp; evidence tại `docs/verification/AUTH-CLEAN-2026-11-14.md`.
 - **14/11 auth asset:** helper tải ảnh reference thất bại `hosted apps tools/list request failed: DNS`; helper materialize từ transfer trực tiếp cũng `download failed`. Không có file ảnh được tạo; chưa xác minh nguyên nhân mạng. Tiếp tục tạo minh họa qua image generation; không gọi ảnh tham chiếu đã tải thành công.
@@ -1143,4 +1165,46 @@ Lần gặp ERR-013 —30/11/2026 weeklybrowser rerun .weeklytable0, trùngthờ
 
 - ERR-078 resolved30/11: git commit tạo8bebcf1; git push -u origin main exit0, remote main được tạo. git ls-remote xác nhận ref. Không cần gh, không force push, không sửa/xóa dữ liệu nguồn.
 - ERR-074 xác nhận30/11: script .venv/Scripts/python.exe với sys.stdout.reconfigure UTF8 chạy exit0;559tệp staged, không tệp trên40MiB.
+
+30/11 ERR043 WiFi visualQA: global .button.secondary ghiđè màu nút Lấy thông tin WiFi và Chấm công thànhcam, labelChi nhánh wrap. Bổsung specificity scoped .button và nowraplabel; ảnhđầu khôngtính cuối, rerunbrowser.
+30/11 ERR043 WiFi resolved: scoped .button.wifi-capture-button, notificationmodalactions vànowrapbranchlabel; browser1440/360 cuối exit0, mobilefinalảnhđãxem. Typecheck/lint/Ruffpass, PG5passed36.53s. Reloadsameversion dùngcounter để thực sựbỏinputdirty, không chỉrefetchdata.
+30/11 KhubHRM ERR-017: lookup task-shared.tsx/Settings.tsx không tồn tại; inventory xác nhận Tasks.tsx và Reports.tsx exports. Chỉ đọc, chuyển dùng code thật, không suy thiếu tính năng.
+30/11 KhubHRM ERR-017 lookup tiếp: task-hooks.ts không tồn tại và task* Windows wildcard lỗi123. Đã xác nhận TaskDirectory.tsx dùng API staff-tasks từ inventory; ngừng đoán tênfile.
+30/11 KhubHRM ERR-017: ghi CSS dùng frontend prefix trong cwd frontend thất bại trướcghi. Sửa cwd root/path, khôngcoi typecheck là visualpass.
+30/11 ERR017 native inspection: tsconfig.node.json/frontend.gitignore không tồn tại; dùng tsconfig.json/rootgitignore. npm Capacitor cài xong audit0vulnerabilities, peer React19/xstate từ Amplify và scriptapproval warnings ghi nhận, không tự approve scripts hoặc đổi React. AndroidSDK36+JDK21 cósẵn, đang build Gradle.
+30/11 KhubHRM ERR025: browsergoto5173timeout30s; listenercó, mởVite riêng5174 khôngdừngserverchung. ERR017 ghi docs/script nhầmcwdfrontend thấtbạitrướcghi, đã chuyểnroot tuyệtđối. npm dev flagsbịPowerShell parse, Vitevẫn chọn5174vì5173bận.
+30/11 ERR017 native Android build: javac khôngthấy androidx.webkit.WebSettingsCompat vìcapacitor dependency khôngexport transitivecompileAPI. Thêm app directwebkit1.14/credentials1.5 theo docsAndroid, rerunassembleDebug. Khôngxóa passkey hoặc tắtcheck.
+30/11 KhubHRM ERR-043: ảnhmobileheadernavvẫnrender/chồngbrand do cascade employee-app.cssselector3class thắng mobile2class+tag. Đã tăng scoped .app-shell.employee-shell .employee-app-header>nav, giữheaderbrand/tools. Browser đangrerun, khôngcoiảnhchồnglàpass.
+30/11 ERR079 nativebuild memory: Gradle daemon crashed/hs_err_pid34248.log và PowerShell adb query SystemOutOfMemory. Build appjavac đãqua saudependencyfix nhưng chưaAPK. Giảm buildworkers1/heap512m, chờ cácchecks trướcchạy tiếp; khôngdừng process ngoài tácvụ hoặc đổi bộ nhớ hệthống. adb khôngthấy thiếtbịkếtnối, khôngcàiAPK.
+30/11 ERR010 nativewifi PG:6passed1setupError fixturelogin401 tại retentiontest, assertionsnativewifi đãpass. Chưaxácminh nguyênnhân401, khônggọilỗiproduct; rerunfocused saugiảmtảibuild, khôngsửafixtureauth đểné.
+30/11 ERR017 native lint: ESLint quét Android generated native-bridge.js trongbuild báo86lỗi JSvendor. Bổsung ignoresandroid/ios generatednativeproject, giữsrc lint; không sửa vendor hoặc tắt rulechoReact.
+
+30/11 KhubHRM ERR025/043 resolvedUI: serverriêng5174IPv4/DOMContentLoaded, finalbrowser3widthsexit0, headernavhiddenassertpass vàảnhđãxem. LượtcũERRABORTEDkhiHMRđangđổisourcekhôngcoilàproductfailure; finalstablepass. Khôngdừngserverchung, chỉđóngserverkiểmthửriêngsauwork.
+30/11 ERR020 nativeconfig validationpatch anchorprettierkhôngkhớp, applytừchối trướcghi. Đọclạifileđúngformat rồipatch, khôngghi đè thayđổi khác.
+30/11 ERR017 GradlePowerShell: -Dorg.gradle.jvmargs khôngquote bịPowerShelltách thànhtask .gradle.jvmargs. Rerun quote nguyênargument, giữmaxworkers1/heap512; chưagọibuildpass.
+30/11 ERR079 nativebuild resolvedlocal: Java crashlog xácnhậninsufficientnativeRAM. Quote -Dorg.gradle.jvmargs=-Xmx512m + --maxworkers1/--nodaemon assembleDebug exit0 BUILD SUCCESSFUL1m29s,94tasks. Ghiheap512/workers1 projectgradle.properties đểtránhlặp, khôngđổicấuhìnhhệthống. APKdebugchỉshell chưaHTTPSorigin. ERR017 directwebkitdependency đãcompilepass, lintnativegeneratedignoređúng.
+30/11 ERR010 nativeWiFi fixture401 resolvedrerun: focused2passed27.02s vàfullfinal7passed58.65s, khôngauthbypass; nguyênnhân401lượtđầu chưaxácminh. ERR079 APKAndroidbuildpass1m29s, chưaphoneE2E. NativeProof requireWiFi luồngmới luônbật, thiếubranchMAC409, khônggiữlegacyskip.
+30/11 Androiddemo: healthprobe /health404 vì pathđúng /api/health; đọcmain.pyvàprobeđúng200, khôngrestartAPI. MáyảoPixel vừa khởiđộng adb offline lúcgetprop, đangchờboot khôngcoilàappfailed.
+30/11 ERR017 emulatordemo install: adb trạngtháidevice nhưng package service chưa sẵn lúcboot, streamedinstall báo Cantfindservicepackage. Không phảiAPKsignature; bổsung boot_completed guard trướcinstall, chờbootrồirerun.
+Lần gặp ERR-017 —30/11/2026 tiếp weekly: write_stdin session9808 đã không còn sau phiên dài, đọc JUnit trên đĩa để xác nhận: weekly-isolated-final.xml6tests/errors0/failures0/time78.631s. Không chạy lại mutation hoặc đoán session thành công.
+Lần gặp ERR-079 —30/11/2026 weeklyfinal npmtypecheck Node NewSpace allocation OOM ở~300MB, máyđangchạy emulator và côngviệckhác. Khônggọicheckpass, khôngtắttiếntrìnhuser. GiảmNodeheap/semi-space vàchạychecktuầntựsau browser, khôngsửaimplementationđểné.
+ERR02530/11 weekly browser final processkhôngtrảkếtquả nhiều phút trongmôi trường thiếuRAM, đã dừng đúngPID20076 cócommandverify-weeklyoperations; khôngdừngbrowseruser. Giữbằngchứng2lượt1440/360trước đópass, khônggọifinalrerunpass. ERR017 globallint EmployeeServices.tsx parseerror ngoàiphạmvi đangthayđổi; targetedlint cácfiletaskđangchốt.
+30/11 mobile-services ERR017 CoreCLR mémoire: cmd fallback puis python-c quoting SyntaxError avant écriture; retour lecture directe. ERR020 JSX EmployeeServices formatter } expected ligne66, en cours de correction avant validation.
+
+30/11 mobile-services ERR020 resolved JSXsharemissingbrace, Prettier/typecheck lượt sau đã qua; final lint đang chốt. ERR074 iOSCFBundleDisplayName cómojibakeKHubNhânviên, sửa đúngkey thànhASCIIKhubHRM đồngbộCapacitor/Android, khôngđổiBundleID/provisioning. Chưa rebuildAPK/iOS ởtaskUI này.
+30/11 mobile-services ERR017 lookup function-search.ts khôngtồntại; inventoryFunctionSearch.tsx đọcđúng, khôngđổifilekháctask. Ruffpass, PG4passlượtđầu/browser3901440pass; finalgroupcheckđangchốt.
+30/11 tiếp mobile-services ERR017: session51478 hết hiệu lực sau chuyểnturn; khôngđoánpass, đọc evidence trênđĩa vàchạychecks cầnthiết riêng.
+30/11 tiếp mobile-services ERR044: browserERR_CONNECTION_REFUSED5173, devserverkhôngchạy; targetedlint/typecheckexit0. KhởiVite đểkiểmtra, khôngsửaUItheolỗikếtnối.
+
+30/11 mobile-services ERR044resolved: Vite5173ready, rerunbrowser390/1440exit0; targetedlint/typecheckexit0. Khôngsửalogicđểnélỗiserveroff.
+Lần gặp ERR-044 —30/11 phonehomefit browser cổng5174 từscriptcũ connectionrefused; không có mutation. Chuyển5173 devserverhiệnhữu và rerun.
+30/11 taskheader ERR073: browser360 rootOverflow sau đổi view; đang kiểmcascade taskhub grid đểsửa, chưaclaimpass.
+30/11 taskheader ERR073resolved: mainpadding12 headernegative16 gây4pxroot tràn, sửaâm12/scopedwordwrap. Browser3widthsexit0; khôngoverflowhidden đểche.
+Lần gặp ERR-017 —30/11 mobileaccount: rg wildcard backend/app/mobile* và pwa* lỗi123, dùng-g; typecheck/lint unusedButton sautáchaccountcomponent, xóaimportđúngfile/rerun. Nguồnaccount_user6ảnh chỉđọc, khôngpublicPII/source.
+30/11 operations ERR017 FastRefresh warning mixedhookexport; giữhookprivate componentmodule và queryheader riêng cùngcachekey, rerunlint/typecheck.
+30/11 operationalmessages ERR013 harness inheritedaccountTrắngdịu locator khôngkhớp trangaccountđangđổi ởtaskkhác; scopeharnessmessages/history/requests/wage, khôngđổiaccountUIđểnélocator. ERR017Ruffsemicolon2dòngtestđãformat/checkpass. PG6passed52.20s.
+
+## ERR-079 Cache TypeScript bị track từ bản trước —30/11/2026
+- Khi stage lần push mobile, frontend/tsconfig.tsbuildinfo vẫn xuất hiện dù đã thêm ignore; file đã được track trong commit trước. Gỡ khỏi index, giữ cache local và thêm ignore; không ảnh hưởng source.
+- Lần push mobile: asset/ được xác định chứa ảnh chấm công/tài khoản/tin nhắn nên bị loại; android/.gradle, build, iOS generated config/public và verification data bị ignore. Scan token/private-key staged không trả về match.
 

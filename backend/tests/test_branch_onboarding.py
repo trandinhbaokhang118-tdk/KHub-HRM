@@ -69,7 +69,8 @@ def test_wifi_persistence_qr_and_no_payable_work(fixture):
     row = next(x for x in owner.get("/api/v1/branches").json() if x["id"] == bid)
     assert row["wifi_configured"] is True
     employee_row = next(
-        x for x in fixture["clients"]["alice"].get("/api/v1/branches").json()
+        x
+        for x in fixture["clients"]["alice"].get("/api/v1/branches").json()
         if x["id"] == bid
     )
     assert employee_row["wifi_configured"] is None
@@ -156,3 +157,72 @@ def test_two_setup_writers_cannot_overwrite_same_version(fixture):
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(save, ["Network A", "Network B"]))
     assert sorted(results) == [200, 409]
+
+
+def test_wifi_mac_normalization_validation_and_legacy_preservation(fixture):
+    owner = fixture["clients"]["manager"]
+    path = f"/api/v1/branches/{fixture['branch']}/attendance-setup"
+    version = owner.get(path).json()["version"]
+    saved = owner.put(
+        path,
+        json={
+            "version": version,
+            "wifi_ssid": "Test Staff",
+            "wifi_bssid": "02-aa-bb-cc-dd-ee",
+        },
+    )
+    assert saved.status_code == 200
+    assert saved.json()["wifi_bssid"] == "02:AA:BB:CC:DD:EE"
+    read = owner.get(path).json()
+    assert read["wifi_bssid"] == "02:AA:BB:CC:DD:EE"
+    assert read["automatic_checkin_enabled"] is False
+    for name, mac in [
+        ("Test Staff", "invalid"),
+        ("Test Staff", ""),
+        ("", "02:AA:BB:CC:DD:EE"),
+    ]:
+        assert (
+            owner.put(
+                path,
+                json={"version": read["version"], "wifi_ssid": name, "wifi_bssid": mac},
+            ).status_code
+            == 422
+        )
+    # The old SSID-only client preserves MAC when the network has not changed.
+    legacy = owner.put(
+        path, json={"version": read["version"], "wifi_ssid": "Test Staff"}
+    )
+    assert legacy.status_code == 200
+    assert legacy.json()["wifi_bssid"] == read["wifi_bssid"]
+    assert (
+        owner.put(
+            path,
+            json={
+                "version": version,
+                "wifi_ssid": "Stale network",
+                "wifi_bssid": "02:00:00:00:00:01",
+            },
+        ).status_code
+        == 409
+    )
+    # Changing SSID via the older client clears its obsolete associated MAC.
+    changed = owner.put(
+        path, json={"version": legacy.json()["version"], "wifi_ssid": "Other Network"}
+    )
+    assert changed.status_code == 200 and changed.json()["wifi_bssid"] == ""
+    cleared = owner.put(
+        path,
+        json={"version": changed.json()["version"], "wifi_ssid": "", "wifi_bssid": ""},
+    )
+    assert cleared.status_code == 200 and cleared.json()["wifi_bssid"] == ""
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(m.AttendanceSession)) == 0
+        assert db.scalar(select(func.count()).select_from(m.WorkCorrection)) == 0
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(m.Notification)
+                .where(m.Notification.message.like("Đã cập nhật WiFi%"))
+            )
+            == 4
+        )

@@ -1,0 +1,428 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  Wifi,
+  Info,
+  XCircle,
+  SlidersHorizontal,
+  Settings,
+  ChevronRight,
+} from "lucide-react";
+import { api } from "../api";
+import { useWorkspace } from "../workspace";
+import { Button, ErrorBox, Form, Loading, Modal } from "../components";
+import "./attendance-wifi.css";
+
+type WifiSetup = {
+  branch_id: string;
+  version: number;
+  wifi_ssid: string;
+  wifi_bssid: string;
+  automatic_checkin_enabled: boolean;
+};
+export function WifiAttendanceAction() {
+  const { me } = useWorkspace();
+  const nav = useNavigate();
+  const [notice, setNotice] = useState(false);
+  const branches = useQuery({
+    queryKey: ["branches"],
+    queryFn: () =>
+      api<{ id: string; wifi_configured?: boolean | null }[]>("/branches"),
+    enabled: me.role === "owner",
+  });
+  if (me.role !== "owner") return null;
+  return (
+    <>
+      <Button
+        className="wifi-attendance-action"
+        variant="secondary"
+        onClick={() => {
+          if (
+            branches.data?.find((b) => b.id === me.branch.id)
+              ?.wifi_configured === false
+          )
+            setNotice(true);
+          else nav("/attendance");
+        }}
+      >
+        Chấm công
+      </Button>
+      <Modal open={notice} title="Thông báo" onClose={() => setNotice(false)}>
+        <p className="wifi-unconfigured">
+          Chi nhánh {me.branch.name} chưa được cấu hình WiFi. Hãy bổ sung thông
+          tin mạng dùng cho chấm công.
+        </p>
+        <p className="muted">
+          Thông tin WiFi không thay thế xác thực thiết bị hoặc quy trình duyệt
+          công.
+        </p>
+        <div className="wifi-notice-actions">
+          <Button variant="secondary" onClick={() => setNotice(false)}>
+            Quay lại
+          </Button>
+          <Button
+            onClick={() => {
+              setNotice(false);
+              nav("/settings/wifi");
+            }}
+          >
+            Cấu hình WiFi
+          </Button>
+        </div>
+      </Modal>
+    </>
+  );
+}
+export function WifiSettingsLink() {
+  const { me } = useWorkspace();
+  if (me.role !== "owner") return null;
+  return (
+    <section className="wifi-settings-links">
+      <h2>Cài đặt</h2>
+      <div>
+        <a href="#general-settings">
+          <span>
+            <Settings size={27} />
+          </span>
+          Cài đặt chung
+        </a>
+        <Link to="/settings/wifi">
+          <span>
+            <Wifi size={27} />
+          </span>
+          WiFi chấm công
+          <ChevronRight size={16} />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+export function AttendanceWifiPage() {
+  const { me } = useWorkspace();
+  const [selected, setSelected] = useState(me.branch.id);
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  const branches = useQuery({
+    queryKey: ["branches"],
+    queryFn: () =>
+      api<{ id: string; name: string; active: boolean }[]>("/branches"),
+    enabled: me.role === "owner",
+  });
+  if (me.role !== "owner")
+    return (
+      <ErrorBox
+        error={new Error("Chỉ chủ cơ sở được cấu hình WiFi chấm công.")}
+      />
+    );
+  return (
+    <div className="attendance-wifi-page">
+      <header className="wifi-page-heading">
+        <Link
+          to="/settings"
+          aria-label="Quay lại Cài đặt"
+          onClick={(e) => {
+            if (
+              busy ||
+              (dirty &&
+                !window.confirm("Bỏ thay đổi WiFi chưa lưu và quay lại?"))
+            )
+              e.preventDefault();
+          }}
+        >
+          <ArrowLeft size={22} />
+        </Link>
+        <h1>Cấu hình WiFi</h1>
+        <Wifi size={25} />
+      </header>
+      <div className="wifi-branch-filter">
+        <SlidersHorizontal size={20} />
+        <label>
+          Chi nhánh
+          <select
+            aria-label="Chi nhánh cấu hình WiFi"
+            value={selected}
+            onChange={(e) => {
+              if (
+                dirty &&
+                !window.confirm("Bỏ thay đổi WiFi chưa lưu và đổi chi nhánh?")
+              )
+                return;
+              setDirty(false);
+              setSelected(e.target.value);
+            }}
+            disabled={!branches.data || busy}
+          >
+            {!branches.data?.some((b) => b.id === selected) && (
+              <option value={selected}>{me.branch.name}</option>
+            )}
+            {branches.data?.map((b) => (
+              <option value={b.id} key={b.id}>
+                {b.name}
+                {b.active ? "" : " · Tạm khóa"}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {branches.error ? (
+        <ErrorBox error={branches.error} retry={() => branches.refetch()} />
+      ) : (
+        <WifiForm
+          key={selected}
+          branchId={selected}
+          setDirty={setDirty}
+          setBusy={setBusy}
+          active={
+            branches.data?.find((b) => b.id === selected)?.active !== false
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+function WifiForm({
+  branchId,
+  active,
+  setDirty,
+  setBusy,
+}: {
+  branchId: string;
+  active: boolean;
+  setDirty: (value: boolean) => void;
+  setBusy: (value: boolean) => void;
+}) {
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: ["attendance-wifi", branchId],
+    queryFn: () => api<WifiSetup>(`/branches/${branchId}/attendance-setup`),
+    refetchOnWindowFocus: false,
+  });
+  const [autoInfo, setAutoInfo] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  const [reloadError, setReloadError] = useState<unknown>(null);
+  const [reloadVersion, setReloadVersion] = useState(0);
+  if (query.isLoading) return <Loading label="Đang tải cấu hình WiFi…" />;
+  if (query.error)
+    return <ErrorBox error={query.error} retry={() => query.refetch()} />;
+  if (!query.data) return null;
+  return (
+    <>
+      <div className="wifi-information">
+        <Info size={23} />
+        <p>
+          Mỗi chi nhánh lưu một WiFi dùng cho chấm công. Nhập tên mạng và địa
+          chỉ MAC của điểm phát WiFi rồi lưu lại.
+        </p>
+      </div>
+      <Button
+        className="wifi-capture-button"
+        variant="secondary"
+        onClick={() => setAutoInfo(true)}
+      >
+        <Wifi size={20} />
+        Lấy thông tin WiFi hiện tại
+      </Button>
+      <WifiFields
+        key={`${branchId}:${query.data.version}:${reloadVersion}`}
+        setup={query.data}
+        active={active}
+        saved={saved}
+        changed={() => {
+          setSaved(false);
+          setDirty(true);
+        }}
+        onSave={async (ssid, bssid) => {
+          setBusy(true);
+          try {
+            const response = await api<
+              Pick<WifiSetup, "version" | "wifi_ssid" | "wifi_bssid">
+            >(`/branches/${branchId}/attendance-setup`, "PUT", {
+              version: query.data!.version,
+              wifi_ssid: ssid,
+              wifi_bssid: bssid,
+            });
+            client.setQueryData(["attendance-wifi", branchId], {
+              ...query.data,
+              ...response,
+            });
+            setSaved(true);
+            setDirty(false);
+            await Promise.all([
+              client.invalidateQueries({ queryKey: ["branches"] }),
+              client.invalidateQueries({ queryKey: ["notifications"] }),
+              client.invalidateQueries({ queryKey: ["me"] }),
+            ]);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+      <div className="wifi-footer-note">
+        <p>
+          Tên WiFi và MAC được lưu để quản lý cấu hình. Việc lưu không xác minh
+          bạn đang kết nối đúng mạng và không tự tạo giờ công.
+        </p>
+        <Button
+          variant="ghost"
+          disabled={reloading}
+          onClick={async () => {
+            if (!window.confirm("Tải lại và bỏ thay đổi WiFi chưa lưu?"))
+              return;
+            setReloading(true);
+            setReloadError(null);
+            try {
+              const fresh = await api<WifiSetup>(
+                `/branches/${branchId}/attendance-setup`,
+              );
+              client.setQueryData(["attendance-wifi", branchId], fresh);
+              setSaved(false);
+              setReloadVersion((v) => v + 1);
+              setDirty(false);
+            } catch (e) {
+              setReloadError(e);
+            } finally {
+              setReloading(false);
+            }
+          }}
+        >
+          Tải lại cấu hình
+        </Button>
+      </div>
+      {!!reloadError && <ErrorBox error={reloadError} />}
+      <Modal
+        open={autoInfo}
+        title="Lấy thông tin WiFi hiện tại"
+        onClose={() => setAutoInfo(false)}
+      >
+        <div className="wifi-browser-notice">
+          <Info size={22} />
+          <p>
+            Trình duyệt trên điện thoại và máy tính không cung cấp tên WiFi hoặc
+            địa chỉ MAC của điểm phát. Hãy xem thông tin trong cài đặt mạng hoặc
+            trang quản trị router, rồi nhập vào biểu mẫu.
+          </p>
+        </div>
+        <p className="muted">
+          Không dùng địa chỉ MAC riêng tư của điện thoại thay cho MAC điểm phát
+          WiFi.
+        </p>
+        <Button onClick={() => setAutoInfo(false)}>Đã hiểu</Button>
+      </Modal>
+    </>
+  );
+}
+
+function WifiFields({
+  setup,
+  active,
+  onSave,
+  saved,
+  changed,
+}: {
+  setup: WifiSetup;
+  active: boolean;
+  onSave: (ssid: string, bssid: string) => Promise<void>;
+  saved: boolean;
+  changed: () => void;
+}) {
+  const [ssid, setSsid] = useState(setup.wifi_ssid);
+  const [bssid, setBssid] = useState(setup.wifi_bssid || "");
+  return (
+    <Form
+      label="Lưu"
+      disabled={!active}
+      onSubmit={async () => {
+        const name = ssid.trim();
+        const mac = bssid.trim().replace(/-/g, ":").toUpperCase();
+        if (new TextEncoder().encode(name).length > 32)
+          throw new Error("Tên WiFi tối đa 32 byte UTF-8.");
+        if (!name || !mac) throw new Error("Nhập tên WiFi và địa chỉ MAC.");
+        if (!/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mac))
+          throw new Error(
+            "Địa chỉ MAC cần 6 cặp ký tự hex, ví dụ 02:00:00:00:00:01.",
+          );
+        await onSave(name, mac);
+      }}
+    >
+      <div className="wifi-form-fields">
+        <div className="wifi-config-field">
+          <label htmlFor="wifi-name">
+            Tên WiFi <b>*</b>
+          </label>
+          <input
+            id="wifi-name"
+            autoComplete="off"
+            maxLength={32}
+            placeholder="Nhập tên WiFi"
+            value={ssid}
+            onChange={(e) => {
+              setSsid(e.target.value);
+              changed();
+            }}
+          />
+          <button
+            type="button"
+            aria-label="Xóa tên WiFi"
+            onClick={() => {
+              setSsid("");
+              changed();
+              document.getElementById("wifi-name")?.focus();
+            }}
+          >
+            <XCircle size={20} />
+          </button>
+        </div>
+        <div className="wifi-config-field">
+          <label htmlFor="wifi-mac">
+            Địa chỉ MAC <b>*</b>
+          </label>
+          <input
+            id="wifi-mac"
+            autoComplete="off"
+            maxLength={17}
+            spellCheck={false}
+            placeholder="02:00:00:00:00:01"
+            value={bssid}
+            onChange={(e) => {
+              setBssid(e.target.value);
+              changed();
+            }}
+          />
+          <button
+            type="button"
+            aria-label="Xóa địa chỉ MAC"
+            onClick={() => {
+              setBssid("");
+              changed();
+              document.getElementById("wifi-mac")?.focus();
+            }}
+          >
+            <XCircle size={20} />
+          </button>
+        </div>
+      </div>
+      {!active && (
+        <p role="alert">Chi nhánh đang tạm khóa, không thể lưu cấu hình.</p>
+      )}
+      {saved && (
+        <p className="wifi-save-success" role="status">
+          Đã lưu cấu hình WiFi chấm công.
+        </p>
+      )}
+    </Form>
+  );
+}

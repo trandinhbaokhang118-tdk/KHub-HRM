@@ -96,3 +96,7 @@ Trong 05–09/10: xác minh yêu cầu với GVHD, khảo sát 1–2 cơ sở n�
 
 [Ứng dụng nhân viên riêng](39-EMPLOYEE-APP.md): ý tưởng, tính năng/nguồn dữ liệu, ranh giới quyền và triển khai28/11.
 [Danh sách nhân viên và nhập Excel](40-EMPLOYEE-DIRECTORY-EXCEL.md): bảng theo ảnh, form hồ sơ và preview/commit atomic; đơn giá PARTTIMEgiờ/FULLTIMEtháng, trạng thái thực trong STATUS.
+
+[Khub HRM mobile](43-KHUB-HRM-MOBILE.md): giao diện nhân viên/chấm công điện thoại theo13ảnhthamchiếu, màu vàbốcụcKHub; kếtquảtheoSTATUS.
+
+30/11 native attendance đượcngườidùngủyquyền: Android/iOS Capacitor8.6.3 dự ánfrontend/android vàfrontend/ios, đọcWiFi bằngnativeAPI. Scope ngoại lệbaseline39PWA đượcghi ADR025. Chưa tựdeploy/domain/signing hoặc coiAPKshell thànhappchạythật. Vậnhành: docs/operations/MOBILE-WIFI-ATTENDANCE.md.

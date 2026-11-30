@@ -29,3 +29,27 @@ playwright-report/
 # Local browser evidence may contain account or employee data
 /docs/verification/
 
+
+# Native mobile generated output and local signing/config
+/frontend/android/.gradle/
+/frontend/android/**/build/
+/frontend/android/local.properties
+/frontend/android/app/src/main/assets/capacitor.config.json
+/frontend/android/app/src/main/assets/public/
+/frontend/ios/App/App/capacitor.config.json
+/frontend/ios/App/App/public/
+*.keystore
+*.mobileprovision
+
+
+/frontend/android/hs_err_*.log
+/frontend/android/replay_pid*.log
+
+/artifacts/
+
+# Local user images and compiler/native build caches
+/asset/
+/frontend/tsconfig.tsbuildinfo
+/frontend/ios/Pods/
+/frontend/ios/build/
+

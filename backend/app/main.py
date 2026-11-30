@@ -1,3 +1,4 @@
+from .employee_mobile import router as employee_mobile_router
 import logging
 import time
 from contextlib import asynccontextmanager
@@ -100,6 +101,7 @@ app.include_router(employee_records_router)
 app.include_router(attendance_router)
 app.include_router(payroll_delivery_router)
 app.include_router(payroll_router)
+app.include_router(employee_mobile_router)
 app.include_router(public_metrics_router)
 app.include_router(approvals_router)
 app.include_router(recruitment_router)

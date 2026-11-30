@@ -205,6 +205,15 @@ export function EmployeeNotifications() {
               {n.read ? "Đã đọc" : "Chưa đọc"}
             </Badge>
             <p>{n.message}</p>
+            {n.message.includes("tin nhắn") && (
+              <Link to="/employee/messages">Mở tin nhắn</Link>
+            )}
+            {n.message.includes("Yêu cầu nhân viên") && (
+              <Link to="/employee/requests">Xem yêu cầu</Link>
+            )}
+            {n.message.includes("điều chỉnh công") && (
+              <Link to="/attendance?tab=requests">Xem kết quả duyệt công</Link>
+            )}
             <small>
               {date(n.created_at)} · {clock(n.created_at)}
             </small>

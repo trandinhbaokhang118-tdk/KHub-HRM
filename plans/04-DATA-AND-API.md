@@ -120,3 +120,8 @@ Kiểm chứng PostgreSQL thật: `backend/tests/test_account_registration.py`. 
 Migrations0020–0026 cóởsource; kếtquảlocal/PG/browser/finalbuild ghiSTATUS/evidence, khôngtựchứngnhậnproduction hoặc provider thực.
 
 30/11 staff-tasks: GET thêm q(max120 literalwildcardsescaped), due_from/due_to(date HCM ngàycuốiinclusive), employee_id, priority low/medium/high, kết hợp scope trước total/page30. POST/DTO thêm priority,require_photo,notify_completion default medium/false/true; migration0040. submit yêu cầu private image chưadeleted/chưaexpired nếu bật. approve terminal notify creator trongapp khi bật. Không nới quyền hoặc độc lậpduyệt, không công khai file.
+
+30/11 attendance-setup mởrộng wifi_bssid nullable input, outputstring. Normalize aa-bb→AA:BB,6octets; explicitMACphảiđủSSIDpair hoặcblankboth, legacyomittedtươngthích. Migration0043 thêmstring17defaultempty. Notificationowner trongtransaction/audit/version; khônggửi ra ngoài/khôngxácthực mạng. Quyền owner/object/live-session giữ. Xem plan30/STATUS.
+
+30/11 API nativewifi: attendance-device/status thêm wifi_required theo branchBSSID, Proof.wifi gồm ssid/bssid/platformandroid|ios; proof khớpSSIDexact/MACcaseinsensitive dướibranchlock, thiếu/sai403. Events chỉlưu wifi=client_reported_match+platform, khôngrawSSIDMAC. Cópasskey/GPS/noncevàfacepolicygiữ; khôngattestation/autoapprove. ChưacấuhìnhMAC giữnghiệpvụcũ, cầnownerlưuMAC đểbậtluồng WiFi. ADR025/vậnhành MOBILE-WIFI-ATTENDANCE.
+30/11 nativeWiFi chốtpolicy theo yêu cầu mới: proof vào/ra luônbắtWiFiphone; branchthiếuSSID/BSSID→409 (không fallbacklegacy), missing/wrongnetwork403. Statuswifi_required=true vàwifi_configured. Điều này thay ghi chú tươngthíchWifiGateởtrên; clientproof vẫnnotattested, khôngtựapprove.

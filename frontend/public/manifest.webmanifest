@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "KHub · Quản lý đội ngũ",
-  "short_name": "KHub",
+  "name": "Khub HRM",
+  "short_name": "Khub HRM",
   "description": "Lịch làm việc và quản lý nhân viên cho cơ sở đồ ăn, thức uống.",
   "lang": "vi",
   "start_url": "/app",

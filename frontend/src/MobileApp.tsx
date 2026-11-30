@@ -14,7 +14,7 @@ export function MobileInstallCard() {
   }, []);
   return <section className="panel padded mobile-install-card" id="install" aria-labelledby="install-title">
     <Smartphone size={28} aria-hidden="true" />
-    <h2 id="install-title">KHub trên điện thoại</h2>
+    <h2 id="install-title">Cài Khub HRM trên điện thoại</h2>
     {installed ? <p><CheckCircle2 size={18} aria-hidden="true" /> Bạn đang mở ứng dụng từ màn hình chính.</p> : <>
       <p>Mở nhanh lịch làm việc và quản lý đội ngũ từ màn hình chính của bạn.</p>
       {available && <button className="button" disabled={busy} onClick={async () => {
@@ -29,7 +29,7 @@ export function MobileInstallCard() {
         <li><strong>Android:</strong> mở menu trình duyệt, chọn Cài ứng dụng hoặc Thêm vào màn hình chính.</li>
         <li><strong>iPhone:</strong> mở mục Chia sẻ, chọn Thêm vào màn hình chính.</li>
       </ol>
-      <p className="muted">Dùng địa chỉ HTTPS của KHub trên điện thoại. Các thao tác công việc cần kết nối mạng.</p>
+      <p className="muted">Dùng địa chỉ HTTPS của Cài Khub HRM trên điện thoại. Các thao tác công việc cần kết nối mạng.</p>
     </>}
     {message && <p role="status">{message}</p>}
   </section>;

@@ -1,0 +1,869 @@
+import { useState, useRef } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  MessageCircle,
+  Plus,
+  Users,
+  Bell,
+  Share2,
+  CheckCircle2,
+  Clock3,
+  Search,
+  Headphones,
+  Home,
+} from "lucide-react";
+import { api } from "../api";
+import { useWorkspace } from "../workspace";
+import {
+  Badge,
+  Button,
+  ErrorBox,
+  Field,
+  Form,
+  Loading,
+  Modal,
+} from "../components";
+import { clock, date } from "../time";
+import { OperationalMessages } from "./OperationalMessages";
+
+type Conversation = {
+  id: string;
+  title: string;
+  members: { id: string; name: string }[];
+  group: boolean;
+  last_message: string | null;
+  updated_at: string;
+};
+type Message = {
+  id: string;
+  sender_id: string;
+  sender_name: string;
+  body: string;
+  created_at: string;
+};
+export function EmployeeMessages() {
+  const [operationsOpen, setOperationsOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const { me } = useWorkspace();
+  const operations = useQuery({
+    queryKey: ["mobile-operations", me.branch.id],
+    queryFn: () =>
+      api<{ title: string; read: boolean }[]>("/mobile/operations"),
+    refetchInterval: 15000,
+  });
+  const [composerVersion, setComposerVersion] = useState(0);
+  const [selected, setSelected] = useState<Conversation | null>(null),
+    [create, setCreate] = useState<"direct" | "group" | null>(null),
+    [members, setMembers] = useState<string[]>([]),
+    [page, setPage] = useState(1),
+    [messagePage, setMessagePage] = useState(1);
+  const pendingMessage = useRef<{ body: string; key: string } | null>(null);
+  const conversations = useQuery({
+    queryKey: ["mobile-conversations", me.branch.id, page],
+    queryFn: () => api<Conversation[]>(`/mobile/conversations?page=${page}`),
+    refetchInterval: 10000,
+  });
+  const peers = useQuery({
+    queryKey: ["mobile-peers", me.branch.id],
+    queryFn: () => api<{ id: string; name: string }[]>("/mobile/peers"),
+    enabled: !!create,
+  });
+  const messages = useQuery({
+    queryKey: ["mobile-messages", selected?.id, messagePage],
+    queryFn: () =>
+      api<Message[]>(
+        `/mobile/conversations/${selected!.id}/messages?page=${messagePage}`,
+      ),
+    enabled: !!selected,
+    refetchInterval: 5000,
+  });
+  return (
+    <div className="hrm-page hrm-messages">
+      <header className="hrm-task-header hrm-messages-header">
+        <h1>{operationsOpen ? "Tin nhắn vận hành" : "Tin nhắn"}</h1>
+        <div>
+          {operationsOpen && (
+            <button
+              type="button"
+              aria-label="Quay lại tin nhắn"
+              onClick={() => setOperationsOpen(false)}
+            >
+              <ArrowLeft size={21} />
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Tìm cuộc trò chuyện"
+            onClick={() => setSearchOpen(!searchOpen)}
+          >
+            <Search size={21} />
+          </button>
+          <Link to="/employee/requests" aria-label="Góp ý, báo lỗi">
+            <Headphones size={21} />
+          </Link>
+          <Link to="/employee" aria-label="Về trang chủ">
+            <Home size={21} />
+          </Link>
+        </div>
+      </header>
+      {searchOpen && !operationsOpen && (
+        <input
+          className="hrm-message-search"
+          aria-label="Tìm tên cuộc trò chuyện"
+          placeholder="Tìm cuộc trò chuyện…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      )}
+      {operationsOpen ? (
+        <OperationalMessages />
+      ) : !selected ? (
+        <>
+          <section className="hrm-card">
+            <div className="hrm-section-title">
+              <Button
+                onClick={() => {
+                  setCreate("direct");
+                  setMembers([]);
+                }}
+              >
+                <Plus size={18} />
+                Tin nhắn mới
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setCreate("group");
+                  setMembers([]);
+                }}
+              >
+                <Users size={18} />
+                Tạo nhóm
+              </Button>
+            </div>
+            <button
+              type="button"
+              className="hrm-operation-entry"
+              onClick={() => setOperationsOpen(true)}
+            >
+              <Bell size={22} />
+              <span>
+                <strong>Tin nhắn vận hành</strong>
+                <small>
+                  {operations.data?.[0]?.title || "Chưa có tin nhắn vận hành"}
+                </small>
+              </span>
+              {operations.data?.some((x) => !x.read) && (
+                <i aria-label="Có thông báo chưa đọc" />
+              )}
+            </button>
+            <Link className="hrm-channel-link" to="/internal/bulletins">
+              Kênh thông báo cơ sở
+            </Link>
+            {conversations.isLoading ? (
+              <Loading />
+            ) : conversations.error ? (
+              <ErrorBox
+                error={conversations.error}
+                retry={() => conversations.refetch()}
+              />
+            ) : !conversations.data?.length ? (
+              <div className="hrm-empty">
+                <MessageCircle size={35} />
+                <h2>Chưa có cuộc trò chuyện</h2>
+                <p>Bắt đầu trao đổi công việc với người trong chi nhánh.</p>
+              </div>
+            ) : (
+              conversations.data
+                .filter((c) =>
+                  `${c.title} ${c.members.map((m) => m.name).join(" ")}`
+                    .toLocaleLowerCase("vi")
+                    .includes(search.toLocaleLowerCase("vi")),
+                )
+                .map((c) => (
+                  <button
+                    className="hrm-conversation"
+                    type="button"
+                    key={c.id}
+                    onClick={() => {
+                      setSelected(c);
+                      setMessagePage(1);
+                    }}
+                  >
+                    <MessageCircle size={23} />
+                    <span>
+                      <strong>
+                        {c.group
+                          ? c.title
+                          : c.members.find((m) => m.id !== me.id)?.name ||
+                            c.title}
+                      </strong>
+                      <small>{c.last_message || "Chưa có tin nhắn"}</small>
+                    </span>
+                    <small>{date(c.updated_at)}</small>
+                  </button>
+                ))
+            )}
+            <div className="hrm-service-pagination">
+              <Button
+                variant="secondary"
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Trước
+              </Button>
+              <span>Trang {page}</span>
+              <Button
+                variant="secondary"
+                disabled={(conversations.data?.length || 0) < 30}
+                onClick={() => setPage(page + 1)}
+              >
+                Sau
+              </Button>
+            </div>
+          </section>
+        </>
+      ) : (
+        <section className="hrm-card">
+          <div className="hrm-section-title">
+            <Button variant="secondary" onClick={() => setSelected(null)}>
+              <ArrowLeft size={17} />
+              Quay lại
+            </Button>
+            <h2>
+              {selected.group
+                ? selected.title
+                : selected.members.find((m) => m.id !== me.id)?.name}
+            </h2>
+          </div>
+          <details>
+            <summary>Thành viên ({selected.members.length})</summary>
+            <p>{selected.members.map((m) => m.name).join(", ")}</p>
+          </details>
+          <div className="hrm-message-feed" aria-label="Nội dung trò chuyện">
+            {messages.isLoading ? (
+              <Loading />
+            ) : messages.error ? (
+              <ErrorBox
+                error={messages.error}
+                retry={() => messages.refetch()}
+              />
+            ) : !messages.data?.length ? (
+              <p>Chưa có tin nhắn trong trang này.</p>
+            ) : (
+              messages.data.map((m) => (
+                <article
+                  key={m.id}
+                  className={`hrm-message ${m.sender_id === me.id ? "is-mine" : ""}`}
+                >
+                  <small>{m.sender_name}</small>
+                  <p>{m.body}</p>
+                  <small>
+                    {date(m.created_at)} · {clock(m.created_at)}
+                  </small>
+                </article>
+              ))
+            )}
+          </div>
+          <div className="hrm-service-pagination">
+            <Button
+              variant="secondary"
+              disabled={(messages.data?.length || 0) < 50}
+              onClick={() => setMessagePage(messagePage + 1)}
+            >
+              Tin cũ hơn
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={messagePage === 1}
+              onClick={() => setMessagePage(messagePage - 1)}
+            >
+              Tin mới hơn
+            </Button>
+          </div>
+          <Form
+            key={`${selected.id}:${composerVersion}`}
+            label="Gửi tin nhắn"
+            onSubmit={async (f) => {
+              const body = String(f.get("body")).trim();
+              if (
+                !pendingMessage.current ||
+                pendingMessage.current.body !== body
+              )
+                pendingMessage.current = { body, key: crypto.randomUUID() };
+              await api(
+                `/mobile/conversations/${selected.id}/messages`,
+                "POST",
+                { body, client_key: pendingMessage.current.key },
+              );
+              pendingMessage.current = null;
+              setComposerVersion((v) => v + 1);
+              setMessagePage(1);
+              await messages.refetch();
+              await conversations.refetch();
+            }}
+          >
+            <Field label="Nội dung tin nhắn">
+              <textarea
+                name="body"
+                required
+                minLength={1}
+                maxLength={2000}
+                rows={3}
+              />
+            </Field>
+            <small>Tin nhắn được lưu trong hệ thống KHub.</small>
+          </Form>
+        </section>
+      )}
+      <Modal
+        open={!!create}
+        title={create === "group" ? "Tạo nhóm làm việc" : "Tin nhắn mới"}
+        onClose={() => setCreate(null)}
+      >
+        {peers.isLoading ? (
+          <Loading />
+        ) : peers.error ? (
+          <ErrorBox error={peers.error} retry={() => peers.refetch()} />
+        ) : (
+          <Form
+            label={create === "group" ? "Tạo nhóm" : "Bắt đầu trò chuyện"}
+            disabled={!members.length}
+            onSubmit={async (f) => {
+              const c = await api<Conversation>(
+                "/mobile/conversations",
+                "POST",
+                {
+                  members,
+                  title: String(f.get("title") || ""),
+                  group: create === "group",
+                },
+              );
+              setSelected(c);
+              setMessagePage(1);
+              setCreate(null);
+              await conversations.refetch();
+            }}
+          >
+            {create === "group" && (
+              <Field label="Tên nhóm">
+                <input name="title" required maxLength={120} />
+              </Field>
+            )}
+            <fieldset className="hrm-member-picker">
+              <legend>Đồng nghiệp cùng chi nhánh</legend>
+              {!peers.data?.length ? (
+                <p>Chưa có người nhận phù hợp.</p>
+              ) : (
+                peers.data.map((p) => (
+                  <label key={p.id}>
+                    <input
+                      type={create === "group" ? "checkbox" : "radio"}
+                      name="peer"
+                      checked={members.includes(p.id)}
+                      onChange={(e) =>
+                        setMembers(
+                          create === "group"
+                            ? e.target.checked
+                              ? [...members, p.id]
+                              : members.filter((id) => id !== p.id)
+                            : [p.id],
+                        )
+                      }
+                    />
+                    {p.name}
+                  </label>
+                ))
+              )}
+            </fieldset>
+          </Form>
+        )}
+      </Modal>
+    </div>
+  );
+}
+
+type ServiceRequest = {
+  id: string;
+  name: string;
+  kind: "advance" | "salary_review" | "feedback";
+  amount_vnd: number | null;
+  reason: string;
+  status: string;
+  decision_reason: string;
+  version: number;
+  created_at: string;
+};
+const requestKinds = {
+  advance: "Tạm ứng lương",
+  salary_review: "Đề nghị điều chỉnh lương",
+  feedback: "Góp ý / báo lỗi",
+};
+const requestStates: Record<string, string> = {
+  pending: "Chờ xử lý",
+  approved: "Đã chấp thuận",
+  rejected: "Từ chối",
+  cancelled: "Đã hủy",
+};
+export function EmployeeServiceRequests() {
+  const { me } = useWorkspace();
+  const [kind, setKind] = useState<ServiceRequest["kind"] | null>(null),
+    [page, setPage] = useState(1),
+    [decision, setDecision] = useState<{
+      row: ServiceRequest;
+      action: string;
+    } | null>(null);
+  const clientKey = useRef(crypto.randomUUID());
+  const query = useQuery({
+    queryKey: ["mobile-requests", me.branch.id, page],
+    queryFn: () => api<ServiceRequest[]>(`/mobile/requests?page=${page}`),
+  });
+  return (
+    <div className="hrm-page">
+      <header className="hrm-page-title">
+        <p>KHUB HRM · YÊU CẦU</p>
+        <h1>
+          {me.role === "owner" ? "Xử lý yêu cầu nhân viên" : "Yêu cầu của tôi"}
+        </h1>
+        <span>Tạm ứng, trao đổi về lương và góp ý cho cơ sở.</span>
+      </header>
+      {me.role === "employee" && (
+        <section className="hrm-card hrm-request-shortcuts">
+          {Object.entries(requestKinds).map(([k, label]) => (
+            <Button
+              key={k}
+              variant="secondary"
+              onClick={() => {
+                clientKey.current = crypto.randomUUID();
+                setKind(k as ServiceRequest["kind"]);
+              }}
+            >
+              <Plus size={17} />
+              {label}
+            </Button>
+          ))}
+        </section>
+      )}
+      <section className="hrm-card">
+        <p className="hrm-muted">
+          Chấp thuận yêu cầu là kết quả trao đổi. Tiền tạm ứng, chứng từ và đơn
+          giá lương được quản lý ghi nhận riêng; hệ thống không tự trừ hoặc tăng
+          lương.
+        </p>
+        {query.isLoading ? (
+          <Loading />
+        ) : query.error ? (
+          <ErrorBox error={query.error} retry={() => query.refetch()} />
+        ) : !query.data?.length ? (
+          <div className="hrm-empty">
+            <FileRequestIcon />
+            <h2>Chưa có yêu cầu</h2>
+            <p>Yêu cầu và kết quả xử lý sẽ xuất hiện tại đây.</p>
+          </div>
+        ) : (
+          query.data.map((r) => (
+            <article className="hrm-service-request" key={r.id}>
+              <Badge tone={r.status === "approved" ? "green" : "amber"}>
+                {requestStates[r.status]}
+              </Badge>
+              <h2>{requestKinds[r.kind]}</h2>
+              {me.role === "owner" && <p>{r.name}</p>}
+              {r.amount_vnd && (
+                <strong>{r.amount_vnd.toLocaleString("vi-VN")}đ</strong>
+              )}
+              <p>{r.reason}</p>
+              <small>
+                {date(r.created_at)} · {clock(r.created_at)}
+              </small>
+              {r.decision_reason && <p>Kết quả: {r.decision_reason}</p>}
+              {r.status === "pending" && (
+                <div className="hrm-request-shortcuts">
+                  {(me.role === "owner"
+                    ? ["approve", "reject"]
+                    : ["cancel"]
+                  ).map((a) => (
+                    <Button
+                      key={a}
+                      variant="secondary"
+                      onClick={() => setDecision({ row: r, action: a })}
+                    >
+                      {a === "approve"
+                        ? "Chấp thuận"
+                        : a === "reject"
+                          ? "Từ chối"
+                          : "Hủy yêu cầu"}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </article>
+          ))
+        )}
+        <div className="hrm-service-pagination">
+          <Button
+            disabled={page === 1}
+            variant="secondary"
+            onClick={() => setPage(page - 1)}
+          >
+            Trước
+          </Button>
+          <span>Trang {page}</span>
+          <Button
+            disabled={(query.data?.length || 0) < 30}
+            variant="secondary"
+            onClick={() => setPage(page + 1)}
+          >
+            Sau
+          </Button>
+        </div>
+      </section>
+      <Modal
+        open={!!kind}
+        title={kind ? requestKinds[kind] : "Yêu cầu"}
+        onClose={() => setKind(null)}
+      >
+        {kind && (
+          <Form
+            label="Gửi yêu cầu"
+            onSubmit={async (f) => {
+              await api("/mobile/requests", "POST", {
+                kind,
+                amount_vnd: f.get("amount") ? Number(f.get("amount")) : null,
+                reason: f.get("reason"),
+                client_key: clientKey.current,
+              });
+              setKind(null);
+              setPage(1);
+              await query.refetch();
+            }}
+          >
+            {kind !== "feedback" && (
+              <Field
+                label={
+                  kind === "advance"
+                    ? "Số tiền muốn tạm ứng (VND)"
+                    : "Mức lương đề xuất (VND, tùy chọn)"
+                }
+              >
+                <input
+                  name="amount"
+                  type="number"
+                  min="1"
+                  max="1000000000"
+                  step="1"
+                  required={kind === "advance"}
+                />
+              </Field>
+            )}
+            <Field label="Lý do và nội dung đề nghị">
+              <textarea
+                name="reason"
+                minLength={10}
+                maxLength={1000}
+                required
+                rows={4}
+              />
+            </Field>
+          </Form>
+        )}
+      </Modal>
+      <Modal
+        open={!!decision}
+        title="Xử lý yêu cầu"
+        onClose={() => setDecision(null)}
+      >
+        {decision && (
+          <Form
+            label="Xác nhận"
+            onSubmit={async (f) => {
+              await api(
+                `/mobile/requests/${decision.row.id}/decision`,
+                "POST",
+                {
+                  action: decision.action,
+                  version: decision.row.version,
+                  reason: f.get("reason"),
+                },
+              );
+              setDecision(null);
+              await query.refetch();
+            }}
+          >
+            <Field label="Lý do xử lý">
+              <textarea
+                name="reason"
+                required
+                minLength={10}
+                maxLength={1000}
+              />
+            </Field>
+          </Form>
+        )}
+      </Modal>
+    </div>
+  );
+}
+function FileRequestIcon() {
+  return <Clock3 size={30} />;
+}
+
+export function EmployeePayHub() {
+  const { me } = useWorkspace();
+  const rates = useQuery({
+    queryKey: ["mobile-wage-history", me.branch.id],
+    queryFn: () =>
+      api<
+        {
+          id: string;
+          effective_day: string;
+          hourly_vnd: number | null;
+          monthly_vnd: number | null;
+          reason: string;
+        }[]
+      >("/mobile/wage-history"),
+  });
+  return (
+    <div className="hrm-page">
+      <header className="hrm-page-title">
+        <p>KHUB HRM · THU NHẬP CÁ NHÂN</p>
+        <h1>Lương của tôi</h1>
+        <span>Đơn giá, phiếu lương và các đề nghị đã gửi.</span>
+      </header>
+      <section className="hrm-card hrm-account-links">
+        <Link to="/payroll">
+          <span>Phiếu lương và số còn phải trả</span>
+          <ArrowLeft className="hrm-arrow-forward" size={18} />
+        </Link>
+        <Link to="/employee/requests">
+          <span>Tạm ứng và đề nghị điều chỉnh lương</span>
+          <ArrowLeft className="hrm-arrow-forward" size={18} />
+        </Link>
+      </section>
+      <section className="hrm-card">
+        <h2>Lịch sử đơn giá</h2>
+        <p className="hrm-muted">
+          Mức theo ngày hiệu lực, không phải số lương thực nhận. Chưa áp dụng
+          quy tắc tự động tăng lương.
+        </p>
+        {rates.isLoading ? (
+          <Loading />
+        ) : rates.error ? (
+          <ErrorBox error={rates.error} retry={() => rates.refetch()} />
+        ) : !rates.data?.length ? (
+          <p>Chưa có đơn giá được cấu hình.</p>
+        ) : (
+          rates.data.map((r) => (
+            <article className="hrm-service-request" key={r.id}>
+              <strong>
+                {(r.monthly_vnd ?? r.hourly_vnd ?? 0).toLocaleString("vi-VN")}đ/
+                {r.monthly_vnd !== null ? "tháng" : "giờ"}
+              </strong>
+              <p>Hiệu lực từ {r.effective_day}</p>
+              <small>{r.reason}</small>
+            </article>
+          ))
+        )}
+      </section>
+      <section className="hrm-card">
+        <h2>Lương đang giữ</h2>
+        <p className="hrm-muted">
+          Cơ sở chưa cấu hình sổ giữ lương riêng. Khoản còn phải trả trên phiếu
+          lương không được coi là lương bị giữ.
+        </p>
+        <Link to="/employee/requests">Gửi yêu cầu đối soát với cơ sở</Link>
+      </section>
+    </div>
+  );
+}
+
+type Session = {
+  id: string;
+  name: string;
+  employee_id: string;
+  start_at: string;
+  end_at: string | null;
+  status: string;
+  correction_id: string | null;
+  events: {
+    kind: string;
+    server_time: string;
+    proof: Record<string, unknown>;
+  }[];
+};
+const sessionStates: Record<string, string> = {
+  open: "Đang mở ca",
+  pending_review: "Chờ đối chiếu công",
+  pending: "Chờ duyệt",
+  approved: "Đã duyệt",
+  rejected: "Từ chối",
+  abandoned: "Kết thúc ngoại lệ",
+  cancelled: "Đã hủy",
+};
+export function EmployeeAttendanceHistory() {
+  const { me } = useWorkspace();
+  const [page, setPage] = useState(1),
+    [selected, setSelected] = useState<Session | null>(null),
+    [shareMessage, setShareMessage] = useState("");
+  const query = useQuery({
+    queryKey: ["mobile-attendance-history", me.branch.id, page],
+    queryFn: () =>
+      api<{ items: Session[]; total: number }>(
+        `/attendance-device/sessions?page=${page}`,
+      ),
+  });
+  return (
+    <div className="hrm-page">
+      <header className="hrm-page-title">
+        <p>KHUB HRM · LỊCH SỬ CÔNG</p>
+        <h1>Nhật ký ca làm</h1>
+        <span>Thời gian ghi nhận và kết quả duyệt từng phiên.</span>
+      </header>
+      <section className="hrm-card">
+        {query.isLoading ? (
+          <Loading />
+        ) : query.error ? (
+          <ErrorBox error={query.error} retry={() => query.refetch()} />
+        ) : !query.data?.items.length ? (
+          <div className="hrm-empty">
+            <Clock3 size={30} />
+            <h2>Chưa có phiên chấm công</h2>
+            <Link to="/attendance">Mở chấm công</Link>
+          </div>
+        ) : (
+          query.data.items.map((s) => (
+            <button
+              className="hrm-conversation"
+              key={s.id}
+              type="button"
+              onClick={() => {
+                setSelected(s);
+                setShareMessage("");
+              }}
+            >
+              <Clock3 size={24} />
+              <span>
+                <strong>
+                  {date(s.start_at)} · {clock(s.start_at)} →{" "}
+                  {s.end_at ? clock(s.end_at) : "Đang mở"}
+                </strong>
+                <small>{sessionStates[s.status] || s.status}</small>
+              </span>
+            </button>
+          ))
+        )}
+        <div className="hrm-service-pagination">
+          <Button
+            variant="secondary"
+            disabled={page === 1}
+            onClick={() => setPage(page - 1)}
+          >
+            Trước
+          </Button>
+          <span>Trang {page}</span>
+          <Button
+            variant="secondary"
+            disabled={page * 30 >= (query.data?.total || 0)}
+            onClick={() => setPage(page + 1)}
+          >
+            Sau
+          </Button>
+        </div>
+      </section>
+      <Modal
+        open={!!selected}
+        title="Chi tiết ca làm"
+        onClose={() => setSelected(null)}
+      >
+        {selected && (
+          <div className="hrm-session-detail">
+            <div className="hrm-session-result">
+              <CheckCircle2 size={38} />
+              <h2>
+                {selected.end_at
+                  ? "Bạn đã kết thúc phiên làm việc"
+                  : "Phiên làm việc đang mở"}
+              </h2>
+              <Badge tone={selected.status === "approved" ? "green" : "amber"}>
+                {sessionStates[selected.status] || selected.status}
+              </Badge>
+            </div>
+            <dl>
+              <div>
+                <dt>Nhân viên</dt>
+                <dd>{selected.name}</dd>
+              </div>
+              <div>
+                <dt>Chi nhánh</dt>
+                <dd>{me.branch.name}</dd>
+              </div>
+              <div>
+                <dt>Vào ca</dt>
+                <dd>
+                  {date(selected.start_at)} · {clock(selected.start_at)}
+                </dd>
+              </div>
+              <div>
+                <dt>Ra ca</dt>
+                <dd>
+                  {selected.end_at
+                    ? `${date(selected.end_at)} · ${clock(selected.end_at)}`
+                    : "Chưa ra ca"}
+                </dd>
+              </div>
+            </dl>
+            <h3>Lịch sử xác minh</h3>
+            {selected.events.map((e, i) => (
+              <p key={i}>
+                {e.kind === "in"
+                  ? "Vào ca"
+                  : e.kind === "out"
+                    ? "Ra ca"
+                    : "Kết thúc ngoại lệ"}{" "}
+                · {date(e.server_time)} {clock(e.server_time)}
+                <small>
+                  {e.proof.face === "provider_matched"
+                    ? "Camera đã khớp mẫu"
+                    : e.kind === "abandon"
+                      ? "Không có xác minh ra ca"
+                      : "Thiết bị / vị trí theo kết quả server"}
+                </small>
+              </p>
+            ))}
+            <p className="hrm-muted">
+              Giờ vào/ra không phải số giờ được trả lương. Khoảng nghỉ và công
+              cần quản lý đối chiếu trước khi duyệt.
+            </p>
+            <Link to="/attendance?tab=requests">
+              Xem yêu cầu và lịch sử duyệt
+            </Link>
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                const text = `Khub HRM · Ca làm ${date(selected.start_at)}: ${clock(selected.start_at)} → ${selected.end_at ? clock(selected.end_at) : "đang mở"}. ${sessionStates[selected.status] || selected.status}.`;
+                try {
+                  if (navigator.share)
+                    await navigator.share({ title: "Ca làm Khub HRM", text });
+                  else {
+                    await navigator.clipboard.writeText(text);
+                    setShareMessage(
+                      "Đã sao chép thông tin ca, không kèm hồ sơ xác minh.",
+                    );
+                  }
+                } catch {
+                  setShareMessage("Chưa chia sẻ. Bạn có thể thử lại.");
+                }
+              }}
+            >
+              <Share2 size={18} />
+              Chia sẻ thông tin ca
+            </Button>
+            {shareMessage && <p role="status">{shareMessage}</p>}
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}

@@ -100,6 +100,7 @@ export function HeaderTools() {
         { path: "/payroll/kpi", label: "Đánh giá KPI" },
         { path: "/payroll/performance", label: "Thưởng hiệu suất" },
         { path: "/account/security", label: "Bảo mật tài khoản" },
+        { path: "/settings/wifi", label: "WiFi chấm công" },
         ...catalogLinks,
         ...payrollPolicyLinks,
       ]
@@ -146,8 +147,8 @@ export function HeaderTools() {
         </button>
         <button
           className="icon-button header-messages"
-          aria-label="Thông tin hỗ trợ"
-          onClick={() => setPanel("support")}
+          aria-label="Tin nhắn đội ngũ"
+          onClick={() => nav("/employee/messages")}
         >
           <MessageSquare size={20} />
         </button>

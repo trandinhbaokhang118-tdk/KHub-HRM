@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, func
 from pydantic import Field, model_validator
 import base64
+import re
 import qrcode
 from qrcode.image.svg import SvgPathFillImage
 from .config import ORIGIN
@@ -48,12 +49,25 @@ class BranchStatus(Schema):
 
 class AttendanceSetup(Schema):
     wifi_ssid: str = Field(max_length=32)
+    wifi_bssid: str | None = Field(default=None, max_length=17)
     version: int = Field(ge=1)
 
     @model_validator(mode="after")
     def ssid_bytes(self):
         if len(self.wifi_ssid.encode("utf-8")) > 32:
             raise ValueError("Tên Wi-Fi tối đa 32 byte UTF-8.")
+        if self.wifi_bssid is not None:
+            self.wifi_bssid = self.wifi_bssid.strip().upper().replace("-", ":")
+            if self.wifi_bssid and not re.fullmatch(
+                r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}", self.wifi_bssid
+            ):
+                raise ValueError(
+                    "Địa chỉ MAC gồm 6 cặp ký tự hex, ngăn cách bằng dấu hai chấm."
+                )
+            if bool(self.wifi_ssid) != bool(self.wifi_bssid):
+                raise ValueError(
+                    "Nhập đủ tên WiFi và địa chỉ MAC, hoặc để trống cả hai để xóa cấu hình."
+                )
         return self
 
 
@@ -135,7 +149,9 @@ def branches(user=Depends(actor), db=Depends(get_db)):
                 "demo": branch.demo,
                 "version": branch.revision,
                 "onboarding_pending": branch.onboarding_pending,
-                "wifi_configured": bool(branch.wifi_ssid) if user.role == "owner" else None,
+                "wifi_configured": bool(branch.wifi_ssid)
+                if user.role == "owner"
+                else None,
                 "owner_name": owner.name if owner else "Chưa cấp chủ cơ sở",
                 "employee_count": db.scalar(employee_query)
                 if user.role != "admin"
@@ -229,6 +245,7 @@ def attendance_setup(bid: str, user=Depends(owner), db=Depends(get_db)):
         "branch_id": branch.id,
         "version": branch.revision,
         "wifi_ssid": branch.wifi_ssid,
+        "wifi_bssid": branch.wifi_bssid,
         "login": user.login,
         "url": url,
         "image": "data:image/svg+xml;base64," + base64.b64encode(svg).decode(),
@@ -260,6 +277,10 @@ def save_attendance_setup(
     if not branch.active:
         raise HTTPException(409, "Cơ sở đã ngừng hoạt động.")
     svc.expected(branch.revision, data.version)
+    if data.wifi_bssid is not None:
+        branch.wifi_bssid = data.wifi_bssid
+    elif branch.wifi_ssid != data.wifi_ssid or not data.wifi_ssid:
+        branch.wifi_bssid = ""
     branch.wifi_ssid = data.wifi_ssid
     branch.revision += 1
     db.add(
@@ -270,7 +291,17 @@ def save_attendance_setup(
             resource_id=bid,
         )
     )
-    return {"version": branch.revision, "wifi_ssid": branch.wifi_ssid}
+    db.add(
+        m.Notification(
+            user_id=user.id,
+            message="Đã cập nhật WiFi chấm công cho chi nhánh " + branch.name,
+        )
+    )
+    return {
+        "version": branch.revision,
+        "wifi_ssid": branch.wifi_ssid,
+        "wifi_bssid": branch.wifi_bssid,
+    }
 
 
 @router.get("/branches/{bid}/attendance-setup/check")

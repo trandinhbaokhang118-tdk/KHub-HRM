@@ -90,8 +90,33 @@ class Proof(Schema):
     challenge_id: str
     credential: dict
     location: GPS
+    wifi: "WifiProof | None" = None
     break_start: datetime | None = None
     break_end: datetime | None = None
+
+
+class WifiProof(Schema):
+    ssid: str = Field(min_length=1, max_length=32)
+    bssid: str = Field(pattern=r"^(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
+    platform: Literal["android", "ios"]
+
+
+def company_wifi(db, user, data):
+    branch = db.get(m.Branch, user.branch_id)
+    if not branch.wifi_ssid or not branch.wifi_bssid:
+        raise HTTPException(
+            409, "Chi nhánh chưa cấu hình đầy đủ WiFi chấm công. Liên hệ chủ cơ sở."
+        )
+    if (
+        not data
+        or data.ssid != branch.wifi_ssid
+        or data.bssid.upper() != branch.wifi_bssid.upper()
+    ):
+        raise HTTPException(
+            403, "Cần dùng ứng dụng điện thoại kết nối đúng WiFi công ty để chấm công."
+        )
+    # A client observation is an additional signal, never hardware attestation.
+    return {"wifi": "client_reported_match", "wifi_platform": data.platform}
 
 
 class Registration(Schema):
@@ -332,6 +357,11 @@ def status(user=Depends(actor), db=Depends(get_db)):
     ).all()
     return {
         "policy": row.config if row else None,
+        "wifi_required": True,
+        "wifi_configured": bool(
+            db.get(m.Branch, user.branch_id).wifi_ssid
+            and db.get(m.Branch, user.branch_id).wifi_bssid
+        ),
         "policy_version": row.version if row else 0,
         "face_provider_configured": face.configured(),
         "devices": [
@@ -585,6 +615,7 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
     if not row or row.id != item.policy_id or not row.config["active"]:
         raise HTTPException(409, "Cấu hình chấm công đã đổi; bắt đầu lại.")
     evidence = position(data.location, row.config, now)
+    wifi_evidence = company_wifi(db, user, data.wifi)
     cid = data.credential.get("id", "")
     device = db.scalar(
         select(m.AttendanceCredential)
@@ -701,6 +732,7 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
             server_time=now,
             proof={
                 **evidence,
+                **wifi_evidence,
                 "user_verified": True,
                 "backed_up": result.credential_backed_up,
                 "face": "provider_matched"

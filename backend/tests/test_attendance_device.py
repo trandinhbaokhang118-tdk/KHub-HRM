@@ -135,6 +135,10 @@ def register(f, auth=None):
 
 
 def setup(f, monkeypatch, face=False):
+    with SessionLocal.begin() as db:
+        branch = db.get(m.Branch, f["branch"])
+        branch.wifi_ssid = "Company Staff"
+        branch.wifi_bssid = "02:AA:BB:CC:DD:EE"
     published = assign_all(f)
     assignment = next(
         a for a in published["assignments"] if a["employee_id"] == f["employees"][0]
@@ -171,6 +175,11 @@ def proof(f, data, auth, clock, **extra):
     return {
         "challenge_id": data["challenge_id"],
         "credential": auth.response(data["options"], **extra),
+        "wifi": {
+            "ssid": "Company Staff",
+            "bssid": "02:AA:BB:CC:DD:EE",
+            "platform": "android",
+        },
         "location": {
             "latitude": 10.0,
             "longitude": 106.0,
@@ -561,3 +570,51 @@ def test_challenge_bound_to_login_and_retention_erases_payload(fixture, monkeypa
         .status_code
         == 410
     )
+
+
+def test_company_wifi_required_on_in_and_out(fixture, monkeypatch):
+    f = fixture
+    aid, clock, auth = setup(f, monkeypatch)
+    with SessionLocal.begin() as db:
+        branch = db.get(m.Branch, f["branch"])
+        branch.wifi_ssid = "Company Staff"
+        branch.wifi_bssid = "02:AA:BB:CC:DD:EE"
+    c = f["clients"]["alice"]
+    assert c.get("/api/v1/attendance-device/status").json()["wifi_required"] is True
+    data = options(f, aid)
+    body = proof(f, data, auth, clock)
+    body.pop("wifi")
+    with SessionLocal.begin() as db:
+        db.get(m.Branch, f["branch"]).wifi_bssid = ""
+    assert post(c, "/attendance-device/proof", body).status_code == 409
+    with SessionLocal.begin() as db:
+        db.get(m.Branch, f["branch"]).wifi_bssid = "02:AA:BB:CC:DD:EE"
+    assert post(c, "/attendance-device/proof", body).status_code == 403
+    body["wifi"] = {
+        "ssid": "Other Network",
+        "bssid": "02:AA:BB:CC:DD:EE",
+        "platform": "android",
+    }
+    assert post(c, "/attendance-device/proof", body).status_code == 403
+    body["wifi"]["ssid"] = "Company Staff"
+    body["wifi"]["bssid"] = "02:AA:BB:CC:DD:EF"
+    assert post(c, "/attendance-device/proof", body).status_code == 403
+    body["wifi"]["bssid"] = "02:aa:bb:cc:dd:ee"
+    result = post(c, "/attendance-device/proof", body)
+    assert result.status_code == 201, result.text
+    record = result.json()
+    assert record["events"][0]["proof"]["wifi"] == "client_reported_match"
+    assert post(c, "/attendance-device/proof", body).status_code == 409
+    clock[0] += timedelta(hours=1)
+    data = options(f, aid, "out", record["id"])
+    body = proof(f, data, auth, clock)
+    body.pop("wifi")
+    assert post(c, "/attendance-device/proof", body).status_code == 403
+    body["wifi"] = {
+        "ssid": "Company Staff",
+        "bssid": "02:AA:BB:CC:DD:EE",
+        "platform": "ios",
+    }
+    assert post(c, "/attendance-device/proof", body).status_code == 201
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(m.ApprovedWork)) == 0

@@ -273,6 +273,7 @@ class Branch(Identity, Base):
         Boolean, default=False, server_default="false"
     )
     wifi_ssid: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    wifi_bssid: Mapped[str] = mapped_column(String(17), default="", server_default="")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     revision: Mapped[int] = mapped_column(Integer, default=1)
     rest_minutes: Mapped[int] = mapped_column(Integer, default=480)
@@ -1398,4 +1399,46 @@ class AttendanceFace(Identity, Base):
             "(status IN ('pending','approved') AND image_encrypted IS NOT NULL) OR (status IN ('revoked','expired') AND image_encrypted IS NULL)",
             name="ck_attendance_face_payload",
         ),
+    )
+
+
+class StaffConversation(Identity, Base):
+    __tablename__ = "staff_conversations"
+    branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    members: Mapped[list] = mapped_column(JSONB)
+    direct_key: Mapped[str | None] = mapped_column(String(80))
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("branch_id", "direct_key"),)
+
+
+class StaffMessage(Identity, Base):
+    __tablename__ = "staff_messages"
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("staff_conversations.id"), index=True)
+    sender_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    body: Mapped[str] = mapped_column(String(2000))
+    client_key: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("sender_id", "client_key"),)
+
+
+class StaffServiceRequest(Identity, Base):
+    __tablename__ = "staff_service_requests"
+    branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(24))
+    amount_vnd: Mapped[int | None] = mapped_column(BigInteger)
+    reason: Mapped[str] = mapped_column(String(1000))
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    decision_reason: Mapped[str] = mapped_column(String(1000), default="")
+    decided_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    client_key: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (
+        UniqueConstraint("user_id", "client_key"),
+        CheckConstraint("kind in ('advance','salary_review','feedback')"),
+        CheckConstraint("status in ('pending','approved','rejected','cancelled')"),
+        CheckConstraint("amount_vnd IS NULL OR amount_vnd > 0"),
     )

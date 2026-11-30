@@ -70,7 +70,11 @@ function csvCell(value: string | number) {
   );
 }
 
-export function AttendancePage() {
+export function AttendancePage({
+  hideCapture = false,
+}: {
+  hideCapture?: boolean;
+}) {
   const { me } = useWorkspace();
   const client = useQueryClient();
   const [month, setMonth] = useState(
@@ -156,7 +160,7 @@ export function AttendancePage() {
           ) : undefined
         }
       />
-      <AttendanceCapture />
+      {!hideCapture && <AttendanceCapture />}
       <section className="panel padded">
         <Badge tone="amber">Công ngoại lệ và công thiết bị đều cần duyệt</Badge>
         <p>
