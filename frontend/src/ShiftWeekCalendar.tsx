@@ -13,6 +13,7 @@ import type { TouchEvent } from "react";
 import type { OwnShift, SharedShift } from "./types";
 import { Button } from "./components";
 import { date, clock, dayKey } from "./time";
+import { weekNumber } from "./schedule-week";
 import "./shift-week-calendar.css";
 
 export function ShiftWeekCalendar({
@@ -183,14 +184,16 @@ export function ShiftWeekCalendar({
                 onClick={() => setVisibleWeek(week - currentWeekOffset)}
               >
                 <strong>
-                  {week === currentWeekOffset ? "Tuần này" : `Tuần ${week + 1}`}
+                  {week === currentWeekOffset
+                    ? "Tuần này"
+                    : `Tuần ${weekNumber(dayKey(new Date(weekStart).toISOString())).week}`}
                 </strong>
                 <span>
                   {date(new Date(weekStart).toISOString(), {
                     day: "2-digit",
                     month: "2-digit",
                   })}{" "}
-                  –{" "}
+                  -{" "}
                   {date(new Date(weekStart + 6 * 86400000).toISOString(), {
                     day: "2-digit",
                     month: "2-digit",

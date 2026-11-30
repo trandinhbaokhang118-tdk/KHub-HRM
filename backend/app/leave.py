@@ -31,7 +31,8 @@ class LeaveCreate(Interval):
 
 class Decision(Schema):
     version: int = Field(ge=1)
-    reason: str = Field(min_length=3, max_length=500)
+    reason: str = Field(min_length=1)
+    text_limits = {"reason": None}
 
 
 def used(db, eid, tid, year):
@@ -346,5 +347,11 @@ def decide(
     )
     branch.revision += 1
     svc.audit(db, user, "leave." + action, item.id)
-    svc.notify(db, emp.id, f"Yêu cầu nghỉ phép: {item.status}.")
+    outcome = {
+        "approved": "được duyệt",
+        "rejected": "bị từ chối",
+        "cancelled": "được hủy",
+        "revoked": "bị thu hồi",
+    }.get(item.status, "được cập nhật")
+    svc.notify(db, emp.id, f"Yêu cầu nghỉ phép của bạn đã {outcome} bởi {user.name}.")
     return {"ok": True, "version": item.version}

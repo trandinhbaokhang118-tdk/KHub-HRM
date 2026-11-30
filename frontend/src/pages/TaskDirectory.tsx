@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Table2,
@@ -11,7 +11,7 @@ import {
 import { api, setActiveBranch } from "../api";
 import { useWorkspace } from "../workspace";
 import { hasPermission } from "../access";
-import { ErrorBox, Loading } from "../components";
+import { Button, ErrorBox, Loading } from "../components";
 import { dayKey, date, clock } from "../time";
 import type { Task } from "../task-types";
 import "./tasks-directory.css";
@@ -94,7 +94,20 @@ export function TaskDirectory({
       return items;
     },
   });
-  const tasks = query.data || [];
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const total = query.data?.length || 0;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  useEffect(() => {
+    setPage(1);
+  }, [filter, mine, me.branch.id, pageSize]);
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
+  const tasks = (query.data || []).slice(
+    (page - 1) * pageSize,
+    page * pageSize,
+  );
   function taskCard(t: Task) {
     return (
       <button className="td-task-card" key={t.id} onClick={() => onOpen(t)}>
@@ -391,6 +404,51 @@ export function TaskDirectory({
               {tasks.filter((t) => t.status === "cancelled").map(taskCard)}
             </details>
           )}
+          <nav className="pagination" aria-label="Phân trang công việc">
+            <select
+              aria-label="Số công việc mỗi trang"
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+            >
+              {[20, 50, 100].map((n) => (
+                <option key={n} value={n}>
+                  {n} / trang
+                </option>
+              ))}
+            </select>
+            <span>Tổng {total}</span>
+            <Button
+              variant="secondary"
+              disabled={page <= 1}
+              onClick={() => setPage(1)}
+            >
+              Đầu
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+            >
+              Trước
+            </Button>
+            <span>
+              {page} / {pageCount}
+            </span>
+            <Button
+              variant="secondary"
+              disabled={page >= pageCount}
+              onClick={() => setPage(page + 1)}
+            >
+              Sau
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={page >= pageCount}
+              onClick={() => setPage(pageCount)}
+            >
+              Cuối
+            </Button>
+          </nav>
           <p className="td-caption">
             {tasks.length} công việc · Chờ kiểm tra nằm trong nhóm Đang thực
             hiện. Công việc hoàn thành sau khi được duyệt.

@@ -16,6 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from redis import RedisError
 from .db import engine
 from .api import router
+from .mobile_push import router as mobile_push_router
 from .branches import router as branches_router
 from .management import router as management_router
 from .leave import router as leave_router
@@ -86,6 +87,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Branch-ID"],
 )
 app.include_router(router)
+app.include_router(mobile_push_router)
 app.include_router(branches_router)
 app.include_router(management_router)
 app.include_router(leave_router)

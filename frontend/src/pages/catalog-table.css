@@ -166,7 +166,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: monospace;
+  font-family: var(--font-sans);
   font-size: 12px;
 }
 .leave-catalog-pagination {

@@ -1,8 +1,9 @@
 """Profile decisions preserve before/after evidence and live branch scope."""
 
+from datetime import date
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import Field
+from pydantic import Field, field_validator, model_validator
 from sqlalchemy import select, func
 from . import models as m, services as svc
 from .db import get_db
@@ -10,6 +11,59 @@ from .schemas import Schema
 from .security import actor, owner, is_manager, own_employee
 
 router = APIRouter(prefix="/api/v1")
+
+OWN_PROFILE_FIELDS = (
+    "birth_date",
+    "gender",
+    "email",
+    "phone",
+    "emergency_phone",
+    "marital_status",
+    "ethnicity",
+    "religion",
+    "identity_number",
+    "identity_date",
+    "province",
+    "ward",
+    "address",
+    "current_province",
+    "current_ward",
+    "current_address",
+    "bank",
+    "bank_account",
+    "join_date",
+    "work_form",
+    "salary_accounting",
+    "official_salary",
+    "kpi_salary",
+    "probation_basis",
+    "probation_end",
+    "probation_salary",
+)
+
+
+@router.get("/mobile/own-profile")
+def own_profile(user=Depends(actor), db=Depends(get_db)):
+    """Return the signed-in employee's profile within the active branch."""
+    employee = own_employee(db, user)
+    department = (
+        db.get(m.Department, employee.department_id) if employee.department_id else None
+    )
+    level = db.get(m.CatalogEntry, employee.level_id) if employee.level_id else None
+    personal = employee.profile_data or {}
+    return {
+        "name": employee.name,
+        "code": employee.code,
+        "position": employee.position,
+        "department": department.name if department else None,
+        "level": level.name
+        if level and level.branch_id == employee.branch_id
+        else None,
+        "employment_status": employee.employment_status,
+        "personal": {key: personal.get(key) for key in OWN_PROFILE_FIELDS},
+        "identity_front_saved": bool(personal.get("identity_front")),
+        "identity_back_saved": bool(personal.get("identity_back")),
+    }
 
 
 class DepartmentCreate(Schema):
@@ -29,14 +83,65 @@ class Lifecycle(Schema):
     version: int = Field(ge=1)
 
 
+class BasicProfileChanges(Schema):
+    birth_date: date
+    gender: Literal["Nam", "Nữ", "Khác", "Chưa cung cấp"]
+    email: str = Field(max_length=120, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+    phone: str = Field(pattern=r"^(0[0-9]{8,10}|\+[0-9]{8,15})$")
+
+    bank: str | None = Field(default=None, max_length=80)
+    bank_account: str | None = Field(default=None, max_length=40, pattern=r"^[0-9]*$")
+    province: str | None = Field(default=None, max_length=80)
+    ward: str | None = Field(default=None, max_length=80)
+    address: str | None = Field(default=None, max_length=240)
+    current_province: str | None = Field(default=None, max_length=80)
+    current_ward: str | None = Field(default=None, max_length=80)
+    current_address: str | None = Field(default=None, max_length=240)
+
+    @model_validator(mode="after")
+    def complete_address_and_bank(self):
+        for fields in (
+            ("bank", "bank_account"),
+            ("province", "ward", "address"),
+            ("current_province", "current_ward", "current_address"),
+        ):
+            values = [getattr(self, field) for field in fields]
+            if all(value is None for value in values):
+                continue
+            if any(value is None for value in values) or (
+                any(values) and not all(values)
+            ):
+                raise ValueError(
+                    "Điền đủ thông tin trong cùng nhóm ngân hàng hoặc địa chỉ."
+                )
+        return self
+
+    @field_validator("birth_date")
+    @classmethod
+    def past_birth_date(cls, value):
+        if value > date.today():
+            raise ValueError("Ngày sinh không được ở tương lai.")
+        return value
+
+
+class AdditionalProfileChanges(Schema):
+    emergency_phone: str = Field(pattern=r"^(0[0-9]{8,10}|\+[0-9]{8,15})?$")
+    marital_status: Literal["", "Chưa kết hôn", "Kết hôn", "Góa", "Ly hôn/Ly thân"]
+    ethnicity: str = Field(max_length=80)
+    religion: str = Field(max_length=100)
+
+
 class Request(Schema):
+    additional_changes: AdditionalProfileChanges | None = None
+    basic_changes: BasicProfileChanges | None = None
     name: str = Field(min_length=2, max_length=120)
     reason: str = Field(min_length=3, max_length=500)
 
 
 class Decision(Schema):
     version: int = Field(ge=1)
-    reason: str = Field(min_length=3, max_length=500)
+    reason: str = Field(min_length=1)
+    text_limits = {"reason": None}
 
 
 def organization(db, user):
@@ -172,6 +277,7 @@ def history(eid: str, user=Depends(actor), db=Depends(get_db)):
 @router.get("/profile-requests")
 def requests(page: int = Query(1, ge=1), user=Depends(actor), db=Depends(get_db)):
     from .approval_workflows import progress
+
     stmt = select(m.ProfileRequest).where(m.ProfileRequest.branch_id == user.branch_id)
     from .authorization import employee_condition
 
@@ -185,9 +291,10 @@ def requests(page: int = Query(1, ge=1), user=Depends(actor), db=Depends(get_db)
                 id=x.id,
                 employee_id=x.employee_id,
                 current_name=db.get(m.Employee, x.employee_id).name,
-                workflow=progress(db,"profile",x),
+                workflow=progress(db, "profile", x),
                 name=x.name,
                 reason=x.reason,
+                basic_changes=x.basic_changes,
                 status=x.status,
                 version=x.version,
                 decision_reason=x.decision_reason,
@@ -208,11 +315,18 @@ def request_profile(data: Request, user=Depends(actor), db=Depends(get_db)):
     emp = own_employee(db, user)
     if not emp.active:
         raise HTTPException(403, "Hồ sơ đã ngừng hoạt động.")
+    if data.basic_changes and data.additional_changes:
+        raise HTTPException(422, "Chỉ gửi một nhóm thông tin mỗi lần.")
+    changes = data.basic_changes or data.additional_changes
     item = m.ProfileRequest(
         branch_id=user.branch_id,
         employee_id=emp.id,
         employee_version=emp.version,
-        **data.model_dump(),
+        name=emp.name if data.additional_changes else data.name,
+        reason=data.reason,
+        basic_changes=changes.model_dump(mode="json", exclude_none=True)
+        if changes
+        else None,
     )
     db.add(item)
     db.flush()
@@ -242,19 +356,27 @@ def decide(
     if item.status != "pending":
         raise HTTPException(409, "Yêu cầu đã xử lý.")
     if action == "approve":
-        svc.expected(emp.version, item.employee_version)
+        name_changed = emp.name != item.name
+        if name_changed or item.basic_changes:
+            svc.expected(emp.version, item.employee_version)
         if not emp.active or not emp.user_id or not db.get(m.User, emp.user_id).active:
             raise HTTPException(409, "Nhân viên không còn hoạt động.")
         from .approval_workflows import gate_decision
 
         if not gate_decision(db, user, item, "profile", "approve", data.reason):
             return {"status": "pending", "version": item.version}
-        before = snapshot(emp)
-        emp.name = item.name
-        emp.version += 1
-        db.get(m.User, emp.user_id).name = item.name
-        record(db, user, emp, before, data.reason)
-        branch.revision += 1
+        if name_changed or item.basic_changes:
+            before = snapshot(emp)
+            if item.basic_changes:
+                emp.profile_data = {**(emp.profile_data or {}), **item.basic_changes}
+            emp.name = item.name
+            emp.version += 1
+            db.get(m.User, emp.user_id).name = item.name
+            event_reason = data.reason
+            if item.basic_changes:
+                event_reason = "Cập nhật thông tin cá nhân. " + event_reason
+            record(db, user, emp, before, event_reason)
+            branch.revision += 1
     if action != "approve":
         from .approval_workflows import gate_decision
 
@@ -266,5 +388,10 @@ def decide(
     item.decided_by = user.id
     item.decision_reason = data.reason
     svc.audit(db, user, "profile." + action, item.id)
-    svc.notify(db, emp.id, "Yêu cầu hồ sơ đã xử lý: " + item.status)
+    outcome = {"approve": "duyệt", "reject": "từ chối", "cancel": "hủy"}[action]
+    svc.notify(
+        db,
+        emp.id,
+        f"[{branch.name[:60]}] {user.name[:80]} vừa {outcome} yêu cầu thay đổi hồ sơ của bạn.",
+    )
     return {"status": item.status, "version": item.version}

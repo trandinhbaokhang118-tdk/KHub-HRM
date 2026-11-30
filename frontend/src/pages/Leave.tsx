@@ -453,7 +453,7 @@ export function LeavePage() {
               {hours(decision.leave.minutes)} giờ
             </p>
             <Field label="Lý do xử lý">
-              <textarea name="reason" required minLength={3} maxLength={500} />
+              <textarea name="reason" required />
             </Field>
           </Form>
         </Modal>

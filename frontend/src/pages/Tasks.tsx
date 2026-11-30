@@ -1,3 +1,4 @@
+import { PersonalTasks } from "./PersonalTasks";
 import { WorkflowBadge } from "../ApprovalWorkflows";
 import { useState } from "react";
 import { CheckCircle2, Clock3 } from "lucide-react";
@@ -57,7 +58,11 @@ function TasksContent({ mine }: { mine: boolean }) {
     );
   return (
     <>
-      <TaskDirectory mine={mine} onCreate={setCreating} onOpen={setSelected} />
+      {mine && me.role === "employee" && !me.can_manage_branch ? (
+        <PersonalTasks onOpen={setSelected} />
+      ) : (
+        <TaskDirectory mine={mine} onCreate={setCreating} onOpen={setSelected} />
+      )}
       {selected && (
         <Modal
           open
@@ -219,7 +224,7 @@ function TasksContent({ mine }: { mine: boolean }) {
               {decision.task.title} · {decision.task.name}
             </p>
             <Field label="Ghi chú / lý do">
-              <textarea name="reason" required minLength={3} maxLength={500} />
+              <textarea name="reason" required />
             </Field>
           </Form>
         </Modal>

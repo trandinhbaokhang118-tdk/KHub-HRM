@@ -580,7 +580,7 @@
 /* Requested uniform typography for sign-in and registration only. */
 :is(.auth-portal--login, .auth-portal--register),
 :is(.auth-portal--login, .auth-portal--register) * {
-  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: var(--font-sans) !important;
   font-size: 15px !important;
 }
 

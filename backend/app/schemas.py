@@ -8,7 +8,7 @@ Name = Annotated[str, Field(min_length=1, max_length=120)]
 
 class Schema(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
-    text_limits: ClassVar[dict[str, int]] = {}
+    text_limits: ClassVar[dict[str, int | None]] = {}
 
     @field_validator("*", mode="before")
     @classmethod
@@ -18,7 +18,7 @@ class Schema(BaseModel):
                 if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", item):
                     raise ValueError("Không dùng ký tự điều khiển trong dữ liệu.")
                 limit = cls.text_limits.get(info.field_name, 4000)
-                if len(item) > limit:
+                if limit is not None and len(item) > limit:
                     raise ValueError(f"Nội dung văn bản vượt giới hạn {limit} ký tự.")
                 # Passwords are opaque: preserve leading/trailing whitespace.
                 return item if "password" in info.field_name else item.strip()
@@ -57,6 +57,9 @@ class AccountRegister(Schema):
 
 
 class OwnerRegister(Schema):
+    company_name: Name | None = None
+    owner_name: Name | None = None
+
     login: str = Field(min_length=3, max_length=120, pattern=r"^[A-Za-z0-9._@+\-]+$")
     password: str = Field(min_length=12, max_length=128)
 

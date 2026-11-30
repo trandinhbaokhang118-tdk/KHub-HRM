@@ -128,7 +128,7 @@ def event(db, user, case, action, reason):
             version=case.version,
             actor_id=user.id,
             action=action,
-            reason=reason[:500],
+            reason=reason,
             snapshot=jsonable_encoder(snapshot),
         )
     )

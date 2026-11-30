@@ -141,7 +141,13 @@ def pending_rows(db, user):
         m.ProfileRequest,
         "profile",
         "pending",
-        literal("Đề nghị đổi tên: ") + m.ProfileRequest.name,
+        case(
+            (
+                m.ProfileRequest.basic_changes.is_not(None),
+                literal("Cập nhật thông tin cá nhân: ") + m.ProfileRequest.name,
+            ),
+            else_=literal("Đề nghị đổi tên: ") + m.ProfileRequest.name,
+        ),
         m.ProfileRequest.created_at,
         m.ProfileRequest.created_at,
         "employees.write",

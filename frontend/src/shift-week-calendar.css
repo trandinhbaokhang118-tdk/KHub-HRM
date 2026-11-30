@@ -830,3 +830,67 @@
 .shift-session .shift-calendar-card:last-child {
   margin-bottom: 0;
 }
+
+.schedule-support-options .schedule-help-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 12px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 8px;
+  border-bottom: 1px solid #eceee7;
+}
+.schedule-help-row > svg {
+  width: 21px;
+  color: #1768a2;
+}
+.schedule-help-row span {
+  display: block;
+  margin-top: 3px;
+}
+.schedule-support-options .schedule-help-row b {
+  grid-column: 3;
+  grid-row: 1;
+  color: #626970;
+}
+
+@media (max-width: 700px) {
+  .mobile-week-controls {
+    gap: 5px;
+    margin: 0;
+    padding: 8px 4px;
+  }
+  .mobile-week-controls > button:not(.week-card) {
+    flex: 0 0 27px;
+    min-width: 27px;
+    padding: 0;
+    border-radius: 9px;
+  }
+  .mobile-week-controls .week-card {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 49px;
+    padding: 4px 2px;
+    border-radius: 9px;
+  }
+  .mobile-week-controls .week-card span {
+    font-size: clamp(9px, 2.8vw, 12px);
+  }
+  .mobile-schedule-header {
+    background: white;
+    border-bottom: 1px solid #ebedf0;
+    padding-block: 6px;
+    gap: 4px;
+  }
+  .mobile-schedule-header > div {
+    background: #edf0f3;
+  }
+  .employee-shell
+    .main-content:has(.mobile-schedule-header[data-view="shared"]),
+  .employee-shell
+    .main-content:has(.mobile-schedule-header[data-view="shared"])
+    .shift-calendar {
+    background: #fff;
+  }
+}

@@ -686,10 +686,13 @@ def decide(rid: str, data: RequestDecision, user=Depends(actor), db=Depends(get_
     row.decision_reason = data.reason
     row.decided_by = user.id
     row.version += 1
+    outcome = {"approve": "được duyệt", "reject": "bị từ chối", "cancel": "được hủy"}[
+        data.action
+    ]
     db.add(
         m.Notification(
             user_id=row.user_id,
-            message="Yêu cầu nhân viên đã có kết quả xử lý. Mở Tiện ích → Yêu cầu để xem. Không có khoản tiền tự động được ghi nhận.",
+            message=f"Yêu cầu nhân viên của bạn đã {outcome} bởi {user.name[:80]}. Mở Trung tâm yêu cầu để xem chi tiết.",
         )
     )
     svc.audit(db, user, "mobile.request." + data.action, row.id)

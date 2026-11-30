@@ -18,6 +18,11 @@ const config: CapacitorConfig = {
   appId: "vn.khub.employee",
   appName: "Khub HRM",
   webDir: "mobile-shell",
-  ...(emulatorDemo ? { server: { url: "http://localhost:5173", cleartext: true } } : origin ? { server: { url: origin, cleartext: false } } : {}),
+  plugins: { PushNotifications: { presentationOptions: [] } },
+  ...(emulatorDemo
+    ? { server: { url: "http://localhost:5173", cleartext: true } }
+    : origin
+      ? { server: { url: origin, cleartext: false } }
+      : {}),
 };
 export default config;

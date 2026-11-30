@@ -7,7 +7,7 @@ alembic==1.15.2
 ortools==9.12.4544
 PyJWT==2.15.1
 argon2-cffi==23.1.0
-httpx==0.28.1
+httpx[http2]==0.28.1
 qrcode==8.2
 cryptography==50.0.2
 

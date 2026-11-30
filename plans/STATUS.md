@@ -2,6 +2,10 @@
 
 Theo ảnh: panel ngôn ngữ chỉ còn lựa chọn Tiếng Việt/English, bỏ câu mô tả. Hai lựa chọn dùng radio input cùng `name`, hiển thị cờ/nhãn, trạng thái chọn xanh, focus-visible; đổi lựa chọn vẫn đi qua `useLocale`, đồng bộ trang đăng nhập và localStorage hiện tại. Prettier check, ESLint `MobileAccount.tsx`, `npm run typecheck` và `git diff --check` đều exit0. Không đổi persistence/locale contract.
 
+## Tài khoản mobile: ba trang trượt ngang —30/11/2026
+
+Không tìm thấy thư mục `user_info`; dùng route `/employee/account` hiện có trong `MobileAccount.tsx`. Thẻ tên/email thành hàng hồ sơ lớn bấm được tới `/profiles`, icon mini hai mũi tên phủ góc avatar mở bộ chọn cơ sở (`/branches`), không giả lập đổi tài khoản đăng nhập. Nội dung chia 3 trang tab Tài khoản/Cài đặt/Hỗ trợ, bấm tab trượt track ngang; vuốt ngang đổi trang, vuốt dọc vẫn cuộn bình thường; vùng vuốt né 24px mép màn hình để giữ thao tác back hệ điều hành, multi-touch không đổi tab. Trang giữ rows/actions đã có: hồ sơ/bảo mật/thông báo; giao diện/ngôn ngữ/version; giới thiệu/góp ý/cộng đồng/đăng xuất. Tab ARIA, trang không hiện dùng inert, vùng điều khiển ≥44px, transition tắt khi prefers-reduced-motion. Prettier check 3 file, ESLint `MobileAccount.tsx`, `npm run typecheck`, `node --check scripts/verify-mobile-account.mjs`, `git diff --check` đều exit0. Browser/device visual review chưa chạy do ERR-093 (Edge bị spawn EPERM và CUA browser không khả dụng); cập nhật verifier hiện có cho ba tab và icon đổi cơ sở, chưa chạy do giới hạn browser. Tra cứu source cuối lượt bằng `rg` sửa sang `-F` sau regex quoting PowerShell lỗi, ghi tại [ERR-094](../docs/operations/ERROR-PLAYBOOK.md#err-094-rg-regex-trong-powershell-dùng-dấu-ngoặc-kép-bị-parse-sai-30112026).
+
 ## Giới thiệu KHub và trạng thái nhận thưởng —30/11/2026
 
 Theo 2 ảnh mẫu: giữ bố cục trang dài trên mobile gồm banner, thẻ chia sẻ/link, nhóm đối tượng, quy chế, cách tham gia và thẻ thông tin nhận thưởng; font SF/system, cấp chữ tiêu đề/nội dung và bo góc theo giao diện tài khoản hiện hữu. Chép ý tham chiếu về mã mời, hai mức hoa hồng 20%/25% theo doanh thu 15 triệu, trả ngày 05, không giới hạn lượt và điều kiện mua bản quyền; không áp dụng các điều khoản/brand iPOS sang KHub. Quy chế Khub hiện không có chương trình giới thiệu thưởng đã duyệt, không có mã referral hoặc luồng thanh toán; giao diện ghi rõ chưa mở, không hứa tiền/tỷ lệ/ngày trả, không thu thông tin ngân hàng. Link ứng dụng chỉ mở app, account/quyền do cơ sở cấp. Thêm đường dẫn Bản tin và hướng dẫn tới `/internal/bulletins`; nút sao chép link có trạng thái thành công/lỗi; thẻ thưởng cuộn về nội dung quy chế. Không API/schema/DB thay đổi.
@@ -906,3 +910,86 @@ Giao diện nhân viên mobile và Tài khoản: tăng nhẹ độ đậm của 
 ## Rà responsive mobile
 Edge Playwright mobile emulation đo 518 lượt trên 7 viewport (320x568, 360x640, 390x844, 430x932, 568x320, 844x390, 768x1024). Gồm 25 màn nhân viên, 39 màn chủ cơ sở, 9 trang công khai/tài khoản và tổng quan admin. Sau sửa import Button ở EmployeeMobile, lượt đo cuối không ghi nhận tràn ngang toàn trang hay lỗi JavaScript. Bộ lọc và Tạo yêu cầu mở/đóng và nằm trong viewport ở 14 lượt. Dùng fixture, một số endpoint trả trạng thái lỗi/rỗng. Không suy ra bảng có dữ liệu dài, mọi màn con admin hoặc thiết bị thật đã đạt. Báo cáo docs/verification/mobile-responsive/results.json.
 Trang chủ mobile: thêm huy hiệu máy ảnh tròn vào góc dưới bên phải ảnh đại diện, dùng chung nút mở hộp đổi ảnh.
+
+## Bỏ giới hạn lý do duyệt và nhấn mạnh nội dung form —30/11/2026
+Yêu cầu trực tiếp/ERR-095: bỏ min/max độ dài lý do quyết định cho duyệt công/nghỉ/hồ sơ/công việc (vẫn cần nội dung), không thay form tạo yêu cầu. API/schema base hỗ trợ riêng reason không cap; migration0046 chuyển7cột quyết định/event sang TEXT, workflow không truncate. Đã migrate local và cập nhật runtime grants. Approvals.tsx in đậm thời gian và lý do nhân viên.
+Kiểm chứng: `.venv/Scripts/python.exe -m pytest backend/tests/test_approval_reason.py backend/tests/test_attendance.py -q -p no:cacheprovider --tb=short --junitxml=test-results/approval-reason.xml` với TEST_DATABASE_URL database riêng khub_approval_reason_test:10passed61.88s,2dependencywarnings. Ruff targeted exit0. Lượt typecheck/ESLint trước bổ sungstrong exit0; lượt cuối đang chốt. `node scripts/verify-approval-reason.mjs` elevated exit0:1440/360,okPOST/6000ký tựvalid/khôngminmax/strong; ảnhmobileđãxem. Evidence [browser results](../docs/verification/approval-reason-2026-11-30/results.json), [ERR-095](../docs/operations/ERROR-PLAYBOOK.md#err-095-giới-hạn-ký-tự-lý-do-duyệt-yêu-cầu-30112026). Không thay quyền/version/approvedwork. Tiếp: triển khai API cùngmigration0046 ở môi trường khác khi được yêu cầu.
+
+Chốt ERR-095: lượt cuối sau strong — Prettier Approvals.tsx, `npm run typecheck` và ESLint5file exit0; `git -c core.whitespace=cr-at-eol diff --check` exit0. Không còn check đang chờ ở task này.
+## Hai vùng thao tác trên thẻ tài khoản mobile
+
+Đối chiếu tám ảnh trong `asset/user_info`. Bên phải thẻ mở hồ sơ Cá nhân / Công việc / Lịch sử, chuyển ngang bằng tab hoặc vuốt. Avatar và huy hiệu mở bảng tài khoản đang dùng với thao tác đăng xuất để đăng nhập tài khoản khác. Các trường hồ sơ dùng dữ liệu KHub hiện có. Lịch sử dùng API hồ sơ cá nhân. Đã cập nhật kịch bản trình duyệt hiện có, chưa xác nhận trên thiết bị.
+
+## Sidebar bỏ khối tài khoản và thanh cuộn mảnh —30/11/2026
+Theo ảnh người dùng: bỏ avatar/tên/role phía dưới Cài đặt trong App.tsx; sidebar-layout.css dùng scrollbar4px, khôngbutton2đầu. Chromium chọn scrollbar-width/color auto để pseudoCSS có hiệu lực, Firefox fallbackthin. Giữ cuộn và linkCài đặt.
+Kiểm chứng: Prettier đã format2file; ESLintApp.tsx và npmrun typecheck cuối exit0. Lượtđầu Avatarunused ERR017 đãxóaimport, khôngtínhpass. `node scripts/verify-sidebar-scroll.mjs` cuối exit0 tại1440/360: khôngsidebar-user, scrollbar4px/buttonnone, cuộnđược, khôngpageerror; ảnhdesktopđãxem. [Evidence](../docs/verification/sidebar-scroll-2026-11-30/results.json). gitdiffcheck cr-at-eol exit0. Không API/database thayđổi.
+
+## Bổ sung thông tin trong ba trang hồ sơ mobile
+
+Đối chiếu `asset/user_info`. Màn Cá nhân hiển thị thông tin cơ bản, căn cước, liên hệ, địa chỉ và ngân hàng. Màn Công việc hiển thị mã, bộ phận, chức vụ, cấp bậc, lương cấu hình và thử việc, kèm các liên kết chấm công, hợp đồng và thu nhập. Lịch sử hiển thị sự kiện hồ sơ từ API hiện có. GET /mobile/own-profile lấy nhân viên từ người đăng nhập và cơ sở đang dùng. Response giới hạn trường và chỉ gửi trạng thái có ảnh căn cước. Ruff format/check qua. Chưa kiểm tra trình duyệt hoặc PostgreSQL cho thay đổi này.
+Lịch mobile: ô tuần thấp hơn, dải ngày dd/mm - dd/mm, số tuần ISO, tách icon lịch chung khỏi cụm hỗ trợ/home, nền lịch chung trắng. Bảng hỗ trợ mở hướng dẫn, góp ý, báo lỗi và liên hệ cơ sở. Facebook chưa có cấu hình. Chưa kiểm tra trình duyệt.
+
+## Sửa lỗi duyệt hồ sơ tên đã khớp —30/11/2026
+ERR-096: DBreadonly xácnhậnrequestemployeeversion3/current4, tênđãkhớp. profiles.decide cho matchingname chốtquyếtđịnh đúngworkflow khôngghiđèhoặctăngversionhồsơ. Đổi tên thực vẫnchặnstale409; giữactor/scope/requestversion/active/state. Không sửa pending hoặc tựduyệtthật.
+Kiểmchứng: pytest backend/tests/test_profiles.py backend/tests/test_approval_reason.py -q -p no:cacheprovider --tb=short --junitxml=test-results/profile-review.xml vớiPGriêngkhub_profile_review_test:9passed31.97s,2dependencywarnings. Ruffcheck/formatcheck2files vàdiffcheck exit0. API8000/api/openapi.json200 córouteprofiledecision, serverreloadhiệnhữu. Evidence:test-results/profile-review.xml; chi tiết docs/operations/ERROR-PLAYBOOK.md ERR-096. Không cầnmigration. Tiếp: đóng/mởlạiform vàxácnhậnduyệttrongphiênngườidùng.
+
+## Rà header mobile và nút quay lại Tài khoản
+Thêm chevron đen ở đầu trang Tài khoản. Chín mục mở từ trang này dùng một chevron bên trái trong header để đóng và về Tài khoản. Edge Playwright 390x844 với API fixture đã kiểm 25 route/trạng thái, bấm 22 nút quay lại và cả 9 chevron ở Tài khoản. Kiểm thêm tìm kiếm Tin nhắn, Góp ý/quay lại, Lịch chung/quay lại, hỗ trợ Lịch và tìm kiếm/hỗ trợ Tác vụ. Route Thông báo đo riêng sau timeout và đã qua. TypeScript exit0. Báo cáo docs/verification/mobile-responsive/header-audit.json. Chưa xác nhận điện thoại thật hay mọi nút phụ.
+
+## Tab Cá nhân: hoàn thiện các thẻ theo ảnh
+
+Ba thẻ có đầu đề đậm và nút Sửa xanh mở đề nghị theo từng nhóm qua POST /profile-requests. Ảnh CCCD nằm cùng thẻ căn cước, hai ô cạnh nhau cho mặt trước và sau. Thông tin thêm gồm số điện thoại khẩn cấp, hôn nhân, dân tộc và tôn giáo. GET /mobile/own-profile đọc các trường tùy chọn trong hồ sơ riêng. Chưa xác minh nguyên nhân banner lỗi từ ảnh trên môi trường đang chạy.
+
+## Sửa font và lỗi tải hồ sơ mobile
+
+Hộp hồ sơ dùng cùng font hệ thống với trang Tài khoản dù được render qua portal. Bỏ câu mô tả mặc định dưới tiêu đề. Backend local cũ thiếu route và trả 404. Sau khi khởi động lại, OpenAPI có GET /api/v1/mobile/own-profile, cổng 8000 và proxy 5173 đều trả 401 khi thử không có phiên. Prettier qua. Chưa xác minh giao diện và phản hồi có dữ liệu bằng phiên nhân viên.
+
+## Checkbox và duyệt nhiều yêu cầu —30/11/2026
+Approvals.tsx: checkbox trước#, chọntrang/indeterminate, chọnriêng/tôdòng/barsticky; iconcheckxanhláđậm/xđỏ. Chọnđượcgiữtheoid+version; đổitrang/filter/category/branch bỏchọn. Modalxácnhậncólýdo, POSTtừngrequestvớiversion; kếtquảtáchsuccess/failure, khônggửilạisuccess. Phântrangđầu/cuối10/20/50/100 vàclamp; SwapsPage thêmserverpaging30; TaskDirectory thêm20/50/100 trênlistđãtảiđủ.
+BrowserAPIfixture1440/360 cuối exit0: indeterminate/selectall/pageReset/partialfailure/retryfailedonly/iconcolors/nooverflow/pageerrors; ảnhmobileđãxem, evidence docs/verification/approval-selection-2026-11-30/results.json. PGriêngkhub_profile_review_test pytesttest_approvals.py4passed23.75s,2dependencywarnings, JUnit test-results/approval-selection.xml. Typecheck/ESLint3TSX exit0,Ruffapi/diffcheckexit0. LượtPGgộpworkflow processkếtkhôngJUnitkhôngtínhpass; browserfixturemessageđãsửa, VitekhôngchạyđãkhởilạiIPv4. Khôngtựduyệt dữliệuthật.
+
+## Form thông tin cơ bản của nhân viên
+
+Nút Sửa mở màn riêng với font chung, nhập họ tên, ngày sinh, giới tính, email và điện thoại. Form gửi dữ liệu có cấu trúc qua luồng duyệt hồ sơ. Backend kiểm tra phiên, đối tượng và version trước khi duyệt và cập nhật. Migration 0048 đã chạy trên PostgreSQL local. Ruff qua. Chưa kiểm tra giao diện trên thiết bị hoặc gửi/duyệt bằng tài khoản thật.
+
+## Banner và native push nhân viên —30/11/2026
+Theo xácnhậncảkhimở/đóngapp: MobileLiveNotices bannerKHub kếtquảduyệt/thayđổihồsơ/lịch/côngviệc vànhắcca activepublished; poll10/30s, dedupeID+eventkey/tàikhoản, clickroute. DevicePushSettings ởThôngbáo đăngkýCapacitorpush8.1.3 cóquyềnOS. Backendmobile_push migration0047: tokenmãhóagắnuser/session, queueunique/device/notice, retry5lần/skiplocked; bỏgửikhoá/đăngxuất/tokeninvalid; FCMHTTPv1/APNsHTTP2, workerhiệnhữu tạo nhắc ca vàdispatchsaucommit. ADR027 và docs/operations/MOBILE-PUSH.md ghi setup/giớihạn.
+Kiểmchứng: migration0047local/runtimegrants thànhcông; capsyncAndroid/iOSexit0; AndroidassembleDebug BUILD SUCCESSFUL3m58s126tasks, APKdebug9,166,694bytes. Typecheck/ESLinttargetedexit0; Vitestmobile-notices2passed; Rufftargeted/diffcheckexit0. PGpush+profiles+approvalreason14passed87.51s; suitepushcuốithêmrollback/concurrency/retryđangchốt. Browser390/1440exit0: noOldFlood/banner/dedupe/publishedreminder/navigate/nooverflow/noJSerror; ảnh390đãxem. Evidence docs/verification/mobile-live-notices-2026-11-30/results.json, test-results/mobile-push.xml.
+Đãkiểmchỉtrạngtháicấuhìnhkhônginsecret: chưaFCM/APNs credentials, chưagoogle-services.json, chưaphátpushprovider/phoneE2E hoặcbuildsigniOS. Khôngtựgửithôngbáothật/chạyruntimeworkerđểphát. Web/PWAchỉforeground; backgroundcầnnativebuildmới/provider/permission/worker24h. Tiếp:cấuhìnhtheohướngdẫnvànghiệmthuthiếtbịthật.
+
+Chốt mobilepush30/11: PGsuitecuối test_mobile_push.py7passed69.08s,2dependencywarnings; gồmrollback/concurrentworkers/retry/tokenaccountswitch/revoked/private/encryption/publishedreminderdedupe. JUnit test-results/mobile-push-final.xml. Khôngcòncheckđangchờ; provider/thiếtbịthậtchưanghiệmthu do chưa credentials. Browserreruncuối390/1440exit0.
+
+## Danh mục và màn chỉnh sửa hồ sơ mobile
+
+Đối chiếu 11 ảnh asset/user_info/info_edit. Form cơ bản gồm email, họ/tên, điện thoại, ngày sinh, giới tính, ngân hàng và hai nhóm địa chỉ. Form thông tin thêm gồm điện thoại khẩn cấp, hôn nhân, dân tộc và tôn giáo. Danh mục địa chỉ là snapshot Province Open API v2 (34 tỉnh/thành và 3321 cấp xã), tham chiếu Quyết định 19/2025/QĐ-TTg. 54 dân tộc trích từ bảng của Cục Thống kê. Danh mục ngân hàng tham chiếu NAPAS và tôn giáo tham chiếu bảng mã Bộ Nội vụ. Tìm kiếm tiếng Việt không dấu và lọc xã/phường theo tỉnh. Dữ liệu đề nghị dùng cột JSONB của 0048, phê duyệt theo quy trình hồ sơ hiện có. Không có migration mới. Chưa xác nhận giao diện trên điện thoại.
+
+Kiểm chứng info_edit: PostgreSQL test_profiles.py 4 passed, gồm quyền riêng tư, chặn tự duyệt và chỉ lưu thông tin thêm sau khi được duyệt. Ruff, Prettier và ESLint qua. OpenAPI local sau khi khởi động lại trả 200 và có additional_changes. Nguồn danh mục: https://chinhphu.vn/?classid=1&docid=214409&pageid=27160&typegroupid=5 ; https://provinces.open-api.vn/ ; https://www.nso.gov.vn/phuong-phap-luan-thong-ke/danh-muc/cac-dan-toc-viet-nam/ ; https://napas.com.vn/dich-vu-chuyen-tien-nhanh-napas-247-ngan-hang
+Tab Công việc hồ sơ mobile: sắp xếp thông tin công việc, hạch toán, chấm công, giấy tờ, hợp đồng và thuế bảo hiểm theo thứ tự ảnh. Đọc trạng thái thiết bị và mặt theo API hiện có. Trường thuế bảo hiểm chưa có nguồn hiển thị dạng trống. Chưa kiểm tra trình duyệt.
+
+## Đầu màn hồ sơ và bảng tác vụ mobile
+
+Vùng tên ở bên phải avatar mở hồ sơ có avatar/tên, nút quay lại, dấu ba chấm, hỗ trợ và trang chủ. Dấu ba chấm mở sheet Tác vụ với một mục Tự nghỉ việc, sau đó mở hộp xác nhận phủ trên hồ sơ. Chưa có API tự nghỉ việc hay trạng thái tìm việc nên trường mật khẩu và nút đồng ý bị khóa, không thay đổi trạng thái nhân viên. Kiểm tra thiết bị còn chờ.
+Prettier, ESLint cho components và MobileAccount, npm run typecheck và git diff --check đều exit 0. Chưa kiểm tra giao diện trên điện thoại.
+Giới thiệu và nhận thưởng chuyển thành màn hình riêng trong Tài khoản qua tham số view=referral, có nút quay lại và hỗ trợ lịch sử trình duyệt. Chưa kiểm tra trình duyệt.
+
+## Đổi công ty và nền phủ
+Tài khoản mở bảng trượt từ đáy trên mobile, hiển thị các cơ sở được cấp quyền, nhãn Công ty hiện tại và nút Thêm công ty mở luồng đổi tài khoản hiện có. Modal, lớp phủ hồ sơ, menu trượt và bảng quản trị dùng cùng độ tối, cho màu #757575 trên nền trắng. Prettier đã định dạng hai file giao diện và git diff --check với cr-at-eol exit0. Chưa xác nhận trên thiết bị.
+Tài khoản mobile: bỏ dòng Hồ sơ cá nhân trong danh sách. Mở hồ sơ bằng cách bấm tên nhân viên ở đầu trang.
+
+## Rà lớp phủ mobile
+Rà CSS và nơi gọi Modal trong frontend. Hộp thoại chung, bảng trượt hồ sơ, sidebar mobile, menu và chi tiết admin, dialog native dùng chung màu phủ cho #757575 trên nền trắng. Với Modal xếp chồng, chỉ lớp trên cùng làm tối để tránh màu đậm gấp đôi. Backdrop native chỉ áp dụng dialog, giữ hành vi danh sách chọn. Edge fixture 390x844 có meta viewport: năm lớp trên cùng cùng màu rgba(0,0,0,0.54) theo computed style, lớp modal dưới trong suốt, exit0. Chưa đo trên thiết bị thật.
+Thêm công ty mobile: ba màn chọn luồng, thông tin chủ cơ sở và mã mời. Tiếp tục qua đăng ký hiện hữu để đặt mật khẩu cho tài khoản mới. OwnerRegister nhận thêm tên công ty và tên chủ để lưu khi đăng ký. Mã mời chuyển trong bộ nhớ phiên chạy. Nền phối màu KHub bằng CSS. Chưa hỗ trợ nối công ty vào cùng tài khoản, đồng bộ POS hoặc lưu trường bổ sung. Prettier đã chạy. Chưa kiểm tra browser hoặc PostgreSQL.
+Thêm công ty mobile: khóa kích thước radio và chọn ngôn ngữ, giữ Quay lại một dòng, ẩn điều hướng dưới trong luồng và đổi gradient cam–xanh biển. Chưa xác nhận trên thiết bị.
+
+## Công việc cá nhân mở từ Trang chủ
+
+Màn nhân viên /tasks/mine dùng GET /staff-tasks?mine=true, phân trang 30, làm mới định kỳ 30 giây cùng thẻ Trang chủ. Bộ lọc hạn theo ngày Việt Nam, ưu tiên, trạng thái và tên chỉ áp dụng khi bấm Áp dụng. Hai dải cuộn ngang độc lập. Tab Chưa phát sinh hiển thị trống vì API cá nhân chỉ trả việc đã tạo. Bấm việc mở luồng chi tiết, checklist và gửi kiểm tra hiện có. Mặc định xem mọi ngày để thấy cả việc mới có hạn tương lai. Không đổi API hoặc schema. Chưa kiểm tra thao tác vuốt trên thiết bị.
+Thêm công ty: tiêu đề, hướng dẫn, trường và nút của ba bước cập nhật theo locale chung. Prettier exit 0. Chưa kiểm tra trên thiết bị.
+
+## Đồng bộ họ font frontend
+Font chính SF Pro Display ở token dùng chung. Rà trang công khai, xác thực, admin, nhân viên, bảng, nhãn SVG và offline. Giữ họ font dự phòng cho thiết bị không có SF Pro Display, không thay thông số font-size/weight/line-height. Rà source và git diff --check.
+Thêm công ty: thay select ngôn ngữ native bằng menu hai lựa chọn có cờ và tên, cập nhật locale khi chọn.
+Thêm công ty: bộ đổi ngôn ngữ hiển thị cờ hiện tại và chỉ xổ cờ còn lại.
+Thêm công ty: thu gọn nút Quay lại trên nền chuyển sắc.
+Tạo công ty: sửa checkbox bị giãn, đồng bộ chiều cao và khoảng cách ô, bổ sung mô tả mã giới thiệu. Chưa xác nhận trên thiết bị.
+Thêm công ty: căn cờ xổ xuống cùng trục với cờ hiện tại và dùng cờ Mỹ cho English.

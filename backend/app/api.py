@@ -212,11 +212,11 @@ def owner_register(
         login=data.login,
         password_hash=hasher.hash(data.password),
         role="owner",
-        name=data.login,
+        name=data.owner_name or data.login,
     )
     db.add(user)
     db.flush()
-    organization = m.Organization(owner_id=user.id, name="Doanh nghiệp mới")
+    organization = m.Organization(owner_id=user.id, name=data.company_name or "Doanh nghiệp mới")
     db.add(organization)
     db.flush()
     branch.organization_id = organization.id
@@ -619,6 +619,11 @@ def employee_update(
     svc.preserve_published(db, branch)
     branch.revision += 1
     svc.audit(db, user, "employee.update", emp.id)
+    svc.notify(
+        db,
+        emp.id,
+        f"[{branch.name[:60]}] {user.name[:80]} vừa cập nhật thông tin hồ sơ của bạn.",
+    )
     return svc.employee_dict(db, emp)
 
 
@@ -1349,7 +1354,12 @@ def swap_response(db, x):
 
 
 @router.get("/swap-requests")
-def swaps(user=Depends(actor), db=Depends(get_db)):
+def swaps(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(100, ge=1, le=100),
+    user=Depends(actor),
+    db=Depends(get_db),
+):
     stmt = select(m.Swap).where(m.Swap.branch_id == user.branch_id)
     if user.role == "employee" and not is_manager(user):
         emp = own_employee(db, user)
@@ -1358,7 +1368,11 @@ def swaps(user=Depends(actor), db=Depends(get_db)):
         )
     return [
         swap_response(db, x)
-        for x in db.scalars(stmt.order_by(m.Swap.created_at.desc()).limit(100)).all()
+        for x in db.scalars(
+            stmt.order_by(m.Swap.created_at.desc(), m.Swap.id)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        ).all()
     ]
 
 
@@ -1744,7 +1758,13 @@ def reports(pid: str, user=Depends(actor), db=Depends(get_db)):
 @router.get("/notifications")
 def notifications(user=Depends(actor), db=Depends(get_db)):
     return [
-        {"id": n.id, "message": n.message, "read": n.read, "created_at": n.created_at}
+        {
+            "id": n.id,
+            "message": n.message,
+            "read": n.read,
+            "created_at": n.created_at,
+            "event_key": n.event_key,
+        }
         for n in db.scalars(
             select(m.Notification)
             .where(m.Notification.user_id == user.id)

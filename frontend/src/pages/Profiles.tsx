@@ -30,6 +30,7 @@ type Department = {
   version: number;
 };
 type ProfileRequest = {
+  basic_changes?: Record<string, string> | null;
   workflow?: WorkflowProgress | null;
   id: string;
   employee_id: string;
@@ -296,6 +297,35 @@ export function ProfilesPage() {
                 Tên đề nghị: <strong>{r.name}</strong>
               </p>
               <p className="profiles-request-reason">{r.reason}</p>
+              {r.basic_changes && (
+                <dl>
+                  {Object.entries({
+                    birth_date: "Ngày sinh",
+                    gender: "Giới tính",
+                    email: "Email",
+                    phone: "Số điện thoại",
+                    bank: "Ngân hàng",
+                    bank_account: "Số tài khoản",
+                    province: "Tỉnh thường trú",
+                    ward: "Xã/phường thường trú",
+                    address: "Địa chỉ thường trú",
+                    current_province: "Tỉnh nơi ở hiện tại",
+                    current_ward: "Xã/phường nơi ở hiện tại",
+                    current_address: "Địa chỉ hiện tại",
+                    emergency_phone: "Điện thoại khẩn cấp",
+                    marital_status: "Tình trạng hôn nhân",
+                    ethnicity: "Dân tộc",
+                    religion: "Tôn giáo",
+                  })
+                    .filter(([key]) => key in (r.basic_changes ?? {}))
+                    .map(([key, label]) => (
+                      <div key={key}>
+                        <dt>{label}</dt>
+                        <dd>{r.basic_changes?.[key] || "Để trống"}</dd>
+                      </div>
+                    ))}
+                </dl>
+              )}
               {r.decision_reason && <p>Kết quả: {r.decision_reason}</p>}
               <WorkflowBadge workflow={r.workflow} />
               <div className="row-actions">
@@ -541,7 +571,7 @@ export function ProfilesPage() {
               {decision.item.current_name} → {decision.item.name}
             </p>
             <Field label="Ghi chú quyết định">
-              <textarea name="reason" required minLength={3} maxLength={500} />
+              <textarea name="reason" required />
             </Field>
           </Form>
         </Modal>

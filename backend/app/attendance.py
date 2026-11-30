@@ -50,7 +50,8 @@ class Correction(Schema):
 
 class Decision(Schema):
     version: int = Field(ge=1)
-    reason: str = Field(min_length=10, max_length=1000)
+    reason: str = Field(min_length=1)
+    text_limits = {"reason": None}
 
 
 def seconds(start, end, break_start=None, break_end=None):
@@ -264,7 +265,9 @@ def decide(
     )
     svc.audit(db, user, "attendance.correction." + action, item.id)
     svc.notify(
-        db, emp.id, "Yêu cầu điều chỉnh công đã được xử lý; xem Công thực để kiểm tra."
+        db,
+        emp.id,
+        f"Yêu cầu điều chỉnh công của bạn đã { {'approve': 'được duyệt', 'reject': 'bị từ chối', 'cancel': 'được hủy'}[action] } bởi {user.name}. Mở Bảng chấm công để xem chi tiết.",
     )
     db.flush()
     return correction_dict(db, item)

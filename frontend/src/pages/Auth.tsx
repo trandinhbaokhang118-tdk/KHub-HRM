@@ -1,6 +1,6 @@
 import { BrandLogo } from "../Brand";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowUpRight,
   ChevronDown,
@@ -16,7 +16,11 @@ import {
 } from "lucide-react";
 import { api, ApiError, setToken, setActiveBranch } from "../api";
 import { Field, Form } from "../components";
-import { registrationLink } from "../registration-link";
+import {
+  readCompanyInvitation,
+  registrationLink,
+  stageCompanyInvitation,
+} from "../registration-link";
 import { attendanceLink } from "../attendance-link";
 import "../auth-clean.css";
 import { useLocale } from "../locale";
@@ -122,6 +126,7 @@ export function AuthPage({
   employeeRegistration?: boolean;
 }) {
   const navigate = useNavigate();
+  const companyDraft = useLocation().state;
   const { locale, setLocale, t } = useAccountLanguage();
   useEffect(() => {
     const previousTitle = document.title;
@@ -183,6 +188,7 @@ export function AuthPage({
     inFlight.current = true;
     try {
       const result = await api<{ access_token: string }>(path, "POST", body);
+      if (companyDraft?.companyFlow === true) stageCompanyInvitation("");
       setToken(result.access_token);
       setActiveBranch("");
       navigate(
@@ -407,7 +413,12 @@ export function AuthPage({
                   {
                     ...(employeeRegistration
                       ? { invitation: f.get("invitation") }
-                      : {}),
+                      : companyDraft?.companyFlow === true
+                        ? {
+                            company_name: companyDraft.companyName,
+                            owner_name: companyDraft.ownerName,
+                          }
+                        : {}),
                     login: f.get("login"),
                     password: f.get("password"),
                   },
@@ -436,6 +447,11 @@ export function AuthPage({
                 <Field label={t("Mã mời từ quản lý")}>
                   <input
                     name="invitation"
+                    defaultValue={
+                      companyDraft?.companyFlow === true
+                        ? readCompanyInvitation()
+                        : undefined
+                    }
                     required
                     minLength={32}
                     maxLength={128}

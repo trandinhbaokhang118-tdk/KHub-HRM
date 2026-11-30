@@ -6,7 +6,11 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   CalendarDays,
-  UsersRound,
+  CalendarRange,
+  CircleHelp,
+  Lightbulb,
+  Bug,
+  Facebook,
   Headphones,
   Home,
   ArrowRight,
@@ -242,6 +246,7 @@ export function MySchedulePage() {
   const [employeeFilter, setEmployeeFilter] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [supportOpen, setSupportOpen] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftDepartment, setDraftDepartment] = useState("");
   const [draftEmployee, setDraftEmployee] = useState("");
@@ -278,7 +283,7 @@ export function MySchedulePage() {
         title="Một tuần của bạn."
         description="Những ca làm chính thức và thông tin cần cho ngày tiếp theo."
       />
-      <div className="mobile-schedule-header">
+      <div className="mobile-schedule-header" data-view={view}>
         <EmployeeBackButton
           className="mobile-schedule-back"
           onBack={view === "shared" ? () => setView("personal") : undefined}
@@ -288,18 +293,22 @@ export function MySchedulePage() {
             ? "Lịch làm việc cá nhân"
             : "Lịch làm việc chung"}
         </strong>
+        {view === "personal" && (
+          <button
+            type="button"
+            aria-label="Lịch làm việc chung"
+            onClick={() => setView("shared")}
+          >
+            <CalendarRange />
+          </button>
+        )}
         <div>
           <button
-            aria-label="Lịch làm việc chung"
-            onClick={() =>
-              setView((v) => (v === "personal" ? "shared" : "personal"))
-            }
-          >
-            <UsersRound />
-          </button>
-          <button
             aria-label="Liên hệ hỗ trợ"
-            onClick={() => setSupportOpen(true)}
+            onClick={() => {
+              setShowGuide(false);
+              setSupportOpen(true);
+            }}
           >
             <Headphones />
           </button>
@@ -311,24 +320,82 @@ export function MySchedulePage() {
       <Modal
         open={supportOpen}
         onClose={() => setSupportOpen(false)}
-        title="Hướng dẫn sử dụng"
+        title={showGuide ? "Câu hỏi thường gặp" : "Bạn cần hỗ trợ?"}
+        description={null}
         className="schedule-bottom-sheet schedule-guide-sheet"
       >
         <div className="schedule-support-options">
-          <p className="schedule-guide-intro">
-            Tra cứu mục đích và cách dùng các chức năng dành cho nhân viên.
-          </p>
-          {employeeGuideTopics.map((topic) => (
-            <Link
-              key={topic.to}
-              to={topic.to}
-              onClick={() => setSupportOpen(false)}
-            >
-              <strong>{topic.title}</strong>
-              <span>{topic.purpose}</span>
-              <b aria-hidden="true">›</b>
-            </Link>
-          ))}
+          {!showGuide && (
+            <>
+              <button
+                className="schedule-help-row"
+                type="button"
+                onClick={() => setShowGuide(true)}
+              >
+                <CircleHelp />
+                <div>
+                  <strong>Câu hỏi thường gặp</strong>
+                  <span>Hướng dẫn sử dụng các tính năng</span>
+                </div>
+                <b aria-hidden="true">›</b>
+              </button>
+              {(
+                [
+                  [
+                    Lightbulb,
+                    "Đóng góp ý kiến",
+                    "Đề xuất cải thiện tính năng",
+                    "/employee/messages?feedback=idea",
+                  ],
+                  [
+                    Bug,
+                    "Báo lỗi",
+                    "Báo lỗi bạn gặp khi dùng ứng dụng",
+                    "/employee/messages?feedback=bug",
+                  ],
+                  [
+                    Headphones,
+                    "Liên hệ hỗ trợ",
+                    "Gửi yêu cầu đến cơ sở",
+                    "/employee/requests?create=feedback",
+                  ],
+                ] as const
+              ).map(([Icon, label, detail, path]) => (
+                <Link
+                  key={path}
+                  className="schedule-help-row"
+                  to={path}
+                  onClick={() => setSupportOpen(false)}
+                >
+                  <Icon />
+                  <div>
+                    <strong>{label}</strong>
+                    <span>{detail}</span>
+                  </div>
+                  <b aria-hidden="true">›</b>
+                </Link>
+              ))}
+              <div className="schedule-help-row">
+                <Facebook />
+                <div>
+                  <strong>Facebook</strong>
+                  <span>Chưa có nhóm KHub được cấu hình</span>
+                </div>
+              </div>
+            </>
+          )}
+          {showGuide &&
+            employeeGuideTopics.map((topic) => (
+              <Link
+                key={topic.to}
+                to={topic.to}
+                onClick={() => setSupportOpen(false)}
+              >
+                <strong>{topic.title}</strong>
+                <span>{topic.purpose}</span>
+                <b aria-hidden="true">›</b>
+              </Link>
+            ))}
         </div>
       </Modal>
       {query.isLoading || (view === "shared" && shared.isLoading) ? (
@@ -583,9 +650,10 @@ export function SwapsPage() {
     [decision, setDecision] = useState<{ item: Swap; action: string } | null>(
       null,
     );
+  const [page, setPage] = useState(1);
   const query = useQuery({
-    queryKey: ["swaps"],
-    queryFn: () => api<Swap[]>("/swap-requests"),
+    queryKey: ["swaps", me.branch.id, page],
+    queryFn: () => api<Swap[]>(`/swap-requests?page=${page}&page_size=30`),
   });
   const waiting =
     query.data?.filter(
@@ -723,6 +791,30 @@ export function SwapsPage() {
             ))}
           </div>
         )}
+        <nav className="pagination" aria-label="Phân trang yêu cầu đổi ca">
+          <Button
+            variant="secondary"
+            disabled={page === 1}
+            onClick={() => setPage(1)}
+          >
+            Đầu
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={page === 1}
+            onClick={() => setPage(page - 1)}
+          >
+            Trước
+          </Button>
+          <span>Trang {page}</span>
+          <Button
+            variant="secondary"
+            disabled={query.isFetching || (query.data?.length || 0) < 30}
+            onClick={() => setPage(page + 1)}
+          >
+            Sau
+          </Button>
+        </nav>
       </section>
       <Modal
         open={!!decision}

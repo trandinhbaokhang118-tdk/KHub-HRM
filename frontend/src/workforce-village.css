@@ -226,8 +226,7 @@
 }
 .village-label {
   font:
-    700 12px "Be Vietnam Pro",
-    sans-serif;
+    700 12px var(--font-sans);
   fill: #624b39;
   letter-spacing: 0.6px;
 }

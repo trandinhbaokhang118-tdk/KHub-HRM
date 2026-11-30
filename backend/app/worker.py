@@ -12,6 +12,7 @@ from .payroll_delivery import run_reminders
 from .private_files import purge_expired_once
 from .google_auth import purge_google_flows_once
 from .attendance_device import purge_once as purge_attendance_once
+from .mobile_push import run_push_once, run_shift_reminders
 
 log = logging.getLogger("khub.worker")
 
@@ -74,14 +75,16 @@ def main():
             solver_work = run_once()
             task_work = run_due_once()
             mail_work = run_mail_once()
+            push_work = run_push_once()
             if time.monotonic() - last_purge >= 60:
                 run_reminders()
+                run_shift_reminders()
                 run_registration_reviews()
                 purge_expired_once()
                 purge_google_flows_once()
                 purge_attendance_once()
                 last_purge = time.monotonic()
-            if not solver_work and not task_work and not mail_work:
+            if not solver_work and not task_work and not mail_work and not push_work:
                 time.sleep(1)
         except Exception:
             log.exception("Worker iteration failed")

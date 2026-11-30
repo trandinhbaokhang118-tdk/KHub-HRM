@@ -1,5 +1,12 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+## ERR-094 rg regex trong PowerShell dùng dấu ngoặc kép bị parse sai —30/11/2026
+
+- Loại/trạng thái: thao tác tra cứu; đã xử lý.
+- Command/triệu chứng: `rg -n "role=\"tablist\"|ma-account-switch|setAccountPage|pageTouchStart" ...` trả `regex parse error: unclosed group` do PowerShell chuyển quote/escape khác với regex mong đợi.
+- Cách xử lý/xác nhận: tách thành tìm exact bằng `rg -n -F` cho từng chuỗi; tìm thấy tablist, nút đổi cơ sở và gesture handler; `git diff --check` exit0.
+- Tránh lặp: dùng `rg -F` cho các chuỗi JSX có dấu quote, hoặc single-quoted regex phù hợp PowerShell.
+
 ## ERR-093 Browser review referral không chạy được —30/11/2026
 
 - Loại/trạng thái: giới hạn môi trường kiểm chứng; chưa xác nhận trực quan.
@@ -152,6 +159,7 @@ Không lưu password/token/cookie/connection URL có credential/PII vào sổ. K
 - ERR-091: Ảnh lịch mobile còn banner cũ và sai bố cục; đã sửa selector qua `.route-scene`, thẻ cá nhân 7 ngày và vị trí lịch chung; xem đầu sổ.
 - ERR-092: Lệnh frontend bị chạy từ workspace root, không tìm thấy package; đã chạy lại đúng thư mục `frontend`.
 - ERR-093: Edge headless bị `spawn EPERM`, CUA browser không khả dụng; lịch kiểm tra hình ảnh referral chưa được xác nhận.
+- ERR-094: rg regex với escape quote lỗi trong PowerShell; đã tra cứu lại bằng `rg -F`.
 
 - ERR-079: rà soát tiêu chí khóa luận 30/11/2026; xem mục cuối sổ: typecheck gặp TS1005 trong lúc source thay đổi.
 - ERR-080: Argon2 fixture memory allocation; xem mục cuối sổ.
@@ -166,6 +174,7 @@ Không lưu password/token/cookie/connection URL có credential/PII vào sổ. K
 | ERR-091 | Ảnh lịch mobile còn banner và bố cục ngày sai | [Lịch mobile](#err-091-lịch-làm-việc-mobile-còn-tiêu-đề-cũ-và-bố-cục-sai-30112026) |
 | ERR-092 | Check frontend không thấy `package.json` do sai cwd | [Working directory frontend](#err-092-lệnh-check-frontend-chạy-nhầm-workspace-30112026) |
 | ERR-093 | Playwright Edge `spawn EPERM`; không có CUA browser | [Browser review referral](#err-093-browser-review-referral-không-chạy-được-30112026) |
+| ERR-094 | rg regex không parse sau khi qua PowerShell | [rg PowerShell](#err-094-rg-regex-trong-powershell-dùng-dấu-ngoặc-kép-bị-parse-sai-30112026) |
 | ERR-084 | Ruff format check liệt kê file backend | [Ruff format](#err-084-ruff-format-check-phát-hiện-file-backend-chưa-định-dạng-30112026) |
 | ERR-074 | UTF16/BOM và CRCRLF khi đổi tên | [Encoding](#err-074-đổi-tên-gặp-tệp-văn-bản-utf16) |
 | ERR-001 | Docker thiếu `dockerDesktopLinuxEngine`, CLI treo | [Engine chưa sẵn sàng](#err-001-docker-engine-chưa-sẵn-sàng) |
@@ -1353,3 +1362,76 @@ Lần gặp ERR-017 —30/11 mobileaccount: rg wildcard backend/app/mobile* và 
 - Edge Playwright responsive audit phát hiện lỗi JavaScript trên /employee ở cả 7 viewport. Đang rà import component. Không tính trang lỗi là đạt.
 
 - ERR-094 đã xử lý: EmployeeMobile.tsx dùng Button nhưng thiếu import. Thêm import từ components và đo lại /employee trên 7 viewport, exit0, không pageerror, scrollWidth không vượt viewport.
+
+## ERR-095 Giới hạn ký tự lý do duyệt yêu cầu —30/11/2026
+- Ảnh người dùng: nhập lý do ngắn bị trình duyệt chặn vì minLength=10. Xác minh Approvals.tsx có min/maxLength, API Decision và cột VARCHAR cũng có giới hạn. Đang sửa đồng bộ UI/API/storage.
+- ERR-017 lần gặp: tra cứu nhầm leaves.py/tasks.py/staff_operations.py; inventory xác nhận leave.py/staff_tasks.py. Chỉ đọc, không ảnh hưởng dữ liệu.
+
+30/11 ERR-095: migration0046 local thành công, runtime grants cập nhật. Typecheck/ESLint targeted exit0. PostgreSQL regression xuất F sau4schema tests, đang lấy traceback; chưa gọi pass. ERR-025/ERR-093 tái diễn browser Edge spawn EPERM trong sandbox; đã yêu cầu chạy lại có escalation.
+
+ERR-095 kiểm thử lần đầu: 8passed2failed. Nguyên nhân đã xác minh: test đọc WorkDecision đầu tiên (sự kiện tạo yêu cầu) thay vì lọc action approve/reject. API trả200 cho cả2case. Sửa query test lọc action, không sửa nghiệp vụ để né assertion; đang rerun.
+
+ERR-095 đã xử lý: UI bỏ min/maxLength ở lý do quyết định; API cho lý do không rỗng không cap và bỏ cap4000 riêng field này, database TEXT qua0046, workflow không cắt500. PostgreSQL riêng khub_approval_reason_test: 10passed61.88s, gồm duyệt ok/từ chối6000ký tự và regression attendance. Browser fixture1440/360 exit0, khôngmin/max,6000ký tựvalid, POSTok, thời gian/lý do strong; đã xem ảnhmobile. Tránh lặp: thay contract độ dài phải kiểm cả UI/schema/base validator/storage/audit. ERR017 lookupcomponents.css khôngtồn tại, chỉ đọc; ảnh thực đã xác nhận chữ đậm.
+
+ERR-017 lần gặp kiểm tra process: Get-CimInstance bị sandbox từ chối quyền CIM; không dùng kết quả làm bằng chứng process. Poll session gốc xác nhận typecheck/ESLint cuối exit0, không cần thay quyền hệthống.
+ERR-092 — Lần gặp 30/11: lệnh Prettier/ESLint/cú pháp chạy từ thư mục gốc trong lượt sửa user_info, trả MODULE_NOT_FOUND. Đã chuyển lại workdir frontend.
+
+ERR-017 lần gặp30/11 sidebar: sau xóa sidebar-user, ESLint báo Avatar import unused; Prettier báo App.tsx cần format. Xóa import không còn dùng và chạy formatter/checks lại. CSS scrollbar-width:thin của Chromium ưu tiên hơn pseudo scrollbar nên width4px/buttonnone cũ không có tác dụng; chuyển auto trong @supports WebKit để áp dụng4px và tắtbutton, Firefox giữthin.
+
+ERR017sidebar resolved: xóa Avatarimport dư, formatter+ESLint+typecheck cuối exit0. Browser1440/360 xác nhận4px/buttonnone/cuộnđược, ảnhdesktopđãxem. GiữlineendingCRLF củaApp.tsx đểdiffchỉ16dòngxóa. Tránh lặp: sauxóa component kiểmtraimport vàCSSstandard cóghiđèwebkitpseudo không.
+
+## ERR-096 Không duyệt được đề nghị tên đã khớp hồ sơ —30/11/2026
+- Ảnh người dùng: profileapprove409 và tải lại vẫn không duyệt được. Đọc DB chỉ metadata xác nhận một pendingrequest version1/capturedemployee3/currentemployee4, tên đề nghị trùng tên hiện tại. Không ghi PII.
+- Nguyên nhân: profiles.decide so version toàn employee vô điều kiện trước khi xét đổi tên; thay đổi hồ sơ không liên quan khiến đề nghị tên đã thỏa mãn bị khóa vĩnh viễn. Đang sửa: nếu tên đã trùng thì chốt quyết định không ghi lại hồ sơ; nếu thật sự đổi tên vẫn giữ guard stale.
+
+- ERR-013 kiểm header mobile: fixture Edge một lượt /notifications chờ #main quá 5500ms. Đo riêng route với timeout dài hơn trước khi kết luận.
+- ERR-017 tra nhầm tên CSS mobile-account.css. Tìm đúng employee-account.css từ import và tiếp tục.
+
+ERR-096 resolved: matchingname cho chốt quyết định qua workflow/audit/notification khôngghiđèemployee hoặc tăngversion; đổi tên thực vẫnsoemployeeversion. Giữactor/state/active/requestversion. PostgreSQL khub_profile_review_test9passed31.97s,2dependencywarnings; staleversion409/selfapproval403/replay409/stalechangedname409 vẫnđạt. Ruffcheck/formatcheck vàdiffcheck exit0. ERR017 probe /openapi.json404; đọcmain.py xácnhậnpath/api/openapi.json rồiprobe200 córouteprofiledecision. Serveruvicornreloadhiệnhữu, chưaduyệtthayngườidùng.
+
+- ERR-013 cập nhật: lượt đo riêng /notifications với timeout khởi tạo 15 giây qua. Nút ‹ đo được 44x44, màu #171717 và bấm về Trang chủ.
+
+## ERR-095 Banner tải hồ sơ cá nhân trên mobile
+
+- Bằng chứng: ảnh người dùng cho thấy banner lỗi với nút Thử lại khi mở hồ sơ.
+- Trạng thái: chưa xác định nguyên nhân từ ảnh. GET /mobile/own-profile đã được đăng ký trong profiles router và được phân loại route personal. Cần phản hồi HTTP và log của instance đang phục vụ thiết bị để phân biệt lỗi phiên, dữ liệu hoặc bản chạy.
+
+ERR01730/11 approvalselection lookupSwaps.tsxkhôngtồntại; dùnginventoryroute/source thayđoántên. Chỉđọc.
+
+- Lần gặp tiếp theo của ERR-095 (banner hồ sơ): GET /mobile/own-profile trả 404 trực tiếp trên cổng 8000 và qua Vite 5173. OpenAPI của tiến trình cũ thiếu route. Thử reload qua thay đổi file vẫn 404. Khởi động lại đúng backend local bằng scripts/run-local.ps1 -Reload. OpenAPI có route và cả hai cổng trả 401 khi không có phiên. Chưa kiểm tra bằng phiên nhân viên.
+- Lượt đầu chạy chuỗi Prettier/ESLint/TypeScript đồng thời với probe backend trả mã Windows -1073740791 và không có output. Chưa biết nguyên nhân. Chạy lại từng bước để xác nhận.
+
+30/11 approvalselection: browser timeout tại click checkbox chọnall (locator visible/enabled/stable; chưa xác minh nguyên nhân). PG suite process exit1 khôngoutput, chưa cóevidence assertions. Đang kiểmtra tài nguyên/log vàrerun riêng; khônggọipass. ERR017 tra cứu TaskDirectory sai thư mục/Swapglob Windows/test_api.py khôngtồn tại, inventoryđúng pages/TaskDirectory.tsx và test_workflows.py.
+
+Approvalselection browserrerun: partialsuccess1/failure1 hoạtđộng nhưngfixturelỗi dùngdetail thaymessage theo APIcontract; assertion messagekhôngkhớp. Sửa fixturemessage, khôngđổi APIđểnétest. Timeoutclick lượttrước khôngtáidiễn, nguyênnhânchưaxácminh. PGlogcó1dotđangchạy, chưa kếtluận.
+
+ERR04430/11 approvalselection: rerunbrowser ERR_CONNECTION_REFUSED5173, kiểmtra khôngcònViteprocess. KhởiVite lại, khôngsửaUItheolỗiserveroff. ERR017 testprocess/sessionbiếnmất, logfilechỉ4dots khôngJUnit; khôngsuy4testpass, rerunPGriêngsaubrowser.
+
+Mobilepush30/11: triểnkhaiinapp+nativeFCM/APNs theo xácnhậncảkhimở/đóng. HTTP2adaptercheck thiếu h2 (ModuleNotFoundError), đãđổirequirementhttpx[http2], đangcài dependency. npmpluginpush8.1.3 audit0, peerReact19/xstatewarningshiệnhữu, khôngtựapprovescripts. Lookup route_policy.py/reminders.py sai, inventoryauthorization.py/workerđãđọc. Migration0047 cầnápdụng trướcAPIđọceventkey.
+
+ERR01730/11 pushbuild: Ruffcommand dùngcwdfrontend/android khôngthấy.venv; chưa chạyRuff, Gradleđangchạy. ChuyểnRuffvềroot, khôngtínhcommandfailthànhpass. HTTP2h2đãcài; migration0047local/runtimegrantsexit0. PGpush+profile+approvalreason14passed87.51s, khôngproviderthật.
+
+Mobilepushchốt: thiếuh2đãcàitheohttpx[http2], migration0047local/runtimegrantsexit0. npxcapsyncAndroid/iOSexit0; GradleassembleDebug BUILD SUCCESSFUL3m58s126tasks. Typecheck/ESLinttargetedexit0, Vitest2passed; browser390/1440exit0 vàảnh390đãxem. PGgroup14passed87.51s; thêmrollback/concurrency/retrytestsđangchốtsuite7cases. KhôngcóFCM/APNscredential/providerphoneE2E; khônggọinhậnpushthậttừbuildpass.
+
+Chốt mobilepush30/11: PGsuitecuối test_mobile_push.py7passed69.08s,2dependencywarnings; gồmrollback/concurrentworkers/retry/tokenaccountswitch/revoked/private/encryption/publishedreminderdedupe. JUnit test-results/mobile-push-final.xml. Khôngcòncheckđangchờ; provider/thiếtbịthậtchưanghiệmthu do chưa credentials. Browserreruncuối390/1440exit0.
+
+- Lượt hồ sơ info_edit: trình trích danh mục thiếu bs4 và lệnh chẩn đoán kế tiếp gặp UnicodeEncodeError cp1252. Dùng Python requests và thư viện chuẩn với PYTHONIOENCODING=utf-8. Snapshot tạo thành công với 34 tỉnh, 3321 đơn vị cấp xã và 54 dân tộc. Một truy vấn web cũng phải sửa lỗi thiếu dấu ngoặc của script điều phối.
+
+- Lượt info_edit: backend local đang chạy schema cũ, OpenAPI thiếu additional_changes. Sau khi khởi động lại tiến trình phát triển đã xác minh PID, probe sớm gặp connection refused/proxy 500 trong thời gian startup. Log sau đó báo Application startup complete và OpenAPI trả 200 có additional_changes. Không có migration mới.
+
+- ERR-017 tra cứu backdrop: rg frontend/src/admin* không mở rộng wildcard trong PowerShell. Dùng thư mục frontend/src/admin hoặc tên file đầy đủ.
+30/11 ERR-093 theo dõi referral: script chỉnh source lần đầu dừng ValueError vì tìm nhầm chuỗi class trang tài khoản. Lần sau dùng đúng class hiện hành, file không bị ghi ở lần lỗi.
+
+- Rà lớp phủ mobile: fixture Edge đầu thiếu meta viewport nên media query mobile không kích hoạt cho menu. Đo lại với viewport meta width=device-width.
+Thêm công ty: Python báo SyntaxWarning khi sinh escape pattern mã mời. Source kết quả dùng String.raw với dấu gạch nối được escape. Dùng raw Python string cho đoạn có regex khi chỉnh tiếp.
+Thêm công ty mobile: ảnh người dùng cho thấy select và radio giãn trong hàng. Đặt flex basis, width, min-height và padding riêng cho hai control. Chưa xác nhận lại trên thiết bị.
+
+Thêm công ty: chọn English đổi locale nhưng chữ vẫn tiếng Việt do nội dung viết cố định. Đã nối chữ trên ba màn với useLocale và giữ mã lựa chọn ổn định khi đổi tiếng. Prettier exit 0, chưa kiểm tra trên thiết bị.
+
+- ERR-017 rà font admin: rg frontend/src/admin* gặp os error 123 trong PowerShell. Đã dùng đường dẫn thư mục thay cho wildcard.
+Thêm công ty: ngôn ngữ mở lớp đen trong ảnh WebView khi dùng select native. Đổi sang menu HTML hai nút với nền trắng. Chưa xác nhận trên thiết bị.
+Tạo công ty mobile: ảnh người dùng cho thấy checkbox chiếm quá nhiều chiều rộng. CSS riêng khóa chiều rộng, chiều cao và flex-basis ở 18px. Chưa xác nhận trên thiết bị.
+
+- Màn hình máy ảo đen: adb emulator-5554 online, Awake, launcher foreground trước xử lý. Khởi chạy vn.khub.employee/.MainActivity bằng am start -W, Status ok. Lệnh chẩn đoán gộp ban đầu bị policy chặn, chạy lại lệnh adb riêng. Chưa xác định nguyên nhân khiến app rời foreground.
+
+- ERR-017 khi rà tiến trình local: PowerShell không cho pipe trực tiếp sau khối foreach. Gán kết quả foreach vào biến và format ở lệnh riêng. Đã xác nhận Vite cổng 5173 PID 31816 còn chạy dù không tìm thấy tiến trình cha, Uvicorn cổng 8000 PID 31344 còn chạy. GET /employee trả 200 và GET /api/v1/me qua proxy trả 401 khi chưa đăng nhập.

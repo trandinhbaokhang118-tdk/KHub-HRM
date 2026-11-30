@@ -1,0 +1,314 @@
+.kh-company {
+  margin-inline: auto;
+  width: min(100%, 520px);
+  min-height: 80dvh;
+  color: #182431;
+  background: #fff;
+  font-family: var(--font-sans);
+}
+.kh-company-hero {
+  padding: 18px 16px 40px;
+  background:
+    radial-gradient(ellipse at 85% 20%, #825dae 0%, transparent 60%),
+    linear-gradient(140deg, #143858, #126779);
+  color: white;
+  text-align: center;
+}
+.kh-company-hero > strong {
+  display: block;
+  margin-top: 22px;
+  font-size: 32px;
+}
+.kh-company-bar,
+.kh-company-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kh-company-bar a {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px;
+  color: inherit;
+}
+.kh-company-hero select {
+  background: white;
+  color: #17283b;
+  border-radius: 8px;
+}
+.kh-company-plain {
+  padding: 8px 16px;
+  border-bottom: 1px solid #e8edf0;
+}
+.kh-company-tools {
+  color: #126779;
+  background: #edf3f6;
+  border-radius: 20px;
+}
+.kh-company-body {
+  position: relative;
+  display: grid;
+  gap: 15px;
+  padding: 20px 16px;
+  background: white;
+}
+.kh-company-hero + .kh-company-body {
+  margin-top: -16px;
+  border-radius: 20px 20px 0 0;
+}
+.kh-company-body h1,
+.kh-company-body h2 {
+  text-align: center;
+  font-size: 22px;
+  margin: 0;
+}
+.kh-company-body p {
+  color: #526170;
+  text-align: center;
+  margin: 0;
+}
+.kh-company-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: #f1f5f8;
+  border-radius: 12px;
+  padding: 16px;
+}
+.kh-company-choice small {
+  display: block;
+  margin-top: 5px;
+  color: #526170;
+}
+.kh-company-body input:not([type="radio"], [type="checkbox"]),
+.kh-company-body select {
+  width: 100%;
+  min-height: 49px;
+  padding: 10px 12px;
+  border: 1px solid #dce3e9;
+  border-radius: 9px;
+  font-size: 16px;
+}
+.kh-company-field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.kh-company-body .kh-company-hint {
+  padding: 12px;
+  background: #eff4f8;
+  border-radius: 9px;
+  text-align: left;
+}
+.kh-company-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.kh-company-body button {
+  min-height: 46px;
+  border-radius: 10px;
+  background: #126779;
+  color: white;
+  font-weight: 650;
+}
+.kh-company-body button:disabled {
+  background: #647583;
+}
+.kh-company-join {
+  min-height: 64dvh;
+  align-content: start;
+}
+.kh-company-join button {
+  align-self: end;
+}
+.kh-company-envelope {
+  display: grid;
+  place-items: center;
+  margin: 8px auto;
+  width: 130px;
+  height: 112px;
+  border-radius: 40%;
+  background: #eaf4f4;
+  color: #a26713;
+}
+.kh-company-join {
+  grid-template-rows: auto auto auto auto 1fr;
+}
+
+.kh-company-hero {
+  padding-top: max(16px, env(safe-area-inset-top));
+  background:
+    radial-gradient(ellipse at 94% 5%, #fa8a46 0%, transparent 66%),
+    linear-gradient(125deg, #104d91 12%, #087cbb 53%, #d66238 100%);
+}
+.kh-company-hero .kh-company-bar > a {
+  flex: 0 0 auto;
+  gap: 3px;
+  padding: 6px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  border-radius: 22px;
+  background: #ffffff26;
+}
+.kh-company-hero .kh-company-bar > a > svg {
+  width: 16px;
+  height: 16px;
+}
+.kh-company-hero select {
+  flex: 0 0 62px;
+  width: 62px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 7px;
+}
+.kh-company-choice {
+  background: #f2f3f5;
+  border: 1px solid #e6e9ed;
+}
+.kh-company-choice > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.kh-company-choice > input[type="radio"] {
+  appearance: none;
+  flex: 0 0 20px;
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #788594;
+  border-radius: 50%;
+  background: white;
+  box-shadow: none;
+}
+.kh-company-choice > input[type="radio"]:checked {
+  border-color: #1266a3;
+  background: radial-gradient(circle, #1266a3 0 50%, white 54%);
+}
+.kh-company-choice > input[type="radio"]:focus-visible {
+  outline: 2px solid #1266a3;
+  outline-offset: 3px;
+}
+.kh-company-body button:not(:disabled) {
+  background: #115f99;
+}
+@media (max-width: 700px) {
+  .employee-shell:has(.kh-company) .hrm-bottom-nav {
+    display: none;
+  }
+  .employee-shell .main-content:has(.kh-company) {
+    padding: 0;
+  }
+  .main-content:has(.kh-company) > .mobile-account {
+    padding: 0;
+  }
+  .kh-company {
+    width: 100%;
+    min-height: 100dvh;
+  }
+}
+
+.kh-company-language {
+  position: relative;
+  z-index: 2;
+}
+.kh-company-language button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: white;
+  color: #17283b;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.kh-company-language-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 44px;
+  border-radius: 10px;
+  padding: 0;
+  background: white;
+  box-shadow: 0 5px 20px #18243140;
+}
+.kh-company-language-options button {
+  width: 100%;
+  justify-content: flex-start;
+}
+.kh-company-flag {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+}
+.kh-company-language-options button[aria-pressed="true"] {
+  background: #e9f3ff;
+}
+
+.kh-company-body:has(.kh-company-field) {
+  gap: 16px;
+  padding: 24px 18px;
+}
+.kh-company-body:has(.kh-company-field) h1 {
+  margin-bottom: 2px;
+  font-weight: 700;
+}
+.kh-company-body:has(.kh-company-field) > :is(input, select),
+.kh-company-body .kh-company-field {
+  box-sizing: border-box;
+  min-height: 54px;
+  border: 1px solid #dce3e9;
+  border-radius: 9px;
+}
+.kh-company-body .kh-company-field {
+  padding: 7px 12px;
+  gap: 2px;
+  color: #596675;
+}
+.kh-company-field i {
+  color: #b82739;
+  font-style: normal;
+}
+.kh-company-body .kh-company-field > input {
+  min-height: 23px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #182431;
+}
+.kh-company-field:focus-within {
+  outline: 2px solid #1266a3;
+}
+.kh-company-readonly,
+.kh-company-body select:disabled {
+  background: #f1f3f5;
+}
+.kh-company-body .kh-company-field-help {
+  text-align: left;
+  font-size: 13px;
+  margin-top: -9px;
+}
+.kh-company-body .kh-company-consent {
+  padding: 13px 0 2px;
+  border-top: 1px solid #e8edf0;
+  align-items: start;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.kh-company-body .kh-company-consent > input[type="checkbox"] {
+  flex: 0 0 18px;
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: #1266a3;
+}

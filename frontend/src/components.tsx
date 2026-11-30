@@ -9,7 +9,7 @@ import {
   cloneElement,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { X, AlertCircle, LoaderCircle, Plus } from "lucide-react";
+import { X, AlertCircle, LoaderCircle, Plus, ChevronLeft } from "lucide-react";
 import { ContentSkeleton, type SkeletonVariant } from "./ContentSkeleton";
 import { ApiError } from "./api";
 
@@ -116,6 +116,9 @@ export function Modal({
   children,
   wide = false,
   className = "",
+  backLabel,
+  hideHeader = false,
+  overlayClassName = "",
 }: {
   open: boolean;
   onClose: () => void;
@@ -124,6 +127,9 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
   className?: string;
+  backLabel?: string;
+  hideHeader?: boolean;
+  overlayClassName?: string;
 }) {
   const openingElement = useRef<HTMLElement | null>(null);
   return (
@@ -134,7 +140,9 @@ export function Modal({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="modal-overlay" />
+        <Dialog.Overlay
+          className={`modal-overlay ${overlayClassName}`.trim()}
+        />
         <Dialog.Content
           {...(description === null ? { "aria-describedby": undefined } : {})}
           className={`modal ${wide ? "wide" : ""} ${className}`.trim()}
@@ -154,21 +162,42 @@ export function Modal({
             }
           }}
         >
-          <div className="modal-heading">
-            <div>
-              <Dialog.Title>{title}</Dialog.Title>
-              {description !== null && (
-                <Dialog.Description>
-                  {description || "Kiểm tra thông tin trước khi thực hiện."}
-                </Dialog.Description>
+          {hideHeader ? (
+            <Dialog.Title className="sr-only">{title}</Dialog.Title>
+          ) : (
+            <div className="modal-heading">
+              {backLabel && (
+                <Dialog.Close asChild>
+                  <button
+                    type="button"
+                    className="icon-button modal-back"
+                    aria-label={backLabel}
+                  >
+                    <ChevronLeft
+                      size={24}
+                      strokeWidth={2.5}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </Dialog.Close>
+              )}
+              <div>
+                <Dialog.Title>{title}</Dialog.Title>
+                {description !== null && (
+                  <Dialog.Description>
+                    {description || "Kiểm tra thông tin trước khi thực hiện."}
+                  </Dialog.Description>
+                )}
+              </div>
+              {!backLabel && (
+                <Dialog.Close asChild>
+                  <button className="icon-button" aria-label="Đóng">
+                    <X size={20} />
+                  </button>
+                </Dialog.Close>
               )}
             </div>
-            <Dialog.Close asChild>
-              <button className="icon-button" aria-label="Đóng">
-                <X size={20} />
-              </button>
-            </Dialog.Close>
-          </div>
+          )}
           {children}
         </Dialog.Content>
       </Dialog.Portal>

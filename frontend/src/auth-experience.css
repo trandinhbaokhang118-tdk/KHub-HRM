@@ -1150,7 +1150,7 @@
   color: var(--muted);
 }
 .invitation-result textarea {
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-size: 14px;
   overflow-wrap: anywhere;
 }

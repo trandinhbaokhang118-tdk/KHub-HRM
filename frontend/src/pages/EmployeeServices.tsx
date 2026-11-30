@@ -52,9 +52,15 @@ type Message = {
   created_at: string;
 };
 export function EmployeeMessages() {
+  const [entryParams, setEntryParams] = useSearchParams();
+  const initialFeedback = entryParams.get("feedback");
   const [operationsOpen, setOperationsOpen] = useState(false);
-  const [subpage, setSubpage] = useState<"feedback" | "channel" | null>(null);
-  const [feedbackKind, setFeedbackKind] = useState<"idea" | "bug">("idea");
+  const [subpage, setSubpage] = useState<"feedback" | "channel" | null>(
+    initialFeedback === "idea" || initialFeedback === "bug" ? "feedback" : null,
+  );
+  const [feedbackKind, setFeedbackKind] = useState<"idea" | "bug">(
+    initialFeedback === "bug" ? "bug" : "idea",
+  );
   const [feedbackSent, setFeedbackSent] = useState(false);
   const feedbackKey = useRef<string | null>(null);
   const [search, setSearch] = useState("");
@@ -119,8 +125,14 @@ export function EmployeeMessages() {
           <EmployeeBackButton
             className="hrm-operations-back"
             onBack={() => {
-              if (subpage) setSubpage(null);
-              else if (operationsOpen) setOperationsOpen(false);
+              if (subpage) {
+                setSubpage(null);
+                if (entryParams.has("feedback")) {
+                  const nextParams = new URLSearchParams(entryParams);
+                  nextParams.delete("feedback");
+                  setEntryParams(nextParams, { replace: true });
+                }
+              } else if (operationsOpen) setOperationsOpen(false);
               else setSelected(null);
             }}
           />

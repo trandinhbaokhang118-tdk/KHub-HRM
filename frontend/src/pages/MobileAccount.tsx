@@ -1,9 +1,20 @@
+import { MobileCompany } from "./MobileCompany";
+import { ProfileAddress, ProfileChoice } from "./ProfileEditorOptions";
+import { banks, ethnicities, religions } from "./profile-catalog";
+import type { ReactNode } from "react";
 import { useState, useRef } from "react";
+import { EmployeeBackButton } from "../EmployeeBackButton";
 import type { TouchEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ChevronRight,
+  Building2,
+  CirclePlus,
+  ChevronLeft,
+  EllipsisVertical,
+  Camera,
+  Briefcase,
   Palette,
   ShieldCheck,
   Gift,
@@ -17,11 +28,15 @@ import {
   Newspaper,
   Info,
   UserRound,
-  Settings2,
-  CircleHelp,
+  BriefcaseBusiness,
+  History,
+  Folder,
+  Eye,
 } from "lucide-react";
+import type { AttendanceDeviceStatus } from "../AttendanceDevice";
 import { api, selectBranch } from "../api";
 import { useWorkspace } from "../workspace";
+import { date } from "../time";
 import { useLocale } from "../locale";
 import {
   Avatar,
@@ -35,18 +50,75 @@ import {
 import { LogoutControl } from "../AccountMenu";
 import "./employee-account.css";
 type Panel =
+  | "profile"
+  | "switch"
   | "appearance"
   | "branch"
-  | "referral"
   | "feedback"
   | "community"
   | "language"
   | "notifications"
   | null;
+type ProfileValue = string | number | null | undefined;
+type OwnProfile = {
+  name: string;
+  code: string;
+  position: string;
+  department: string | null;
+  level: string | null;
+  employment_status: string;
+  personal: Record<string, ProfileValue>;
+  identity_front_saved: boolean;
+  identity_back_saved: boolean;
+};
+
+function ProfileCard({
+  title,
+  rows,
+  onEdit,
+  children,
+}: {
+  title: string;
+  rows: [string, ProfileValue][];
+  onEdit?: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="ma-info-card">
+      <div className="ma-profile-card-heading">
+        <h3>{title}</h3>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            aria-label={`Sửa ${title.toLowerCase()}`}
+          >
+            Sửa
+          </button>
+        )}
+      </div>
+      <dl className="ma-profile-fields">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>
+              {value === ""
+                ? "Chưa có thông tin"
+                : (value ?? "Chưa có thông tin")}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {children}
+    </section>
+  );
+}
+
 export function MobileAccount({ onLogout }: { onLogout: () => void }) {
   const { me } = useWorkspace(),
     { locale, setLocale } = useLocale();
-  const [panel, setPanel] = useState<Panel>(null),
+  const [accountParams, setAccountParams] = useSearchParams();
+  const [activePanel, setPanel] = useState<Panel>(null),
     [accountPage, setAccountPage] = useState(0),
     [pageTouchStart, setPageTouchStart] = useState<{
       x: number;
@@ -64,15 +136,73 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
   const clientKey = useRef(crypto.randomUUID());
   const en = locale === "en";
   const t = (vi: string, english: string) => (en ? english : vi);
+  const panel =
+    accountParams.get("view") === "switch-company" ? "branch" : activePanel;
   const branches = useQuery({
     queryKey: ["branches"],
     queryFn: () => api<{ id: string; name: string }[]>("/branches"),
     enabled: panel === "branch",
   });
+  const [profileAction, setProfileAction] = useState<"tasks" | "resign" | null>(
+    null,
+  );
+  const [editSection, setEditSection] = useState<string | null>(null);
+  const [profileRequestSent, setProfileRequestSent] = useState(false);
+  const editProfileSection = (section: string) => {
+    setProfileRequestSent(false);
+    setEditSection(section);
+  };
+  const profile = useQuery({
+    queryKey: ["mobile-own-profile", me.id, me.branch.id],
+    queryFn: () => api<OwnProfile>("/mobile/own-profile"),
+    enabled: panel === "profile" && !!me.employee_id,
+  });
+  const record = profile.data;
+  const attendance = useQuery({
+    queryKey: ["attendance-device-status", me.branch.id],
+    queryFn: () => api<AttendanceDeviceStatus>("/attendance-device/status"),
+    enabled: panel === "profile" && accountPage === 1 && !!me.employee_id,
+  });
+  const attendancePlaceholder = attendance.isLoading
+    ? "Đang tải…"
+    : attendance.isError
+      ? "Chưa tải được"
+      : "Chưa có dữ liệu";
+  const details = record?.personal ?? {};
+  const status = (
+    {
+      probation: "Thử việc",
+      permanent: "Chính thức",
+      part_time: "Bán thời gian",
+    } as Record<string, string>
+  )[record?.employment_status ?? ""];
+  const currency = (value: ProfileValue) =>
+    typeof value === "number"
+      ? new Intl.NumberFormat("vi-VN", {
+          style: "currency",
+          currency: "VND",
+        }).format(value)
+      : undefined;
+  const history = useQuery({
+    queryKey: ["profile-history", me.employee_id],
+    queryFn: () =>
+      api<
+        {
+          reason: string;
+          created_at: string;
+          actor: string;
+          before: Record<string, ProfileValue>;
+          after: Record<string, ProfileValue>;
+        }[]
+      >(`/employees/${me.employee_id}/profile-history`),
+    enabled: panel === "profile" && accountPage === 2 && !!me.employee_id,
+  });
+
   const titles = {
+    profile: t("Hồ sơ nhân viên", "Employee profile"),
+    switch: t("Chuyển tài khoản", "Switch account"),
     appearance: t("Giao diện", "Appearance"),
     branch: t("Đổi công ty", "Switch company"),
-    referral: t("Giới thiệu KHub", "Share KHub"),
     feedback: t("Góp ý, báo lỗi", "Feedback and bug reports"),
     community: t("Cộng đồng KHub", "KHub community"),
     language: t("Ngôn ngữ", "Language"),
@@ -84,9 +214,9 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
     setSharing("");
   };
   const accountPages = [
-    { label: t("Tài khoản", "Account"), icon: UserRound },
-    { label: t("Cài đặt", "Settings"), icon: Settings2 },
-    { label: t("Hỗ trợ", "Support"), icon: CircleHelp },
+    { label: t("Cá nhân", "Personal"), icon: UserRound },
+    { label: t("Công việc", "Work"), icon: BriefcaseBusiness },
+    { label: t("Lịch sử", "History"), icon: History },
   ];
   const handlePageTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
     if (!pageTouchStart || event.changedTouches.length !== 1) {
@@ -102,32 +232,481 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
     }
     setPageTouchStart(null);
   };
+  if (editSection === "Thông tin cơ bản" || editSection === "Thông tin thêm") {
+    const basic = editSection === "Thông tin cơ bản";
+    const back = () => setEditSection(null);
+    const initial = (key: string) => String(details[key] ?? "");
+    const [familyName, ...givenNames] = (record?.name ?? me.name)
+      .trim()
+      .split(/\s+/);
+    const today = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Asia/Ho_Chi_Minh",
+    }).format(new Date());
+    return (
+      <main className="ma-basic-editor">
+        <header>
+          <button type="button" aria-label="Quay lại" onClick={back}>
+            <ChevronLeft size={24} />
+          </button>
+          <h1>{editSection}</h1>
+        </header>
+        {profileRequestSent ? (
+          <div className="ma-basic-success" role="status">
+            <p>Đã gửi yêu cầu cập nhật hồ sơ.</p>
+            <button type="button" className="button secondary" onClick={back}>
+              Quay lại
+            </button>
+          </div>
+        ) : profile.isLoading ? (
+          <Loading />
+        ) : profile.error ? (
+          <ErrorBox error={profile.error} retry={() => profile.refetch()} />
+        ) : (
+          <Form
+            label="Gửi yêu cầu"
+            footer={
+              <Button type="button" variant="secondary" onClick={back}>
+                Quay lại
+              </Button>
+            }
+            onSubmit={async (form) => {
+              const keys = basic
+                ? [
+                    "birth_date",
+                    "gender",
+                    "email",
+                    "phone",
+                    "bank",
+                    "bank_account",
+                    "province",
+                    "ward",
+                    "address",
+                    "current_province",
+                    "current_ward",
+                    "current_address",
+                  ]
+                : [
+                    "emergency_phone",
+                    "marital_status",
+                    "ethnicity",
+                    "religion",
+                  ];
+              const changes = Object.fromEntries(
+                keys.map((key) => [key, String(form.get(key) ?? "").trim()]),
+              );
+              if (basic) {
+                for (const group of [
+                  ["bank", "bank_account"],
+                  ["province", "ward", "address"],
+                  ["current_province", "current_ward", "current_address"],
+                ]) {
+                  if (group.every((key) => changes[key] === initial(key))) {
+                    for (const key of group) delete changes[key];
+                  }
+                }
+              }
+              for (const prefix of ["", "current_"]) {
+                const location = [
+                  changes[prefix + "province"],
+                  changes[prefix + "ward"],
+                  changes[prefix + "address"],
+                ];
+                if (
+                  basic &&
+                  location.some(Boolean) &&
+                  !location.every(Boolean)
+                ) {
+                  throw new Error(
+                    prefix
+                      ? "Điền đủ tỉnh, xã/phường và địa chỉ nơi ở hiện tại."
+                      : "Điền đủ tỉnh, xã/phường và địa chỉ thường trú.",
+                  );
+                }
+              }
+              if (
+                basic &&
+                Boolean(changes.bank) !== Boolean(changes.bank_account)
+              ) {
+                throw new Error("Chọn ngân hàng và điền số tài khoản.");
+              }
+              if (basic && !changes.gender) throw new Error("Chọn giới tính.");
+              await api("/profile-requests", "POST", {
+                name: basic
+                  ? [form.get("family_name"), form.get("given_name")]
+                      .map((value) => String(value ?? "").trim())
+                      .join(" ")
+                  : (record?.name ?? me.name),
+                reason: `Đề nghị cập nhật ${editSection.toLowerCase()}.`,
+                ...(basic
+                  ? { basic_changes: changes }
+                  : { additional_changes: changes }),
+              });
+              setProfileRequestSent(true);
+            }}
+          >
+            {basic ? (
+              <>
+                {" "}
+                <label>
+                  Email
+                  <input
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    defaultValue={initial("email")}
+                    required
+                    maxLength={120}
+                  />
+                </label>
+                <div className="ma-basic-row">
+                  <label>
+                    Họ
+                    <input
+                      name="family_name"
+                      autoComplete="family-name"
+                      defaultValue={familyName}
+                      required
+                      maxLength={59}
+                    />
+                  </label>
+                  <label>
+                    Tên
+                    <input
+                      name="given_name"
+                      autoComplete="given-name"
+                      defaultValue={givenNames.join(" ")}
+                      maxLength={60}
+                    />
+                  </label>
+                </div>
+                <label>
+                  Số điện thoại
+                  <input
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    defaultValue={initial("phone")}
+                    required
+                    pattern="(0[0-9]{8,10}|[+][0-9]{8,15})"
+                  />
+                </label>
+                <div className="ma-basic-row">
+                  <label>
+                    Ngày sinh
+                    <input
+                      name="birth_date"
+                      type="date"
+                      autoComplete="bday"
+                      defaultValue={initial("birth_date")}
+                      max={today}
+                      required
+                    />
+                  </label>
+                  <ProfileChoice
+                    label="Giới tính"
+                    name="gender"
+                    initial={initial("gender")}
+                    options={["Nam", "Nữ", "Khác", "Chưa cung cấp"]}
+                  />
+                </div>
+                <ProfileChoice
+                  label="Ngân hàng"
+                  name="bank"
+                  initial={initial("bank")}
+                  options={banks}
+                  searchable
+                />
+                <label>
+                  Số tài khoản ngân hàng
+                  <input
+                    name="bank_account"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={40}
+                    defaultValue={initial("bank_account")}
+                  />
+                </label>
+                <ProfileAddress
+                  title="Nơi thường trú"
+                  prefix=""
+                  initial={initial}
+                />
+                <ProfileAddress
+                  title="Nơi ở hiện tại"
+                  prefix="current_"
+                  initial={initial}
+                />
+              </>
+            ) : (
+              <>
+                <label>
+                  Số điện thoại khẩn cấp
+                  <input
+                    name="emergency_phone"
+                    type="tel"
+                    defaultValue={initial("emergency_phone")}
+                    pattern="(0[0-9]{8,10}|[+][0-9]{8,15})"
+                  />
+                </label>
+                <ProfileChoice
+                  label="Tình trạng hôn nhân"
+                  name="marital_status"
+                  initial={initial("marital_status")}
+                  options={["Chưa kết hôn", "Kết hôn", "Góa", "Ly hôn/Ly thân"]}
+                />
+                <ProfileChoice
+                  label="Dân tộc"
+                  name="ethnicity"
+                  initial={initial("ethnicity")}
+                  options={ethnicities}
+                  searchable
+                />
+                <ProfileChoice
+                  label="Tôn giáo"
+                  name="religion"
+                  initial={initial("religion")}
+                  options={religions}
+                  searchable
+                />
+              </>
+            )}
+          </Form>
+        )}
+      </main>
+    );
+  }
+  const companyStep = accountParams.get("view");
+  if (
+    companyStep &&
+    ["company", "company-create", "company-join"].includes(companyStep)
+  )
+    return (
+      <div className="mobile-account">
+        <MobileCompany key={companyStep} step={companyStep} />
+      </div>
+    );
+  if (accountParams.get("view") === "referral") {
+    return (
+      <div className="hrm-page mobile-account ma-referral-screen" lang={locale}>
+        <header className="ma-screen-header">
+          <Link
+            to="/employee/account"
+            aria-label={t("Quay lại Tài khoản", "Back to account")}
+          >
+            <ChevronLeft size={24} />
+          </Link>
+          <h1>{t("Giới thiệu và nhận thưởng", "Referrals and rewards")}</h1>
+        </header>
+        <div className="ma-referral-content">
+          <section className="ma-referral-hero">
+            <span className="ma-referral-hero-mark">
+              <Gift size={34} />
+            </span>
+            <p>
+              {t("KHUB HRM · CHIA SẺ ỨNG DỤNG", "KHUB HRM · SHARE THE APP")}
+            </p>
+            <h2>
+              {t(
+                "Giới thiệu KHub, lan tỏa cách làm việc rõ ràng",
+                "Share KHub and make work easier to follow",
+              )}
+            </h2>
+            <span>
+              {t(
+                "Lịch làm việc, chấm công và yêu cầu nhân viên trong cùng một ứng dụng.",
+                "Work schedules, attendance and staff requests in one app.",
+              )}
+            </span>
+          </section>
+
+          <section
+            className="ma-referral-link-card"
+            aria-label={t("Liên kết ứng dụng", "App link")}
+          >
+            <div>
+              <span>{t("Liên kết ứng dụng KHub", "KHub app link")}</span>
+              <strong>{window.location.origin}</strong>
+            </div>
+            <button
+              type="button"
+              className="ma-referral-copy"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(window.location.origin);
+                  setSharing(
+                    t("Đã sao chép liên kết ứng dụng.", "App link copied."),
+                  );
+                } catch {
+                  setSharing(
+                    t(
+                      "Không sao chép được. Hãy thử lại trên trình duyệt hỗ trợ clipboard.",
+                      "Could not copy. Try again in a browser that supports clipboard.",
+                    ),
+                  );
+                }
+              }}
+            >
+              <Copy size={18} /> {t("Sao chép", "Copy")}
+            </button>
+            {sharing && (
+              <span className="ma-referral-status" role="status">
+                {sharing}
+              </span>
+            )}
+            <p>
+              {t(
+                "Liên kết chỉ mở ứng dụng; người nhận vẫn cần tài khoản và quyền truy cập do cơ sở cấp.",
+                "The link only opens the app. Recipients still need an account and access granted by their workplace.",
+              )}
+            </p>
+            <Link
+              className="ma-referral-library"
+              to="/internal/bulletins"
+              onClick={() => setPanel(null)}
+            >
+              <Newspaper size={20} />
+              <span>{t("Bản tin và hướng dẫn", "News and guides")}</span>
+              <ChevronRight size={19} />
+            </Link>
+          </section>
+
+          <section className="ma-referral-section">
+            <h2>{t("Đối tượng sử dụng", "Who KHub is for")}</h2>
+            <p>
+              {t(
+                "Nhân viên đang có tài khoản KHub HRM có thể chia sẻ thông tin ứng dụng với người muốn tìm hiểu cách quản lý lịch làm việc, chấm công và yêu cầu tại cơ sở.",
+                "Employees with a KHub HRM account can share information about the app with people interested in managing workplace schedules, attendance and requests.",
+              )}
+            </p>
+          </section>
+
+          <section
+            className="ma-referral-section ma-referral-policy"
+            id="ma-referral-policy"
+          >
+            <div className="ma-referral-section-title">
+              <h2>{t("Quy chế nhận thưởng", "Referral reward policy")}</h2>
+              <span>{t("Chưa áp dụng", "Not active")}</span>
+            </div>
+            <p>
+              {t(
+                "KHub hiện chưa ban hành chương trình thưởng giới thiệu. Chưa có mức thưởng, điều kiện ghi nhận hoặc thời hạn chi trả được phê duyệt.",
+                "KHub has not launched an approved referral reward program. No reward amount, qualification rules or payment dates have been approved.",
+              )}
+            </p>
+            <ul>
+              <li>
+                {t(
+                  "Chia sẻ liên kết không tự tạo tài khoản hoặc cấp quyền truy cập.",
+                  "Sharing the link does not create an account or grant access.",
+                )}
+              </li>
+              <li>
+                {t(
+                  "Lượt chia sẻ không tự phát sinh khoản thưởng hoặc khoản thu nhập.",
+                  "A share does not automatically create a reward or income.",
+                )}
+              </li>
+              <li>
+                {t(
+                  "Nếu có chương trình, KHub sẽ công bố điều kiện, cách tính, bước phê duyệt và lịch chi trả trước khi áp dụng.",
+                  "If a program is introduced, KHub will publish its eligibility, calculation, approval and payment rules before it takes effect.",
+                )}
+              </li>
+            </ul>
+          </section>
+
+          <section className="ma-referral-section">
+            <h2>{t("Cách chia sẻ", "How to share")}</h2>
+            <ol>
+              <li>
+                {t(
+                  "Sao chép liên kết ứng dụng ở phía trên.",
+                  "Copy the app link above.",
+                )}
+              </li>
+              <li>
+                {t(
+                  "Gửi liên kết cho người muốn tìm hiểu KHub HRM.",
+                  "Send it to someone who wants to learn about KHub HRM.",
+                )}
+              </li>
+              <li>
+                {t(
+                  "Khi cần tham gia một cơ sở, người nhận liên hệ chủ cơ sở để được hướng dẫn cấp tài khoản và quyền phù hợp.",
+                  "To join a workplace, the recipient should contact its owner for an account and the appropriate access.",
+                )}
+              </li>
+            </ol>
+          </section>
+
+          <aside className="ma-referral-reward-card">
+            <span className="ma-referral-reward-icon">
+              <Gift size={27} />
+            </span>
+            <h2>
+              {t("Thông tin nhận thưởng của bạn", "Your reward information")}
+            </h2>
+            <strong>{t("Chưa có chương trình", "No program available")}</strong>
+            <p>
+              {t(
+                "Hiện chưa cần cung cấp thông tin nhận tiền. KHub sẽ cập nhật mục này khi có quy chế được phê duyệt.",
+                "You do not need to provide payment details. KHub will update this section if an approved policy becomes available.",
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                document.getElementById("ma-referral-policy")?.scrollIntoView({
+                  behavior: window.matchMedia(
+                    "(prefers-reduced-motion: reduce)",
+                  ).matches
+                    ? "auto"
+                    : "smooth",
+                  block: "start",
+                })
+              }
+            >
+              <Info size={18} />{" "}
+              {t("Xem tình trạng quy chế", "View policy status")}
+            </button>
+          </aside>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="hrm-page mobile-account" lang={locale}>
+      <header className="ma-screen-header">
+        <EmployeeBackButton />
+        <h1>{t("Tài khoản", "Account")}</h1>
+      </header>
       <section className="ma-group ma-identity">
         <div className="ma-profile-shell">
-          <Link
-            className="ma-profile"
-            to="/profiles"
-            aria-label={t("Mở hồ sơ của bạn", "Open your profile")}
+          <button
+            className="ma-avatar ma-switch-avatar"
+            type="button"
+            onClick={() => open("switch")}
+            aria-label={titles.switch}
           >
-            <span className="ma-avatar">
-              <Avatar name={me.name} />
-            </span>
+            <Avatar name={me.name} />
+            <i aria-hidden="true">
+              <ArrowLeftRight size={13} />
+            </i>
+          </button>
+          <button
+            className="ma-profile ma-profile-open"
+            type="button"
+            onClick={() => {
+              setAccountPage(0);
+              open("profile");
+            }}
+          >
             <span>
               <strong>{me.name}</strong>
               <small>{me.login || t("Hồ sơ của tôi", "My profile")}</small>
             </span>
             <ChevronRight size={19} />
-          </Link>
-          <button
-            className="ma-account-switch"
-            type="button"
-            aria-label={t("Chuyển cơ sở", "Switch workplace")}
-            title={t("Chuyển cơ sở", "Switch workplace")}
-            onClick={() => open("branch")}
-          >
-            <ArrowLeftRight size={14} />
           </button>
         </div>
         <button className="ma-row" onClick={() => open("branch")}>
@@ -136,134 +715,498 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
           <ChevronRight size={18} />
         </button>
       </section>
-      <nav
-        className="ma-page-tabs"
-        aria-label={t("Trang tài khoản", "Account pages")}
-      >
-        {accountPages.map(({ label, icon: Icon }, index) => (
-          <button
-            key={label}
-            type="button"
-            aria-current={accountPage === index ? "page" : undefined}
-            onClick={() => setAccountPage(index)}
-          >
-            <Icon size={17} />
-            {label}
-          </button>
-        ))}
-      </nav>
-      <div
-        className="ma-page-window"
-        onTouchStart={(event) => {
-          if (event.touches.length === 1)
-            setPageTouchStart({
-              x: event.touches[0].clientX,
-              y: event.touches[0].clientY,
-            });
-          else setPageTouchStart(null);
-        }}
-        onTouchEnd={handlePageTouchEnd}
-        onTouchCancel={() => setPageTouchStart(null)}
-      >
-        <div
-          className="ma-page-track"
-          style={{ transform: `translateX(-${(accountPage * 100) / 3}%)` }}
-        >
-          <section
-            className="ma-page-panel"
-            aria-label={accountPages[0].label}
-            aria-hidden={accountPage !== 0}
-            inert={accountPage !== 0}
-          >
-            <div className="ma-group">
-              <Link className="ma-row" to="/profiles">
-                <span>{t("Hồ sơ cá nhân", "Personal profile")}</span>
-                <ChevronRight />
-              </Link>
-              <Link className="ma-row" to="/account/security">
-                <ShieldCheck />
-                <span>{t("Bảo mật", "Security")}</span>
-                <ChevronRight />
-              </Link>
-              <button className="ma-row" onClick={() => open("notifications")}>
-                <Bell />
-                <span>{t("Cài đặt thông báo", "Notification settings")}</span>
-                <ChevronRight />
-              </button>
-            </div>
-          </section>
-          <section
-            className="ma-page-panel"
-            aria-label={accountPages[1].label}
-            aria-hidden={accountPage !== 1}
-            inert={accountPage !== 1}
-          >
-            <div className="ma-group">
-              <button className="ma-row" onClick={() => open("appearance")}>
-                <Palette />
-                <span>{t("Giao diện", "Appearance")}</span>
-                <ChevronRight />
-              </button>
-              <button className="ma-row" onClick={() => open("language")}>
-                <span>{t("Ngôn ngữ", "Language")}</span>
-                <small>{en ? "🇬🇧 English" : "🇻🇳 Tiếng Việt"}</small>
-                <ChevronRight />
-              </button>
-              <div className="ma-row">
-                <span>{t("Phiên bản", "Version")}</span>
-                <small>1.0.0</small>
-              </div>
-            </div>
-          </section>
-          <section
-            className="ma-page-panel"
-            aria-label={accountPages[2].label}
-            aria-hidden={accountPage !== 2}
-            inert={accountPage !== 2}
-          >
-            <div className="ma-group">
-              <button className="ma-row" onClick={() => open("referral")}>
-                <Gift className="ma-gift" />
-                <span>{t("Giới thiệu và nhận thưởng", "Refer and earn")}</span>
-                <ChevronRight />
-              </button>
-              <button className="ma-row" onClick={() => open("feedback")}>
-                <Headphones />
-                <span>
-                  {t("Đóng góp ý kiến, báo lỗi", "Feedback and bug reports")}
-                </span>
-                <ChevronRight />
-              </button>
-              <button className="ma-row" onClick={() => open("community")}>
-                <Users />
-                <span>
-                  {t("Cộng đồng KHub trên Facebook", "KHub Facebook community")}
-                </span>
-                <ChevronRight />
-              </button>
-            </div>
-            <section className="ma-group ma-logout">
-              <LogoutControl onLogout={onLogout} />
-            </section>
-          </section>
+      <div className="ma-group">
+        <Link className="ma-row" to="/account/security">
+          <ShieldCheck />
+          <span>{t("Bảo mật", "Security")}</span>
+          <ChevronRight />
+        </Link>
+        <button className="ma-row" onClick={() => open("notifications")}>
+          <Bell />
+          <span>{t("Cài đặt thông báo", "Notification settings")}</span>
+          <ChevronRight />
+        </button>
+      </div>
+      <div className="ma-group">
+        <button className="ma-row" onClick={() => open("appearance")}>
+          <Palette />
+          <span>{t("Giao diện", "Appearance")}</span>
+          <ChevronRight />
+        </button>
+        <button className="ma-row" onClick={() => open("language")}>
+          <span>{t("Ngôn ngữ", "Language")}</span>
+          <small>{en ? "🇬🇧 English" : "🇻🇳 Tiếng Việt"}</small>
+          <ChevronRight />
+        </button>
+        <div className="ma-row">
+          <span>{t("Phiên bản", "Version")}</span>
+          <small>1.0.0</small>
         </div>
       </div>
+      <div className="ma-group">
+        <Link className="ma-row" to="/employee/account?view=referral">
+          <Gift className="ma-gift" />
+          <span>{t("Giới thiệu và nhận thưởng", "Refer and earn")}</span>
+          <ChevronRight />
+        </Link>
+        <button className="ma-row" onClick={() => open("feedback")}>
+          <Headphones />
+          <span>
+            {t("Đóng góp ý kiến, báo lỗi", "Feedback and bug reports")}
+          </span>
+          <ChevronRight />
+        </button>
+        <button className="ma-row" onClick={() => open("community")}>
+          <Users />
+          <span>
+            {t("Cộng đồng KHub trên Facebook", "KHub Facebook community")}
+          </span>
+          <ChevronRight />
+        </button>
+      </div>
+      <section className="ma-group ma-logout">
+        <LogoutControl onLogout={onLogout} />
+      </section>
       <Modal
         open={!!panel}
+        hideHeader={panel === "profile"}
+        backLabel={
+          panel === "branch"
+            ? undefined
+            : t("Quay lại Tài khoản", "Back to account")
+        }
         title={panel ? titles[panel] : ""}
         description={
-          panel === "referral"
-            ? t(
-                "Chia sẻ ứng dụng và xem tình trạng chương trình nhận thưởng.",
-                "Share the app and check the referral program status.",
-              )
-            : undefined
+          panel === "profile" || panel === "branch" ? null : undefined
         }
-        onClose={() => setPanel(null)}
+        onClose={() => {
+          setProfileAction(null);
+          setPanel(null);
+          if (accountParams.get("view") === "switch-company")
+            setAccountParams({}, { replace: true });
+        }}
         wide={panel === "feedback"}
-        className={panel === "referral" ? "ma-referral-modal" : ""}
+        className={
+          panel === "profile"
+            ? "ma-user-info-modal"
+            : panel === "branch"
+              ? "ma-company-sheet"
+              : panel === "switch"
+                ? "ma-switch-modal"
+                : ""
+        }
       >
         <div className={`ma-detail ma-detail-${panel}`}>
+          {panel === "profile" && (
+            <>
+              <header className="ma-profile-top">
+                <button
+                  type="button"
+                  className="ma-profile-top-back"
+                  aria-label="Quay lại tài khoản"
+                  onClick={() => setPanel(null)}
+                >
+                  <ChevronLeft size={23} />
+                </button>
+                <span className="ma-profile-top-avatar">
+                  <Avatar name={record?.name ?? me.name} />
+                  <i aria-hidden="true">
+                    <Camera size={13} />
+                  </i>
+                </span>
+                <div className="ma-profile-top-name">
+                  <strong>{record?.name ?? me.name}</strong>
+                  <span>
+                    {typeof details.join_date === "string" && details.join_date
+                      ? `Gia nhập ${date(details.join_date)}`
+                      : me.branch.name}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Tác vụ"
+                  aria-haspopup="dialog"
+                  onClick={() => setProfileAction("tasks")}
+                >
+                  <EllipsisVertical size={21} />
+                </button>
+                <div className="ma-profile-top-tools">
+                  <button
+                    type="button"
+                    aria-label="Hỗ trợ"
+                    onClick={() => {
+                      setPanel(null);
+                      window.dispatchEvent(new Event("khub:open-support"));
+                    }}
+                  >
+                    <Headphones size={19} />
+                  </button>
+                  <Link to="/employee" aria-label="Trang chủ">
+                    <Home size={19} />
+                  </Link>
+                </div>
+              </header>
+              <Modal
+                open={profileAction === "tasks"}
+                onClose={() => setProfileAction(null)}
+                title="Tác vụ"
+                description={null}
+                className="ma-profile-actions"
+                overlayClassName="ma-profile-action-overlay"
+              >
+                <button
+                  type="button"
+                  className="ma-resign-entry"
+                  onClick={() => setProfileAction("resign")}
+                >
+                  <span className="ma-resign-icon" aria-hidden="true">
+                    <Briefcase size={27} />
+                  </span>
+                  <span>Tự nghỉ việc</span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              </Modal>
+              <Modal
+                open={profileAction === "resign"}
+                onClose={() => setProfileAction(null)}
+                title="Thông báo"
+                description={null}
+                hideHeader
+                className="ma-resign-confirm"
+                overlayClassName="ma-profile-action-overlay"
+              >
+                <h2>Thông báo</h2>
+                <p>Bạn chắc chắn muốn tự nghỉ việc?</p>
+                <p id="ma-resign-unavailable">KHub chưa hỗ trợ tự nghỉ việc.</p>
+                <input
+                  type="password"
+                  placeholder="Mật khẩu"
+                  aria-label="Mật khẩu"
+                  disabled
+                />
+                <div className="ma-resign-buttons">
+                  <button type="button" onClick={() => setProfileAction(null)}>
+                    Quay lại
+                  </button>
+                  <button
+                    type="button"
+                    aria-describedby="ma-resign-unavailable"
+                    disabled
+                  >
+                    Đồng ý
+                  </button>
+                </div>
+              </Modal>
+              {profile.isLoading && <Loading />}
+              {profile.error && (
+                <ErrorBox
+                  error={profile.error}
+                  retry={() => profile.refetch()}
+                />
+              )}
+              <nav
+                className="ma-page-tabs"
+                role="tablist"
+                aria-label={t("Trang tài khoản", "Account pages")}
+              >
+                {accountPages.map(({ label }, index) => (
+                  <button
+                    key={label}
+                    id={`ma-account-tab-${index}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={accountPage === index}
+                    aria-controls={`ma-account-panel-${index}`}
+                    onClick={() => setAccountPage(index)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+              <div
+                className="ma-page-window"
+                onTouchStart={(event) => {
+                  if (
+                    event.touches.length === 1 &&
+                    event.touches[0].clientX > 24 &&
+                    event.touches[0].clientX < window.innerWidth - 24
+                  )
+                    setPageTouchStart({
+                      x: event.touches[0].clientX,
+                      y: event.touches[0].clientY,
+                    });
+                  else setPageTouchStart(null);
+                }}
+                onTouchEnd={handlePageTouchEnd}
+                onTouchCancel={() => setPageTouchStart(null)}
+              >
+                <div
+                  className="ma-page-track"
+                  style={{
+                    transform: `translateX(-${(accountPage * 100) / 3}%)`,
+                  }}
+                >
+                  <section
+                    className="ma-page-panel"
+                    id="ma-account-panel-0"
+                    role="tabpanel"
+                    aria-labelledby="ma-account-tab-0"
+                    inert={accountPage !== 0}
+                  >
+                    <ProfileCard
+                      title="Thông tin cơ bản"
+                      onEdit={() => editProfileSection("Thông tin cơ bản")}
+                      rows={[
+                        ["Họ tên", record?.name ?? me.name],
+                        ["Ngày sinh", details.birth_date],
+                        ["Giới tính", details.gender],
+                        ["Email", details.email],
+                        ["Số điện thoại", details.phone],
+                      ]}
+                    />
+                    <ProfileCard
+                      title="Thông tin căn cước"
+                      onEdit={() => editProfileSection("Thông tin căn cước")}
+                      rows={[
+                        ["Số CCCD", details.identity_number],
+                        ["Ngày cấp CCCD", details.identity_date],
+                      ]}
+                    >
+                      <div className="ma-id-photos">
+                        <span>Ảnh CCCD</span>
+                        <div className="ma-id-photo-grid">
+                          {(
+                            [
+                              ["Mặt trước", record?.identity_front_saved],
+                              ["Mặt sau", record?.identity_back_saved],
+                            ] as const
+                          ).map(([label, saved]) => (
+                            <div className="ma-id-photo" key={label}>
+                              <span aria-hidden="true">▣</span>
+                              <strong>{label}</strong>
+                              <small>
+                                {saved ? "Đã lưu trong hồ sơ" : "Chưa có ảnh"}
+                              </small>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </ProfileCard>
+                    <ProfileCard
+                      title="Thông tin thêm"
+                      onEdit={() => editProfileSection("Thông tin thêm")}
+                      rows={[
+                        ["Số điện thoại khẩn cấp", details.emergency_phone],
+                        ["Tình trạng hôn nhân", details.marital_status],
+                        ["Dân tộc", details.ethnicity],
+                        ["Tôn giáo", details.religion],
+                        [
+                          "Địa chỉ",
+                          [details.address, details.ward, details.province]
+                            .filter(Boolean)
+                            .join(", "),
+                        ],
+                        [
+                          "Nơi ở hiện tại",
+                          [
+                            details.current_address,
+                            details.current_ward,
+                            details.current_province,
+                          ]
+                            .filter(Boolean)
+                            .join(", "),
+                        ],
+                        ["Ngân hàng", details.bank],
+                        ["Số tài khoản ngân hàng", details.bank_account],
+                      ]}
+                    />
+                  </section>
+                  <section
+                    className="ma-page-panel ma-work-profile"
+                    id="ma-account-panel-1"
+                    role="tabpanel"
+                    aria-labelledby="ma-account-tab-1"
+                    inert={accountPage !== 1}
+                  >
+                    <ProfileCard
+                      title="Thông tin công việc"
+                      rows={[
+                        ["Mã nhân viên", record?.code],
+                        ["Chức vụ", record?.position],
+                        ["Bộ phận", record?.department],
+                        [
+                          "Loại nhân viên",
+                          details.work_form === "PARTTIME"
+                            ? "Bán thời gian"
+                            : details.work_form === "FULLTIME"
+                              ? "Toàn thời gian"
+                              : undefined,
+                        ],
+                        ["Chi nhánh", me.branch.name],
+                        ["Ngày gia nhập", details.join_date],
+                        [
+                          "Mức lương chính thức",
+                          currency(details.official_salary),
+                        ],
+                        ["Mức lương KPI", currency(details.kpi_salary)],
+                        ["Cấp bậc", record?.level],
+                        ["Trạng thái", status],
+                        ["Căn cứ thử việc", details.probation_basis],
+                        ["Ngày kết thúc thử việc", details.probation_end],
+                        ["Lương thử việc", currency(details.probation_salary)],
+                        ["Kiểu hạch toán lương", details.salary_accounting],
+                      ]}
+                    />
+                    <section className="ma-info-card">
+                      <div className="ma-profile-card-heading">
+                        <h3>Chấm công</h3>
+                        <Link to="/attendance">Thiết lập</Link>
+                      </div>
+                      <dl className="ma-profile-fields">
+                        <div>
+                          <dt>Thiết bị chấm công</dt>
+                          <dd>
+                            {attendance.data
+                              ? attendance.data.devices.length
+                                ? `${attendance.data.devices.length} thiết bị đã đăng ký`
+                                : "Chưa đăng ký thiết bị"
+                              : attendancePlaceholder}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Khuôn mặt chấm công</dt>
+                          <dd>
+                            {attendance.data
+                              ? attendance.data.face
+                                ? "Đã có hồ sơ khuôn mặt"
+                                : "Chưa có hồ sơ khuôn mặt"
+                              : attendancePlaceholder}
+                          </dd>
+                        </div>
+                      </dl>
+                    </section>
+                    <section className="ma-info-card">
+                      <h3>Giấy tờ đính kèm</h3>
+                      <p className="ma-work-document">
+                        <Folder size={20} aria-hidden="true" />
+                        {record?.identity_front_saved ||
+                        record?.identity_back_saved
+                          ? "Hồ sơ có ảnh căn cước"
+                          : "Chưa có ảnh căn cước trong hồ sơ"}
+                      </p>
+                    </section>
+                    <section className="ma-info-card">
+                      <div className="ma-profile-card-heading">
+                        <h3>Hợp đồng giấy tờ</h3>
+                        <Link to="/contracts">
+                          <Eye size={16} aria-hidden="true" /> Chi tiết
+                        </Link>
+                      </div>
+                    </section>
+                    <ProfileCard
+                      title="Thuế, bảo hiểm"
+                      rows={[
+                        ["Tham gia bảo hiểm", "Chưa có thông tin"],
+                        ["Lương đóng bảo hiểm", null],
+                        ["Tham gia đóng thuế", "Chưa có thông tin"],
+                        ["Phương thức tính thuế", null],
+                        ["Người phụ thuộc", null],
+                        ["Mã số thuế", null],
+                        ["Ngày cấp", null],
+                        ["Địa chỉ đăng ký thuế", null],
+                      ]}
+                    />
+                  </section>
+                  <section
+                    className="ma-page-panel"
+                    id="ma-account-panel-2"
+                    role="tabpanel"
+                    aria-labelledby="ma-account-tab-2"
+                    inert={accountPage !== 2}
+                  >
+                    <div className="ma-info-card">
+                      <h3>Lịch sử hồ sơ</h3>
+                      {history.isLoading ? (
+                        <Loading />
+                      ) : history.error ? (
+                        <ErrorBox
+                          error={history.error}
+                          retry={() => history.refetch()}
+                        />
+                      ) : history.data?.length ? (
+                        history.data.map((entry, index) => (
+                          <article className="ma-history-entry" key={index}>
+                            <strong>
+                              {date(entry.created_at)} · {entry.actor}
+                            </strong>
+                            <p>{entry.reason || "Cập nhật hồ sơ"}</p>
+                            {(
+                              [
+                                ["name", "Họ tên"],
+                                ["position", "Chức vụ"],
+                                ["employment_status", "Trạng thái làm việc"],
+                                ["department_id", "Bộ phận"],
+                              ] as const
+                            )
+                              .filter(
+                                ([key]) =>
+                                  entry.before?.[key] !== entry.after?.[key],
+                              )
+                              .map(([key, label]) => (
+                                <p key={key}>
+                                  {label}
+                                  {key === "department_id"
+                                    ? " đã thay đổi"
+                                    : `: ${entry.before?.[key] ?? "—"} → ${entry.after?.[key] ?? "—"}`}
+                                </p>
+                              ))}
+                          </article>
+                        ))
+                      ) : (
+                        <p>Chưa có thay đổi được ghi nhận.</p>
+                      )}
+                    </div>
+                    <ProfileCard
+                      title="Thử việc"
+                      rows={[
+                        ["Căn cứ thử việc", details.probation_basis],
+                        ["Ngày kết thúc", details.probation_end],
+                      ]}
+                    />
+                    <div className="ma-info-card">
+                      <h3>Thay đổi lương</h3>
+                      <Link className="ma-choice" to="/employee/pay">
+                        Xem lịch sử đơn giá và thu nhập{" "}
+                        <ChevronRight size={18} />
+                      </Link>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </>
+          )}
+          {panel === "switch" && (
+            <>
+              <div className="ma-switch-current">
+                <Avatar name={me.name} />
+                <div>
+                  <strong>{me.name}</strong>
+                  <small>{me.login}</small>
+                </div>
+                <Check size={18} />
+              </div>
+              <p>
+                {t(
+                  "Đăng xuất khỏi tài khoản hiện tại để đăng nhập bằng tài khoản khác.",
+                  "Sign out of your current account to sign in with another account.",
+                )}
+              </p>
+              <div className="ma-switch-action">
+                <LogoutControl onLogout={onLogout} />
+              </div>
+            </>
+          )}
+
           {panel === "language" && (
             <fieldset className="ma-language-options">
               <legend className="sr-only">
@@ -291,35 +1234,48 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
               ))}
             </fieldset>
           )}
-          {panel === "branch" &&
-            (branches.isLoading ? (
-              <Loading />
-            ) : branches.error ? (
-              <ErrorBox
-                error={branches.error}
-                retry={() => branches.refetch()}
-              />
-            ) : (
-              <>
-                <p>
-                  {t(
-                    "Chọn cơ sở mà tài khoản có quyền truy cập.",
-                    "Choose a workplace you can access.",
-                  )}
-                </p>
-                {branches.data?.map((b) => (
+          {panel === "branch" && (
+            <>
+              {branches.isLoading && <Loading />}
+              {branches.error && (
+                <ErrorBox
+                  error={branches.error}
+                  retry={() => branches.refetch()}
+                />
+              )}
+              {(branches.data ?? [me.branch]).map((branch) => {
+                const current = branch.id === me.branch.id;
+                return (
                   <button
-                    className="ma-choice"
-                    disabled={b.id === me.branch.id}
-                    key={b.id}
-                    onClick={() => selectBranch(b.id)}
+                    type="button"
+                    className="ma-company-card"
+                    key={branch.id}
+                    disabled={current}
+                    onClick={() => selectBranch(branch.id)}
                   >
-                    {b.name}
-                    {b.id === me.branch.id && <Check size={18} />}
+                    <span className="ma-company-icon">
+                      <Building2 size={24} aria-hidden="true" />
+                    </span>
+                    <span>
+                      <strong>{branch.name}</strong>
+                      {current && (
+                        <small>
+                          {t("Công ty hiện tại", "Current company")}
+                        </small>
+                      )}
+                    </span>
                   </button>
-                ))}
-              </>
-            ))}
+                );
+              })}
+              <Link
+                className="ma-company-add"
+                to="/employee/account?view=company"
+              >
+                <CirclePlus size={20} aria-hidden="true" />
+                {t("Thêm công ty", "Add company")}
+              </Link>
+            </>
+          )}
           {panel === "appearance" && (
             <>
               <h3>{t("Thanh menu dưới", "Bottom navigation")}</h3>
@@ -399,192 +1355,7 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
               </p>
             </>
           )}
-          {panel === "referral" && (
-            <div className="ma-referral-content">
-              <section className="ma-referral-hero">
-                <span className="ma-referral-hero-mark">
-                  <Gift size={34} />
-                </span>
-                <p>
-                  {t("KHUB HRM · CHIA SẺ ỨNG DỤNG", "KHUB HRM · SHARE THE APP")}
-                </p>
-                <h1>
-                  {t(
-                    "Giới thiệu KHub, lan tỏa cách làm việc rõ ràng",
-                    "Share KHub and make work easier to follow",
-                  )}
-                </h1>
-                <span>
-                  {t(
-                    "Lịch làm việc, chấm công và yêu cầu nhân viên trong cùng một ứng dụng.",
-                    "Work schedules, attendance and staff requests in one app.",
-                  )}
-                </span>
-              </section>
 
-              <section
-                className="ma-referral-link-card"
-                aria-label={t("Liên kết ứng dụng", "App link")}
-              >
-                <div>
-                  <span>{t("Liên kết ứng dụng KHub", "KHub app link")}</span>
-                  <strong>{window.location.origin}</strong>
-                </div>
-                <button
-                  type="button"
-                  className="ma-referral-copy"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(
-                        window.location.origin,
-                      );
-                      setSharing(
-                        t("Đã sao chép liên kết ứng dụng.", "App link copied."),
-                      );
-                    } catch {
-                      setSharing(
-                        t(
-                          "Không sao chép được. Hãy thử lại trên trình duyệt hỗ trợ clipboard.",
-                          "Could not copy. Try again in a browser that supports clipboard.",
-                        ),
-                      );
-                    }
-                  }}
-                >
-                  <Copy size={18} /> {t("Sao chép", "Copy")}
-                </button>
-                {sharing && (
-                  <span className="ma-referral-status" role="status">
-                    {sharing}
-                  </span>
-                )}
-                <p>
-                  {t(
-                    "Liên kết chỉ mở ứng dụng; người nhận vẫn cần tài khoản và quyền truy cập do cơ sở cấp.",
-                    "The link only opens the app. Recipients still need an account and access granted by their workplace.",
-                  )}
-                </p>
-                <Link
-                  className="ma-referral-library"
-                  to="/internal/bulletins"
-                  onClick={() => setPanel(null)}
-                >
-                  <Newspaper size={20} />
-                  <span>{t("Bản tin và hướng dẫn", "News and guides")}</span>
-                  <ChevronRight size={19} />
-                </Link>
-              </section>
-
-              <section className="ma-referral-section">
-                <h2>{t("Đối tượng sử dụng", "Who KHub is for")}</h2>
-                <p>
-                  {t(
-                    "Nhân viên đang có tài khoản KHub HRM có thể chia sẻ thông tin ứng dụng với người muốn tìm hiểu cách quản lý lịch làm việc, chấm công và yêu cầu tại cơ sở.",
-                    "Employees with a KHub HRM account can share information about the app with people interested in managing workplace schedules, attendance and requests.",
-                  )}
-                </p>
-              </section>
-
-              <section
-                className="ma-referral-section ma-referral-policy"
-                id="ma-referral-policy"
-              >
-                <div className="ma-referral-section-title">
-                  <h2>{t("Quy chế nhận thưởng", "Referral reward policy")}</h2>
-                  <span>{t("Chưa áp dụng", "Not active")}</span>
-                </div>
-                <p>
-                  {t(
-                    "KHub hiện chưa ban hành chương trình thưởng giới thiệu. Chưa có mức thưởng, điều kiện ghi nhận hoặc thời hạn chi trả được phê duyệt.",
-                    "KHub has not launched an approved referral reward program. No reward amount, qualification rules or payment dates have been approved.",
-                  )}
-                </p>
-                <ul>
-                  <li>
-                    {t(
-                      "Chia sẻ liên kết không tự tạo tài khoản hoặc cấp quyền truy cập.",
-                      "Sharing the link does not create an account or grant access.",
-                    )}
-                  </li>
-                  <li>
-                    {t(
-                      "Lượt chia sẻ không tự phát sinh khoản thưởng hoặc khoản thu nhập.",
-                      "A share does not automatically create a reward or income.",
-                    )}
-                  </li>
-                  <li>
-                    {t(
-                      "Nếu có chương trình, KHub sẽ công bố điều kiện, cách tính, bước phê duyệt và lịch chi trả trước khi áp dụng.",
-                      "If a program is introduced, KHub will publish its eligibility, calculation, approval and payment rules before it takes effect.",
-                    )}
-                  </li>
-                </ul>
-              </section>
-
-              <section className="ma-referral-section">
-                <h2>{t("Cách chia sẻ", "How to share")}</h2>
-                <ol>
-                  <li>
-                    {t(
-                      "Sao chép liên kết ứng dụng ở phía trên.",
-                      "Copy the app link above.",
-                    )}
-                  </li>
-                  <li>
-                    {t(
-                      "Gửi liên kết cho người muốn tìm hiểu KHub HRM.",
-                      "Send it to someone who wants to learn about KHub HRM.",
-                    )}
-                  </li>
-                  <li>
-                    {t(
-                      "Khi cần tham gia một cơ sở, người nhận liên hệ chủ cơ sở để được hướng dẫn cấp tài khoản và quyền phù hợp.",
-                      "To join a workplace, the recipient should contact its owner for an account and the appropriate access.",
-                    )}
-                  </li>
-                </ol>
-              </section>
-
-              <aside className="ma-referral-reward-card">
-                <span className="ma-referral-reward-icon">
-                  <Gift size={27} />
-                </span>
-                <h2>
-                  {t(
-                    "Thông tin nhận thưởng của bạn",
-                    "Your reward information",
-                  )}
-                </h2>
-                <strong>
-                  {t("Chưa có chương trình", "No program available")}
-                </strong>
-                <p>
-                  {t(
-                    "Hiện chưa cần cung cấp thông tin nhận tiền. KHub sẽ cập nhật mục này khi có quy chế được phê duyệt.",
-                    "You do not need to provide payment details. KHub will update this section if an approved policy becomes available.",
-                  )}
-                </p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    document
-                      .getElementById("ma-referral-policy")
-                      ?.scrollIntoView({
-                        behavior: window.matchMedia(
-                          "(prefers-reduced-motion: reduce)",
-                        ).matches
-                          ? "auto"
-                          : "smooth",
-                        block: "start",
-                      })
-                  }
-                >
-                  <Info size={18} />{" "}
-                  {t("Xem tình trạng quy chế", "View policy status")}
-                </button>
-              </aside>
-            </div>
-          )}
           {panel === "community" && (
             <p>
               {t(
@@ -668,6 +1439,39 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
             ))}
         </div>
       </Modal>
+      {editSection && (
+        <Modal
+          open
+          title={`Sửa ${editSection.toLowerCase()}`}
+          description="Quản lý cơ sở sẽ xem đề nghị cập nhật hồ sơ."
+          onClose={() => setEditSection(null)}
+        >
+          {profileRequestSent ? (
+            <p role="status">Đã gửi đề nghị cho quản lý.</p>
+          ) : (
+            <Form
+              label="Gửi đề nghị"
+              onSubmit={async (form) => {
+                await api("/profile-requests", "POST", {
+                  name: form.get("name") ?? record?.name ?? me.name,
+                  reason: `[${editSection}] ${String(form.get("reason")).trim()}`,
+                });
+                setProfileRequestSent(true);
+              }}
+            >
+              <Field label="Mục cần cập nhật và lý do">
+                <textarea
+                  name="reason"
+                  required
+                  minLength={3}
+                  maxLength={450}
+                  placeholder="Ví dụ: Cần cập nhật số điện thoại. Không nhập số CCCD hoặc số tài khoản tại đây."
+                />
+              </Field>
+            </Form>
+          )}
+        </Modal>
+      )}
     </div>
   );
 }

@@ -316,6 +316,7 @@ export function MobileEmployeeHome() {
         "/staff-tasks?mine=true&status=assigned&page=1",
       ),
     enabled: !!me.employee_id,
+    refetchInterval: 30_000,
   });
   const shifts = [...(schedule.data || [])]
     .filter((s) => Date.parse(s.shift.end_at) > now.getTime())

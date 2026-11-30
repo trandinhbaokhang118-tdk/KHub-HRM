@@ -12,6 +12,7 @@ import {
   EmployeeMobileAttendance,
 } from "./pages/EmployeeMobile";
 import { EmployeeBackButton } from "./EmployeeBackButton";
+import { MobileLiveNotices } from "./MobileLiveNotices";
 import { EmployeeRequestCenter } from "./pages/EmployeeRequestCenter";
 import { AccountSecurityPage } from "./pages/AccountSecurity";
 import { EmployeeAccountMenu, LogoutControl } from "./AccountMenu";
@@ -71,7 +72,6 @@ import { AvailabilityPage, MySchedulePage, SwapsPage } from "./pages/Employee";
 import { ReportsPage, SettingsPage } from "./pages/Reports";
 import { AttendanceWifiPage } from "./pages/AttendanceWifi";
 import { WorkspaceContext, useWorkspace } from "./workspace";
-import { Avatar } from "./components";
 const AuthPage = lazy(() =>
   import("./pages/Auth").then((module) => ({ default: module.AuthPage })),
 );
@@ -511,6 +511,9 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
         <a className="skip-link" href="#main">
           Bỏ qua điều hướng
         </a>
+        {me.role === "employee" && (
+          <MobileLiveNotices key={`${me.id}:${me.branch.id}`} />
+        )}
         {me.role === "employee" && !me.can_manage_branch && (
           <header className="employee-app-header">
             <div className="employee-app-brand">
@@ -839,21 +842,6 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
             >
               <Settings size={19} /> <span>Cài đặt</span>
             </NavLink>
-            <div className="sidebar-user">
-              <Avatar name={me.name} />
-              <div>
-                <strong>{me.name}</strong>
-                <span
-                  className={`role-tag role-${me.role === "employee" && me.can_manage_branch ? "manager" : me.role}`}
-                >
-                  {me.role === "owner"
-                    ? "Chủ cơ sở"
-                    : me.can_manage_branch
-                      ? "Quản lý cơ sở"
-                      : "Nhân viên"}
-                </span>
-              </div>
-            </div>
           </div>
         </aside>
         {menu && (
@@ -1529,7 +1517,10 @@ function PublicGateway({
   onLogin: () => void;
   children: ReactNode;
 }) {
-  const { pathname, hash, search } = useLocation();
+  const { pathname, hash, search, state } = useLocation();
+  const companyRegistration =
+    state?.companyFlow === true &&
+    (pathname === "/register" || pathname === "/register-employee");
   const pages: Record<string, "landing" | "contact" | "about" | "help"> = {
     "/": "landing",
     "/quan-ly-nhan-su-khub": "landing",
@@ -1568,7 +1559,7 @@ function PublicGateway({
       </Suspense>
     );
   if (!ready) return <CoffeeLoading full />;
-  if (modes[pathname] && authenticated) {
+  if (modes[pathname] && authenticated && !companyRegistration) {
     const link = registrationLink(
       `${window.location.origin}/availability${hash}`,
     );
@@ -1588,7 +1579,7 @@ function PublicGateway({
       />
     );
   }
-  if (!authenticated)
+  if (!authenticated || companyRegistration)
     return (
       <Suspense fallback={<CoffeeLoading full />}>
         <AuthPage

@@ -46,7 +46,8 @@ class Progress(Schema):
 
 class Action(Schema):
     version: int = Field(ge=1)
-    reason: str = Field(min_length=3, max_length=500)
+    reason: str = Field(min_length=1)
+    text_limits = {"reason": None}
 
 
 def output(db, item):

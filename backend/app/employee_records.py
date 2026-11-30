@@ -592,4 +592,9 @@ def update(eid: str, data: Record, user=Depends(owner), db=Depends(get_db)):
     employee = save(db, user, data, employee)
     svc.preserve_published(db, branch)
     branch.revision += 1
+    svc.notify(
+        db,
+        employee.id,
+        f"[{branch.name[:60]}] {user.name[:80]} vừa cập nhật thông tin hồ sơ của bạn.",
+    )
     return svc.employee_dict(db, employee)

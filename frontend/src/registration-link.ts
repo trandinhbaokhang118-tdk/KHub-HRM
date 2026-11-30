@@ -14,3 +14,13 @@ export function registrationLink(value: string) {
     return null;
   }
 }
+
+let pendingCompanyInvitation = "";
+
+export function stageCompanyInvitation(value: string) {
+  pendingCompanyInvitation = value;
+}
+
+export function readCompanyInvitation() {
+  return pendingCompanyInvitation;
+}

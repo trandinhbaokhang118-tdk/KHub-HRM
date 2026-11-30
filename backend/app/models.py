@@ -478,7 +478,7 @@ class ProfileEvent(Identity, Base):
     actor_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     before: Mapped[dict] = mapped_column(JSONB)
     after: Mapped[dict] = mapped_column(JSONB)
-    reason: Mapped[str] = mapped_column(String(500))
+    reason: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -488,10 +488,11 @@ class ProfileRequest(Identity, Base):
     employee_id: Mapped[str] = mapped_column(ForeignKey("employees.id"))
     name: Mapped[str] = mapped_column(String(120))
     employee_version: Mapped[int] = mapped_column(Integer)
+    basic_changes: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     reason: Mapped[str] = mapped_column(String(500))
     status: Mapped[str] = mapped_column(String(20), default="pending")
     version: Mapped[int] = mapped_column(Integer, default=1)
-    decision_reason: Mapped[str] = mapped_column(String(500), default="")
+    decision_reason: Mapped[str] = mapped_column(Text, default="")
     decided_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
@@ -554,7 +555,7 @@ class LeaveRequest(Identity, Base):
     status: Mapped[str] = mapped_column(String(20), default="pending")
     version: Mapped[int] = mapped_column(Integer, default=1)
     decided_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
-    decision_reason: Mapped[str] = mapped_column(String(500), default="")
+    decision_reason: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (
         CheckConstraint("end_at > start_at AND minutes > 0"),
@@ -567,7 +568,7 @@ class LeaveDecision(Identity, Base):
     request_id: Mapped[str] = mapped_column(ForeignKey("leave_requests.id"), index=True)
     actor_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     action: Mapped[str] = mapped_column(String(20))
-    reason: Mapped[str] = mapped_column(String(500))
+    reason: Mapped[str] = mapped_column(Text)
     version: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (UniqueConstraint("request_id", "version"),)
@@ -726,6 +727,32 @@ class Notification(Identity, Base):
     message: Mapped[str] = mapped_column(String(300))
     read: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    event_key: Mapped[str | None] = mapped_column(String(200), unique=True)
+
+
+class PushDevice(Identity, Base):
+    __tablename__ = "push_devices"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("auth_sessions.id"))
+    platform: Mapped[str] = mapped_column(String(10))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    token_cipher: Mapped[str] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (CheckConstraint("platform in ('android','ios')"),)
+
+
+class PushDelivery(Identity, Base):
+    __tablename__ = "push_deliveries"
+    notification_id: Mapped[str] = mapped_column(ForeignKey("notifications.id"))
+    device_id: Mapped[str] = mapped_column(ForeignKey("push_devices.id"))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="queued")
+    next_attempt_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now
+    )
+    error_code: Mapped[str] = mapped_column(String(40), default="")
+    __table_args__ = (UniqueConstraint("notification_id", "device_id"),)
 
 
 class PayrollAccess(Base):
@@ -935,7 +962,7 @@ class StaffTaskEvent(Identity, Base):
     task_id: Mapped[str] = mapped_column(ForeignKey("staff_tasks.id"), index=True)
     actor_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     action: Mapped[str] = mapped_column(String(20))
-    reason: Mapped[str] = mapped_column(String(500))
+    reason: Mapped[str] = mapped_column(Text)
     version: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (UniqueConstraint("task_id", "version"),)
@@ -974,7 +1001,7 @@ class WorkDecision(Identity, Base):
     )
     actor_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     action: Mapped[str] = mapped_column(String(20))
-    reason: Mapped[str] = mapped_column(String(1000))
+    reason: Mapped[str] = mapped_column(Text)
     version: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (UniqueConstraint("correction_id", "version"),)
@@ -1287,7 +1314,7 @@ class ApprovalCaseEvent(Identity, Base):
     version: Mapped[int] = mapped_column(Integer)
     actor_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     action: Mapped[str] = mapped_column(String(24))
-    reason: Mapped[str] = mapped_column(String(500))
+    reason: Mapped[str] = mapped_column(Text)
     snapshot: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (UniqueConstraint("case_id", "version"),)

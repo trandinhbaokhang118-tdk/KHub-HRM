@@ -1476,12 +1476,7 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
 
 /* Task hub groups: each topic owns a separate full-width box. */
 .hrm-task-hub {
-  font-family:
-    "SF Pro Display",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-sans);
   color: #171717;
   font-size: 15px;
 }
@@ -2682,11 +2677,7 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
 
 @media (max-width: 700px) {
   .hrm-messages-index {
-    font-family:
-      "SF Pro Display",
-      -apple-system,
-      "Be Vietnam Pro",
-      sans-serif;
+    font-family: var(--font-sans);
   }
   .hrm-messages-index .hrm-messages-header h1 {
     color: #182131;

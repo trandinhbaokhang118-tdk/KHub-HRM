@@ -5,6 +5,17 @@ from backend.app.db import SessionLocal
 from conftest import assign_all, post
 
 
+def test_swap_list_pagination(fixture):
+    _, _, swap, _ = seed_requests(fixture)
+    owner = fixture["clients"]["manager"]
+    first = owner.get("/api/v1/swap-requests?page=1&page_size=1")
+    assert first.status_code == 200
+    assert [row["id"] for row in first.json()] == [swap["id"]]
+    assert owner.get("/api/v1/swap-requests?page=2&page_size=1").json() == []
+    assert owner.get("/api/v1/swap-requests?page=0").status_code == 422
+    assert owner.get("/api/v1/swap-requests?page_size=101").status_code == 422
+
+
 def seed_requests(info):
     owner, alice, bob = [info["clients"][name] for name in ("manager", "alice", "bob")]
     kind = post(owner, "/leave-types", {"name": "Nghỉ riêng"})

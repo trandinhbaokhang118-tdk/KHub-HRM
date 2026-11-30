@@ -523,12 +523,7 @@ export function AttendancePage({
             }}
           >
             <Field label="Lý do quyết định và căn cứ">
-              <textarea
-                name="reason"
-                minLength={10}
-                maxLength={1000}
-                required
-              />
+              <textarea name="reason" required />
             </Field>
           </Form>
         </Modal>

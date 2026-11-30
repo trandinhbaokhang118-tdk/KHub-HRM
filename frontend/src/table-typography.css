@@ -1,6 +1,6 @@
 /* Shared typography for app tables, including dialogs rendered in portals. */
 :root {
-  --table-font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --table-font-family: var(--font-sans);
   --table-font-size: 14px;
   --table-secondary-size: 12px;
 }

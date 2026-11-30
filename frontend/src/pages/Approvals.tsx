@@ -2,7 +2,14 @@ import { WorkflowBadge } from "../ApprovalWorkflows";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { MoreHorizontal, RefreshCw } from "lucide-react";
+import {
+  Check,
+  X,
+  ChevronsLeft,
+  ChevronsRight,
+  MoreHorizontal,
+  RefreshCw,
+} from "lucide-react";
 import {
   useApprovalSummary,
   visibleApprovalCategories,
@@ -45,9 +52,16 @@ function Details({ item }: { item: Approval }) {
         </p>
         <p>
           {item.kind === "task" ? "Hạn hoàn thành" : "Gửi đề nghị"}:{" "}
-          {date(item.end_at)} {clock(item.end_at)}
+          <strong>
+            {date(item.end_at)} {clock(item.end_at)}
+          </strong>
         </p>
-        <p>{item.reason}</p>
+        <p>
+          Lý do: <strong>{item.reason}</strong>
+        </p>
+        {item.kind === "profile" && (
+          <Link to="/profiles">Xem các giá trị đề nghị trong hồ sơ</Link>
+        )}
       </>
     );
   return (
@@ -59,17 +73,24 @@ function Details({ item }: { item: Approval }) {
         </strong>
       </p>
       <p>
-        {item.label} · {date(item.start_at)} {clock(item.start_at)} →{" "}
-        {date(item.end_at)} {clock(item.end_at)}
+        {item.label} ·{" "}
+        <strong>
+          {date(item.start_at)} {clock(item.start_at)} → {date(item.end_at)}{" "}
+          {clock(item.end_at)}
+        </strong>
       </p>
       {item.target_start_at && item.target_end_at && (
         <p>
-          {item.target_label} · {date(item.target_start_at)}{" "}
-          {clock(item.target_start_at)} → {date(item.target_end_at)}{" "}
-          {clock(item.target_end_at)}
+          {item.target_label} ·{" "}
+          <strong>
+            {date(item.target_start_at)} {clock(item.target_start_at)} →{" "}
+            {date(item.target_end_at)} {clock(item.target_end_at)}
+          </strong>
         </p>
       )}
-      <p className="muted">Lý do: {item.reason}</p>
+      <p>
+        Lý do: <strong>{item.reason}</strong>
+      </p>
     </>
   );
 }
@@ -95,8 +116,13 @@ export function ApprovalsPage() {
   const [pageSize, setPageSize] = useState(20);
   const [page, setPage] = useState(1);
   const [decision, setDecision] = useState<{
-    item: Approval;
+    items: Approval[];
     action: "approve" | "reject";
+  } | null>(null);
+  const [selected, setSelected] = useState<Record<string, number>>({});
+  const [batchResult, setBatchResult] = useState<{
+    succeeded: number;
+    errors: string[];
   } | null>(null);
   const [stale, setStale] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -122,9 +148,21 @@ export function ApprovalsPage() {
     enabled: !!available,
     refetchInterval: 15000,
   });
+  const rows = query.data?.items || [];
+  const selectedItems = rows.filter(
+    (item) => selected[`${item.kind}:${item.id}`] === item.version,
+  );
+  const allSelected = rows.length > 0 && selectedItems.length === rows.length;
+  useEffect(() => {
+    setSelected({});
+    setBatchResult(null);
+  }, [category, me.branch.id, page, pageSize, filter, appliedDates]);
   const counts = summary.data?.category_counts || {};
   const total = query.data?.total || 0;
   const pagesCount = Math.max(1, Math.ceil(total / pageSize));
+  useEffect(() => {
+    if (query.data && page > pagesCount) setPage(pagesCount);
+  }, [query.data, page, pagesCount]);
   function selectCategory(id: string) {
     setParams({ category: id });
     setPage(1);
@@ -286,6 +324,31 @@ export function ApprovalsPage() {
               <table>
                 <thead>
                   <tr>
+                    <th className="approval-select-cell">
+                      <input
+                        type="checkbox"
+                        aria-label="Chọn tất cả yêu cầu trên trang"
+                        checked={allSelected}
+                        disabled={!rows.length}
+                        ref={(el) => {
+                          if (el)
+                            el.indeterminate =
+                              selectedItems.length > 0 && !allSelected;
+                        }}
+                        onChange={(e) =>
+                          setSelected(
+                            e.target.checked
+                              ? Object.fromEntries(
+                                  rows.map((item) => [
+                                    `${item.kind}:${item.id}`,
+                                    item.version,
+                                  ]),
+                                )
+                              : {},
+                          )
+                        }
+                      />
+                    </th>
                     <th>#</th>
                     <th>Nhân viên</th>
                     <th>Ngày làm việc & ca / Nội dung</th>
@@ -296,7 +359,32 @@ export function ApprovalsPage() {
                 </thead>
                 <tbody>
                   {query.data?.items.map((item, i) => (
-                    <tr key={`${item.kind}:${item.id}`}>
+                    <tr
+                      key={`${item.kind}:${item.id}`}
+                      className={
+                        selected[`${item.kind}:${item.id}`] === item.version
+                          ? "approval-selected"
+                          : undefined
+                      }
+                    >
+                      <td className="approval-select-cell">
+                        <input
+                          type="checkbox"
+                          aria-label={`Chọn yêu cầu của ${item.name}`}
+                          checked={
+                            selected[`${item.kind}:${item.id}`] === item.version
+                          }
+                          onChange={(e) =>
+                            setSelected((current) => {
+                              const next = { ...current };
+                              if (e.target.checked)
+                                next[`${item.kind}:${item.id}`] = item.version;
+                              else delete next[`${item.kind}:${item.id}`];
+                              return next;
+                            })
+                          }
+                        />
+                      </td>
                       <td>{(page - 1) * pageSize + i + 1}</td>
                       <td>
                         <strong>{item.name}</strong>
@@ -329,23 +417,41 @@ export function ApprovalsPage() {
                       <td>
                         <div className="approval-row-actions">
                           <Button
+                            className="approval-approve"
+                            aria-label={
+                              item.workflow
+                                ? `Duyệt bước ${item.workflow.step}/${item.workflow.total}`
+                                : "Duyệt"
+                            }
+                            title="Duyệt yêu cầu"
                             onClick={() => {
                               setStale(false);
-                              setDecision({ item, action: "approve" });
+                              setDecision({ items: [item], action: "approve" });
                             }}
                           >
-                            {item.workflow
-                              ? `Duyệt bước ${item.workflow.step}/${item.workflow.total}`
-                              : "Duyệt"}
+                            <Check
+                              size={20}
+                              strokeWidth={2.5}
+                              aria-hidden="true"
+                            />
                           </Button>
                           <Button
+                            className="approval-reject"
+                            aria-label={
+                              item.kind === "task" ? "Trả lại" : "Từ chối"
+                            }
+                            title={
+                              item.kind === "task"
+                                ? "Trả lại yêu cầu"
+                                : "Từ chối yêu cầu"
+                            }
                             variant="secondary"
                             onClick={() => {
                               setStale(false);
-                              setDecision({ item, action: "reject" });
+                              setDecision({ items: [item], action: "reject" });
                             }}
                           >
-                            {item.kind === "task" ? "Trả lại" : "Từ chối"}
+                            <X size={20} strokeWidth={2.5} aria-hidden="true" />
                           </Button>
                           <Link to={pages[item.kind]}>Xem chi tiết</Link>
                         </div>
@@ -362,6 +468,57 @@ export function ApprovalsPage() {
                 </div>
               )}
             </div>
+            {batchResult && (
+              <div className="approval-batch-result" role="status">
+                Đã xử lý {batchResult.succeeded} yêu cầu.
+                {batchResult.errors.length > 0 && (
+                  <>
+                    <p>{batchResult.errors.length} yêu cầu chưa xử lý:</p>
+                    <ul>
+                      {batchResult.errors.map((message, i) => (
+                        <li key={i}>{message}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
+            {selectedItems.length > 0 && (
+              <div
+                className="approval-bulk-bar"
+                role="region"
+                aria-label="Thao tác với yêu cầu đã chọn"
+              >
+                <span aria-live="polite">
+                  {selectedItems.length} yêu cầu được chọn
+                </span>
+                <Button
+                  variant="secondary"
+                  aria-label="Bỏ chọn tất cả"
+                  onClick={() => setSelected({})}
+                >
+                  <X size={18} />
+                </Button>
+                <Button
+                  className="approval-approve"
+                  onClick={() => {
+                    setStale(false);
+                    setDecision({ items: selectedItems, action: "approve" });
+                  }}
+                >
+                  <Check size={19} /> Duyệt
+                </Button>
+                <Button
+                  className="approval-reject"
+                  onClick={() => {
+                    setStale(false);
+                    setDecision({ items: selectedItems, action: "reject" });
+                  }}
+                >
+                  <X size={19} /> Từ chối
+                </Button>
+              </div>
+            )}
             <footer className="approval-pagination">
               <select
                 aria-label="Số yêu cầu mỗi trang"
@@ -371,13 +528,21 @@ export function ApprovalsPage() {
                   setPage(1);
                 }}
               >
-                {[10, 20, 50].map((n) => (
+                {[10, 20, 50, 100].map((n) => (
                   <option key={n} value={n}>
                     {n} / trang
                   </option>
                 ))}
               </select>
               <span role="status">Tổng {total}</span>
+              <Button
+                variant="secondary"
+                aria-label="Trang đầu"
+                disabled={page <= 1}
+                onClick={() => setPage(1)}
+              >
+                <ChevronsLeft size={17} />
+              </Button>
               <Button
                 variant="secondary"
                 disabled={page <= 1}
@@ -395,6 +560,14 @@ export function ApprovalsPage() {
               >
                 Sau
               </Button>
+              <Button
+                variant="secondary"
+                aria-label="Trang cuối"
+                disabled={page >= pagesCount}
+                onClick={() => setPage(pagesCount)}
+              >
+                <ChevronsRight size={17} />
+              </Button>
             </footer>
           </>
         )}
@@ -411,42 +584,85 @@ export function ApprovalsPage() {
       >
         {decision && (
           <Form
-            key={`${decision.item.kind}:${decision.item.id}:${decision.action}`}
+            key={`${decision.items.map((item) => `${item.kind}:${item.id}`).join(",")}:${decision.action}`}
             label="Xác nhận quyết định"
             disabled={stale}
             onSubmit={async (data) => {
               setBusy(true);
+              const failures: Approval[] = [];
+              const errors: string[] = [];
+              let succeeded = 0;
               try {
-                await api(
-                  `${paths[decision.item.kind]}/${decision.item.id}/${decision.item.kind === "task" && decision.action === "reject" ? "return" : decision.action}`,
-                  "POST",
-                  decision.item.kind === "swap"
-                    ? { version: decision.item.version }
-                    : {
-                        version: decision.item.version,
-                        reason: String(data.get("reason")),
-                      },
+                for (const item of decision.items) {
+                  try {
+                    await api(
+                      `${paths[item.kind]}/${item.id}/${item.kind === "task" && decision.action === "reject" ? "return" : decision.action}`,
+                      "POST",
+                      item.kind === "swap"
+                        ? { version: item.version }
+                        : {
+                            version: item.version,
+                            reason: String(data.get("reason")),
+                          },
+                    );
+                    succeeded++;
+                  } catch (error) {
+                    if (decision.items.length === 1) {
+                      if (error instanceof ApiError && error.status === 409)
+                        setStale(true);
+                      throw error;
+                    }
+                    failures.push(item);
+                    errors.push(
+                      `${item.name}: ${error instanceof Error ? error.message : "Không xử lý được yêu cầu."}`,
+                    );
+                  }
+                }
+                setSelected(
+                  Object.fromEntries(
+                    failures.map((item) => [
+                      `${item.kind}:${item.id}`,
+                      item.version,
+                    ]),
+                  ),
                 );
-              } catch (error) {
-                if (error instanceof ApiError && error.status === 409)
-                  setStale(true);
-                throw error;
+                setBatchResult(
+                  decision.items.length > 1 ? { succeeded, errors } : null,
+                );
               } finally {
                 setBusy(false);
+                await client.invalidateQueries();
               }
               setDecision(null);
               await client.invalidateQueries();
             }}
           >
-            <Details item={decision.item} />
-            {decision.item.kind !== "swap" && (
+            {decision.items.length === 1 ? (
+              <Details item={decision.items[0]} />
+            ) : (
+              <>
+                <p>
+                  <strong>
+                    {decision.items.length} yêu cầu sẽ được{" "}
+                    {decision.action === "approve" ? "duyệt" : "từ chối"}.
+                  </strong>
+                </p>
+                <ul className="approval-confirm-list">
+                  {decision.items.map((item) => (
+                    <li key={`${item.kind}:${item.id}`}>
+                      <Details item={item} />
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  Mỗi yêu cầu được kiểm tra riêng. Yêu cầu lỗi sẽ được giữ lại
+                  để kiểm tra; các yêu cầu đã xử lý sẽ không gửi lại.
+                </p>
+              </>
+            )}
+            {decision.items.some((item) => item.kind !== "swap") && (
               <Field label="Lý do quyết định">
-                <textarea
-                  name="reason"
-                  required
-                  minLength={10}
-                  maxLength={500}
-                />
+                <textarea name="reason" required />
               </Field>
             )}
             {stale && (
