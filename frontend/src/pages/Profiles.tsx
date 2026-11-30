@@ -2,6 +2,7 @@ import { ChangePasswordButton } from "../ChangePasswordButton";
 import "./profiles.css";
 import { WorkflowBadge, type WorkflowProgress } from "../ApprovalWorkflows";
 import { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, UsersRound, History } from "lucide-react";
 import { api } from "../api";
@@ -61,10 +62,12 @@ const requestStatuses: Record<string, string> = {
 
 export function ProfilesPage() {
   const { me, refresh } = useWorkspace();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [recovering, setRecovering] = useState<string | null>(null);
   const [editing, setEditing] = useState<Department | null | undefined>(),
     [employment, setEmployment] = useState<Employee | null>(null),
-    [requesting, setRequesting] = useState(false);
+    [requesting, setRequesting] = useState(searchParams.get("create") === "1");
   const [decision, setDecision] = useState<{
       item: ProfileRequest;
       action: string;
@@ -488,6 +491,12 @@ export function ProfilesPage() {
                 reason: f.get("reason"),
               });
               setRequesting(false);
+              if (searchParams.get("center") === "1") {
+                navigate("/employee/request-center");
+                return;
+              }
+              if (searchParams.has("create"))
+                setSearchParams({}, { replace: true });
               await refresh();
             }}
           >

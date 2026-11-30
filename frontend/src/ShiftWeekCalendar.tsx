@@ -1,7 +1,16 @@
 import { CalendarEventMark } from "./CalendarEventMark";
 import { calendarEvent } from "./calendar-events";
-import { ArrowLeftRight, Clock3, CalendarDays } from "lucide-react";
-import type { OwnShift } from "./types";
+import {
+  ArrowLeftRight,
+  Clock3,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+} from "lucide-react";
+import { useState } from "react";
+import type { TouchEvent } from "react";
+import type { OwnShift, SharedShift } from "./types";
 import { Button } from "./components";
 import { date, clock, dayKey } from "./time";
 import "./shift-week-calendar.css";
@@ -11,6 +20,14 @@ export function ShiftWeekCalendar({
   startAt,
   onSwap,
   onPerson,
+  sharedPerson,
+  title = "Lịch làm việc cá nhân",
+  shared = false,
+  department = "",
+  employee = "",
+  sharedShifts = [],
+  onOpenFilters,
+  filtersActive = false,
 }: {
   shifts: OwnShift[];
   startAt?: string;
@@ -19,58 +36,270 @@ export function ShiftWeekCalendar({
     shift: OwnShift,
     person: { employee_id: string; name: string },
   ) => void;
+  sharedPerson?: (person: { employee_id: string; name: string }) => void;
+  title?: string;
+  shared?: boolean;
+  department?: string;
+  employee?: string;
+  sharedShifts?: SharedShift[];
+  onOpenFilters?: () => void;
+  filtersActive?: boolean;
 }) {
+  const [selectedOffset, setSelectedOffset] = useState(0);
+  const [visibleWeek, setVisibleWeek] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [pinchDistance, setPinchDistance] = useState<number | null>(null);
   const now = Date.now();
   const startDay = dayKey(
     startAt || shifts[0]?.shift.start_at || new Date().toISOString(),
   );
-  const first = new Date(startDay + "T00:00:00+07:00").getTime();
-  const days = Array.from({ length: 7 }, (_, i) => first + i * 86400000);
-  const totalMinutes = shifts.reduce(
+  const startAtMidnight = new Date(startDay + "T00:00:00+07:00").getTime();
+  const startWeekday = (new Date(startAtMidnight).getUTCDay() + 6) % 7;
+  const first = startAtMidnight - startWeekday * 86400000;
+  const todayStart = new Date(
+    dayKey(new Date(now).toISOString()) + "T00:00:00+07:00",
+  ).getTime();
+  const currentWeekOffset = Math.floor((todayStart - first) / (7 * 86400000));
+  const days = Array.from(
+    { length: 7 },
+    (_, i) => first + (i + visibleWeek * 7) * 86400000,
+  );
+  const calendarShifts: OwnShift[] = shared
+    ? [...new Map(sharedShifts.map((x) => [x.shift.id, x])).values()].map(
+        (x) => ({
+          assignment_id: x.assignment_id,
+          requirement_id: x.requirement_id,
+          shift: x.shift,
+          teammates: sharedShifts
+            .filter((other) => other.shift.id === x.shift.id)
+            .map((other) => ({
+              employee_id: other.employee_id,
+              name: other.employee_name,
+            })),
+        }),
+      )
+    : shifts;
+  const totalMinutes = calendarShifts.reduce(
     (sum, s) =>
       sum + (Date.parse(s.shift.end_at) - Date.parse(s.shift.start_at)) / 60000,
     0,
   );
+  const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(
+    null,
+  );
+  const onTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    if (!touchStart || e.changedTouches.length !== 1 || e.touches.length > 0) {
+      setTouchStart(null);
+      return;
+    }
+    const dx = e.changedTouches[0].clientX - touchStart.x;
+    const dy = e.changedTouches[0].clientY - touchStart.y;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      if (shared) {
+        if (dx < 0 && selectedOffset === 6) {
+          setVisibleWeek((n) => n + 1);
+          setSelectedOffset(0);
+        } else if (dx > 0 && selectedOffset === 0) {
+          setVisibleWeek((n) => n - 1);
+          setSelectedOffset(6);
+        } else setSelectedOffset((n) => n + (dx < 0 ? 1 : -1));
+      } else setVisibleWeek((n) => n + (dx < 0 ? 1 : -1));
+    }
+    setTouchStart(null);
+  };
   return (
-    <section
-      className="shift-calendar"
-      aria-label="Thời khóa biểu ca làm theo tuần"
-    >
+    <section className="shift-calendar" aria-label={title}>
       <header className="shift-calendar-toolbar">
         <div>
           <CalendarDays size={20} />
-          <strong>
-            {date(new Date(first).toISOString())} —{" "}
-            {date(new Date(first + 6 * 86400000).toISOString())}
+          <strong className="shift-calendar-title">
+            {title}
+            <span>
+              {date(new Date(first).toISOString())} —{" "}
+              {date(
+                new Date(
+                  first + (visibleWeek * 7 + 6) * 86400000,
+                ).toISOString(),
+              )}
+            </span>
           </strong>
         </div>
         <span>
-          {shifts.length} ca ·{" "}
+          {calendarShifts.length} ca ·{" "}
           {new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 }).format(
             totalMinutes / 60,
           )}{" "}
           giờ phân công
         </span>
       </header>
+      {shared && (
+        <>
+          <div className="shared-calendar-filter-bar">
+            <button
+              className="shared-filter-trigger"
+              type="button"
+              onClick={onOpenFilters}
+              aria-label="Mở bộ lọc"
+            >
+              <Filter size={24} aria-hidden="true" />
+              {filtersActive && <i aria-label="Đang có bộ lọc" />}
+            </button>
+            <button
+              type="button"
+              className="shared-filter-chip"
+              onClick={onOpenFilters}
+            >
+              {department || "Tất cả bộ phận"}
+            </button>
+            <button
+              type="button"
+              className="shared-filter-chip shared-filter-employee"
+              onClick={onOpenFilters}
+            >
+              Tìm nhân viên: {employee || "Tất cả nhân viên"}
+            </button>
+          </div>
+        </>
+      )}
       <p className="shift-calendar-hint">
         Chọn tuần ở header để đổi lịch. Giờ Việt Nam · Ca qua đêm hiển thị cả
         phần tiếp tục ngày hôm sau.
       </p>
+      {!shared && (
+        <div className="mobile-week-controls">
+          <button
+            aria-label="Tuần trước"
+            onClick={() => setVisibleWeek((n) => n - 1)}
+          >
+            <ChevronLeft />
+          </button>
+          {[-1, 0, 1].map((offset) => {
+            const week = currentWeekOffset + visibleWeek + offset;
+            const weekStart = first + week * 7 * 86400000;
+            return (
+              <button
+                key={offset}
+                className={`week-card ${offset === 0 ? "current" : ""}`}
+                onClick={() => setVisibleWeek(week - currentWeekOffset)}
+              >
+                <strong>
+                  {week === currentWeekOffset ? "Tuần này" : `Tuần ${week + 1}`}
+                </strong>
+                <span>
+                  {date(new Date(weekStart).toISOString(), {
+                    day: "2-digit",
+                    month: "2-digit",
+                  })}{" "}
+                  –{" "}
+                  {date(new Date(weekStart + 6 * 86400000).toISOString(), {
+                    day: "2-digit",
+                    month: "2-digit",
+                  })}
+                </span>
+              </button>
+            );
+          })}
+          <button
+            aria-label="Tuần sau"
+            onClick={() => setVisibleWeek((n) => n + 1)}
+          >
+            <ChevronRight />
+          </button>
+        </div>
+      )}
       <div
         className="shift-calendar-scroll"
         role="region"
         aria-label="Lịch tuần cuộn ngang"
         tabIndex={0}
       >
-        <div className="shift-calendar-grid">
-          {days.map((day) => {
+        {shared && (
+          <>
+            <div className="mobile-date-strip">
+              {Array.from({ length: 7 }, (_, i) => {
+                const t = days[i];
+                return (
+                  <button
+                    key={i}
+                    className={selectedOffset === i ? "selected" : ""}
+                    onClick={() => setSelectedOffset(i)}
+                  >
+                    <b>
+                      {date(new Date(t).toISOString(), { weekday: "short" })}
+                    </b>
+                    <span>
+                      {date(new Date(t).toISOString(), {
+                        day: "2-digit",
+                        month: "2-digit",
+                      })}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="shared-day-heading">
+              {date(new Date(days[selectedOffset]).toISOString(), {
+                weekday: "long",
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+              })}
+            </div>
+            <h2 className="shared-extra-shifts-heading">Ca phát sinh</h2>
+          </>
+        )}
+        <div
+          className={`shift-calendar-grid ${shared ? "is-shared" : ""}`}
+          style={{ "--calendar-zoom": zoom } as React.CSSProperties}
+          onTouchStart={(e) => {
+            if (e.touches.length === 1) {
+              setTouchStart({
+                x: e.touches[0].clientX,
+                y: e.touches[0].clientY,
+              });
+              setPinchDistance(null);
+            } else if (e.touches.length === 2) {
+              setTouchStart(null);
+              setPinchDistance(
+                Math.hypot(
+                  e.touches[0].clientX - e.touches[1].clientX,
+                  e.touches[0].clientY - e.touches[1].clientY,
+                ),
+              );
+            }
+          }}
+          onTouchEnd={onTouchEnd}
+          onTouchMove={(e) => {
+            if (e.touches.length === 2 && pinchDistance) {
+              const next = Math.hypot(
+                e.touches[0].clientX - e.touches[1].clientX,
+                e.touches[0].clientY - e.touches[1].clientY,
+              );
+              setZoom((z) =>
+                Math.max(
+                  0.85,
+                  Math.min(1.25, z + (next - pinchDistance) * 0.002),
+                ),
+              );
+              setPinchDistance(next);
+            }
+          }}
+        >
+          {(shared ? [days[selectedOffset]] : days).map((day) => {
             const iso = new Date(day).toISOString();
             const today = dayKey(iso) === dayKey(new Date(now).toISOString());
-            const entries = shifts
+            const entries = calendarShifts
               .filter(
                 (s) =>
                   Date.parse(s.shift.start_at) < day + 86400000 &&
-                  Date.parse(s.shift.end_at) > day,
+                  Date.parse(s.shift.end_at) > day &&
+                  (!shared ||
+                    !department ||
+                    sharedShifts.some(
+                      (x) =>
+                        x.shift.id === s.shift.id &&
+                        x.department_name === department,
+                    )),
               )
               .sort(
                 (a, b) =>
@@ -95,6 +324,29 @@ export function ShiftWeekCalendar({
                     )}
                   </strong>
                 </header>
+                {!shared && (
+                  <div className="mobile-personal-summary">
+                    <strong>
+                      {date(iso, {
+                        weekday: "long",
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                      })}
+                    </strong>
+                    {today && (
+                      <span className="mobile-personal-today">★ Hôm nay</span>
+                    )}
+                    {entries.length ? (
+                      <span>
+                        {entries.length} ca đã phân công ·{" "}
+                        {entries.map((entry) => entry.shift.label).join(", ")}
+                      </span>
+                    ) : (
+                      <span>Không có lịch</span>
+                    )}
+                  </div>
+                )}
                 {[
                   { name: "Sáng", from: 0, to: 12, tone: "morning" },
                   { name: "Chiều", from: 12, to: 18, tone: "afternoon" },
@@ -175,18 +427,94 @@ export function ShiftWeekCalendar({
                                     (r) => r.id === s.requirement_id,
                                   )?.label || "Vị trí chưa ghi rõ"}
                                 </p>
-                                {s.teammates?.length ? (
+                                {shared ? (
+                                  <div className="shift-calendar-people">
+                                    <span>Nhân viên trong ca</span>
+                                    {sharedShifts
+                                      .filter(
+                                        (x) =>
+                                          x.shift.id === s.shift.id &&
+                                          (!department ||
+                                            x.department_name === department) &&
+                                          (!employee ||
+                                            x.employee_name
+                                              .toLocaleLowerCase()
+                                              .includes(
+                                                employee.toLocaleLowerCase(),
+                                              )),
+                                      )
+                                      .map((person) => (
+                                        <button
+                                          type="button"
+                                          key={person.employee_id}
+                                          aria-label={`Xem ${person.employee_name}`}
+                                          onClick={() =>
+                                            sharedPerson?.({
+                                              employee_id: person.employee_id,
+                                              name: person.employee_name,
+                                            })
+                                          }
+                                        >
+                                          <span className="coworker-avatar">
+                                            {person.employee_name
+                                              .split(/\s+/)
+                                              .map((x) => x[0])
+                                              .slice(-2)
+                                              .join("")}
+                                          </span>
+                                          <span className="coworker-name">
+                                            {person.employee_name}
+                                          </span>
+                                        </button>
+                                      ))}
+                                  </div>
+                                ) : s.teammates?.length ? (
                                   <div className="shift-calendar-people">
                                     <span>Nhân viên cùng ca</span>
-                                    {s.teammates.map((person) => (
-                                      <button
-                                        type="button"
-                                        key={person.employee_id}
-                                        onClick={() => onPerson(s, person)}
-                                      >
-                                        {person.name} ↗
-                                      </button>
-                                    ))}
+                                    {s.teammates
+                                      .filter(
+                                        (p) =>
+                                          !employee ||
+                                          p.name
+                                            .toLowerCase()
+                                            .includes(employee.toLowerCase()),
+                                      )
+                                      .map((person) => (
+                                        <button
+                                          type="button"
+                                          key={person.employee_id}
+                                          aria-label={`Xem ${person.name}`}
+                                          onClick={() => onPerson(s, person)}
+                                        >
+                                          {shared ? (
+                                            <>
+                                              <span className="coworker-avatar">
+                                                {person.name
+                                                  .split(/\s+/)
+                                                  .map((x) => x[0])
+                                                  .slice(-2)
+                                                  .join("")}
+                                              </span>
+                                              <span className="coworker-name">
+                                                {person.name}
+                                              </span>
+                                            </>
+                                          ) : (
+                                            <>
+                                              <span className="coworker-avatar">
+                                                {person.name
+                                                  .split(/\s+/)
+                                                  .map((x) => x[0])
+                                                  .slice(-2)
+                                                  .join("")}
+                                              </span>
+                                              <span className="coworker-name is-personal">
+                                                {person.name}
+                                              </span>
+                                            </>
+                                          )}
+                                        </button>
+                                      ))}
                                   </div>
                                 ) : s.coworkers?.length ? (
                                   <p>Cùng ca: {s.coworkers.join(", ")}</p>
@@ -195,7 +523,7 @@ export function ShiftWeekCalendar({
                                     Chưa có người khác cùng ca.
                                   </p>
                                 )}
-                                {!continuation && (
+                                {!shared && !continuation && (
                                   <Button
                                     variant="secondary"
                                     disabled={

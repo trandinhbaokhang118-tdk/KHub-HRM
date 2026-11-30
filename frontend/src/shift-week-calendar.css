@@ -4,6 +4,103 @@
   background: white;
   overflow: hidden;
 }
+.shift-calendar-title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.shift-calendar-title span {
+  font-size: 11px;
+  font-weight: 400;
+  color: #737b70;
+}
+.shared-calendar-filters {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eceee7;
+}
+.shared-calendar-filter-bar {
+  display: none;
+}
+.mobile-schedule-header {
+  display: none;
+}
+.shared-day-heading {
+  display: none;
+}
+.shared-extra-shifts-heading {
+  display: none;
+}
+.shared-calendar-filters label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: #697165;
+  flex: 1;
+}
+.shared-calendar-filters input,
+.shared-calendar-filters select {
+  min-height: 40px;
+  border: 1px solid #dfe4dc;
+  border-radius: 9px;
+  padding: 7px 10px;
+  background: white;
+  color: #252a25;
+}
+.mobile-date-strip,
+.mobile-week-controls {
+  display: none;
+}
+.mobile-personal-summary {
+  display: none;
+}
+.schedule-support-options {
+  display: grid;
+  gap: 8px;
+}
+.schedule-support-options .schedule-guide-intro {
+  margin: 0 0 4px;
+  color: #697165;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.schedule-support-options button,
+.schedule-support-options a {
+  min-height: 54px;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  text-align: left;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid #eceee7;
+  background: white;
+  color: #252a25;
+  text-decoration: none;
+}
+.schedule-support-options span,
+.schedule-support-options p {
+  font-size: 12px;
+  color: #737b70;
+}
+.schedule-support-options a {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-right: 10px;
+}
+.schedule-support-options a strong,
+.schedule-support-options a span {
+  grid-column: 1;
+}
+.schedule-support-options a b {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: #777;
+  font-size: 25px;
+  font-weight: 400;
+}
 .shift-calendar-toolbar {
   display: flex;
   align-items: center;
@@ -166,9 +263,436 @@
   color: #777e71;
 }
 @media (max-width: 700px) {
+  .shift-calendar {
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    background: transparent;
+  }
+  .shift-calendar-toolbar {
+    display: none;
+  }
+  .shift-calendar-hint,
+  .shift-calendar-legend {
+    display: none;
+  }
+  .shift-calendar-scroll {
+    overflow: visible;
+  }
   .shift-calendar-grid {
-    grid-template-columns: repeat(7, 180px);
-    min-width: 1260px;
+    display: block;
+    min-width: 0;
+    transform: scale(var(--calendar-zoom, 1));
+    transform-origin: top center;
+  }
+  .shift-calendar-day {
+    display: none;
+    border: 0;
+    background: transparent;
+  }
+  .shift-calendar-day.is-today {
+    background: transparent;
+  }
+  .shift-calendar:not(:has(.mobile-date-strip)) .shift-calendar-day {
+    display: block;
+    margin: 0 12px 14px;
+    padding: 18px;
+    border: 1px solid #e8e8e8;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 2px 8px #20212408;
+  }
+  .shift-calendar:not(:has(.mobile-date-strip)) .shift-calendar-day > header {
+    display: none;
+  }
+  .mobile-personal-summary {
+    display: grid;
+    gap: 8px;
+    color: #858585;
+    font-size: 14px;
+  }
+  .mobile-personal-summary strong {
+    color: #202124;
+    font-size: 17px;
+  }
+  .mobile-personal-today {
+    color: #dc9639;
+    font-size: 14px;
+  }
+  .shift-calendar:not(:has(.mobile-date-strip))
+    .shift-session:not(:has(.shift-calendar-card)) {
+    display: none;
+  }
+  .shift-calendar.is-mobile-day .shift-calendar-day {
+    display: block;
+  }
+  .shift-calendar:not(:has(.mobile-date-strip)) .shift-calendar-day {
+    display: block;
+  }
+  .shift-calendar-day > header {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 44px;
+    align-items: center;
+    background: transparent;
+    border: 0;
+    padding: 8px 2px;
+  }
+  .shift-calendar-day > header span {
+    display: none;
+  }
+  .shift-calendar-day > header strong {
+    font-size: 19px;
+  }
+  .shift-session {
+    min-height: 0;
+    margin: 8px 0;
+    border: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px #2435240d;
+  }
+  .shift-session .shift-calendar-cards {
+    min-height: 56px;
+    padding: 8px;
+  }
+  .shift-calendar-free {
+    text-align: left;
+    padding: 10px 8px;
+  }
+  .shift-calendar-card {
+    margin: 0 0 6px;
+    padding: 10px;
+  }
+  .mobile-date-strip {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 12px 2px;
+    scrollbar-width: none;
+  }
+  .shared-day-heading {
+    display: block;
+    margin: 14px 0 8px;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: #fff;
+    color: #242724;
+    font-size: 19px;
+    font-weight: 600;
+  }
+  .shared-extra-shifts-heading {
+    display: block;
+    margin: 12px 0 8px;
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: #fff;
+    color: #202124;
+    font-size: 19px;
+  }
+  .shift-calendar:has(.mobile-date-strip) .shift-calendar-day > header {
+    display: none;
+  }
+  .shift-calendar:has(.mobile-date-strip) .shift-session {
+    background: #fff;
+  }
+  .shift-calendar:has(.mobile-date-strip) .shift-session-heading {
+    min-height: 58px;
+    padding: 12px 16px;
+    background: #fff;
+    border: 0;
+  }
+  .shift-calendar:has(.mobile-date-strip) .shift-session-heading strong {
+    font-size: 17px;
+    color: #202124;
+  }
+  .shift-calendar:has(.mobile-date-strip) .shift-session-heading span {
+    color: #6d7470;
+    font-size: 12px;
+  }
+  .shift-calendar:has(.mobile-date-strip) .shift-calendar-card {
+    border-left-width: 0;
+    border-radius: 10px;
+  }
+  .mobile-date-strip button {
+    flex: 1 0 42px;
+    min-height: 58px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: #f2f3f1;
+    display: grid;
+    place-content: center;
+    gap: 4px;
+    color: #252a25;
+  }
+  .mobile-date-strip button.selected {
+    background: #dfedf7;
+    border-color: #9bbdd4;
+  }
+  .mobile-date-strip button span {
+    color: #747b74;
+    font-size: 12px;
+  }
+  .mobile-week-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 12px 10px;
+    overflow-x: auto;
+    border-bottom: 1px solid #e7e9e6;
+    background: #fff;
+  }
+  .mobile-week-controls button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: #f1f3f0;
+  }
+  .mobile-week-controls .week-card {
+    flex: 1 0 112px;
+    display: grid;
+    align-content: center;
+    gap: 3px;
+    min-height: 78px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: #f1f2f0;
+    color: #202124;
+  }
+  .mobile-week-controls .week-card.current {
+    background: #dfedf7;
+    border: 1px solid #a7c8dc;
+  }
+  .mobile-week-controls .week-card strong {
+    font-size: 14px;
+  }
+  .mobile-week-controls .week-card span {
+    color: #737b78;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .shift-calendar-people > button {
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .coworker-name.is-personal {
+    display: none;
+  }
+  .shift-calendar:has(.mobile-date-strip) .coworker-name {
+    display: none;
+  }
+  .shift-calendar-people > button:focus .coworker-name.is-personal,
+  .shift-calendar-people > button:focus-visible .coworker-name.is-personal {
+    display: inline;
+  }
+  .coworker-avatar {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: white;
+    background: #2774a8;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .shared-calendar-filters {
+    display: none;
+  }
+  .shared-calendar-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #e6e8e5;
+  }
+  .shared-filter-trigger {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #202724;
+  }
+  .shared-filter-trigger i {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    right: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: #bf3f32;
+  }
+  .shared-filter-chip {
+    min-width: 0;
+    max-width: 45%;
+    min-height: 42px;
+    padding: 0 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border: 0;
+    border-radius: 9px;
+    background: #f0f1ef;
+    color: #303632;
+    font-size: 13px;
+    text-align: left;
+  }
+  .shared-filter-employee {
+    flex: 1;
+    max-width: none;
+  }
+  .schedule-bottom-sheet {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: min(88dvh, 760px) !important;
+    border-radius: 28px 28px 0 0 !important;
+    padding: 22px 16px calc(26px + env(safe-area-inset-bottom)) !important;
+    box-shadow: 0 -12px 45px #101b2026 !important;
+    background: #fff !important;
+  }
+  .schedule-bottom-sheet .modal-heading .icon-button {
+    color: #202124;
+    background: transparent;
+    border: 0;
+  }
+  .schedule-bottom-sheet .modal-heading {
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+  }
+  .schedule-bottom-sheet .modal-heading h2 {
+    font-size: 25px;
+    color: #202124;
+  }
+  .schedule-filter-fields {
+    display: grid;
+    gap: 14px;
+  }
+  .schedule-filter-fields > label {
+    display: grid;
+    gap: 4px;
+    min-height: 82px;
+    padding: 12px 14px;
+    border: 1px solid #e0e2e0;
+    border-radius: 12px;
+  }
+  .schedule-filter-fields > label span {
+    color: #858985;
+    font-size: 13px;
+  }
+  .schedule-filter-fields select,
+  .schedule-filter-fields input {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    border: 0;
+    outline: 0;
+    padding: 0;
+    background: transparent;
+    color: #202124;
+    font-size: 17px;
+  }
+  .schedule-filter-fields .schedule-filter-apply {
+    width: 100%;
+    min-height: 58px;
+    margin-top: 18px;
+    border: 0;
+    border-radius: 13px;
+    background: #1267a7;
+    color: white;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .schedule-support-options {
+    gap: 0;
+  }
+  .schedule-support-options a {
+    min-height: 70px;
+    padding: 10px 8px;
+  }
+  .schedule-support-options a strong {
+    color: #242724;
+    font-size: 16px;
+  }
+  .schedule-support-options a span {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .mobile-schedule-back {
+    display: grid;
+  }
+  .mobile-schedule-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: -8px -4px 14px;
+  }
+  .mobile-schedule-header strong {
+    font-size: 17px;
+    line-height: 1.25;
+  }
+  .mobile-schedule-header > div {
+    display: flex;
+    align-items: center;
+    background: #f2f3f1;
+    border-radius: 24px;
+    padding: 2px;
+  }
+  .mobile-schedule-back {
+    width: 36px;
+    height: 42px;
+    flex: 0 0 30px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #202724;
+  }
+  .mobile-schedule-back svg {
+    width: 25px;
+    height: 25px;
+  }
+  .mobile-schedule-header > strong {
+    flex: 1;
+    min-width: 0;
+  }
+  .mobile-schedule-header button,
+  .mobile-schedule-header a {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #1768a2;
+  }
+  .mobile-schedule-header svg {
+    width: 21px;
+    height: 21px;
+  }
+  .employee-shell .main-content:has(.mobile-schedule-header) {
+    padding-top: 14px;
+  }
+  .employee-shell .main-content:has(.mobile-schedule-header) .page-heading {
+    display: none;
   }
   .shift-calendar-toolbar {
     padding: 14px;

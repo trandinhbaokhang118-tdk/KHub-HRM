@@ -1,30 +1,16 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Bell, Clock3, FileText } from "lucide-react";
+import { Bell, Clock3, FileText, Inbox } from "lucide-react";
 import { api } from "../api";
-import { useWorkspace } from "../workspace";
 import { Button, ErrorBox, Loading } from "../components";
 import { date, clock } from "../time";
-export type Operation = {
-  id: string;
-  kind: string;
-  title: string;
-  body: string;
-  created_at: string;
-  href: string;
-  read: boolean;
-  notification_id: string | null;
-};
-function useOperations() {
-  const { me } = useWorkspace();
-  return useQuery({
-    queryKey: ["mobile-operations", me.branch.id],
-    queryFn: () => api<Operation[]>("/mobile/operations"),
-    refetchInterval: 15000,
-  });
-}
-export function OperationalMessages() {
+import { useOperations } from "./useOperations";
+export function OperationalMessages({
+  actionError,
+}: {
+  actionError?: unknown;
+}) {
   const query = useOperations(),
     client = useQueryClient();
   const [filter, setFilter] = useState("all"),
@@ -41,32 +27,34 @@ export function OperationalMessages() {
     query.data?.filter((x) => filter === "all" || x.kind === filter) || [];
   return (
     <section className="hrm-operations">
-      <nav className="hrm-operation-filters" aria-label="Lọc tin vận hành">
-        {Object.entries(labels).map(([key, label]) => (
-          <button
-            type="button"
-            key={key}
-            aria-pressed={filter === key}
-            onClick={() => setFilter(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
-      <p className="hrm-operation-note">
-        Đồng bộ từ dữ liệu cơ sở và tài khoản của bạn. Cập nhật mỗi 15 giây khi
-        mở trang.
-      </p>
+      {!!query.data?.length && (
+        <nav className="hrm-operation-filters" aria-label="Lọc tin vận hành">
+          {Object.entries(labels).map(([key, label]) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={filter === key}
+              onClick={() => setFilter(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
       {!!error && <ErrorBox error={error} />}
+      {!!actionError && <ErrorBox error={actionError} />}
       {query.isLoading ? (
         <Loading />
       ) : query.error ? (
         <ErrorBox error={query.error} retry={() => query.refetch()} />
       ) : !rows.length ? (
-        <div className="hrm-card hrm-empty">
-          <Bell size={30} />
-          <h2>Chưa có tin nhắn vận hành</h2>
-          <p>Thông báo và hoạt động mới sẽ xuất hiện tại đây.</p>
+        <div className="hrm-operation-empty">
+          <Inbox size={72} strokeWidth={1.2} aria-hidden="true" />
+          <p>
+            {filter === "all"
+              ? "Chưa có tin nhắn vận hành"
+              : "Chưa có tin trong mục này"}
+          </p>
         </div>
       ) : (
         rows.map((x) => (

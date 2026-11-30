@@ -1,6 +1,21 @@
+## Bộ chọn ngôn ngữ tài khoản —30/11/2026
+
+Theo ảnh: panel ngôn ngữ chỉ còn lựa chọn Tiếng Việt/English, bỏ câu mô tả. Hai lựa chọn dùng radio input cùng `name`, hiển thị cờ/nhãn, trạng thái chọn xanh, focus-visible; đổi lựa chọn vẫn đi qua `useLocale`, đồng bộ trang đăng nhập và localStorage hiện tại. Prettier check, ESLint `MobileAccount.tsx`, `npm run typecheck` và `git diff --check` đều exit0. Không đổi persistence/locale contract.
+
+## Giới thiệu KHub và trạng thái nhận thưởng —30/11/2026
+
+Theo 2 ảnh mẫu: giữ bố cục trang dài trên mobile gồm banner, thẻ chia sẻ/link, nhóm đối tượng, quy chế, cách tham gia và thẻ thông tin nhận thưởng; font SF/system, cấp chữ tiêu đề/nội dung và bo góc theo giao diện tài khoản hiện hữu. Chép ý tham chiếu về mã mời, hai mức hoa hồng 20%/25% theo doanh thu 15 triệu, trả ngày 05, không giới hạn lượt và điều kiện mua bản quyền; không áp dụng các điều khoản/brand iPOS sang KHub. Quy chế Khub hiện không có chương trình giới thiệu thưởng đã duyệt, không có mã referral hoặc luồng thanh toán; giao diện ghi rõ chưa mở, không hứa tiền/tỷ lệ/ngày trả, không thu thông tin ngân hàng. Link ứng dụng chỉ mở app, account/quyền do cơ sở cấp. Thêm đường dẫn Bản tin và hướng dẫn tới `/internal/bulletins`; nút sao chép link có trạng thái thành công/lỗi; thẻ thưởng cuộn về nội dung quy chế. Không API/schema/DB thay đổi.
+
+Prettier 3 file, ESLint `MobileAccount.tsx`, `npm run typecheck`, `node --check scripts/verify-mobile-referral.mjs` exit0. Fixture browser không chạy được: Edge headless `spawn EPERM`, CUA browser unavailable; chưa xác nhận ảnh 360/390/1440. Đã ghi [ERR-093](../docs/operations/ERROR-PLAYBOOK.md#err-093-browser-review-referral-không-chạy-được-30112026). Tiếp theo: chạy browser review ở môi trường có provider, kiểm tra copy link/scroll/overflow. Không chạy chương trình referral, truyền tin cho người ngoài, API hay lưu payment info.
+
 ## Đối chiếu tờ nhiệm vụ với source —30/11/2026
 
 Read-only sản phẩm, ghi [evidence đối chiếu](../docs/verification/THESIS-REQUIREMENTS-AUDIT-2026-11-30.md). Có module/stack cốt lõi, chưa kết luận hoàn thành toàn bộ đề tài: thiếu bằng chứng khảo sát thực địa/AI online-quality/nghiệmthu bảncuối và bộ bàn giao. Sơ đồ kiếntrúc cũ mộtcơsở/hairole/khôngRedis cần đồngbộ source. Pytest lõi khôngDB6passed22.70s; scheduler artifactvalidator exit0,24cases144runs/checksums/matrix/hardvalid; Vitest6files19pass3.36s. Typecheck lượtđầu TS1005 EmployeeServices.tsx(66,1767), file thayđổi tronglúc rà; đangchạy kiểmtrađộclập bảnhiện tại, chưaclaim buildpass. [ERR-079](../docs/operations/ERROR-PLAYBOOK.md#err-079-typecheck-trong-lúc-source-đang-thay-đổi-30/11/2026). Không tạo/resetDB/provider/deploy. Tiếp: chốt source/checks và nghiệmthu PG/E2E/AI thật, cậpnhật hồsơ/slide/package.
+
+## Lịch nhân viên mobile và lịch chung —30/11/2026
+Ảnh người dùng ngày 30/11 cho thấy lỗi: banner “Một tuần của bạn” vẫn hiện, lịch cá nhân không có dải tuần/thẻ ngày. Đã sửa CSS để ẩn PageHeading xuyên `.route-scene`, đặt ba thẻ tuần trước danh sách bảy thẻ ngày cá nhân, hiện “Không có lịch” khi trống và giữ chi tiết/đổi ca cho ngày có ca. Lịch chung xếp bộ lọc → dải ngày → “Ca phát sinh” → các khung ca; bộ lọc mở sheet bộ phận/tìm nhân viên, lọc đúng người, avatar bấm để xem tên. Vuốt ngang đổi tuần/ngày; pinch được cô lập khỏi swipe ngày. Header mobile có tiêu đề + lịch chung + hỗ trợ + home; tai nghe mở hướng dẫn mục đích và route 9 chức năng nhân viên. Backend GET `/me/schedule/shared?pid=` trả projection tối thiểu phân công published cùng branch, policy personal.
+
+Sau ảnh: Prettier trên 3 file và `npm run typecheck` exit0; ESLint targeted cho `Employee.tsx`/`ShiftWeekCalendar.tsx` exit0; `git diff --check` chạy từ workspace root exit0. Chưa xác nhận trực quan browser/thiết bị sau patch, không claim pixel-perfect. Đã ghi nguyên nhân và hướng sửa tại [ERR-091](../docs/operations/ERROR-PLAYBOOK.md#err-091-lịch-làm-việc-mobile-còn-tiêu-đề-cũ-và-bố-cục-sai-30112026); lệnh check sai working directory được ghi tại [ERR-092](../docs/operations/ERROR-PLAYBOOK.md#err-092-lệnh-check-frontend-chạy-nhầm-workspace-30112026). Backend test `backend/tests/test_employee_app.py` trước đó 3 passed (fixture ERR-089); không chạy lại cho thay đổi frontend này.
 
 ## Icon lễ/kỷ niệm trên lịch —29/11/2026
 calendar-events.ts danh mục13ngày dươnglịch cốđịnh, CalendarEventMark iconflag/tooltip hover+keyboard. LeaveDayPicker wrapper giữmark tươngtác cảngày đãqua disabled; ShiftWeekCalendar header cùngmark khôngthêmchiềucao. Không API sync/âm lịch/nghỉbù; khôngđánhđồngkỷniệm với phép/lương. Chưa browserdoERR025. Typecheck/lint exit0. Nguồn20/11: https://xaydungchinhsach.chinhphu.vn/toan-van-quyet-dinh-so-167-hdbt-ve-ngay-nha-giao-viet-nam-119231120070916265.htm .
@@ -826,5 +841,68 @@ Chốtaccount30/11: tsc-bnode512MBexit0; targetedESLintMobileAccount+EmployeeMob
 Đọc4ảnhasset/tinnhan, EmployeeServices/OperationalMessages/CSS: headerTin nhắn/search/supporthome bỏlegacybrandchỉmessages, operationentryđầucópreview/dotunread; new/group/channel/actionsdướiemptystate. Operationfeed5filter/ownmarkread/retry/links, poll15s. API/mobile/operationsaggregateownnotifications100/ownattendance50sessions/checkinout/correctionown/serviceown-hoặcownerbranch/activeinternalrevisionpublished50, sortUTC200cap. Khônglộdraft/foreignnotice/request; khôngghiDBtrênGET/khôngmigration. Chủpháthànhbản tinquaInternalPosts hiệncó, userrequestnguồnthật; khôngtựgửitinbênngoài.
 PG6passed52.20s/2deprecationwarnings JUnitemployee-mobile-services.xml, Ruffpass. Browserverify-operational-messages390/1440exit0entry/feed/checkincard/headerhidden/back/messagesend/request/history/wage/nooverflow/errors[]; accountappearancekhôngthuộcscopeharnesscuối. Đãxemoperations390. Evidence docs/verification/operational-messages-2026-11-30/results.json. Typecheck/lintcuốiđangchốt; khôngbuildAPK/deploy/deviceUAT. ERR013inheritedaccountlocator/ERR017mixedexportsemicolonđãgiảiquyết.
 
+30/11 tiếp: rà scope đúng nghiệp vụ owner cần nhận chấm công từ toàn chi nhánh: `/mobile/operations` giữ feed riêng cho employee và bổ sung check-in/check-out các phiên trong branch cho owner, tiêu đề kèm tên nhân viên. Test được mở rộng: tạo phiên attendance bằng assignment đã publish, kiểm tra employee feed và owner 2 event; bob không thấy request/notice người khác. Ruff check/format exit0; TypeScript `tsc -b` Node heap512 exit0; ESLint hai file tin nhắn exit0. Runner `python scripts/run-mobile-services-tests.py` lượt này: 4 passed rồi fixture Argon2 `Memory allocation error` (1 setup error, 49.10s), test owner attendance mới chưa thực thi do setup dừng trước; không ghi đè bằng kết quả suite trước khi test thay đổi. ERR-080 trong [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#err-080-argon2-fixture-thiếu-bộ-nhớ-khi-chạy-postgresql-mobile-messages-30112026). Browser không đổi sau kiểm tra giao diện trước đó. Tiếp: rerun test DB cô lập khi máy đủ bộ nhớ.
+
 Push cập nhật GitHub30/11: bổ sung mobile services/Wi-Fi attendance, native Android/iOS shell, migrations0043/0044, ADR025/026 và plan43. Trước push loại asset ảnh người dùng, cache/build native, TypeScript cache và docs/verification. ERR-079 ghi nhận cache từng tracked. Đang commit/push và xác minh remote main.
 
+
+
+## Đồng bộ hover trang Tin nhắn —30/11/2026
+
+## Thẻ trang chủ mobile: mô tả và kỳ lương —30/11/2026
+
+Theo phản hồi ảnh trang chủ: khôi phục dòng phụ xám đúng nội dung cho bốn ô: lịch làm việc (“Đổi ca / Nhờ làm thay”), yêu cầu (“Tạo và quản lý yêu cầu”), kỳ lương và bản tin. Kỳ lương hiện khoảng ngày 01 đến ngày cuối tháng theo múi giờ HCM và tổng `total_vnd` từ các phiếu lương đã duyệt của chính nhân viên; khi tải lỗi hoặc chưa có phiếu, hiện trạng thái rõ ràng, không giả định số tiền bằng 0. Bản tin hiện số bài đã phát hành theo nhánh từ `/internal-posts?kind=bulletin`.
+
+Kiểm chứng: TypeScript `tsc -b` exit 0; ESLint `EmployeeMobile.tsx` exit 0; Prettier check exit 0. ERR-081 ghi nhận lần format check đầu exit 1 và cách xử lý. Không chạy browser/test suite trong lượt sửa này. Không đổi API, schema, migration, dữ liệu hoặc quyền truy cập; không triển khai/deploy.
+
+## Ẩn header cũ trên mọi route nhân viên mobile —30/11/2026
+
+Ảnh người dùng là `.employee-app-header` dùng chung (logo Khub HRM, tên cơ sở, chuông, avatar); trước đây chỉ một số route ẩn thanh này. Thêm quy tắc scoped cho `.app-shell.employee-shell` trong media ≤700px: `display:none`, không còn chiều cao; giữ bottom nav và tiêu đề/nội dung từng trang. Desktop không đổi.
+
+Rà 23 route nhân viên: `/employee`, `/employee/messages`, `/employee/requests`, `/employee/history`, `/employee/pay`, `/employee/work`, `/employee/account`, `/account/security`, `/notifications`, `/availability`, `/my-schedule`, `/swaps`, `/internal/bulletins`, `/internal/policies`, `/leave`, `/tasks/mine`, `/incidents`, `/profiles`, `/contracts`, `/attendance`, `/payroll`, `/reports`, `/app`. `node scripts/verify-employee-mobile-headers.mjs` với Vite local 5174 exit0: mỗi route mobile390x844 có `display:none` và `height:0`; desktop1440 header visible; `pageErrors=[]`. Fixture chỉ kiểm tra shell/header, API không cấp dữ liệu chạy ở trạng thái lỗi/tải; không ghi DB. Đã xem `employee-home-390.png`. Evidence [results.json](../docs/verification/employee-header-mobile-2026-11-30/results.json), [ảnh mobile](../docs/verification/employee-header-mobile-2026-11-30/employee-home-390.png). Script syntax `node --check` exit0.
+
+Rà trình duyệt ban đầu phát hiện fixture sai kiểu cho notifications/periods/schedule và Vite 500 do `ShiftWeekCalendar.tsx` syntax. Fixture đã sửa; source hiện hành được cập nhật trong workspace khi kiểm tra tiếp và route request mount được. Lỗi kiểm tra ERR-082 và parse ERR-083 đã ghi/sửa trong [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md). Không đổi quyền, API hay dữ liệu. Không deploy.
+
+## Căn cụm nút trên trang Tin nhắn —30/11/2026
+
+Đưa “Kênh thông báo cơ sở” vào cùng cụm với “Tin nhắn mới” và “Tạo nhóm”; cả ba dùng một cột rộng tối đa 320px, căn giữa, nút cao tối thiểu 48px. Link kênh có nền xanh nhạt, viền bo và hover/focus xanh đồng bộ, nên luôn nhận diện như nút điều hướng. Kiểm tra Prettier 2 file, ESLint `EmployeeServices.tsx`, `git diff --check` đều exit0. Không chạy browser/test suite theo phạm vi CSS/markup nhỏ; không đổi API/schema/dữ liệu.
+Theo yêu cầu: `frontend/src/pages/employee-mobile.css` thêm token xanh dương scoped `.hrm-messages`; đồng nhất chuyển màu 150ms kiểu trang chủ cho hàng Tin nhắn vận hành, cuộc trò chuyện, liên kết và nút lọc. Hover nền xanh nhạt/viền xanh và bóng nhẹ; lọc được chọn xanh dương đậm; icon/focus/nút phụ cùng palette, không đổi vị trí. Reduced-motion tắt transition. Chỉ format CSS bằng Prettier (`node node_modules/prettier/bin/prettier.cjs --write src/pages/employee-mobile.css` và `--check` exit0). Không chạy test theo phạm vi CSS-only. Chưa nghiệm thu browser trực quan cuối.
+
+## Trung tâm yêu cầu nhân viên —30/11/2026
+
+Theo 4 ảnh và yêu cầu: `EmployeeMobile.tsx` tile Yêu cầu mở `/employee/request-center`; trang Tác vụ bỏ các lối tắt yêu cầu trùng, giữ nhóm Công việc/Công việc được giao. `EmployeeRequestCenter.tsx` có danh mục theo nhóm, bộ lọc tất cả/chờ duyệt, danh sách API riêng của người dùng và form từng loại. Bổ sung công mở trực tiếp `AttendancePage` modal hiện hữu; nghỉ/đổi ca/tạm ứng/hồ sơ/điều chỉnh lương/góp ý nối API/page hiện hành. Đi muộn/về sớm/ra ngoài/nhờ làm thay/xoay ca gửi service request có chi tiết ngày/giờ/ca, chủ cơ sở xử lý; gửi không thay đổi giờ công/lịch đã phát hành. Backend thêm `StaffServiceRequest.details` JSONB và kind constraint qua migration0045; `/mobile/my-requests` chỉ đọc các loại đơn thuộc chính nhân viên, tối đa200, owner bị403. Chữ trong trung tâm theo phân cấp cỡ UI hiện hành, màu đen/tối; màu trạng thái chỉ dùng badge có nhãn.
+
+Kiểm tra thực tế: `npm run typecheck` exit0; ESLint 5 trang exit0; Prettier check 6 file exit0 sau khi thêm đường dẫn điều chỉnh lương/góp ý hiện hữu. Ruff check/format 4 backend files exit0. `python scripts/run-mobile-services-tests.py` final: 7 passed, 2 deprecation warnings, 38.07s; JUnit `test-results/employee-mobile-services.xml`. Test mới xác nhận own-scope, pending visibility, structured details, idempotent replay, validation reject, owner forbidden. Các lần dừng assertion/fixture trước đó đã ghi và đóng trong ERR-084–088. `git diff --check` trên file track dùng `core.whitespace=cr-at-eol` exit0; hai file mới được no-index check, output rỗng và exit1 do có diff với `/dev/null`. Chưa chạy browser cuối theo yêu cầu người dùng tự test; không áp migration production, build APK, deploy hoặc ghi dữ liệu cơ sở thật.
+## Header Tin nhắn vận hành —30/11/2026
+
+Tiếp theo 5 ảnh: tách thẻ vận hành khỏi danh sách chat, căn cụm ba nút trong thẻ hội thoại, thêm màn Góp ý/Báo lỗi gửi qua API hiện hữu và màn Kênh thông báo dẫn tới bản tin cơ sở. Trạng thái trống vận hành căn giữa, giữ nút đánh dấu đã đọc. Chưa có tạo kênh riêng và ảnh đính kèm. Prettier ghi định dạng thành công. Chưa kiểm tra trình duyệt.
+
+Theo ảnh và yêu cầu: trang Tin nhắn vận hành có nút quay lại dạng chevron đen bên trái tiêu đề đen đậm; thay kính lúp bằng CheckCheck. `PATCH /notifications/read-all` cập nhật toàn bộ notification chưa đọc chỉ thuộc tài khoản hiện tại, không bị giới hạn100 dòng của feed; giao diện gọi endpoint, tải lại feed và invalidates danh sách thông báo, báo lỗi nếu thất bại. Hook feed tách sang `useOperations.ts` dùng chung cache/key với trang vận hành. Typecheck `npm run typecheck`, lint `npm run lint`, Ruff `ruff check app/api.py` đều exit0. Chưa xác minh UI trên browser/device thật; chưa chạy kiểm thử API quyền bằng PostgreSQL.
+
+
+## Sửa Trung tâm yêu cầu trên mobile
+Tiêu đề và điều hướng riêng. Hai nút chọn loại/trạng thái mở bộ lọc, biểu tượng mở cả hai trường. Bấm Áp dụng mới lọc. Mặc định chờ phê duyệt. Form tạo dùng danh mục có sẵn. Thanh tạo yêu cầu nằm sau vùng kết quả và được đẩy xuống đáy màn hình khi danh sách ngắn. API hiện gom các đơn nghỉ dưới một loại Nghỉ phép.
+ERR-091: Alembic upgrade 0045 trên PostgreSQL localhost thành công, tài khoản runtime SELECT details được và my_requests gọi trực tiếp trả 10 dòng. Chưa xác nhận trên thiết bị.
+
+Trang chủ mobile: chỉnh màu chữ trong thẻ Công việc cần làm, gồm tiêu đề, tên việc, số việc đang chờ và liên kết Xem tất cả. Giữ nguyên độ dày chữ.
+
+Thanh điều hướng mobile dùng cùng màu xanh dương cho chữ và icon khi chọn, rê chuột hoặc focus. Mục chưa chọn dùng xám đậm hơn. Đã bỏ màu riêng của Trang chủ. Chưa kiểm tra trình duyệt.
+Trang Tin nhắn mobile: căn giữa nhãn ba nút, tăng độ rõ của icon và đồng bộ phân cấp font. Chưa kiểm tra trình duyệt.
+Tin nhắn: căn giữa cột ba nút và cho grid giãn đều theo chiều rộng cột. Chuông vàng có số thông báo chưa đọc trong feed vận hành. Chưa kiểm tra trên trình duyệt.
+Trang chủ mobile: bỏ nút chuông ở phần chào.
+Trang chủ mobile dùng bốn ảnh bìa WebP và lời chào theo giờ Việt Nam. Chọn JPG/PNG/WebP từ thiết bị, thu ảnh trước khi lưu cục bộ theo tài khoản. Nút Theo giờ xóa tùy chọn riêng. Chưa kiểm tra trình duyệt.
+
+## Rà nút quay lại trên giao diện nhân viên mobile
+Đối chiếu route trong App.tsx và tìm ChevronLeft/ArrowLeft/Quay lại trong source bằng rg. Lịch làm việc, Trung tâm yêu cầu và ba màn con Tin nhắn có chevron tối. Nhiều route con dùng PageHeading và thiếu nút chuẩn. Hội thoại dùng mũi tên kèm chữ. Các Modal dùng nút X. Đây là rà mã nguồn, chưa xác nhận trên thiết bị.
+
+## Đồng bộ nút quay lại mobile
+EmployeeBackButton dùng ChevronLeft, vùng bấm 44px và tên truy cập Quay lại. Shell nhân viên thêm nút trên route con mobile. Trung tâm yêu cầu, lịch và các màn con Tin nhắn dùng chung nút tại header riêng. Mở trực tiếp route con dùng Trang chủ làm đích dự phòng. Hộp thoại dùng dấu đóng. TypeScript, ESLint các file liên quan và git diff --check với cr-at-eol exit0. Chưa xác nhận trên thiết bị.
+Trang chủ mobile: bỏ dải nền tên chi nhánh, mở hộp chọn ảnh đại diện hoặc ảnh bìa từ avatar. Ảnh lưu cục bộ theo tài khoản, bìa mặc định đổi theo giờ.
+Chấm công từ trang chủ tự đọc Wi-Fi và BSSID qua app, GPS từ thiết bị và mở Google Maps ở tọa độ hiện tại. Status trả tên Wi-Fi của chi nhánh hiện tại. Backend tiếp tục đối chiếu SSID/BSSID khi gửi bằng chứng. Bảng hiển thị thông báo nhẹ và cho đọc lại. Chưa nghiệm thu GPS và Wi-Fi trên thiết bị thật.
+Hộp Ảnh trang chủ bỏ mô tả mặc định, hướng dẫn quyền ảnh theo trình chọn của thiết bị và chỉ áp dụng hai lựa chọn ảnh khi bấm Lưu. Lưu cả hai trong một mục cục bộ theo tài khoản, đọc được ảnh lưu theo cấu trúc cũ. Chưa kiểm tra trên thiết bị.
+Chọn ngôn ngữ trong Tài khoản áp dụng ngay và đóng hộp thoại. Thanh điều hướng mobile và lời chào đăng ký theo dõi locale chung. Một số màn chưa có bản dịch.
+Giao diện nhân viên mobile và Tài khoản: tăng nhẹ độ đậm của nền xám, chữ phụ và icon xám bằng mã màu. Chưa kiểm tra trình duyệt.
+
+## Rà responsive mobile
+Edge Playwright mobile emulation đo 518 lượt trên 7 viewport (320x568, 360x640, 390x844, 430x932, 568x320, 844x390, 768x1024). Gồm 25 màn nhân viên, 39 màn chủ cơ sở, 9 trang công khai/tài khoản và tổng quan admin. Sau sửa import Button ở EmployeeMobile, lượt đo cuối không ghi nhận tràn ngang toàn trang hay lỗi JavaScript. Bộ lọc và Tạo yêu cầu mở/đóng và nằm trong viewport ở 14 lượt. Dùng fixture, một số endpoint trả trạng thái lỗi/rỗng. Không suy ra bảng có dữ liệu dài, mọi màn con admin hoặc thiết bị thật đã đạt. Báo cáo docs/verification/mobile-responsive/results.json.
+Trang chủ mobile: thêm huy hiệu máy ảnh tròn vào góc dưới bên phải ảnh đại diện, dùng chung nút mở hộp đổi ảnh.

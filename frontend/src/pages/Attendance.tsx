@@ -72,8 +72,14 @@ function csvCell(value: string | number) {
 
 export function AttendancePage({
   hideCapture = false,
+  autoCreate = false,
+  onCreated,
+  onCancel,
 }: {
   hideCapture?: boolean;
+  autoCreate?: boolean;
+  onCreated?: () => void;
+  onCancel?: () => void;
 }) {
   const { me } = useWorkspace();
   const client = useQueryClient();
@@ -83,7 +89,7 @@ export function AttendancePage({
   const [page, setPage] = useState(1),
     [status, setStatus] = useState("all");
   const [employeeSearch, setEmployeeSearch] = useState("");
-  const [creating, setCreating] = useState(false),
+  const [creating, setCreating] = useState(autoCreate),
     [history, setHistory] = useState<Correction | null>(null);
   const [decision, setDecision] = useState<{
     item: Correction;
@@ -426,7 +432,10 @@ export function AttendancePage({
           open
           title="Đề nghị bổ sung công thực"
           description="Chỉ khai báo thời gian đã làm. Quản lý cần kiểm tra độc lập trước khi duyệt."
-          onClose={() => setCreating(false)}
+          onClose={() => {
+            setCreating(false);
+            onCancel?.();
+          }}
         >
           <Form
             label="Gửi yêu cầu kiểm tra"
@@ -449,6 +458,7 @@ export function AttendancePage({
               setStatus("all");
               setCreating(false);
               await reload();
+              onCreated?.();
             }}
           >
             <Field label="Bắt đầu làm thực tế">

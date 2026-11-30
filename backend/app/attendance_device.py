@@ -355,13 +355,12 @@ def status(user=Depends(actor), db=Depends(get_db)):
         )
         .order_by(m.ActiveAssignment.start_at)
     ).all()
+    branch = db.get(m.Branch, user.branch_id)
     return {
         "policy": row.config if row else None,
         "wifi_required": True,
-        "wifi_configured": bool(
-            db.get(m.Branch, user.branch_id).wifi_ssid
-            and db.get(m.Branch, user.branch_id).wifi_bssid
-        ),
+        "wifi_configured": bool(branch.wifi_ssid and branch.wifi_bssid),
+        "wifi_name": branch.wifi_ssid,
         "policy_version": row.version if row else 0,
         "face_provider_configured": face.configured(),
         "devices": [

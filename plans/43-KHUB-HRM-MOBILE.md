@@ -10,6 +10,8 @@ Files dự kiến: EmployeeMobile.tsx/CSS (home/nav/tác vụ/cá nhân/attendan
 
 Acceptance: mobile360/390/desktop1440 khôngoverflow toàntrang, hitarea44, bottomsafearea; điều hướng thật khôngcheCTA, loading/empty/error/retry. Home lấy open_session từ backend; caquađêm phânbiệt côngthực. Tab chấm công cóhướngdẫn cấuhình/khôngprovider khôngbypass; formbổsung gửi1POSTawareUTC/chờduyệt. Ownerkhôngđổishell. PWA name/startURL/iconkhớpKHub, khôngcacheAPI/offlinequeue. Typecheck/lint/browserfixture; khôngchứngnhậnthiếtbịthậttừmock. Giữ nguồn và tài liệu upload, ghi STATUS/evidence và giới hạn HTTPS/UAT thực.
 
+30/11 bổ sung: trên viewport mobile, employee shell ẩn thanh thương hiệu/tài khoản cũ dùng chung ở mọi route; bottom navigation và header riêng của nội dung trang vẫn hoạt động. Desktop giữ header hiện hành. Kết quả ma trận route thực tế xem [STATUS](STATUS.md) và [evidence](../docs/verification/employee-header-mobile-2026-11-30/results.json).
+
 ## Phần tiếp theo được yêu cầu trực tiếp
 
 Người dùng yêu cầu code tiếp những ảnh còn thiếu trước khi tự test. Phạm vi mới thay các loại trừ chat/API/schema ở baseline phía trên: [ADR026](../docs/architecture/ADR-026-EMPLOYEE-MOBILE-SERVICES.md). Backend employee_mobile/models/migration0044/routepolicy; frontend EmployeeServices, EmployeeMobile, App, AttendanceDevice, HeaderTools và CSS. Chat cá nhân/nhóm có dữ liệu thật, lịch sử ca và modal sau checkin/out thành công, chia sẻ, yêu cầu tạm ứng/trao đổi lương/góp ý có owner xử lý, lịch sử đơn giá own, đổi chi nhánh và nền. Không triển khai tự tăng/giữ/trừ lương hoặc referral thưởng khi chưa có policy. Acceptance quyền private/scope/replay/race/khôngảnhhưởngpayroll bằng PG và checksfrontend; deviceUAT để người dùng thực hiện sau như yêu cầu. Không ghi mẫu tài chính vào DBứngdụng.
@@ -19,3 +21,11 @@ Người dùng yêu cầu code tiếp những ảnh còn thiếu trước khi t�
 
 ## Tin nhắn vận hành theo asset/tinnhan30/11
 Trangmessagesheaderownkhônglegacybrand, operationentryđầu, actionnew/group/channel; operationsAPIreadprojectionownnotices/ownattendance/serviceRequestsown-hoặcownerbranch/owncorrections/activepublishedrevisions. Poll15s, filter5nhóm/readownnotice/retry/linkdetail; khôngsửanộidungnguồn hoặcgọipollingpush. Backendscope/privatedraft kiểmPG, khôngmigrations.
+
+
+## Nhịp hover/chọn xanh dương cho Tin nhắn
+Trang Tin nhắn và Tin nhắn vận hành dùng cùng nhịp hover/chọn với thẻ lối tắt trang chủ: chuyển màu 150ms, nền xanh nhạt/viền xanh khi rê và nút lọc đang chọn dùng xanh dương đậm. Đồng bộ màu icon, liên kết, focus ring và nút phụ trong phạm vi trang này; giữ hiệu ứng nhẹ, không dịch vị trí. Tôn trọng reduced-motion. CSS scoped `.hrm-messages`; các trang còn lại không đổi.
+
+## Trung tâm yêu cầu nhân viên —30/11/2026
+
+Theo yêu cầu và 4 ảnh: lối tắt Yêu cầu ở trang chủ mở Trung tâm yêu cầu; Tác vụ bỏ nhóm yêu cầu trùng, giữ nhóm Công việc được giao. Trung tâm gom trạng thái own từ bổ sung công, nghỉ, đổi ca, hồ sơ, tạm ứng, điều chỉnh lương, góp ý và yêu cầu dịch vụ; có lọc tất cả/chờ duyệt và danh mục form theo nhóm. Form bổ sung công tái dùng attendance corrections; leave/swap/profile/advance/salary review/feedback dùng luồng hiện hữu. Đi muộn/về sớm/ra ngoài/nhờ làm thay/xoay ca tạo `StaffServiceRequest` có loại/ngày/giờ/lý do để chủ cơ sở xử lý, không tự sửa công hoặc lịch. `details` JSONB và kind mới qua migration0045; GET `/mobile/my-requests` chỉ trả dữ liệu của nhân viên gọi, tối đa200, không cho owner gọi route. Form dùng hierarchy chữ hệ thống, chữ tối, trạng thái màu có nhãn. Cần giữ history, quyền riêng tư, idempotency và kiểm tra interval thời gian; PostgreSQL là nguồn trạng thái thật.

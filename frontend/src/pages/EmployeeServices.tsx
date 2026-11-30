@@ -1,17 +1,24 @@
+import { EmployeeBackButton } from "../EmployeeBackButton";
 import { useState, useRef } from "react";
-import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   MessageCircle,
   Plus,
-  Users,
+  UserRoundPlus,
+  MessageSquarePlus,
   Bell,
   Share2,
   CheckCircle2,
+  CheckCheck,
   Clock3,
   Search,
   Headphones,
+  Megaphone,
+  Lightbulb,
+  Bug,
+  History,
   Home,
 } from "lucide-react";
 import { api } from "../api";
@@ -27,6 +34,7 @@ import {
 } from "../components";
 import { clock, date } from "../time";
 import { OperationalMessages } from "./OperationalMessages";
+import { useOperations } from "./useOperations";
 
 type Conversation = {
   id: string;
@@ -45,15 +53,35 @@ type Message = {
 };
 export function EmployeeMessages() {
   const [operationsOpen, setOperationsOpen] = useState(false);
+  const [subpage, setSubpage] = useState<"feedback" | "channel" | null>(null);
+  const [feedbackKind, setFeedbackKind] = useState<"idea" | "bug">("idea");
+  const [feedbackSent, setFeedbackSent] = useState(false);
+  const feedbackKey = useRef<string | null>(null);
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const { me } = useWorkspace();
-  const operations = useQuery({
-    queryKey: ["mobile-operations", me.branch.id],
-    queryFn: () =>
-      api<{ title: string; read: boolean }[]>("/mobile/operations"),
-    refetchInterval: 15000,
-  });
+  const operations = useOperations();
+  const unreadOperations =
+    operations.data?.filter((item) => item.notification_id && !item.read)
+      .length ?? 0;
+  const queryClient = useQueryClient();
+  const [markAllBusy, setMarkAllBusy] = useState(false);
+  const [markAllError, setMarkAllError] = useState<unknown>(null);
+  const markAllRead = async () => {
+    if (markAllBusy) return;
+    setMarkAllBusy(true);
+    setMarkAllError(null);
+    try {
+      await api<{ updated: number }>("/notifications/read-all", "PATCH");
+      await operations.refetch();
+      await queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    } catch (error) {
+      setMarkAllError(error);
+      await operations.refetch();
+    } finally {
+      setMarkAllBusy(false);
+    }
+  };
   const [composerVersion, setComposerVersion] = useState(0);
   const [selected, setSelected] = useState<Conversation | null>(null),
     [create, setCreate] = useState<"direct" | "group" | null>(null),
@@ -81,35 +109,70 @@ export function EmployeeMessages() {
     refetchInterval: 5000,
   });
   return (
-    <div className="hrm-page hrm-messages">
-      <header className="hrm-task-header hrm-messages-header">
-        <h1>{operationsOpen ? "Tin nhắn vận hành" : "Tin nhắn"}</h1>
+    <div
+      className={`hrm-page hrm-messages ${subpage || operationsOpen ? "hrm-messages-detail" : "hrm-messages-index"}`}
+    >
+      <header
+        className={`hrm-task-header hrm-messages-header${operationsOpen || subpage || selected ? " is-operations" : ""}`}
+      >
+        {(operationsOpen || subpage || selected) && (
+          <EmployeeBackButton
+            className="hrm-operations-back"
+            onBack={() => {
+              if (subpage) setSubpage(null);
+              else if (operationsOpen) setOperationsOpen(false);
+              else setSelected(null);
+            }}
+          />
+        )}
+        <h1>
+          {subpage === "feedback"
+            ? "Góp ý, báo lỗi"
+            : subpage === "channel"
+              ? "Kênh thông báo"
+              : operationsOpen
+                ? "Tin nhắn vận hành"
+                : "Tin nhắn"}
+        </h1>
         <div>
-          {operationsOpen && (
+          {subpage ? null : operationsOpen ? (
             <button
               type="button"
-              aria-label="Quay lại tin nhắn"
-              onClick={() => setOperationsOpen(false)}
+              aria-label="Đánh dấu tất cả đã đọc"
+              title="Đánh dấu tất cả đã đọc"
+              disabled={markAllBusy}
+              onClick={() => void markAllRead()}
             >
-              <ArrowLeft size={21} />
+              <CheckCheck size={21} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              aria-label="Tìm cuộc trò chuyện"
+              onClick={() => setSearchOpen(!searchOpen)}
+            >
+              <Search size={21} />
             </button>
           )}
-          <button
-            type="button"
-            aria-label="Tìm cuộc trò chuyện"
-            onClick={() => setSearchOpen(!searchOpen)}
-          >
-            <Search size={21} />
-          </button>
-          <Link to="/employee/requests" aria-label="Góp ý, báo lỗi">
-            <Headphones size={21} />
-          </Link>
+          {subpage === "feedback" ? (
+            <Link to="/employee/requests" aria-label="Lịch sử yêu cầu">
+              <History size={21} />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              aria-label="Góp ý, báo lỗi"
+              onClick={() => setSubpage("feedback")}
+            >
+              <Headphones size={21} />
+            </button>
+          )}
           <Link to="/employee" aria-label="Về trang chủ">
             <Home size={21} />
           </Link>
         </div>
       </header>
-      {searchOpen && !operationsOpen && (
+      {searchOpen && !operationsOpen && !subpage && (
         <input
           className="hrm-message-search"
           aria-label="Tìm tên cuộc trò chuyện"
@@ -118,19 +181,114 @@ export function EmployeeMessages() {
           onChange={(e) => setSearch(e.target.value)}
         />
       )}
-      {operationsOpen ? (
-        <OperationalMessages />
+      {subpage === "feedback" ? (
+        <section className="hrm-message-detail-form">
+          <div className="ma-feedback-tabs" aria-label="Loại góp ý">
+            <button
+              type="button"
+              aria-pressed={feedbackKind === "idea"}
+              onClick={() => {
+                setFeedbackKind("idea");
+                setFeedbackSent(false);
+              }}
+            >
+              Đóng góp ý kiến
+            </button>
+            <button
+              type="button"
+              aria-pressed={feedbackKind === "bug"}
+              onClick={() => {
+                setFeedbackKind("bug");
+                setFeedbackSent(false);
+              }}
+            >
+              Báo lỗi
+            </button>
+          </div>
+          <p className="hrm-message-info">
+            {feedbackKind === "bug" ? (
+              <Bug size={20} />
+            ) : (
+              <Lightbulb size={20} />
+            )}
+            {feedbackKind === "bug"
+              ? "Mô tả lỗi và các bước để cơ sở có thể kiểm tra."
+              : "Bạn có thể đề xuất tính năng giúp công việc thuận tiện hơn."}
+          </p>
+          {feedbackSent ? (
+            <p role="status">Đã gửi về cơ sở.</p>
+          ) : (
+            <Form
+              label="Gửi"
+              onSubmit={async (form) => {
+                feedbackKey.current ??= crypto.randomUUID();
+                await api("/mobile/requests", "POST", {
+                  kind: "feedback",
+                  reason: `${feedbackKind === "bug" ? "[Báo lỗi]" : "[Góp ý]"} ${String(form.get("description")).trim()}`,
+                  client_key: feedbackKey.current,
+                });
+                feedbackKey.current = null;
+                setFeedbackSent(true);
+              }}
+            >
+              <Field label="Mô tả *">
+                <textarea
+                  name="description"
+                  required
+                  minLength={10}
+                  maxLength={900}
+                  rows={4}
+                />
+              </Field>
+            </Form>
+          )}
+        </section>
+      ) : subpage === "channel" ? (
+        <section className="hrm-message-detail-form">
+          <p className="hrm-message-info">
+            <Megaphone size={20} />
+            Cơ sở phát hành bản tin để nhân viên theo dõi.
+          </p>
+          <Link className="button" to="/internal/bulletins">
+            Mở bản tin cơ sở
+          </Link>
+        </section>
+      ) : operationsOpen ? (
+        <OperationalMessages actionError={markAllError} />
       ) : !selected ? (
         <>
-          <section className="hrm-card">
-            <div className="hrm-section-title">
+          <button
+            type="button"
+            className="hrm-operation-entry"
+            onClick={() => setOperationsOpen(true)}
+          >
+            <span className="hrm-operation-bell">
+              <Bell size={24} fill="currentColor" aria-hidden="true" />
+              {unreadOperations > 0 && (
+                <span
+                  className="hrm-operation-count"
+                  aria-label={`${unreadOperations} thông báo chưa đọc`}
+                >
+                  {unreadOperations}
+                </span>
+              )}
+            </span>
+            <span>
+              <strong>Tin nhắn vận hành</strong>
+              <small>
+                {operations.data?.[0]?.title || "Chưa có tin nhắn vận hành"}
+              </small>
+            </span>
+          </button>
+          <section className="hrm-card hrm-message-list">
+            <div className="hrm-section-title hrm-message-actions">
               <Button
                 onClick={() => {
                   setCreate("direct");
                   setMembers([]);
                 }}
               >
-                <Plus size={18} />
+                <MessageSquarePlus size={20} aria-hidden="true" />
                 Tin nhắn mới
               </Button>
               <Button
@@ -140,29 +298,13 @@ export function EmployeeMessages() {
                   setMembers([]);
                 }}
               >
-                <Users size={18} />
-                Tạo nhóm
+                <UserRoundPlus size={20} aria-hidden="true" />
+                Tạo nhóm mới
+              </Button>
+              <Button variant="secondary" onClick={() => setSubpage("channel")}>
+                <Megaphone size={20} aria-hidden="true" /> Kênh thông báo
               </Button>
             </div>
-            <button
-              type="button"
-              className="hrm-operation-entry"
-              onClick={() => setOperationsOpen(true)}
-            >
-              <Bell size={22} />
-              <span>
-                <strong>Tin nhắn vận hành</strong>
-                <small>
-                  {operations.data?.[0]?.title || "Chưa có tin nhắn vận hành"}
-                </small>
-              </span>
-              {operations.data?.some((x) => !x.read) && (
-                <i aria-label="Có thông báo chưa đọc" />
-              )}
-            </button>
-            <Link className="hrm-channel-link" to="/internal/bulletins">
-              Kênh thông báo cơ sở
-            </Link>
             {conversations.isLoading ? (
               <Loading />
             ) : conversations.error ? (
@@ -173,8 +315,11 @@ export function EmployeeMessages() {
             ) : !conversations.data?.length ? (
               <div className="hrm-empty">
                 <MessageCircle size={35} />
-                <h2>Chưa có cuộc trò chuyện</h2>
-                <p>Bắt đầu trao đổi công việc với người trong chi nhánh.</p>
+                <h2>Chưa có cuộc trò chuyện nào</h2>
+                <p>
+                  Bắt đầu nhắn tin với đồng nghiệp để trao đổi công việc nhanh
+                  hơn.
+                </p>
               </div>
             ) : (
               conversations.data
@@ -207,32 +352,30 @@ export function EmployeeMessages() {
                   </button>
                 ))
             )}
-            <div className="hrm-service-pagination">
-              <Button
-                variant="secondary"
-                disabled={page === 1}
-                onClick={() => setPage(page - 1)}
-              >
-                Trước
-              </Button>
-              <span>Trang {page}</span>
-              <Button
-                variant="secondary"
-                disabled={(conversations.data?.length || 0) < 30}
-                onClick={() => setPage(page + 1)}
-              >
-                Sau
-              </Button>
-            </div>
+            {(page > 1 || (conversations.data?.length ?? 0) >= 30) && (
+              <div className="hrm-service-pagination">
+                <Button
+                  variant="secondary"
+                  disabled={page === 1}
+                  onClick={() => setPage(page - 1)}
+                >
+                  Trước
+                </Button>
+                <span>Trang {page}</span>
+                <Button
+                  variant="secondary"
+                  disabled={(conversations.data?.length || 0) < 30}
+                  onClick={() => setPage(page + 1)}
+                >
+                  Sau
+                </Button>
+              </div>
+            )}
           </section>
         </>
       ) : (
         <section className="hrm-card">
           <div className="hrm-section-title">
-            <Button variant="secondary" onClick={() => setSelected(null)}>
-              <ArrowLeft size={17} />
-              Quay lại
-            </Button>
             <h2>
               {selected.group
                 ? selected.title
@@ -389,8 +532,17 @@ export function EmployeeMessages() {
 type ServiceRequest = {
   id: string;
   name: string;
-  kind: "advance" | "salary_review" | "feedback";
+  kind:
+    | "advance"
+    | "salary_review"
+    | "feedback"
+    | "late_arrival"
+    | "early_departure"
+    | "leave_workplace"
+    | "shift_cover"
+    | "shift_rotation";
   amount_vnd: number | null;
+  details: Record<string, string>;
   reason: string;
   status: string;
   decision_reason: string;
@@ -401,7 +553,17 @@ const requestKinds = {
   advance: "Tạm ứng lương",
   salary_review: "Đề nghị điều chỉnh lương",
   feedback: "Góp ý / báo lỗi",
+  late_arrival: "Xin đi muộn",
+  early_departure: "Xin về sớm",
+  leave_workplace: "Xin phép ra ngoài",
+  shift_cover: "Nhờ làm thay",
+  shift_rotation: "Xoay ca",
 };
+const createKinds: ServiceRequest["kind"][] = [
+  "advance",
+  "salary_review",
+  "feedback",
+];
 const requestStates: Record<string, string> = {
   pending: "Chờ xử lý",
   approved: "Đã chấp thuận",
@@ -410,7 +572,13 @@ const requestStates: Record<string, string> = {
 };
 export function EmployeeServiceRequests() {
   const { me } = useWorkspace();
-  const [kind, setKind] = useState<ServiceRequest["kind"] | null>(null),
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [kind, setKind] = useState<ServiceRequest["kind"] | null>(() =>
+      createKinds.includes(searchParams.get("create") as ServiceRequest["kind"])
+        ? (searchParams.get("create") as ServiceRequest["kind"])
+        : null,
+    ),
     [page, setPage] = useState(1),
     [decision, setDecision] = useState<{
       row: ServiceRequest;
@@ -432,19 +600,21 @@ export function EmployeeServiceRequests() {
       </header>
       {me.role === "employee" && (
         <section className="hrm-card hrm-request-shortcuts">
-          {Object.entries(requestKinds).map(([k, label]) => (
-            <Button
-              key={k}
-              variant="secondary"
-              onClick={() => {
-                clientKey.current = crypto.randomUUID();
-                setKind(k as ServiceRequest["kind"]);
-              }}
-            >
-              <Plus size={17} />
-              {label}
-            </Button>
-          ))}
+          {Object.entries(requestKinds)
+            .filter(([k]) => createKinds.includes(k as ServiceRequest["kind"]))
+            .map(([k, label]) => (
+              <Button
+                key={k}
+                variant="secondary"
+                onClick={() => {
+                  clientKey.current = crypto.randomUUID();
+                  setKind(k as ServiceRequest["kind"]);
+                }}
+              >
+                <Plus size={17} />
+                {label}
+              </Button>
+            ))}
         </section>
       )}
       <section className="hrm-card">
@@ -473,6 +643,9 @@ export function EmployeeServiceRequests() {
               {me.role === "owner" && <p>{r.name}</p>}
               {r.amount_vnd && (
                 <strong>{r.amount_vnd.toLocaleString("vi-VN")}đ</strong>
+              )}
+              {!!Object.keys(r.details || {}).length && (
+                <p>{Object.values(r.details).join(" · ")}</p>
               )}
               <p>{r.reason}</p>
               <small>
@@ -537,6 +710,12 @@ export function EmployeeServiceRequests() {
               });
               setKind(null);
               setPage(1);
+              if (searchParams.get("center") === "1") {
+                navigate("/employee/request-center");
+                return;
+              }
+              if (searchParams.has("create"))
+                setSearchParams({}, { replace: true });
               await query.refetch();
             }}
           >

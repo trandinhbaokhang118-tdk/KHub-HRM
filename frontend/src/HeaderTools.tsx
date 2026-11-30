@@ -74,6 +74,8 @@ export function HeaderTools() {
     null,
   );
   useEffect(() => {
+    const openSupport = () => setPanel("support");
+    window.addEventListener("khub:open-support", openSupport);
     const handle = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -81,7 +83,10 @@ export function HeaderTools() {
       }
     };
     document.addEventListener("keydown", handle);
-    return () => document.removeEventListener("keydown", handle);
+    return () => {
+      document.removeEventListener("keydown", handle);
+      window.removeEventListener("khub:open-support", openSupport);
+    };
   }, []);
   const links = [
     ...new Map(

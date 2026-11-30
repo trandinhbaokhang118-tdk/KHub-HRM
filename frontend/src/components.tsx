@@ -115,13 +115,15 @@ export function Modal({
   description,
   children,
   wide = false,
+  className = "",
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
-  description?: string;
+  description?: string | null;
   children: ReactNode;
   wide?: boolean;
+  className?: string;
 }) {
   const openingElement = useRef<HTMLElement | null>(null);
   return (
@@ -134,7 +136,8 @@ export function Modal({
       <Dialog.Portal>
         <Dialog.Overlay className="modal-overlay" />
         <Dialog.Content
-          className={`modal ${wide ? "wide" : ""}`}
+          {...(description === null ? { "aria-describedby": undefined } : {})}
+          className={`modal ${wide ? "wide" : ""} ${className}`.trim()}
           onEscapeKeyDown={(event) => {
             if (document.querySelector("select:open")) event.preventDefault();
           }}
@@ -154,9 +157,11 @@ export function Modal({
           <div className="modal-heading">
             <div>
               <Dialog.Title>{title}</Dialog.Title>
-              <Dialog.Description>
-                {description || "Kiểm tra thông tin trước khi thực hiện."}
-              </Dialog.Description>
+              {description !== null && (
+                <Dialog.Description>
+                  {description || "Kiểm tra thông tin trước khi thực hiện."}
+                </Dialog.Description>
+              )}
             </div>
             <Dialog.Close asChild>
               <button className="icon-button" aria-label="Đóng">

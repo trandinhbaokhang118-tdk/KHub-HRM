@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { Link, NavLink, useSearchParams } from "react-router-dom";
+import { Link, NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -23,10 +23,13 @@ import {
   Search,
   List,
   Headphones,
+  ImagePlus,
+  Camera,
 } from "lucide-react";
 import { api } from "../api";
+import { useLocale } from "../locale";
 import { useWorkspace } from "../workspace";
-import { Avatar, Badge, ErrorBox, Loading, Modal } from "../components";
+import { Avatar, Badge, Button, ErrorBox, Loading, Modal } from "../components";
 import { MobileAccount } from "./MobileAccount";
 import {
   AttendanceCapture,
@@ -50,6 +53,8 @@ function useLocalClock() {
   return now;
 }
 export function EmployeeBottomNav() {
+  const { locale } = useLocale();
+  const en = locale === "en";
   const { me } = useWorkspace();
   useEffect(() => {
     document.documentElement.dataset.hrmNav =
@@ -64,10 +69,10 @@ export function EmployeeBottomNav() {
   return (
     <nav className="hrm-bottom-nav" aria-label="Điều hướng Khub HRM">
       {[
-        ["/employee", "Trang chủ", Home],
-        ["/employee/work", "Tác vụ", Grid2X2],
-        ["/employee/messages", "Tin nhắn", MessageCircle],
-        ["/employee/account", "Tài khoản", UserRound],
+        ["/employee", en ? "Home" : "Trang chủ", Home],
+        ["/employee/work", en ? "Tasks" : "Tác vụ", Grid2X2],
+        ["/employee/messages", en ? "Messages" : "Tin nhắn", MessageCircle],
+        ["/employee/account", en ? "Account" : "Tài khoản", UserRound],
       ].map(([path, label, Icon]) => {
         const NavIcon = Icon as typeof Home;
         return (
@@ -81,11 +86,197 @@ export function EmployeeBottomNav() {
   );
 }
 
+function PhoneHomeCover({
+  userId,
+  name,
+  branch,
+}: {
+  userId: string;
+  name: string;
+  branch: string;
+}) {
+  const key = `khub-home-cover:${userId}`;
+  const avatarKey = `khub-home-avatar:${userId}`;
+  const readImage = (storageKey: string) => {
+    try {
+      return localStorage.getItem(storageKey) || "";
+    } catch {
+      return "";
+    }
+  };
+  const imagesKey = `khub-home-images:${userId}`;
+  const [images, setImages] = useState<{ avatar: string; cover: string }>(
+    () => {
+      try {
+        const saved = JSON.parse(readImage(imagesKey) || "null");
+        if (
+          typeof saved?.avatar === "string" &&
+          typeof saved?.cover === "string"
+        )
+          return saved;
+      } catch {
+        // Fall back to the previously saved images.
+      }
+      return { avatar: readImage(avatarKey), cover: readImage(key) };
+    },
+  );
+  const { avatar, cover } = images;
+  const [draft, setDraft] = useState<Partial<typeof images>>({});
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      {cover && <img className="phone-custom-cover" src={cover} alt="" />}
+      <div className="phone-home-person">
+        <button
+          type="button"
+          className="phone-avatar-edit"
+          aria-label="Đổi ảnh đại diện hoặc ảnh bìa"
+          onClick={() => {
+            setError("");
+            setDraft({});
+            setEditing(true);
+          }}
+        >
+          {avatar ? (
+            <img className="avatar" src={avatar} alt="" />
+          ) : (
+            <Avatar name={name} />
+          )}
+          <span className="phone-avatar-camera" aria-hidden="true">
+            <Camera size={13} />
+          </span>
+        </button>
+        <div>
+          <strong>{name}</strong>
+          <span>{branch}</span>
+        </div>
+      </div>
+      <Modal
+        open={editing}
+        title="Ảnh trang chủ"
+        description={null}
+        onClose={() => {
+          if (!busy) setEditing(false);
+        }}
+      >
+        <div className="phone-image-options">
+          {(["avatar", "cover"] as const).map((kind) => (
+            <label key={kind} className="phone-cover-picker">
+              <ImagePlus size={19} aria-hidden="true" />
+              {kind === "avatar" ? "Đổi ảnh đại diện" : "Đổi ảnh bìa"}
+              {draft[kind] && <span aria-label="Đã chọn ảnh">✓</span>}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={busy}
+                onChange={async (event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (!file) return;
+                  setError("");
+                  if (
+                    !["image/jpeg", "image/png", "image/webp"].includes(
+                      file.type,
+                    ) ||
+                    file.size > 10 * 1024 * 1024
+                  ) {
+                    setError("Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB.");
+                    return;
+                  }
+                  setBusy(true);
+                  try {
+                    const bitmap = await createImageBitmap(file);
+                    const scale = Math.min(
+                      1,
+                      (kind === "avatar" ? 384 : 1280) /
+                        Math.max(bitmap.width, bitmap.height),
+                    );
+                    const canvas = document.createElement("canvas");
+                    canvas.width = Math.max(
+                      1,
+                      Math.round(bitmap.width * scale),
+                    );
+                    canvas.height = Math.max(
+                      1,
+                      Math.round(bitmap.height * scale),
+                    );
+                    try {
+                      const context = canvas.getContext("2d");
+                      if (!context) throw new Error("Canvas unavailable");
+                      context.drawImage(
+                        bitmap,
+                        0,
+                        0,
+                        canvas.width,
+                        canvas.height,
+                      );
+                    } finally {
+                      bitmap.close();
+                    }
+                    const data = canvas.toDataURL("image/jpeg", 0.85);
+                    setDraft((previous) => ({ ...previous, [kind]: data }));
+                  } catch {
+                    setError("Không mở được ảnh. Hãy thử một ảnh khác.");
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              />
+            </label>
+          ))}
+          {cover && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setDraft((previous) => ({ ...previous, cover: "" }));
+                setError("");
+              }}
+            >
+              Dùng ảnh bìa theo giờ
+            </button>
+          )}
+        </div>
+        <p>
+          Chọn ảnh từ thiết bị. Nếu thiết bị hỏi quyền truy cập ảnh, hãy chọn
+          Cho phép.
+        </p>
+        {draft.cover === "" && <p role="status">Đã chọn ảnh bìa theo giờ.</p>}
+        <Button
+          disabled={busy || Object.keys(draft).length === 0}
+          onClick={() => {
+            try {
+              const next = { ...images, ...draft };
+              localStorage.setItem(imagesKey, JSON.stringify(next));
+              setImages(next);
+              setDraft({});
+              setEditing(false);
+            } catch {
+              setError("Chưa lưu được ảnh trên thiết bị. Bạn thử lại nhé.");
+            }
+          }}
+        >
+          Lưu
+        </Button>
+        {error && <p role="alert">{error}</p>}
+      </Modal>
+    </>
+  );
+}
+
 export function MobileEmployeeHome() {
+  const { locale } = useLocale();
   const { me } = useWorkspace();
   const now = useLocalClock();
   const [clockSheet, setClockSheet] = useState(false);
   const month = dayKey(now.toISOString()).slice(0, 7);
+  const [yearPart, monthPart] = month.split("-");
+  const monthEnd = new Date(
+    Date.UTC(Number(yearPart), Number(monthPart), 0),
+  ).getUTCDate();
+  const payPeriod = `01/${monthPart}–${String(monthEnd).padStart(2, "0")}/${monthPart}`;
   const status = useQuery({
     queryKey: ["attendance-device-status", me.branch.id],
     queryFn: () => api<AttendanceDeviceStatus>("/attendance-device/status"),
@@ -102,6 +293,21 @@ export function MobileEmployeeHome() {
     queryKey: ["approved-work", month],
     queryFn: () => api<{ seconds: number }>(`/attendance/work?month=${month}`),
     enabled: !!me.employee_id,
+  });
+  const payslips = useQuery({
+    queryKey: ["employee-home-payroll", me.branch.id, month],
+    queryFn: () =>
+      api<{ items: { total_vnd: number }[]; total: number }>(
+        `/payroll?month=${month}&status=approved`,
+      ),
+    enabled: !!me.employee_id,
+  });
+  const bulletins = useQuery({
+    queryKey: ["employee-home-bulletins", me.branch.id],
+    queryFn: () =>
+      api<{ items: unknown[]; total: number }>(
+        "/internal-posts?kind=bulletin&page=1",
+      ),
   });
   const tasks = useQuery({
     queryKey: ["hrm-home-tasks", me.branch.id],
@@ -125,6 +331,29 @@ export function MobileEmployeeHome() {
       timeZone: "Asia/Ho_Chi_Minh",
     }).format(now),
   );
+  const phase =
+    greetingHour < 5 || greetingHour >= 18
+      ? "night"
+      : greetingHour < 11
+        ? "morning"
+        : greetingHour < 14
+          ? "noon"
+          : "afternoon";
+  const greeting = (
+    locale === "en"
+      ? {
+          morning: "Good morning",
+          noon: "Good afternoon",
+          afternoon: "Good afternoon",
+          night: "Good evening",
+        }
+      : {
+          morning: "Chào buổi sáng",
+          noon: "Chào buổi trưa",
+          afternoon: "Chào buổi chiều",
+          night: "Chào buổi tối",
+        }
+  )[phase];
   return (
     <div className="hrm-page hrm-home">
       <AttendanceCapture
@@ -133,7 +362,7 @@ export function MobileEmployeeHome() {
         onHomeSheetClose={() => setClockSheet(false)}
       />
       <div className="phone-home">
-        <header className="phone-home-hero">
+        <header className="phone-home-hero" data-phase={phase}>
           <div className="phone-landscape" aria-hidden="true">
             <i className="phone-sun" />
             <i className="phone-hill hill-one" />
@@ -141,23 +370,13 @@ export function MobileEmployeeHome() {
             <i className="phone-tree tree-one" />
             <i className="phone-tree tree-two" />
           </div>
-          <h1>
-            {greetingHour < 12
-              ? "Chào buổi sáng"
-              : greetingHour < 18
-                ? "Chào buổi chiều"
-                : "Chào buổi tối"}
-          </h1>
-          <div className="phone-home-person">
-            <Avatar name={me.name} />
-            <div>
-              <strong>{me.name}</strong>
-              <span>{me.branch.name}</span>
-            </div>
-            <Link to="/notifications" aria-label="Mở thông báo">
-              <Bell size={20} />
-            </Link>
-          </div>
+          <h1>{greeting}</h1>
+          <PhoneHomeCover
+            key={me.id}
+            userId={me.id}
+            name={me.name}
+            branch={me.branch.name}
+          />
           <p>Chúc bạn một ngày làm việc hiệu quả</p>
         </header>
         <button
@@ -187,17 +406,9 @@ export function MobileEmployeeHome() {
               <CalendarDays />
             </span>
             <strong>Lịch làm việc</strong>
-            <small>
-              {schedule.isLoading
-                ? "Đang tải lịch…"
-                : schedule.error
-                  ? "Mở để tải lại lịch"
-                  : next
-                    ? `${date(next.shift.start_at)} · ${clock(next.shift.start_at)}`
-                    : "Lịch làm / Đổi ca"}
-            </small>
+            <small>Đổi ca / Nhờ làm thay</small>
           </Link>
-          <Link to="/employee/requests">
+          <Link to="/employee/request-center">
             <span className="phone-tile-icon requests">
               <ClipboardCheck />
             </span>
@@ -208,15 +419,36 @@ export function MobileEmployeeHome() {
             <span className="phone-tile-icon pay">
               <WalletCards />
             </span>
-            <strong>Kỳ lương</strong>
-            <small>Xem phiếu lương của bạn</small>
+            <strong>
+              Kỳ lương{" "}
+              <small className="phone-tile-period">({payPeriod})</small>
+            </strong>
+            <small>
+              {payslips.isLoading
+                ? "Đang tải lương…"
+                : payslips.error
+                  ? "Chưa tải được kỳ lương"
+                  : payslips.data?.items.length
+                    ? `${payslips.data.items
+                        .reduce((sum, item) => sum + item.total_vnd, 0)
+                        .toLocaleString("vi-VN")} đ`
+                    : "Chưa có phiếu lương"}
+            </small>
           </Link>
           <Link to="/internal/bulletins">
             <span className="phone-tile-icon news">
               <FileText />
             </span>
             <strong>Bảng tin</strong>
-            <small>Thông tin từ cơ sở</small>
+            <small>
+              {bulletins.isLoading
+                ? "Đang tải bản tin…"
+                : bulletins.error
+                  ? "Chưa tải được bản tin"
+                  : bulletins.data?.total
+                    ? `Đang có ${bulletins.data.total} tin tức`
+                    : "Chưa có tin mới"}
+            </small>
           </Link>
         </nav>
         <section className="phone-home-tasks">
@@ -251,13 +483,7 @@ export function MobileEmployeeHome() {
       </div>
       <header className="hrm-greeting">
         <div>
-          <p>
-            {greetingHour < 12
-              ? "Chào buổi sáng"
-              : greetingHour < 18
-                ? "Chào buổi chiều"
-                : "Chào buổi tối"}
-          </p>
+          <p>{greeting}</p>
           <h1>{me.name}</h1>
         </div>
         <Avatar name={me.name} />
@@ -496,23 +722,11 @@ const utilityGroups: { title: string; items: Utility[] }[] = [
         detail: "Chi tiết vào và ra",
         icon: Clock3,
       },
-      {
-        to: "/attendance?tab=requests",
-        label: "Bổ sung công",
-        detail: "Gửi kiểm tra thời gian",
-        icon: ClipboardCheck,
-      },
     ],
   },
   {
     title: "Lương",
     items: [
-      {
-        to: "/employee/requests",
-        label: "Tạm ứng lương",
-        detail: "Tạo yêu cầu",
-        icon: WalletCards,
-      },
       {
         to: "/employee/pay",
         label: "Lương của tôi",
@@ -528,29 +742,11 @@ const utilityGroups: { title: string; items: Utility[] }[] = [
     ],
   },
   {
-    title: "Yêu cầu và công việc",
+    title: "Công việc",
     items: [
       {
-        to: "/employee/requests",
-        label: "Yêu cầu",
-        detail: "Theo dõi yêu cầu",
-        icon: FileText,
-      },
-      {
-        to: "/leave",
-        label: "Nghỉ phép",
-        detail: "Tạo và theo dõi đơn",
-        icon: CalendarPlus,
-      },
-      {
-        to: "/swaps",
-        label: "Đổi ca",
-        detail: "Theo dõi yêu cầu",
-        icon: CalendarDays,
-      },
-      {
         to: "/tasks/mine",
-        label: "Công việc",
+        label: "Công việc được giao",
         detail: "Việc được giao",
         icon: ClipboardCheck,
       },
@@ -716,6 +912,7 @@ export function EmployeeMobileAccount({ onLogout }: { onLogout: () => void }) {
 
 export function EmployeeMobileAttendance() {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const requested = params.get("tab");
   const tab =
     requested === "calendar" || requested === "requests" ? requested : "clock";
@@ -748,7 +945,20 @@ export function EmployeeMobileAttendance() {
       ) : tab === "calendar" ? (
         <AttendanceCalendar />
       ) : (
-        <AttendancePage hideCapture />
+        <AttendancePage
+          hideCapture
+          autoCreate={params.get("create") === "1"}
+          onCreated={
+            params.get("center") === "1"
+              ? () => navigate("/employee/request-center")
+              : undefined
+          }
+          onCancel={
+            params.get("center") === "1"
+              ? () => navigate("/employee/request-center")
+              : undefined
+          }
+        />
       )}
       {tab === "clock" && (
         <Link className="hrm-exception-link" to="/attendance?tab=requests">

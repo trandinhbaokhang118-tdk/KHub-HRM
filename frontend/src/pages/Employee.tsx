@@ -1,3 +1,4 @@
+import { EmployeeBackButton } from "../EmployeeBackButton";
 import { ShiftWeekCalendar } from "../ShiftWeekCalendar";
 import { LeaveRequestForm } from "../LeaveRequestForm";
 import { WorkflowBadge } from "../ApprovalWorkflows";
@@ -5,6 +6,9 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   CalendarDays,
+  UsersRound,
+  Headphones,
+  Home,
   ArrowRight,
   ArrowLeftRight,
   Check,
@@ -13,7 +17,7 @@ import {
 import { api } from "../api";
 import { useWorkspace } from "../workspace";
 import { hasPermission } from "../access";
-import type { Shift, OwnShift, SwapOption, Swap } from "../types";
+import type { Shift, OwnShift, SwapOption, Swap, SharedShift } from "../types";
 import {
   Badge,
   Button,
@@ -26,6 +30,7 @@ import {
   PageHeading,
 } from "../components";
 import { date, clock, dayKey } from "../time";
+import { Link } from "react-router-dom";
 
 export function AvailabilityPage() {
   const { period, me, refresh } = useWorkspace();
@@ -172,18 +177,74 @@ export function AvailabilityPage() {
   );
 }
 
+const employeeGuideTopics = [
+  {
+    title: "Tổng quan nhân viên",
+    purpose: "Xem ca gần nhất, thông báo và lối tắt hằng ngày.",
+    to: "/employee",
+  },
+  {
+    title: "Lịch làm việc",
+    purpose: "Xem lịch đã công bố, đồng nghiệp cùng ca và gửi đề nghị đổi ca.",
+    to: "/my-schedule",
+  },
+  {
+    title: "Chấm công",
+    purpose: "Thực hiện vào/ra ca theo phương thức chi nhánh đã cấu hình.",
+    to: "/attendance",
+  },
+  {
+    title: "Công việc",
+    purpose: "Mở tiện ích và theo dõi checklist được giao.",
+    to: "/employee/work",
+  },
+  {
+    title: "Yêu cầu cá nhân",
+    purpose: "Gửi góp ý, đề nghị đối soát hoặc yêu cầu hỗ trợ theo biểu mẫu.",
+    to: "/employee/requests",
+  },
+  {
+    title: "Tin nhắn",
+    purpose: "Trao đổi với đội ngũ trong phạm vi tài khoản của bạn.",
+    to: "/employee/messages",
+  },
+  {
+    title: "Bảng công",
+    purpose: "Theo dõi các phiên chấm công và yêu cầu điều chỉnh của mình.",
+    to: "/employee/history",
+  },
+  {
+    title: "Thu nhập",
+    purpose: "Xem thông tin thu nhập cá nhân được công bố.",
+    to: "/employee/pay",
+  },
+  {
+    title: "Tài khoản",
+    purpose: "Quản lý thông tin cá nhân và bảo mật đăng nhập.",
+    to: "/employee/account",
+  },
+];
+
 export function MySchedulePage() {
   const { period } = useWorkspace();
   const [person, setPerson] = useState<{
     shift: OwnShift;
     employee_id: string;
     name: string;
+    sharedOnly?: boolean;
   } | null>(null);
   const [recipient, setRecipient] = useState<{
     employee_id: string;
     name: string;
   } | null>(null);
   const [sent, setSent] = useState(false);
+  const [view, setView] = useState<"personal" | "shared">("personal");
+  const [employeeFilter, setEmployeeFilter] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("");
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draftDepartment, setDraftDepartment] = useState("");
+  const [draftEmployee, setDraftEmployee] = useState("");
   useEffect(() => {
     setPerson(null);
     setSource(null);
@@ -203,7 +264,13 @@ export function MySchedulePage() {
     enabled: !!period && !!source,
   });
   const { refresh } = useWorkspace();
-  const next = query.data?.find((s) => new Date(s.shift.start_at) > new Date());
+  const shared = useQuery({
+    queryKey: ["my-schedule-shared", period?.id],
+    queryFn: async () => {
+      return api<SharedShift[]>("/me/schedule/shared?pid=" + period!.id);
+    },
+    enabled: !!period && view === "shared",
+  });
   return (
     <>
       <PageHeading
@@ -211,46 +278,154 @@ export function MySchedulePage() {
         title="Một tuần của bạn."
         description="Những ca làm chính thức và thông tin cần cho ngày tiếp theo."
       />
-      {next && (
-        <div className="next-shift">
-          <div>
-            <Badge tone="on-dark">CA SẮP TỚI</Badge>
-            <h2>{next.shift.label}</h2>
-            <p>
-              {date(next.shift.start_at, {
-                weekday: "long",
-                day: "2-digit",
-                month: "2-digit",
-              })}{" "}
-              · {clock(next.shift.start_at)} — {clock(next.shift.end_at)}
-            </p>
-          </div>
-          <CalendarDays size={64} />
+      <div className="mobile-schedule-header">
+        <EmployeeBackButton
+          className="mobile-schedule-back"
+          onBack={view === "shared" ? () => setView("personal") : undefined}
+        />
+        <strong>
+          {view === "personal"
+            ? "Lịch làm việc cá nhân"
+            : "Lịch làm việc chung"}
+        </strong>
+        <div>
+          <button
+            aria-label="Lịch làm việc chung"
+            onClick={() =>
+              setView((v) => (v === "personal" ? "shared" : "personal"))
+            }
+          >
+            <UsersRound />
+          </button>
+          <button
+            aria-label="Liên hệ hỗ trợ"
+            onClick={() => setSupportOpen(true)}
+          >
+            <Headphones />
+          </button>
+          <a aria-label="Về trang chủ" href="/employee">
+            <Home />
+          </a>
         </div>
-      )}
-      {query.isLoading ? (
+      </div>
+      <Modal
+        open={supportOpen}
+        onClose={() => setSupportOpen(false)}
+        title="Hướng dẫn sử dụng"
+        className="schedule-bottom-sheet schedule-guide-sheet"
+      >
+        <div className="schedule-support-options">
+          <p className="schedule-guide-intro">
+            Tra cứu mục đích và cách dùng các chức năng dành cho nhân viên.
+          </p>
+          {employeeGuideTopics.map((topic) => (
+            <Link
+              key={topic.to}
+              to={topic.to}
+              onClick={() => setSupportOpen(false)}
+            >
+              <strong>{topic.title}</strong>
+              <span>{topic.purpose}</span>
+              <b aria-hidden="true">›</b>
+            </Link>
+          ))}
+        </div>
+      </Modal>
+      {query.isLoading || (view === "shared" && shared.isLoading) ? (
         <Loading variant="cards" label="Đang tải lịch cá nhân…" />
-      ) : query.error ? (
-        <ErrorBox error={query.error} retry={() => query.refetch()} />
-      ) : !query.data?.length ? (
-        <section className="panel">
-          <Empty
-            title="Lịch của bạn chưa được công bố"
-            description="Bạn có thể đăng ký ca. Quản lý sẽ công bố lịch sau khi phân công."
-          />
-        </section>
+      ) : query.error || (view === "shared" && shared.error) ? (
+        <ErrorBox
+          error={query.error || shared.error}
+          retry={() => (view === "shared" ? shared.refetch() : query.refetch())}
+        />
       ) : (
         <ShiftWeekCalendar
-          shifts={query.data}
+          shifts={(view === "shared" ? shared.data : query.data) || []}
           startAt={period?.start_at}
+          title={
+            view === "personal"
+              ? "Lịch làm việc cá nhân"
+              : "Lịch làm việc chung"
+          }
+          shared={view === "shared"}
+          department={departmentFilter}
+          employee={employeeFilter}
+          sharedShifts={view === "shared" ? shared.data || [] : []}
+          onOpenFilters={() => {
+            setDraftDepartment(departmentFilter);
+            setDraftEmployee(employeeFilter);
+            setFilterOpen(true);
+          }}
+          filtersActive={!!departmentFilter || !!employeeFilter}
           onSwap={(s) => {
             setRecipient(null);
             setSent(false);
             setSource(s);
           }}
           onPerson={(shift, p) => setPerson({ shift, ...p })}
+          sharedPerson={(p) => {
+            const target = (shared.data || []).find(
+              (x) => x.employee_id === p.employee_id,
+            );
+            if (target)
+              setPerson({
+                shift: {
+                  assignment_id: target.assignment_id,
+                  shift: target.shift,
+                  requirement_id: target.requirement_id,
+                },
+                ...p,
+                sharedOnly: true,
+              });
+          }}
         />
       )}
+
+      <Modal
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title="Bộ lọc"
+        className="schedule-bottom-sheet schedule-filter-sheet"
+      >
+        <div className="schedule-filter-fields">
+          <label>
+            <span>Tất cả bộ phận</span>
+            <select
+              value={draftDepartment}
+              onChange={(event) => setDraftDepartment(event.target.value)}
+            >
+              <option value="">Tất cả bộ phận</option>
+              {Array.from(
+                new Set(
+                  (shared.data || []).map((item) => item.department_name),
+                ),
+              ).map((department) => (
+                <option key={department} value={department}>
+                  {department}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Tìm nhân viên</span>
+            <input
+              value={draftEmployee}
+              onChange={(event) => setDraftEmployee(event.target.value)}
+              placeholder="Tất cả nhân viên"
+            />
+          </label>
+          <Button
+            className="schedule-filter-apply"
+            onClick={() => {
+              setDepartmentFilter(draftDepartment);
+              setEmployeeFilter(draftEmployee.trim());
+              setFilterOpen(false);
+            }}
+          >
+            Áp dụng
+          </Button>
+        </div>
+      </Modal>
 
       {sent && (
         <p className="success-note" role="status">
@@ -272,24 +447,30 @@ export function MySchedulePage() {
               {date(person.shift.shift.end_at)}{" "}
               {clock(person.shift.shift.end_at)}
             </p>
-            <p>
-              Chọn một ca khác của người này để đề nghị đổi. Giờ ca lấy từ lịch
-              đã công bố, không tự nhập giờ mới.
-            </p>
-            <Button
-              disabled={Date.parse(person.shift.shift.start_at) <= Date.now()}
-              onClick={() => {
-                setSource(person.shift);
-                setRecipient({
-                  employee_id: person.employee_id,
-                  name: person.name,
-                });
-                setSent(false);
-                setPerson(null);
-              }}
-            >
-              Xin đổi ca với {person.name}
-            </Button>
+            {!person.sharedOnly && (
+              <>
+                <p>
+                  Chọn một ca khác của người này để đề nghị đổi. Giờ ca lấy từ
+                  lịch đã công bố, không tự nhập giờ mới.
+                </p>
+                <Button
+                  disabled={
+                    Date.parse(person.shift.shift.start_at) <= Date.now()
+                  }
+                  onClick={() => {
+                    setSource(person.shift);
+                    setRecipient({
+                      employee_id: person.employee_id,
+                      name: person.name,
+                    });
+                    setSent(false);
+                    setPerson(null);
+                  }}
+                >
+                  Xin đổi ca với {person.name}
+                </Button>
+              </>
+            )}
           </>
         )}
       </Modal>

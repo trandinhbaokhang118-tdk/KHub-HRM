@@ -186,6 +186,7 @@ def route_policy(method, path):
         p.endswith("/availability/me")
         or p.endswith("/registrations/me")
         or p == "/me/schedule"
+        or p == "/me/schedule/shared"
         or p.endswith("/swap-options")
     ):
         return Policy(personal=True)

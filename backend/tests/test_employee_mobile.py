@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from conftest import post
@@ -77,6 +78,43 @@ def test_request_scope_review_version_and_no_payroll_effect(fixture):
             alice,
             "/mobile/requests",
             {**data, "client_key": "missing-amount-01", "amount_vnd": None},
+        ).status_code
+        == 422
+    )
+
+
+def test_request_center_private_service_details_and_validation(fixture):
+    alice, bob, owner = [fixture["clients"][k] for k in ("alice", "bob", "manager")]
+    data = dict(
+        kind="late_arrival",
+        reason="I need to report a late arrival for my scheduled shift.",
+        details={"day": "2030-01-07", "time": "09:30"},
+        client_key="late-arrival-center-01",
+    )
+    created = post(alice, "/mobile/requests", data)
+    assert created.status_code == 201, created.text
+    assert created.json()["details"] == data["details"]
+    assert post(alice, "/mobile/requests", data).json()["id"] == created.json()["id"]
+
+    own = alice.get("/api/v1/mobile/my-requests")
+    assert own.status_code == 200, own.text
+    assert any(
+        item["id"] == "service:" + created.json()["id"]
+        and item["title"] == "Xin đi muộn"
+        and item["status"] == "pending"
+        for item in own.json()
+    )
+    assert bob.get("/api/v1/mobile/my-requests").json() == []
+    assert owner.get("/api/v1/mobile/my-requests").status_code == 403
+    assert (
+        post(
+            alice,
+            "/mobile/requests",
+            {
+                **data,
+                "client_key": "late-arrival-invalid-01",
+                "details": {"day": "2030-01-07", "time": "09:30", "extra": "x"},
+            },
         ).status_code
         == 422
     )
@@ -210,7 +248,7 @@ def test_operations_own_scope_and_published_only(fixture):
                 user_id=fixture["users"][1],
                 assignment_id=assignment["id"],
                 start_at=m.now(),
-                end_at=m.now(),
+                end_at=m.now() + timedelta(minutes=1),
                 status="pending_review",
                 version=1,
             )
@@ -233,9 +271,7 @@ def test_operations_own_scope_and_published_only(fixture):
     assert any(x["kind"] == "attendance" for x in response.json())
     owner_items = owner.get("/api/v1/mobile/operations").json()
     assert sum(x["kind"] == "attendance" for x in owner_items) == 2
-    assert all(
-        "Bùi Khánh Linh" in x["title"] for x in owner_items if x["kind"] == "attendance"
-    )
+    assert all("Alice" in x["title"] for x in owner_items if x["kind"] == "attendance")
     assert any(x["kind"] == "request" for x in response.json())
     assert not any(
         x["kind"] == "request" for x in bob.get("/api/v1/mobile/operations").json()

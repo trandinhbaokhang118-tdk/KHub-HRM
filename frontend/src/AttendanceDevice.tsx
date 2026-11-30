@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Wifi, Hash, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
@@ -50,6 +51,7 @@ type Policy = {
 export type AttendanceDeviceStatus = {
   wifi_required?: boolean;
   wifi_configured?: boolean;
+  wifi_name?: string | null;
   policy: Policy | null;
   policy_version: number;
   face_provider_configured: boolean;
@@ -196,7 +198,35 @@ export function AttendanceCapture({
     ssid: string;
     bssid: string;
   } | null>(null);
-  const [previewError, setPreviewError] = useState<unknown>(null);
+  const [previewAttempt, retryPreview] = useState(0);
+  const [gpsPreview, setGpsPreview] = useState<Awaited<
+    ReturnType<typeof location>
+  > | null>(null);
+  const [wifiUnavailable, setWifiUnavailable] = useState(false);
+  const [gpsUnavailable, setGpsUnavailable] = useState(false);
+  useEffect(() => {
+    if (!homeSheetOpen) return;
+    let live = true;
+    // Read Wi-Fi first because the native bridge can prompt for location permission.
+    void (async () => {
+      try {
+        const wifi = await readCompanyWifi();
+        if (live) setWifiPreview(wifi);
+      } catch {
+        if (live) setWifiUnavailable(true);
+      }
+      if (!live) return;
+      try {
+        const gps = await location();
+        if (live) setGpsPreview(gps);
+      } catch {
+        if (live) setGpsUnavailable(true);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [homeSheetOpen, previewAttempt]);
   const [receipt, setReceipt] = useState<Session | null>(null);
   const { me } = useWorkspace(),
     client = useQueryClient();
@@ -230,6 +260,19 @@ export function AttendanceCapture({
         `/attendance-device/sessions?page=${page}`,
       ),
   });
+  const expectedWifi = status.data?.wifi_name;
+  const wrongWifi = !!(
+    expectedWifi &&
+    wifiPreview &&
+    wifiPreview.ssid !== expectedWifi
+  );
+  const resetPreview = () => {
+    setWifiPreview(null);
+    setGpsPreview(null);
+    setWifiUnavailable(false);
+    setGpsUnavailable(false);
+    setError(null);
+  };
   const consent = consentedVersion === status.data?.policy_version;
   const supported = !!window.PublicKeyCredential && window.isSecureContext;
   async function refresh() {
@@ -254,6 +297,7 @@ export function AttendanceCapture({
     );
     setCamera(null);
     setReceipt(saved);
+    resetPreview();
     onHomeSheetClose?.();
     await refresh();
   }
@@ -301,16 +345,23 @@ export function AttendanceCapture({
             ? "Check-out ca làm việc"
             : "Check-in ca làm việc"
         }
-        description="Kiểm tra ca và thông tin xác minh trước khi đồng ý."
         onClose={() => {
-          if (!busy) onHomeSheetClose?.();
+          if (!busy) {
+            resetPreview();
+            onHomeSheetClose?.();
+          }
         }}
       >
         <div className="hrm-clock-sheet">
           {status.isLoading ? (
             <Loading />
           ) : status.error ? (
-            <ErrorBox error={status.error} retry={() => status.refetch()} />
+            <div className="hrm-sheet-notice" role="status">
+              <p>Chưa tải được thông tin ca làm. Bạn thử lại nhé.</p>
+              <button type="button" onClick={() => void status.refetch()}>
+                Tải lại
+              </button>
+            </div>
           ) : (
             <>
               <Field label="Ca làm việc">
@@ -346,46 +397,87 @@ export function AttendanceCapture({
               <div className="hrm-wifi-preview">
                 <dl>
                   <div>
-                    <dt>Tên Wi-Fi</dt>
-                    <dd>{wifiPreview?.ssid || "Chưa đọc mạng thiết bị"}</dd>
-                  </div>
-                  <div>
-                    <dt>Mã BSSID</dt>
-                    <dd>{wifiPreview?.bssid || "Chưa xác định"}</dd>
-                  </div>
-                  <div>
-                    <dt>Vị trí cơ sở</dt>
+                    <dt>
+                      <Wifi size={16} aria-hidden="true" />
+                      Tên Wi-Fi
+                    </dt>
                     <dd>
-                      {status.data?.policy ? (
+                      {wifiPreview?.ssid ||
+                        (expectedWifi && `${expectedWifi} (mạng cơ sở)`) ||
+                        (wifiUnavailable
+                          ? "Chưa đọc được Wi-Fi"
+                          : "Đang kiểm tra…")}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <Hash size={16} aria-hidden="true" />
+                      Mã BSSID
+                    </dt>
+                    <dd>
+                      {wifiPreview?.bssid ||
+                        (wifiUnavailable ? "Chưa xác định" : "Đang kiểm tra…")}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <MapPin size={16} aria-hidden="true" />
+                      Vị trí
+                    </dt>
+                    <dd>
+                      {gpsPreview ? (
                         <a
                           target="_blank"
                           rel="noreferrer"
-                          href={`https://www.openstreetmap.org/?mlat=${status.data.policy.latitude}&mlon=${status.data.policy.longitude}#map=18/${status.data.policy.latitude}/${status.data.policy.longitude}`}
+                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${gpsPreview.latitude},${gpsPreview.longitude}`)}`}
                         >
-                          Xem trên bản đồ
+                          Xem trên Google Maps
                         </a>
+                      ) : gpsUnavailable ? (
+                        "Chưa lấy được vị trí"
                       ) : (
-                        "Chưa cấu hình"
+                        "Đang lấy vị trí…"
                       )}
                     </dd>
                   </div>
                 </dl>
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={async () => {
-                    setPreviewError(null);
-                    try {
-                      setWifiPreview(await readCompanyWifi());
-                    } catch (e) {
-                      setPreviewError(e);
-                    }
-                  }}
-                >
-                  Đọc Wi-Fi hiện tại
-                </Button>
               </div>
-              {!!previewError && <ErrorBox error={previewError} />}
+              {(wifiUnavailable ||
+                gpsUnavailable ||
+                wrongWifi ||
+                status.data?.wifi_configured === false) && (
+                <div className="hrm-sheet-notice" role="status">
+                  {status.data?.wifi_configured === false ? (
+                    <p>
+                      Cơ sở chưa thiết lập Wi-Fi chấm công. Bạn có thể nhờ quản
+                      lý kiểm tra.
+                    </p>
+                  ) : wrongWifi ? (
+                    <p>
+                      Bạn đang dùng mạng khác. Hãy kết nối Wi-Fi {expectedWifi}{" "}
+                      rồi kiểm tra lại.
+                    </p>
+                  ) : wifiUnavailable ? (
+                    <p>
+                      Hãy mở app KHub trên điện thoại, kết nối Wi-Fi cơ sở và
+                      cấp quyền vị trí chính xác.
+                    </p>
+                  ) : null}
+                  {gpsUnavailable && (
+                    <p>Bạn có thể bật quyền vị trí chính xác rồi thử lại.</p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      resetPreview();
+                      retryPreview((attempt) => attempt + 1);
+                    }}
+                  >
+                    Kiểm tra lại
+                  </button>
+                </div>
+              )}
               {status.data?.policy && (
                 <label className="hrm-sheet-consent">
                   <input
@@ -411,12 +503,20 @@ export function AttendanceCapture({
                   </Link>
                 </p>
               )}
-              {!!error && <ErrorBox error={error} />}
+              {!!error && (
+                <p className="hrm-sheet-notice" role="status">
+                  {error instanceof Error
+                    ? error.message
+                    : "Chưa thể chấm công. Bạn thử lại nhé."}
+                </p>
+              )}
               <div className="hrm-sheet-submit">
                 <Button
                   disabled={
                     busy ||
                     !supported ||
+                    wrongWifi ||
+                    status.data?.wifi_configured === false ||
                     !status.data?.policy?.active ||
                     !status.data?.devices.length ||
                     (!status.data?.open_session && !chosenShift) ||

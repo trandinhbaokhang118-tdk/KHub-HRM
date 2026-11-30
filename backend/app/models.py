@@ -738,11 +738,15 @@ class PayrollAccess(Base):
 class PayrollDelivery(Identity, Base):
     __tablename__ = "payroll_deliveries"
     payroll_id: Mapped[str] = mapped_column(ForeignKey("payrolls.id"), index=True)
-    notification_id: Mapped[str] = mapped_column(ForeignKey("notifications.id"), unique=True)
+    notification_id: Mapped[str] = mapped_column(
+        ForeignKey("notifications.id"), unique=True
+    )
     deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     reminder_minutes: Mapped[int] = mapped_column(Integer, default=0)
     note: Mapped[str] = mapped_column(String(500), default="")
-    cancel_reason: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    cancel_reason: Mapped[str] = mapped_column(
+        String(500), default="", server_default=""
+    )
     status: Mapped[str] = mapped_column(String(20), default="sent")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -750,13 +754,20 @@ class PayrollDelivery(Identity, Base):
     __table_args__ = (
         CheckConstraint("status in ('sent','confirmed','cancelled')"),
         CheckConstraint("reminder_minutes >= 0 AND reminder_minutes <= 10080"),
-        Index("uq_payroll_delivery_active", "payroll_id", unique=True, postgresql_where=text("status <> 'cancelled'")),
+        Index(
+            "uq_payroll_delivery_active",
+            "payroll_id",
+            unique=True,
+            postgresql_where=text("status <> 'cancelled'"),
+        ),
     )
 
 
 class PayrollPaymentReversal(Identity, Base):
     __tablename__ = "payroll_payment_reversals"
-    payment_id: Mapped[str] = mapped_column(ForeignKey("payroll_payments.id"), unique=True)
+    payment_id: Mapped[str] = mapped_column(
+        ForeignKey("payroll_payments.id"), unique=True
+    )
     reason: Mapped[str] = mapped_column(String(500))
     recorded_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -900,9 +911,15 @@ class StaffTask(Identity, Base):
     title: Mapped[str] = mapped_column(String(120))
     description: Mapped[str] = mapped_column(String(2000), default="")
     due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    priority: Mapped[str] = mapped_column(String(10), default="medium", server_default="medium")
-    require_photo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
-    notify_completion: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    priority: Mapped[str] = mapped_column(
+        String(10), default="medium", server_default="medium"
+    )
+    require_photo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
+    notify_completion: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=text("true")
+    )
     checklist: Mapped[list] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String(20), default="assigned")
     version: Mapped[int] = mapped_column(Integer, default=1)
@@ -1415,7 +1432,9 @@ class StaffConversation(Identity, Base):
 
 class StaffMessage(Identity, Base):
     __tablename__ = "staff_messages"
-    conversation_id: Mapped[str] = mapped_column(ForeignKey("staff_conversations.id"), index=True)
+    conversation_id: Mapped[str] = mapped_column(
+        ForeignKey("staff_conversations.id"), index=True
+    )
     sender_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     body: Mapped[str] = mapped_column(String(2000))
     client_key: Mapped[str] = mapped_column(String(80))
@@ -1429,6 +1448,9 @@ class StaffServiceRequest(Identity, Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     kind: Mapped[str] = mapped_column(String(24))
     amount_vnd: Mapped[int | None] = mapped_column(BigInteger)
+    details: Mapped[dict] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb")
+    )
     reason: Mapped[str] = mapped_column(String(1000))
     status: Mapped[str] = mapped_column(String(16), default="pending")
     decision_reason: Mapped[str] = mapped_column(String(1000), default="")
@@ -1438,7 +1460,10 @@ class StaffServiceRequest(Identity, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (
         UniqueConstraint("user_id", "client_key"),
-        CheckConstraint("kind in ('advance','salary_review','feedback')"),
+        CheckConstraint(
+            "kind in ('advance','salary_review','feedback','late_arrival','early_departure','leave_workplace','shift_cover','shift_rotation')",
+            name="ck_staff_service_requests_kind",
+        ),
         CheckConstraint("status in ('pending','approved','rejected','cancelled')"),
         CheckConstraint("amount_vnd IS NULL OR amount_vnd > 0"),
     )

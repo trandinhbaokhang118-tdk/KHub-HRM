@@ -1,5 +1,91 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+## ERR-093 Browser review referral không chạy được —30/11/2026
+
+- Loại/trạng thái: giới hạn môi trường kiểm chứng; chưa xác nhận trực quan.
+- Command/triệu chứng: `node scripts/verify-mobile-referral.mjs` dừng ở `browserType.launch: spawn EPERM` khi mở Edge headless. CUA state cũng trả `Browsers: Local browser access is unavailable for this chat`; không có browser tab để tiếp tục.
+- Nguyên nhân đã xác minh: runtime không được phép tạo tiến trình Edge và phiên CUA không cấp browser provider. Chưa có bằng chứng để kết luận lỗi sản phẩm hay sửa launcher.
+- Hướng tiếp: chạy lại fixture trên máy/phiên cho phép Playwright hoặc trình duyệt CUA; xem màn giới thiệu ở 360/390/1440, clipboard và scroll tới quy chế.
+- Tránh lặp: kiểm tra browser provider/quyền chạy process trước review; nếu launch bị chặn, ghi rõ chưa nghiệm thu, không dùng typecheck thay cho visual review.
+
+## ERR-092 Lệnh check frontend chạy nhầm workspace —30/11/2026
+
+- Loại/trạng thái: thao tác kiểm tra; đã xử lý.
+- Command/triệu chứng: từ `D:\KLTN`, chạy Prettier/ESLint qua `node_modules/...` và `npm run typecheck`; báo không tìm thấy module hoặc `D:\KLTN\package.json`.
+- Nguyên nhân đã xác minh: package frontend nằm trong `D:\KLTN\frontend`; command dùng đúng đường dẫn tương đối nhưng working directory sai.
+- Cách xử lý/xác nhận: chạy lại tại `D:\KLTN\frontend`; Prettier check 3 file exit0, ESLint 2 TSX exit0, `npm run typecheck` exit0.
+- Tránh lặp: đặt `workdir` là `frontend` cho lệnh npm/node frontend; chạy `git diff --check` từ workspace root.
+
+## ERR-091 Lịch làm việc mobile còn tiêu đề cũ và bố cục sai —30/11/2026
+
+- Loại/trạng thái: lỗi giao diện sản phẩm; đã sửa trong workspace.
+- Bằng chứng/triệu chứng: ảnh người dùng gửi cho `/my-schedule` có banner “Một tuần của bạn” phía trên header lịch; ngày chỉ hiện dạng ca sáng/chiều/tối, không có dải tuần và bảy thẻ ngày theo ảnh yêu cầu.
+- Nguyên nhân đã xác minh: `.route-scene` bọc nội dung route trong `.main-content`, trong khi CSS cũ chỉ ẩn `.page-heading` là con trực tiếp; lịch cá nhân cũng dùng chung renderer theo buổi thay vì trình bày mobile dạng thẻ ngày.
+- Hướng sửa: ẩn heading trong descendant `.main-content:has(.mobile-schedule-header)`; chuyển dải tuần lên trước danh sách; tạo thẻ ngày mobile và trạng thái “Không có lịch”, chỉ hiện khung buổi có ca; giữ đầy đủ thẻ ca để xem/avatar/xin đổi. Đưa “Ca phát sinh” vào sau dải ngày ở lịch chung.
+- Xác nhận: `node node_modules/prettier/bin/prettier.cjs --write src/pages/Employee.tsx src/ShiftWeekCalendar.tsx src/shift-week-calendar.css` exit0; `npm run typecheck` exit0; targeted ESLint cho hai TSX exit0. Chưa xác nhận trực quan bằng browser/thiết bị sau patch.
+- Tránh lặp: kiểm tra wrapper route thực tế khi viết selector `:has`, và kiểm tra riêng cá nhân/shared trên viewport hẹp trước khi hoàn tất lịch.
+
+## ERR-089 Fixture test lịch chung thiếu dữ liệu org/headcount —30/11/2026
+
+- Loại/trạng thái: lỗi setup test; đã xử lý.
+- Command: `.venv\Scripts\python.exe -m pytest backend/tests/test_employee_app.py -q -p no:cacheprovider`.
+- Triệu chứng: lần đầu test mới dừng ở `KeyError: organization`; sau khi lấy organization từ branch, publish trả 422 vì fixture chưa đủ headcount. Một lần sửa nhầm làm test coworker hiện hữu cũng overstaff.
+- Nguyên nhân đã xác minh: fixture không xuất organization key; hai requirement mặc định headcount=1; test đồng nghiệp chủ ý gán hai người vào cùng ca. Patch setup đầu tiên đặt headcount cho sai test.
+- Hướng sửa: lấy organization_id từ Branch; test mới tăng headcount cả hai requirement; test coworker đặt headcount=2 cho requirement ca chung. Không thay guard phân công/publish.
+- Xác nhận: `pytest backend/tests/test_employee_app.py -q -p no:cacheprovider` — 3 passed, 2 dependency deprecation warnings.
+- Tránh lặp: kiểm tra keys fixture và coverage của từng ca trước khi viết test publish; chỉ sửa đúng fixture test mục tiêu.
+
+## ERR-090 rg tìm notification model dùng regex PowerShell sai quote —30/11/2026
+
+- Loại/trạng thái: thao tác tra cứu; đã xử lý.
+- Command: `rg -n "class Notification|__tablename__ = \"notifications\"|notification" backend/app/models.py`.
+- Triệu chứng: ripgrep trả `regex parse error: unclosed group` do escape dấu nháy trong pattern không đúng khi qua PowerShell.
+- Cách xử lý: tách tìm kiếm thành từ khóa đơn giản hoặc dùng `rg -F` cho chuỗi literal; không ảnh hưởng source.
+- Xác nhận: đọc handler `notifications` và `notification_read` trực tiếp trong `backend/app/api.py`; quyền handler chỉ cho phép đánh dấu notification của actor hiện tại.
+- Tránh lặp: trong PowerShell dùng single-quoted regex hoặc `rg -F` khi dò literal có dấu nháy.
+
+## ERR-080 Argon2 fixture thiếu bộ nhớ khi chạy PostgreSQL mobile messages —30/11/2026
+
+## ERR-088 `git diff --check` coi CRLF là khoảng trắng cuối dòng —30/11/2026
+
+- Loại/trạng thái: kiểm tra diff/worktree; đã xử lý.
+- Command: `git diff --check -- <task files>`.
+- Triệu chứng: check báo trailing whitespace cho hầu hết mọi dòng thêm ở file hiện dùng CRLF, kể cả dòng trắng; git `core.whitespace` và `core.autocrlf` chưa đặt.
+- Cách xác nhận: `git -c core.whitespace=cr-at-eol diff --check -- <các file đã track>` exit0. Hai file mới được kiểm bằng `git diff --no-index --check`; output rỗng, exit1 là mã dự kiến vì hai file khác `/dev/null`, không phải lỗi whitespace. Không còn diagnostic whitespace.
+- Tránh lặp: áp dụng `cr-at-eol` riêng cho kiểm tra này; không đổi cấu hình toàn cục hoặc chuẩn hóa line ending của các file ngoài phạm vi.
+
+## ERR-087 Attendance scope test assertion dùng tên từ dữ liệu demo —30/11/2026
+
+- Loại/trạng thái: assertion test; đã xử lý.
+- Command: `python scripts/run-mobile-services-tests.py` sau khi fixture CHECK đã được sửa.
+- Triệu chứng: test operations dừng vì title nhân viên không chứa `Bùi Khánh Linh`.
+- Nguyên nhân đã xác minh: fixture test đặt tên nhân viên là `Alice`; assertion còn dùng tên của bộ dữ liệu demo khác.
+- Cách sửa/xác nhận: assertion dùng `Alice`; suite cuối exit0, 7 passed trong38.07s.
+
+## ERR-086 Attendance fixture dùng phiên rỗng vi phạm CHECK khi kiểm PostgreSQL —30/11/2026
+
+- Loại/trạng thái: lỗi fixture trong suite mobile; đã xử lý.
+- Command: `python scripts/run-mobile-services-tests.py` sau khi test request center mới đã qua.
+- Triệu chứng: `test_operations_own_scope_and_published_only` dừng tại `attendance_sessions_check`: fixture tạo status `pending_review` với `end_at == start_at`.
+- Nguyên nhân đã xác minh theo `AttendanceSession.__table_args__`: mọi trạng thái ngoài `open` bắt buộc `end_at > start_at`.
+- Cách sửa/xác nhận: fixture dùng `end_at = start_at + 1 phút`; không nới CHECK. Suite cuối exit0, 7 passed trong38.07s.
+
+## ERR-085 PostgreSQL test request center thất bại do assertion bị đặt nhầm —30/11/2026
+
+- Loại/trạng thái: lỗi test; đã xử lý.
+- Command: `python scripts/run-mobile-services-tests.py`.
+- Triệu chứng: `test_request_center_private_service_details_and_validation` trả 201 ở assertion mong 422 tại dòng112; response payload là payload tạm ứng cũ.
+- Nguyên nhân đã xác minh: khi thêm test, assertion thiếu số tiền từ test kế tiếp trước đó bị đặt trong thân test mới do vị trí chèn sai. Đây không phải response của luồng late-arrival.
+- Cách sửa/xác nhận: chuyển assertion thiếu tiền về test advance; test center chỉ kiểm tra detail. Suite cuối exit0, 7 passed trong38.07s.
+
+## ERR-084 Ruff format check phát hiện file backend chưa định dạng —30/11/2026
+
+- Loại/trạng thái: kiểm tra định dạng backend; đã xử lý.
+- Command: `python -m ruff check app/employee_mobile.py app/models.py migrations/versions/0045_employee_request_center.py && python -m ruff format --check app/employee_mobile.py app/models.py migrations/versions/0045_employee_request_center.py` tại `backend`.
+- Kết quả: Ruff lint exit 0; Ruff format check exit 1 và liệt kê ba file trên cần định dạng lại.
+- Chưa xác minh nguyên nhân vượt quá việc patch làm lệch format chuẩn.
+- Cách sửa/xác nhận: `python -m ruff format` trên đúng ba file; `python -m ruff check` exit0 và `python -m ruff format --check` exit0, ba file đúng format.
+
 Cập nhật: 12/10/2026. Phạm vi: workspace `D:\KLTN`. Đây là sổ tích lũy lỗi thực tế, gồm lỗi sản phẩm, môi trường và lỗi thao tác của Agent. Bằng chứng lịch sử không chứng nhận môi trường hiện tại đã hoạt động.
 
 ## Cách dùng khi làm tính năng hoặc gặp lỗi
@@ -30,13 +116,57 @@ Không lưu password/token/cookie/connection URL có credential/PII vào sổ. K
 - Nguyên nhân: chưa xác minh. Không đổi Argon2 parameters hoặc fixture auth để né.
 - Tiếp: khi tài nguyên máy ổn định, chạy lại runner cách ly `khub_mobile_services_test`; ghi kết quả JUnit thực tế. Không dùng lượt lỗi để tuyên bố suite pass.
 
+## ERR-081 Prettier phát hiện định dạng EmployeeMobile —30/11/2026
+
+- Loại/trạng thái: kiểm tra định dạng frontend; đã xử lý.
+- Command: `node_modules/.bin/prettier --check src/pages/EmployeeMobile.tsx` tại `frontend`.
+- Triệu chứng: file có thay đổi định dạng sau khi cập nhật các thẻ trang chủ; Prettier trả exit 1 và yêu cầu viết lại định dạng.
+- Cách xử lý: chạy `node_modules/.bin/prettier --write src/pages/EmployeeMobile.tsx`, sau đó chạy lại `--check`.
+- Xác nhận: Prettier `--check` exit 0; TypeScript `tsc -b` exit 0; ESLint file `EmployeeMobile.tsx` exit 0.
+- Tránh lặp: kiểm tra định dạng sau khi cập nhật JSX; không chạy Prettier trên các file ngoài phạm vi.
+
+## ERR-082 Employee mobile header matrix chưa tìm thấy shell —30/11/2026
+
+- Loại/trạng thái: kiểm chứng browser; đã xử lý.
+- Command đầu: `node scripts/verify-employee-mobile-headers.mjs`; harness ban đầu trả object chung cho endpoint notifications/periods/schedule trong khi component chờ mảng, làm React lỗi trước khi tạo shell. Sửa fixture thành response đúng cho ba endpoint; các API không cấp fixture trả 503 để giao diện an toàn vào trạng thái lỗi.
+- Lệnh khởi động Vite đầu đã truyền nhầm `--host` như root positional argument qua npm, khiến 5174 trả404. Dừng server do lượt này khởi tạo, khởi động bằng `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5174 --strictPort`.
+- Xác nhận cuối: `KHUB_FRONTEND_URL=http://127.0.0.1:5174 node scripts/verify-employee-mobile-headers.mjs` exit0; 23 route mobile có `display:none`/height0 và desktop1440 header hiện; `pageErrors=[]`. Evidence: [kết quả matrix](../verification/employee-header-mobile-2026-11-30/results.json).
+- Tránh lặp: fixture API theo kiểu response thực của endpoint; log route đang duyệt; chỉ dùng port đã xác minh và truyền flag cho binary Vite trực tiếp khi npm làm sai tham số.
+
+## ERR-083 ShiftWeekCalendar lỗi cú pháp làm route employee không mount —30/11/2026
+
+- Loại/trạng thái: lỗi sản phẩm frontend; đã được sửa trong workspace khi đang rà.
+- Command/triệu chứng: `node scripts/verify-employee-mobile-headers.mjs` khi mở `/employee/requests`; Vite trả 500 cho `src/ShiftWeekCalendar.tsx` tại dòng57 vì thiếu dấu `)` trong biểu thức `setSelectedOffset`, route không dựng employee shell.
+- Khi tiếp tục, dòng đó đã có đủ dấu đóng và HMR Vite nạp được module; không áp thêm patch trùng vì source đã thay đổi trong workspace. Người sửa không xác định từ bằng chứng hiện có.
+- Xác nhận sau thay đổi: trang `/employee/requests` render; matrix 23 route exit0; Vite không còn báo parse error cho module. Ghi nhận đây là lỗi riêng với header, không quy lỗi cú pháp cho CSS.
+- Tránh lặp: chạy Vite hoặc typecheck độc lập trên source hiện hành trước khi kết luận lỗi còn tồn tại; kiểm tra diff worktree trước khi áp patch.
+
 ## Tra cứu nhanh
+
+- ERR-084: Ruff format check trong trung tâm yêu cầu nhân viên; xem mục đầu sổ.
+- ERR-085: Assertion test bị đặt nhầm khi thêm test center; đã xử lý và suite PG7 pass.
+- ERR-086: Fixture phiên chấm công không đạt end sau start; đã xử lý, không đổi constraint.
+- ERR-087: Tên demo còn trong assertion fixture; đã thay bằng Alice và suite PG7 pass.
+- ERR-088: `git diff --check` trên file CRLF; kiểm tra lại với `core.whitespace=cr-at-eol` exit0.
+- ERR-089: Fixture test lịch chung thiếu organization key/headcount; đã xử lý, suite PG3 pass.
+- ERR-091: Ảnh lịch mobile còn banner cũ và sai bố cục; đã sửa selector qua `.route-scene`, thẻ cá nhân 7 ngày và vị trí lịch chung; xem đầu sổ.
+- ERR-092: Lệnh frontend bị chạy từ workspace root, không tìm thấy package; đã chạy lại đúng thư mục `frontend`.
+- ERR-093: Edge headless bị `spawn EPERM`, CUA browser không khả dụng; lịch kiểm tra hình ảnh referral chưa được xác nhận.
 
 - ERR-079: rà soát tiêu chí khóa luận 30/11/2026; xem mục cuối sổ: typecheck gặp TS1005 trong lúc source thay đổi.
 - ERR-080: Argon2 fixture memory allocation; xem mục cuối sổ.
+- ERR-081: Prettier phát hiện định dạng EmployeeMobile; đã xử lý ở mục cuối sổ.
+- ERR-082: Browser matrix header employee; fixture và lệnh Vite đã được chỉnh, matrix cuối exit0.
+- ERR-083: Vite 500 tại ShiftWeekCalendar; source đã được sửa trong workspace và route render trở lại.
 
 | ID | Triệu chứng / từ khóa | Mục |
 |---|---|---|
+| ERR-088 | `git diff --check` báo CRLF như trailing whitespace | [Git whitespace](#err-088-git-diff-check-coi-crlf-là-khoảng-trắng-cuối-dòng-30112026) |
+| ERR-089 | Test publish lịch chung thiếu organization/headcount trong fixture | [Fixture lịch chung](#err-089-fixture-test-lịch-chung-thiếu-dữ-liệu-orgheadcount-30112026) |
+| ERR-091 | Ảnh lịch mobile còn banner và bố cục ngày sai | [Lịch mobile](#err-091-lịch-làm-việc-mobile-còn-tiêu-đề-cũ-và-bố-cục-sai-30112026) |
+| ERR-092 | Check frontend không thấy `package.json` do sai cwd | [Working directory frontend](#err-092-lệnh-check-frontend-chạy-nhầm-workspace-30112026) |
+| ERR-093 | Playwright Edge `spawn EPERM`; không có CUA browser | [Browser review referral](#err-093-browser-review-referral-không-chạy-được-30112026) |
+| ERR-084 | Ruff format check liệt kê file backend | [Ruff format](#err-084-ruff-format-check-phát-hiện-file-backend-chưa-định-dạng-30112026) |
 | ERR-074 | UTF16/BOM và CRCRLF khi đổi tên | [Encoding](#err-074-đổi-tên-gặp-tệp-văn-bản-utf16) |
 | ERR-001 | Docker thiếu `dockerDesktopLinuxEngine`, CLI treo | [Engine chưa sẵn sàng](#err-001-docker-engine-chưa-sẵn-sàng) |
 | ERR-002 | `Inference manager`, `dockerInference`, `engine.sock` | [Socket Docker cũ](#err-002-docker-socket-runtime-cũ) |
@@ -1208,3 +1338,18 @@ Lần gặp ERR-017 —30/11 mobileaccount: rg wildcard backend/app/mobile* và 
 - Khi stage lần push mobile, frontend/tsconfig.tsbuildinfo vẫn xuất hiện dù đã thêm ignore; file đã được track trong commit trước. Gỡ khỏi index, giữ cache local và thêm ignore; không ảnh hưởng source.
 - Lần push mobile: asset/ được xác định chứa ảnh chấm công/tài khoản/tin nhắn nên bị loại; android/.gradle, build, iOS generated config/public và verification data bị ignore. Scan token/private-key staged không trả về match.
 
+
+## ERR-091 Trung tâm yêu cầu thiếu schema —30/11/2026
+- Ảnh mobile báo lỗi tải danh sách. Đọc metadata PostgreSQL qua SQLAlchemy cho thấy đang ở 0044 và thiếu staff_service_requests.details.
+- Đang xử lý bằng migration 0045 trên database local và kiểm tra lại quyền đọc của tài khoản runtime.
+
+- Kết quả ERR-091: Alembic upgrade 0045 trên PostgreSQL localhost thành công. Tài khoản runtime đọc được cột details. Gọi trực tiếp my_requests với một nhân viên đang hoạt động trả 10 dòng. OpenAPI trên cổng 8000 không xác nhận được route qua HTTP. Khi cập nhật giao diện request center, triển khai migration cùng bản API để tránh lỗi thiếu cột.
+
+- ERR-017 tái diễn khi rà nút quay lại mobile: rg dùng Bash brace expansion trong PowerShell nên parser báo Missing argument in parameter list. Đã chạy lại thành công bằng cách truyền thư mục frontend/src/pages. Dùng đường dẫn tách bằng dấu cách trong PowerShell.
+
+- ERR-013 responsive audit: fixture owner đặt can_manage_branch=false nên các route quản lý chuyển về /app. Sửa fixture thành true theo guard App.tsx và đo lại. Không tính lượt chuyển hướng là đã kiểm trang đích.
+
+## ERR-094 Trang chủ mobile lỗi Button is not defined
+- Edge Playwright responsive audit phát hiện lỗi JavaScript trên /employee ở cả 7 viewport. Đang rà import component. Không tính trang lỗi là đạt.
+
+- ERR-094 đã xử lý: EmployeeMobile.tsx dùng Button nhưng thiếu import. Thêm import từ components và đo lại /employee trên 7 viewport, exit0, không pageerror, scrollWidth không vượt viewport.

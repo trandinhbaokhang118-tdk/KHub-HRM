@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import type { TouchEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -12,6 +13,12 @@ import {
   Check,
   ArrowLeftRight,
   Bell,
+  Copy,
+  Newspaper,
+  Info,
+  UserRound,
+  Settings2,
+  CircleHelp,
 } from "lucide-react";
 import { api, selectBranch } from "../api";
 import { useWorkspace } from "../workspace";
@@ -40,6 +47,8 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
   const { me } = useWorkspace(),
     { locale, setLocale } = useLocale();
   const [panel, setPanel] = useState<Panel>(null),
+    [accountPage, setAccountPage] = useState(0),
+    [pageTouchStart, setPageTouchStart] = useState<{ x: number; y: number } | null>(null),
     [appearance, setAppearance] = useState(
       () => localStorage.getItem(`khub-mobile-appearance:${me.id}`) || "warm",
     ),
@@ -60,7 +69,7 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
   const titles = {
     appearance: t("Giao diện", "Appearance"),
     branch: t("Đổi công ty", "Switch company"),
-    referral: t("Giới thiệu và nhận thưởng", "Refer and earn"),
+    referral: t("Giới thiệu KHub", "Share KHub"),
     feedback: t("Góp ý, báo lỗi", "Feedback and bug reports"),
     community: t("Cộng đồng KHub", "KHub community"),
     language: t("Ngôn ngữ", "Language"),
@@ -71,112 +80,128 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
     setSent(false);
     setSharing("");
   };
+  const accountPages = [
+    { label: t("Tài khoản", "Account"), icon: UserRound },
+    { label: t("Cài đặt", "Settings"), icon: Settings2 },
+    { label: t("Hỗ trợ", "Support"), icon: CircleHelp },
+  ];
+  const handlePageTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    if (!pageTouchStart || event.changedTouches.length !== 1) {
+      setPageTouchStart(null);
+      return;
+    }
+    const deltaX = event.changedTouches[0].clientX - pageTouchStart.x;
+    const deltaY = event.changedTouches[0].clientY - pageTouchStart.y;
+    if (Math.abs(deltaX) > 55 && Math.abs(deltaX) > Math.abs(deltaY) * 1.25) {
+      setAccountPage((page) => Math.max(0, Math.min(2, page + (deltaX < 0 ? 1 : -1))));
+    }
+    setPageTouchStart(null);
+  };
   return (
     <div className="hrm-page mobile-account" lang={locale}>
       <section className="ma-group ma-identity">
-        <Link className="ma-profile" to="/profiles">
-          <span className="ma-avatar">
-            <Avatar name={me.name} />
-            <i>
-              <ArrowLeftRight size={13} />
-            </i>
-          </span>
-          <span>
-            <strong>{me.name}</strong>
-            <small>{me.login || t("Hồ sơ của tôi", "My profile")}</small>
-          </span>
-          <ChevronRight size={19} />
-        </Link>
+        <div className="ma-profile-shell">
+          <Link className="ma-profile" to="/profiles" aria-label={t("Mở hồ sơ của bạn", "Open your profile")}>
+            <span className="ma-avatar"><Avatar name={me.name} /></span>
+            <span>
+              <strong>{me.name}</strong>
+              <small>{me.login || t("Hồ sơ của tôi", "My profile")}</small>
+            </span>
+            <ChevronRight size={19} />
+          </Link>
+          <button className="ma-account-switch" type="button" aria-label={t("Chuyển cơ sở", "Switch workplace")} title={t("Chuyển cơ sở", "Switch workplace")} onClick={() => open("branch")}>
+            <ArrowLeftRight size={14} />
+          </button>
+        </div>
         <button className="ma-row" onClick={() => open("branch")}>
-          <span>{t("Đổi công ty", "Switch company")}</span>
+          <span>{t("Cơ sở đang dùng", "Current workplace")}</span>
           <small>{me.branch.name}</small>
           <ChevronRight size={18} />
         </button>
       </section>
-      <section className="ma-group">
-        <button className="ma-row" onClick={() => open("appearance")}>
-          <Palette />
-          <span>{t("Giao diện", "Appearance")}</span>
-          <ChevronRight />
-        </button>
-        <Link className="ma-row" to="/account/security">
-          <ShieldCheck />
-          <span>{t("Bảo mật", "Security")}</span>
-          <ChevronRight />
-        </Link>
-        <button className="ma-row" onClick={() => open("notifications")}>
-          <Bell />
-          <span>{t("Cài đặt thông báo", "Notification settings")}</span>
-          <ChevronRight />
-        </button>
-      </section>
-      <section className="ma-group">
-        <button className="ma-row" onClick={() => open("referral")}>
-          <Gift className="ma-gift" />
-          <span>{t("Giới thiệu và nhận thưởng", "Refer and earn")}</span>
-          <ChevronRight />
-        </button>
-        <button className="ma-row" onClick={() => open("feedback")}>
-          <Headphones />
-          <span>
-            {t("Đóng góp ý kiến, báo lỗi", "Feedback and bug reports")}
-          </span>
-          <ChevronRight />
-        </button>
-        <button className="ma-row" onClick={() => open("community")}>
-          <Users />
-          <span>
-            {t("Cộng đồng KHub trên Facebook", "KHub Facebook community")}
-          </span>
-          <ChevronRight />
-        </button>
-      </section>
-      <section className="ma-group">
-        <button className="ma-row" onClick={() => open("language")}>
-          <span>{t("Ngôn ngữ", "Language")}</span>
-          <small>{en ? "🇬🇧 English" : "🇻🇳 Tiếng Việt"}</small>
-          <ChevronRight />
-        </button>
-        <div className="ma-row">
-          <span>{t("Phiên bản", "Version")}</span>
-          <small>1.0.0</small>
+      <nav className="ma-page-tabs" aria-label={t("Trang tài khoản", "Account pages")}>
+        {accountPages.map(({ label, icon: Icon }, index) => (
+          <button key={label} type="button" aria-current={accountPage === index ? "page" : undefined} onClick={() => setAccountPage(index)}>
+            <Icon size={17} />{label}
+          </button>
+        ))}
+      </nav>
+      <div
+        className="ma-page-window"
+        onTouchStart={(event) => {
+          if (event.touches.length === 1) setPageTouchStart({ x: event.touches[0].clientX, y: event.touches[0].clientY });
+          else setPageTouchStart(null);
+        }}
+        onTouchEnd={handlePageTouchEnd}
+        onTouchCancel={() => setPageTouchStart(null)}
+      >
+        <div className="ma-page-track" style={{ transform: `translateX(-${accountPage * 100}%)` }}>
+          <section className="ma-page-panel" aria-label={accountPages[0].label} aria-hidden={accountPage !== 0}>
+            <div className="ma-group">
+              <Link className="ma-row" to="/profiles"><span>{t("Hồ sơ cá nhân", "Personal profile")}</span><ChevronRight /></Link>
+              <Link className="ma-row" to="/account/security"><ShieldCheck /><span>{t("Bảo mật", "Security")}</span><ChevronRight /></Link>
+              <button className="ma-row" onClick={() => open("notifications")}><Bell /><span>{t("Cài đặt thông báo", "Notification settings")}</span><ChevronRight /></button>
+            </div>
+          </section>
+          <section className="ma-page-panel" aria-label={accountPages[1].label} aria-hidden={accountPage !== 1}>
+            <div className="ma-group">
+              <button className="ma-row" onClick={() => open("appearance")}><Palette /><span>{t("Giao diện", "Appearance")}</span><ChevronRight /></button>
+              <button className="ma-row" onClick={() => open("language")}><span>{t("Ngôn ngữ", "Language")}</span><small>{en ? "🇬🇧 English" : "🇻🇳 Tiếng Việt"}</small><ChevronRight /></button>
+              <div className="ma-row"><span>{t("Phiên bản", "Version")}</span><small>1.0.0</small></div>
+            </div>
+          </section>
+          <section className="ma-page-panel" aria-label={accountPages[2].label} aria-hidden={accountPage !== 2}>
+            <div className="ma-group">
+              <button className="ma-row" onClick={() => open("referral")}><Gift className="ma-gift" /><span>{t("Giới thiệu và nhận thưởng", "Refer and earn")}</span><ChevronRight /></button>
+              <button className="ma-row" onClick={() => open("feedback")}><Headphones /><span>{t("Đóng góp ý kiến, báo lỗi", "Feedback and bug reports")}</span><ChevronRight /></button>
+              <button className="ma-row" onClick={() => open("community")}><Users /><span>{t("Cộng đồng KHub trên Facebook", "KHub Facebook community")}</span><ChevronRight /></button>
+            </div>
+            <section className="ma-group ma-logout"><LogoutControl onLogout={onLogout} /></section>
+          </section>
         </div>
-      </section>
-      <section className="ma-group ma-logout">
-        <LogoutControl onLogout={onLogout} />
-      </section>
+      </div>
       <Modal
         open={!!panel}
         title={panel ? titles[panel] : ""}
+        description={
+          panel === "referral"
+            ? t(
+                "Chia sẻ ứng dụng và xem tình trạng chương trình nhận thưởng.",
+                "Share the app and check the referral program status.",
+              )
+            : undefined
+        }
         onClose={() => setPanel(null)}
         wide={panel === "feedback"}
+        className={panel === "referral" ? "ma-referral-modal" : ""}
       >
         <div className={`ma-detail ma-detail-${panel}`}>
           {panel === "language" && (
-            <>
-              <p>
-                {t(
-                  "Dùng chung ngôn ngữ với trang đăng nhập website.",
-                  "Uses the same language preference as the website sign-in page.",
-                )}
-              </p>
+            <fieldset className="ma-language-options">
+              <legend className="sr-only">
+                {t("Chọn ngôn ngữ", "Choose language")}
+              </legend>
               {(
                 [
                   ["vi", "🇻🇳 Tiếng Việt"],
                   ["en", "🇬🇧 English"],
                 ] as const
               ).map(([value, label]) => (
-                <button
-                  className="ma-choice"
-                  key={value}
-                  aria-pressed={locale === value}
-                  onClick={() => setLocale(value)}
-                >
-                  {label}
-                  {locale === value && <Check size={20} />}
-                </button>
+                <label className="ma-language-option" key={value}>
+                  <span>{label}</span>
+                  <input
+                    type="radio"
+                    name="account-language"
+                    value={value}
+                    checked={locale === value}
+                    onChange={() => {
+                      setLocale(value);
+                      setPanel(null);
+                    }}
+                  />
+                </label>
               ))}
-            </>
+            </fieldset>
           )}
           {panel === "branch" &&
             (branches.isLoading ? (
@@ -287,47 +312,190 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
             </>
           )}
           {panel === "referral" && (
-            <>
-              <div className="ma-referral-banner">
-                <Gift size={36} />
-                <h3>
+            <div className="ma-referral-content">
+              <section className="ma-referral-hero">
+                <span className="ma-referral-hero-mark">
+                  <Gift size={34} />
+                </span>
+                <p>
+                  {t("KHUB HRM · CHIA SẺ ỨNG DỤNG", "KHUB HRM · SHARE THE APP")}
+                </p>
+                <h1>
                   {t(
-                    "Giới thiệu KHub cho đồng nghiệp",
-                    "Share KHub with your colleagues",
+                    "Giới thiệu KHub, lan tỏa cách làm việc rõ ràng",
+                    "Share KHub and make work easier to follow",
                   )}
-                </h3>
-              </div>
-              <p>
-                {t(
-                  "Chia sẻ địa chỉ ứng dụng để đồng nghiệp tìm hiểu KHub.",
-                  "Share the app address with your colleagues.",
-                )}
-              </p>
-              <Button
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(window.location.origin);
-                    setSharing(t("Đã sao chép liên kết.", "Link copied."));
-                  } catch {
-                    setSharing(
-                      t(
-                        "Chưa sao chép được liên kết.",
-                        "Could not copy the link.",
-                      ),
-                    );
-                  }
-                }}
+                </h1>
+                <span>
+                  {t(
+                    "Lịch làm việc, chấm công và yêu cầu nhân viên trong cùng một ứng dụng.",
+                    "Work schedules, attendance and staff requests in one app.",
+                  )}
+                </span>
+              </section>
+
+              <section
+                className="ma-referral-link-card"
+                aria-label={t("Liên kết ứng dụng", "App link")}
               >
-                {t("Sao chép liên kết", "Copy link")}
-              </Button>
-              {sharing && <p role="status">{sharing}</p>}
-              <p className="ma-muted">
-                {t(
-                  "KHub chưa cấu hình chương trình thưởng giới thiệu; hiện chưa có mã hoặc mức thưởng.",
-                  "KHub has no configured referral rewards, codes or amounts yet.",
+                <div>
+                  <span>{t("Liên kết ứng dụng KHub", "KHub app link")}</span>
+                  <strong>{window.location.origin}</strong>
+                </div>
+                <button
+                  type="button"
+                  className="ma-referral-copy"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(
+                        window.location.origin,
+                      );
+                      setSharing(
+                        t("Đã sao chép liên kết ứng dụng.", "App link copied."),
+                      );
+                    } catch {
+                      setSharing(
+                        t(
+                          "Không sao chép được. Hãy thử lại trên trình duyệt hỗ trợ clipboard.",
+                          "Could not copy. Try again in a browser that supports clipboard.",
+                        ),
+                      );
+                    }
+                  }}
+                >
+                  <Copy size={18} /> {t("Sao chép", "Copy")}
+                </button>
+                {sharing && (
+                  <span className="ma-referral-status" role="status">
+                    {sharing}
+                  </span>
                 )}
-              </p>
-            </>
+                <p>
+                  {t(
+                    "Liên kết chỉ mở ứng dụng; người nhận vẫn cần tài khoản và quyền truy cập do cơ sở cấp.",
+                    "The link only opens the app. Recipients still need an account and access granted by their workplace.",
+                  )}
+                </p>
+                <Link
+                  className="ma-referral-library"
+                  to="/internal/bulletins"
+                  onClick={() => setPanel(null)}
+                >
+                  <Newspaper size={20} />
+                  <span>{t("Bản tin và hướng dẫn", "News and guides")}</span>
+                  <ChevronRight size={19} />
+                </Link>
+              </section>
+
+              <section className="ma-referral-section">
+                <h2>{t("Đối tượng sử dụng", "Who KHub is for")}</h2>
+                <p>
+                  {t(
+                    "Nhân viên đang có tài khoản KHub HRM có thể chia sẻ thông tin ứng dụng với người muốn tìm hiểu cách quản lý lịch làm việc, chấm công và yêu cầu tại cơ sở.",
+                    "Employees with a KHub HRM account can share information about the app with people interested in managing workplace schedules, attendance and requests.",
+                  )}
+                </p>
+              </section>
+
+              <section
+                className="ma-referral-section ma-referral-policy"
+                id="ma-referral-policy"
+              >
+                <div className="ma-referral-section-title">
+                  <h2>{t("Quy chế nhận thưởng", "Referral reward policy")}</h2>
+                  <span>{t("Chưa áp dụng", "Not active")}</span>
+                </div>
+                <p>
+                  {t(
+                    "KHub hiện chưa ban hành chương trình thưởng giới thiệu. Chưa có mức thưởng, điều kiện ghi nhận hoặc thời hạn chi trả được phê duyệt.",
+                    "KHub has not launched an approved referral reward program. No reward amount, qualification rules or payment dates have been approved.",
+                  )}
+                </p>
+                <ul>
+                  <li>
+                    {t(
+                      "Chia sẻ liên kết không tự tạo tài khoản hoặc cấp quyền truy cập.",
+                      "Sharing the link does not create an account or grant access.",
+                    )}
+                  </li>
+                  <li>
+                    {t(
+                      "Lượt chia sẻ không tự phát sinh khoản thưởng hoặc khoản thu nhập.",
+                      "A share does not automatically create a reward or income.",
+                    )}
+                  </li>
+                  <li>
+                    {t(
+                      "Nếu có chương trình, KHub sẽ công bố điều kiện, cách tính, bước phê duyệt và lịch chi trả trước khi áp dụng.",
+                      "If a program is introduced, KHub will publish its eligibility, calculation, approval and payment rules before it takes effect.",
+                    )}
+                  </li>
+                </ul>
+              </section>
+
+              <section className="ma-referral-section">
+                <h2>{t("Cách chia sẻ", "How to share")}</h2>
+                <ol>
+                  <li>
+                    {t(
+                      "Sao chép liên kết ứng dụng ở phía trên.",
+                      "Copy the app link above.",
+                    )}
+                  </li>
+                  <li>
+                    {t(
+                      "Gửi liên kết cho người muốn tìm hiểu KHub HRM.",
+                      "Send it to someone who wants to learn about KHub HRM.",
+                    )}
+                  </li>
+                  <li>
+                    {t(
+                      "Khi cần tham gia một cơ sở, người nhận liên hệ chủ cơ sở để được hướng dẫn cấp tài khoản và quyền phù hợp.",
+                      "To join a workplace, the recipient should contact its owner for an account and the appropriate access.",
+                    )}
+                  </li>
+                </ol>
+              </section>
+
+              <aside className="ma-referral-reward-card">
+                <span className="ma-referral-reward-icon">
+                  <Gift size={27} />
+                </span>
+                <h2>
+                  {t(
+                    "Thông tin nhận thưởng của bạn",
+                    "Your reward information",
+                  )}
+                </h2>
+                <strong>
+                  {t("Chưa có chương trình", "No program available")}
+                </strong>
+                <p>
+                  {t(
+                    "Hiện chưa cần cung cấp thông tin nhận tiền. KHub sẽ cập nhật mục này khi có quy chế được phê duyệt.",
+                    "You do not need to provide payment details. KHub will update this section if an approved policy becomes available.",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById("ma-referral-policy")
+                      ?.scrollIntoView({
+                        behavior: window.matchMedia(
+                          "(prefers-reduced-motion: reduce)",
+                        ).matches
+                          ? "auto"
+                          : "smooth",
+                        block: "start",
+                      })
+                  }
+                >
+                  <Info size={18} />{" "}
+                  {t("Xem tình trạng quy chế", "View policy status")}
+                </button>
+              </aside>
+            </div>
           )}
           {panel === "community" && (
             <p>

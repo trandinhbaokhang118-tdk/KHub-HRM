@@ -120,6 +120,15 @@ export type OwnShift = {
   shift: Shift;
   requirement_id: string;
 };
+export type SharedShift = {
+  assignment_id: string;
+  employee_id: string;
+  employee_name: string;
+  department_id: string | null;
+  department_name: string;
+  requirement_id: string;
+  shift: Shift;
+};
 export type SwapOption = {
   employee_id?: string;
   assignment_id: string;

@@ -1,6 +1,6 @@
 .hrm-page {
   --hrm-ink: #334238;
-  --hrm-muted: #747a70;
+  --hrm-muted: #62695f;
   max-width: 960px;
   margin: auto;
   color: var(--hrm-ink);
@@ -22,7 +22,7 @@
 }
 .hrm-greeting p {
   font-size: 13px;
-  color: #747a70;
+  color: #62695f;
   margin-bottom: 6px;
 }
 .hrm-greeting h1 {
@@ -157,7 +157,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  color: #747a70;
+  color: #62695f;
   font-size: 11px;
   min-height: 44px;
 }
@@ -176,7 +176,7 @@
 .hrm-card > p {
   font-size: 12px;
   line-height: 1.7;
-  color: #747a70;
+  color: #62695f;
 }
 .hrm-muted {
   margin-top: 10px !important;
@@ -613,7 +613,7 @@
     padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
     box-shadow: 0 -4px 16px #33423805;
   }
-  .hrm-bottom-nav a {
+  .employee-shell .hrm-bottom-nav a {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -621,13 +621,25 @@
     gap: 5px;
     min-height: 57px;
     font-size: 10px;
-    color: #8b9081;
+    color: #566272;
+    background: transparent;
     border-radius: 12px;
   }
-  .hrm-bottom-nav a.active {
-    background: #edf2e6;
-    color: #42664e;
+  .employee-shell .hrm-bottom-nav a:is(.active, :focus-visible, :active) {
+    background: #eaf4fc;
+    color: #086eac;
+  }
+  .employee-shell .hrm-bottom-nav a:focus-visible {
+    outline-color: #086eac;
+  }
+  .employee-shell .hrm-bottom-nav a.active {
     font-weight: 600;
+  }
+  @media (hover: hover) {
+    .employee-shell .hrm-bottom-nav a:hover {
+      background: #eaf4fc;
+      color: #086eac;
+    }
   }
   .hrm-attendance .panel {
     padding: 16px;
@@ -713,7 +725,7 @@
 .hrm-conversation small {
   display: block;
   font-size: 11px;
-  color: #747a70;
+  color: #62695f;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -794,7 +806,7 @@
 }
 .hrm-service-request > small {
   display: block;
-  color: #747a70;
+  color: #62695f;
   font-size: 11px;
   margin-bottom: 12px;
 }
@@ -824,14 +836,14 @@
   text-align: right;
 }
 .hrm-session-detail dt {
-  color: #747a70;
+  color: #62695f;
 }
 .hrm-session-detail p {
   font-size: 13px;
 }
 .hrm-session-detail p > small {
   display: block;
-  color: #747a70;
+  color: #62695f;
   margin-top: 5px;
 }
 .hrm-session-detail > .button {
@@ -882,7 +894,7 @@
   font-size: 14px;
 }
 html[data-hrm-appearance="neutral"] .app-shell.employee-shell {
-  background: #f7f8fa;
+  background: #eff1f4;
 }
 html[data-hrm-appearance="neutral"] .employee-shell .hrm-clock-card {
   background: #f4f5f1;
@@ -898,6 +910,10 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   display: none;
 }
 @media (max-width: 700px) {
+  /* Employee mobile uses the page content and bottom navigation; hide the old global brand/account bar on every route. */
+  .app-shell.employee-shell > .employee-app-header {
+    display: none !important;
+  }
   html:has(.phone-home),
   body:has(.phone-home) {
     height: 100%;
@@ -908,7 +924,7 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
     height: 100dvh;
     min-height: 0;
     overflow: hidden;
-    background: #f7f8fd;
+    background: #f0f2f7;
   }
   .employee-shell:has(.phone-home) > .employee-app-header,
   .employee-shell:has(.phone-home) .app-footer {
@@ -952,7 +968,7 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
       #6bbce9 0%,
       #c5f0f1 25%,
       #f5faeb 37%,
-      #f7f8fd 47%
+      #f0f2f7 47%
     );
     color: #263b4e;
   }
@@ -1215,12 +1231,13 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   .phone-home-tasks h2 {
     font-size: 16px;
     line-height: 1.3;
+    color: #24364a;
   }
   .phone-home-tasks > div > a {
     display: flex;
     align-items: center;
     font-size: 11px;
-    color: #146da6;
+    color: #14557e;
     min-height: 30px;
     white-space: nowrap;
   }
@@ -1242,7 +1259,7 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   }
   .phone-task-preview strong {
     display: block;
-    color: #51627a;
+    color: #293b52;
     font-size: 12px;
     white-space: nowrap;
     overflow: hidden;
@@ -1251,7 +1268,7 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   .phone-task-preview small {
     display: block;
     font-size: 10px;
-    color: #8593a5;
+    color: #52637a;
     margin-top: 5px;
   }
   .employee-shell:has(.phone-home) > .hrm-bottom-nav {
@@ -1263,14 +1280,8 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   }
   .employee-shell:has(.phone-home) .hrm-bottom-nav a {
     min-height: 54px;
-    background: transparent;
     font-size: 11px;
-    color: #929ba6;
     gap: 5px;
-  }
-  .employee-shell:has(.phone-home) .hrm-bottom-nav a.active {
-    color: #086eac;
-    background: transparent;
   }
 }
 @media (max-width: 700px) and (max-height: 650px) {
@@ -1630,6 +1641,36 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   outline: 2px solid #985035;
   outline-offset: 1px;
 }
+.hrm-messages-header.is-operations {
+  justify-content: flex-start;
+  gap: 6px;
+}
+.hrm-messages-header.is-operations .hrm-operations-back {
+  width: 36px;
+  min-width: 36px;
+  color: #111827;
+  border-radius: 10px;
+}
+.hrm-messages-header.is-operations h1 {
+  color: #111827;
+  font-weight: 700;
+  font-size: 20px;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+.hrm-messages-header.is-operations > div {
+  margin-left: auto;
+  gap: 0;
+}
+.hrm-messages-header.is-operations > div button,
+.hrm-messages-header.is-operations > div a {
+  color: #111827;
+}
+.hrm-messages-header.is-operations > div button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .hrm-task-header-capsule {
   display: flex;
   background: #f0f2eb;
@@ -1743,6 +1784,14 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   margin: 18px auto 0;
   width: min(100%, 320px);
 }
+.hrm-messages > .hrm-card > .hrm-message-actions > .button,
+.hrm-messages > .hrm-card > .hrm-message-actions > .hrm-channel-link {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+  text-align: center;
+}
 .hrm-operation-entry {
   display: flex;
   align-items: center;
@@ -1795,6 +1844,21 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   align-items: center;
   color: #42664e;
   font-size: 13px;
+}
+.hrm-messages .hrm-message-actions > .hrm-channel-link {
+  margin: 0;
+  border: 1px solid #c6dced;
+  border-radius: 9px;
+  padding: 10px 14px;
+  background: #e5f0fa;
+  color: var(--message-blue-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+.hrm-messages .hrm-message-actions > .hrm-channel-link:hover {
+  background: #d7eafb;
+  border-color: #8db6d7;
+  color: var(--message-blue-strong);
 }
 .hrm-messages > .hrm-card > .hrm-empty {
   flex: 1;
@@ -1904,10 +1968,1040 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
     width: 36px;
     min-width: 36px;
   }
+  .hrm-messages-header.is-operations {
+    gap: 4px;
+  }
+  .hrm-messages-header.is-operations h1 {
+    font-size: 17px;
+  }
   .hrm-messages > .hrm-card {
     min-height: 70dvh;
   }
   .hrm-message-feed {
     max-height: 48dvh;
   }
+}
+
+/* Messages follow the home-page hover/selected rhythm with a blue accent. */
+.hrm-messages {
+  --hrm-ink: #334155;
+  --hrm-muted: #566175;
+  --message-blue: #176db4;
+  --message-blue-strong: #155b96;
+  --message-blue-soft: #e5f0fa;
+  --message-blue-border: #9fc3e2;
+}
+.hrm-messages
+  :is(
+    .hrm-task-header button,
+    .hrm-task-header a,
+    .hrm-operation-entry,
+    .hrm-operation-filters button,
+    .hrm-conversation,
+    .hrm-channel-link,
+    .hrm-operation-item,
+    .hrm-operation-actions a,
+    .hrm-card .hrm-section-title > a,
+    .button.secondary
+  ) {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+.hrm-messages .hrm-task-header button,
+.hrm-messages .hrm-task-header a {
+  color: #176db4;
+}
+.hrm-messages .hrm-task-header :is(button, a):hover {
+  background: var(--message-blue-soft);
+  color: var(--message-blue-strong);
+}
+.hrm-messages .hrm-messages-header.is-operations .hrm-operations-back,
+.hrm-messages .hrm-messages-header.is-operations .hrm-operations-back:hover {
+  color: #111827;
+}
+.hrm-messages
+  :is(.hrm-task-header button, .hrm-task-header a, a, button):focus-visible {
+  outline: 2px solid #176db4;
+  outline-offset: 2px;
+}
+.hrm-messages .hrm-operation-entry {
+  background: #f4f8fc;
+  border-color: #d6e5f1;
+  color: #23547d;
+  box-shadow: 0 2px 0 #244d6d10;
+}
+.hrm-messages-index > .hrm-operation-entry {
+  background: white;
+  color: #202632;
+  margin-bottom: 12px;
+}
+.hrm-messages-index > .hrm-operation-entry > svg {
+  background: #176db4;
+  color: #fff2b8;
+}
+.hrm-messages > .hrm-message-list {
+  border-radius: 18px;
+}
+.hrm-message-list:has(> .hrm-empty) {
+  justify-content: center;
+}
+.hrm-messages > .hrm-message-list > .hrm-empty {
+  flex: none;
+  min-height: 0;
+  padding: 20px 0 6px;
+  text-align: center;
+}
+.hrm-message-list > .hrm-empty > svg {
+  box-sizing: content-box;
+  padding: 18px;
+  border-radius: 50%;
+  background: #eef3f7;
+}
+.hrm-message-detail-form,
+.hrm-operation-empty {
+  padding: 18px;
+  background: #fff;
+  border-radius: 14px;
+}
+.hrm-operation-empty {
+  min-height: 58dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  color: #56657a;
+  gap: 12px;
+  text-align: center;
+}
+.hrm-operation-empty > svg {
+  color: #a9b9c9;
+}
+.hrm-message-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+  padding: 12px;
+  background: #e5f0fa;
+  border-radius: 10px;
+  color: #294c68;
+}
+.hrm-message-info svg {
+  flex: none;
+}
+.hrm-messages .hrm-operation-entry > svg {
+  background: #e1edf7;
+  color: #176db4;
+}
+.hrm-messages .hrm-operation-entry small {
+  color: #6d8193;
+}
+.hrm-messages .hrm-operation-entry:hover {
+  background: var(--message-blue-soft);
+  border-color: #6e9fc9;
+  color: #174b75;
+  box-shadow: 0 3px 9px #244d6d18;
+}
+.hrm-messages .hrm-channel-link,
+.hrm-messages .hrm-operation-actions a,
+.hrm-messages .hrm-section-title > a {
+  color: var(--message-blue);
+}
+.hrm-messages
+  :is(
+    .hrm-channel-link,
+    .hrm-operation-actions a,
+    .hrm-section-title > a
+  ):hover {
+  color: var(--message-blue-strong);
+}
+.hrm-messages .hrm-conversation {
+  border-radius: 9px;
+  padding-right: 10px;
+  padding-left: 10px;
+}
+.hrm-messages .hrm-conversation > svg {
+  color: var(--message-blue);
+}
+.hrm-messages .hrm-conversation:hover {
+  background: #f0f6fc;
+  border-bottom-color: #b7d1e7;
+  color: #214d70;
+}
+.hrm-messages .hrm-operation-filters button {
+  color: #45647e;
+  border-color: #d5e2ed;
+}
+.hrm-messages .hrm-operation-filters button:hover:not([aria-pressed="true"]) {
+  background: var(--message-blue-soft);
+  border-color: #8db6d7;
+  color: #1f527c;
+  box-shadow: 0 3px 9px #244d6d12;
+}
+.hrm-messages .hrm-operation-filters button[aria-pressed="true"] {
+  background: var(--message-blue);
+  border-color: var(--message-blue);
+  color: #fff;
+}
+.hrm-messages .hrm-operation-filters button[aria-pressed="true"]:hover {
+  background: var(--message-blue-strong);
+  border-color: var(--message-blue-strong);
+  color: #fff;
+}
+.hrm-messages .hrm-operation-item {
+  border-color: #dce7f0;
+}
+.hrm-messages .hrm-operation-item:hover {
+  background: #f8fbfe;
+  border-color: var(--message-blue-border);
+  box-shadow: 0 3px 9px #244d6d12;
+}
+.hrm-messages .hrm-operation-note {
+  color: #566175;
+}
+.hrm-messages .hrm-empty > svg {
+  color: var(--message-blue);
+}
+.hrm-messages .hrm-operation-icon {
+  color: var(--message-blue);
+}
+.hrm-messages .hrm-message {
+  background: #f0f6fc;
+  color: #334155;
+}
+.hrm-messages .hrm-message.is-mine {
+  background: #e5f0fa;
+}
+.hrm-messages .hrm-message small {
+  color: #63778a;
+}
+.hrm-messages .hrm-operation-actions a:hover {
+  color: var(--message-blue-strong);
+}
+.hrm-messages .button.secondary:hover:not(:disabled) {
+  background: var(--message-blue-soft);
+  border-color: #85aed0;
+  color: var(--message-blue-strong);
+}
+.hrm-messages .button:hover:not(:disabled) {
+  background: var(--message-blue-strong);
+  border-color: var(--message-blue-strong);
+  color: #fff;
+}
+.hrm-messages .hrm-operation-filters button[aria-pressed="true"]:active,
+.hrm-messages .button:not(.secondary):active:not(:disabled) {
+  background: var(--message-blue-strong);
+  border-color: var(--message-blue-strong);
+  color: #fff;
+}
+.hrm-messages .hrm-operation-entry:active,
+.hrm-messages .hrm-conversation:active,
+.hrm-messages .button.secondary:active:not(:disabled) {
+  background: var(--message-blue-soft);
+  border-color: #85aed0;
+  color: var(--message-blue-strong);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hrm-messages
+    :is(
+      .hrm-task-header button,
+      .hrm-task-header a,
+      .hrm-operation-entry,
+      .hrm-operation-filters button,
+      .hrm-conversation,
+      .hrm-channel-link,
+      .hrm-operation-item,
+      .hrm-operation-actions a,
+      .hrm-card .hrm-section-title > a,
+      .button.secondary
+    ) {
+    transition: none;
+  }
+}
+
+/* Home request center: one type scale, submitted status and grouped forms. */
+.employee-shell .main-content:has(.hrm-request-center) {
+  padding-top: 0;
+}
+.hrm-request-center {
+  --request-ink: #171717;
+  --request-muted: #566175;
+  --request-blue: #176db4;
+  padding-bottom: 24px;
+  color: var(--request-ink);
+}
+.hrm-request-header {
+  margin: 0 -24px 18px;
+  padding: 12px 24px;
+  border-bottom-color: #e5e7eb;
+  background: #fff;
+}
+.hrm-request-header > div {
+  min-width: 0;
+}
+.hrm-request-header h1 {
+  color: var(--request-ink);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.hrm-request-header p {
+  margin: 4px 0 0;
+  color: var(--request-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.hrm-request-header > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  color: var(--request-blue);
+  border-radius: 12px;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.hrm-request-header > a:hover {
+  color: #155b96;
+  background: #e5f0fa;
+}
+.hrm-request-filters {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 16px;
+  overflow-x: auto;
+}
+.hrm-request-filters button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #e1e5ea;
+  border-radius: 9px;
+  background: #eceef1;
+  color: #344054;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+.hrm-request-filters button:hover:not([aria-pressed="true"]) {
+  border-color: #91b9d9;
+  background: #eaf3fb;
+  color: #174f7b;
+}
+.hrm-request-filters button[aria-pressed="true"] {
+  border-color: var(--request-blue);
+  background: var(--request-blue);
+  color: #fff;
+}
+.hrm-request-list {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 20px;
+}
+.hrm-request-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #e4e7ec;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 2px 8px #1c27330a;
+}
+.hrm-request-card-icon,
+.hrm-request-category-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  border-radius: 13px;
+}
+.hrm-request-card-icon.blue,
+.hrm-request-category-icon.blue {
+  color: #176db4;
+  background: #e5f2fb;
+}
+.hrm-request-card-icon.amber,
+.hrm-request-category-icon.amber {
+  color: #c47718;
+  background: #fff3e2;
+}
+.hrm-request-card-icon.violet,
+.hrm-request-category-icon.violet {
+  color: #75599d;
+  background: #f1ebf8;
+}
+.hrm-request-card-icon.green,
+.hrm-request-category-icon.green {
+  color: #37814d;
+  background: #e8f5eb;
+}
+.hrm-request-card-icon.neutral,
+.hrm-request-category-icon.neutral {
+  color: #566175;
+  background: #e9ecf0;
+}
+.hrm-request-card-content {
+  flex: 1;
+  min-width: 0;
+}
+.hrm-request-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hrm-request-card-heading h2 {
+  margin: 0;
+  color: var(--request-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.hrm-request-card-heading .badge {
+  flex: 0 0 auto;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.hrm-request-card-summary {
+  margin: 7px 0 4px;
+  color: #344054;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.hrm-request-card-reason {
+  margin: 0;
+  color: #475467;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.hrm-request-card-content > small {
+  display: block;
+  margin-top: 8px;
+  color: var(--request-muted);
+  font-size: 12px;
+}
+.hrm-request-detail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 40px;
+  margin-top: 4px;
+  color: var(--request-blue);
+  font-size: 13px;
+  font-weight: 500;
+}
+.hrm-request-detail-link:hover {
+  color: #155b96;
+}
+.hrm-request-create-bar {
+  display: flex;
+  justify-content: flex-end;
+  position: sticky;
+  bottom: 16px;
+  margin-top: 12px;
+  padding: 10px 0;
+  pointer-events: none;
+}
+.hrm-request-create-bar .button {
+  pointer-events: auto;
+  min-height: 48px;
+  padding: 11px 18px;
+  background: var(--request-blue);
+  border-color: var(--request-blue);
+  color: #fff;
+  box-shadow: 0 5px 16px #174f7b2b;
+}
+.hrm-request-create-bar .button:hover:not(:disabled) {
+  background: #155b96;
+  border-color: #155b96;
+}
+.hrm-request-category-list {
+  display: grid;
+  gap: 18px;
+  max-height: min(64dvh, 620px);
+  overflow-y: auto;
+  padding: 0 2px 2px;
+}
+.hrm-request-category-group h3 {
+  margin: 0 0 8px;
+  color: #475467;
+  font-size: 14px;
+  font-weight: 600;
+}
+.hrm-request-category-group > div {
+  overflow: hidden;
+  border: 1px solid #e4e7ec;
+  border-radius: 15px;
+  background: #fff;
+}
+.hrm-request-category-group :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid #eaecf0;
+  background: #fff;
+  color: #566175;
+  text-align: left;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.hrm-request-category-group > div > :last-child {
+  border-bottom: 0;
+}
+.hrm-request-category-group :is(a, button):hover {
+  background: #f1f7fc;
+  color: #155b96;
+}
+.hrm-request-category-icon {
+  width: 44px;
+  height: 44px;
+  flex-basis: 44px;
+}
+.hrm-request-category-copy {
+  flex: 1;
+  min-width: 0;
+}
+.hrm-request-category-copy strong {
+  display: block;
+  color: #171717;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.hrm-request-category-copy small {
+  display: block;
+  margin-top: 3px;
+  color: #566175;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.hrm-request-form-note {
+  margin: 0 0 14px;
+  color: #566175;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.hrm-request-center :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid #176db4;
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .employee-shell .main-content:has(.hrm-request-center) {
+    padding: 0 12px calc(142px + env(safe-area-inset-bottom));
+  }
+  .hrm-request-header {
+    margin: 0 -12px 14px;
+    padding: 10px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .hrm-request-header h1 {
+    font-size: 21px;
+  }
+  .hrm-request-header p {
+    font-size: 12px;
+  }
+  .hrm-request-card {
+    gap: 11px;
+    padding: 14px;
+    border-radius: 15px;
+  }
+  .hrm-request-card-icon {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+  .hrm-request-card-heading {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .hrm-request-card-heading h2 {
+    font-size: 15px;
+  }
+  .hrm-request-card-summary,
+  .hrm-request-card-reason {
+    font-size: 13px;
+  }
+  .hrm-request-create-bar {
+    position: sticky;
+    z-index: 5;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    justify-content: stretch;
+    margin: 16px 0 0;
+    padding: 10px 0;
+    background: linear-gradient(180deg, transparent, #f8f8f5 35%);
+  }
+  .hrm-request-create-bar .button {
+    width: 100%;
+    justify-content: center;
+    min-height: 48px;
+  }
+  .modal:has(.hrm-request-category-list) {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    max-height: 82dvh;
+    padding: 22px 16px calc(18px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+    transform: none;
+    animation: none;
+  }
+  .modal:has(.hrm-request-category-list) .hrm-request-category-list {
+    max-height: calc(82dvh - 110px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hrm-request-center :is(a, button) {
+    transition: none;
+  }
+}
+
+.hrm-request-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.hrm-request-header h1 {
+  flex: 1;
+  font-size: clamp(16px, 4.8vw, 22px);
+}
+.hrm-request-header > a:first-child {
+  color: var(--request-ink);
+}
+.hrm-request-filters {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.hrm-request-filters button:first-child {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  padding: 0;
+  background: white;
+}
+.hrm-request-filter-form,
+.hrm-request-kind-options {
+  display: grid;
+  gap: 12px;
+}
+.hrm-request-filter-form fieldset {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #dce3eb;
+  border-radius: 12px;
+}
+.hrm-request-filter-form select {
+  width: 100%;
+}
+.hrm-request-filter-form .button {
+  justify-content: center;
+  background: #176db4;
+  color: white;
+}
+.hrm-request-kind-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+@media (max-width: 700px) {
+  .employee-shell .main-content:has(.hrm-request-center) {
+    padding: 0;
+    background: #f2f4f6;
+  }
+  .employee-shell:has(.hrm-request-center) > .hrm-bottom-nav {
+    display: none;
+  }
+  .hrm-request-center {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding: 0;
+  }
+  .hrm-request-header {
+    margin: 0;
+    padding: 8px 10px;
+  }
+  .hrm-request-filters {
+    margin: 0;
+    padding: 8px 12px;
+    background: white;
+  }
+  .hrm-request-filters button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .hrm-request-results {
+    flex: 1;
+    padding: 12px;
+  }
+  .hrm-request-create-bar {
+    position: static;
+    margin: 0;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    background: white;
+    border-top: 1px solid #e5e7eb;
+    pointer-events: auto;
+  }
+  .modal.hrm-request-sheet {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    max-height: 88dvh;
+    overflow-y: auto;
+    padding: 20px 16px calc(18px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    transform: none;
+    animation: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .hrm-messages-index {
+    font-family:
+      "SF Pro Display",
+      -apple-system,
+      "Be Vietnam Pro",
+      sans-serif;
+  }
+  .hrm-messages-index .hrm-messages-header h1 {
+    color: #182131;
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .hrm-messages-index .hrm-messages-header svg {
+    stroke-width: 2.4;
+  }
+  .hrm-messages-index > .hrm-operation-entry strong {
+    font-size: 17px;
+  }
+  .hrm-messages-index > .hrm-operation-entry small {
+    font-size: 13px;
+    color: #505e70;
+  }
+  .hrm-messages-index > .hrm-operation-entry > svg {
+    box-sizing: border-box;
+    width: 48px;
+    height: 48px;
+    padding: 12px;
+  }
+  .hrm-messages-index .hrm-message-list > .hrm-empty > svg {
+    color: #65758a;
+    stroke-width: 2.5;
+    margin-bottom: 14px;
+  }
+  .hrm-messages-index .hrm-message-list > .hrm-empty h2 {
+    font-size: 19px;
+    line-height: 1.3;
+    color: #182131;
+  }
+  .hrm-messages-index .hrm-message-list > .hrm-empty p {
+    max-width: 270px;
+    margin: 6px auto 0;
+    font-size: 14px;
+    color: #505e70;
+  }
+  .hrm-messages-index .hrm-message-list > .hrm-message-actions {
+    gap: 12px;
+    width: min(100%, 300px);
+  }
+  .hrm-messages-index .hrm-message-actions > .button {
+    position: relative;
+    padding-inline: 42px;
+    min-height: 48px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    background: #135f99;
+    border-color: #135f99;
+    color: #fff;
+  }
+  .hrm-messages-index .hrm-message-actions > .button.secondary:not(:hover) {
+    background: #f6f9fc;
+    border-color: #d9e2eb;
+    color: #25364a;
+  }
+  .hrm-messages-index .hrm-message-actions > .button > svg {
+    position: absolute;
+    inset-inline-start: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    stroke-width: 2.5;
+  }
+}
+
+.hrm-messages .hrm-operation-entry > .hrm-operation-bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #145a8c;
+  color: #ffcc48;
+}
+.hrm-operation-count {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 3px;
+  border: 2px solid white;
+  border-radius: 999px;
+  background: #c9233b;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+}
+.hrm-messages .hrm-message-list > .hrm-message-actions {
+  align-self: center;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  margin-inline: auto;
+}
+.hrm-messages .hrm-message-list > .hrm-message-actions > .button {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-inline: 42px;
+}
+.hrm-messages .hrm-message-list > .hrm-message-actions > .button > svg {
+  position: absolute;
+  inset-inline-start: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+@media (max-width: 700px) {
+  .phone-home-hero[data-phase] .phone-landscape {
+    background-image:
+      linear-gradient(90deg, #101c34d9, #101c3480), var(--phone-cover);
+    background-position: center;
+    background-size: cover;
+  }
+  .phone-home-hero[data-phase] .phone-landscape > i {
+    display: none;
+  }
+  .phone-home-hero[data-phase="morning"] {
+    --phone-cover: url("/home-covers/morning.webp");
+  }
+  .phone-home-hero[data-phase="noon"] {
+    --phone-cover: url("/home-covers/noon.webp");
+  }
+  .phone-home-hero[data-phase="afternoon"] {
+    --phone-cover: url("/home-covers/afternoon.webp");
+  }
+  .phone-home-hero[data-phase="night"] {
+    --phone-cover: url("/home-covers/night.webp");
+  }
+  .phone-home-hero[data-phase] .phone-landscape {
+    background-color: #283952;
+  }
+  .phone-home-hero[data-phase] > p,
+  .phone-home-hero[data-phase]
+    :is(h1, .phone-home-person strong, .phone-home-person div > span) {
+    color: #fff;
+  }
+  .phone-home-hero[data-phase] .phone-home-person div > span {
+    background: transparent;
+  }
+  .phone-custom-cover {
+    position: absolute;
+    inset: 0 -14px;
+    width: calc(100% + 28px);
+    height: 100%;
+    object-fit: cover;
+    z-index: -1;
+    filter: brightness(0.48);
+  }
+  .phone-home-hero:has(.phone-custom-cover) .phone-landscape {
+    display: none;
+  }
+  .phone-cover-controls {
+    position: absolute;
+    top: 6px;
+    right: 3px;
+    display: grid;
+    justify-items: end;
+    gap: 3px;
+  }
+  .phone-cover-picker,
+  .phone-cover-controls button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 36px;
+    padding: 3px 6px;
+    background: #17283be8;
+    color: #fff;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+  .phone-cover-picker:focus-within {
+    outline: 2px solid white;
+  }
+  .phone-cover-picker input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .phone-cover-error {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 4px 8px;
+    background: #fff1f1;
+    color: #851d2a;
+    border-radius: 6px;
+    font-size: 11px;
+  }
+}
+
+.employee-route-back {
+  display: none;
+}
+.app-shell .employee-back-button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #171717;
+}
+.app-shell .employee-back-button:hover {
+  color: #171717;
+  background: #edf2f7;
+}
+.app-shell .employee-back-button:focus-visible {
+  outline: 2px solid #176db4;
+  outline-offset: 2px;
+}
+.app-shell .employee-back-button.mobile-schedule-back {
+  display: none;
+}
+@media (max-width: 700px) {
+  .employee-shell .employee-route-back {
+    display: flex;
+    margin-bottom: 8px;
+  }
+  .employee-shell .employee-back-button.mobile-schedule-back {
+    display: inline-grid;
+  }
+}
+
+.phone-avatar-edit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.phone-avatar-camera {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #145d98;
+  color: white;
+}
+.phone-avatar-edit img {
+  object-fit: cover;
+}
+.phone-image-options {
+  display: grid;
+  gap: 10px;
+}
+.phone-image-options .phone-cover-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.phone-image-options button {
+  min-height: 44px;
+}
+
+.hrm-clock-sheet .hrm-wifi-preview {
+  background: #eaf2fa;
+  padding: 4px 14px;
+}
+.hrm-clock-sheet .hrm-wifi-preview dl > div {
+  grid-template-columns: minmax(105px, 35%) minmax(0, 1fr);
+  align-items: center;
+  border-color: #d7e5f1;
+}
+.hrm-clock-sheet .hrm-wifi-preview dl > div:last-child {
+  border: 0;
+}
+.hrm-clock-sheet .hrm-wifi-preview dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #3e566d;
+}
+.hrm-clock-sheet .hrm-wifi-preview a {
+  color: #145d98;
+}
+.hrm-sheet-notice {
+  padding: 10px 12px;
+  margin: 0;
+  background: #eff5fa;
+  border-radius: 10px;
+  color: #344c64;
+  font-size: 13px;
+}
+.hrm-sheet-notice button {
+  min-height: 44px;
+  color: #145d98;
+  background: transparent;
+}
+.hrm-clock-sheet .hrm-sheet-submit > .button {
+  background: #125d97;
+  color: white;
 }

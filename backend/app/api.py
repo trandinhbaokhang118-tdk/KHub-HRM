@@ -1261,6 +1261,47 @@ def my_schedule(pid: str | None = None, user=Depends(actor), db=Depends(get_db))
     ]
 
 
+@router.get("/me/schedule/shared")
+def my_shared_schedule(pid: str, user=Depends(actor), db=Depends(get_db)):
+    """Published assignment projection for coworkers in the actor's branch."""
+    own_employee(db, user)
+    svc.scoped(db, m.Period, pid, user.branch_id)
+    rows = db.execute(
+        select(m.ActiveAssignment, m.Employee)
+        .join(m.Employee, m.Employee.id == m.ActiveAssignment.employee_id)
+        .join(m.Assignment, m.Assignment.id == m.ActiveAssignment.assignment_id)
+        .join(m.Schedule, m.Schedule.id == m.Assignment.schedule_id)
+        .where(
+            m.ActiveAssignment.period_id == pid,
+            m.ActiveAssignment.branch_id == user.branch_id,
+            m.Schedule.state == "published",
+            m.Employee.active.is_(True),
+        )
+        .order_by(m.ActiveAssignment.start_at, m.Employee.name)
+    ).all()
+    result = []
+    for active, employee in rows:
+        assignment = db.get(m.Assignment, active.assignment_id)
+        shift = db.get(m.Shift, assignment.shift_id)
+        result.append(
+            {
+                "assignment_id": assignment.id,
+                "employee_id": employee.id,
+                "employee_name": employee.name,
+                "department_id": employee.department_id,
+                "department_name": (
+                    db.get(m.Department, employee.department_id).name
+                    if employee.department_id
+                    and db.get(m.Department, employee.department_id)
+                    else "Chưa phân bộ phận"
+                ),
+                "requirement_id": assignment.requirement_id,
+                "shift": svc.shift_dict(db, shift),
+            }
+        )
+    return result
+
+
 @router.get("/periods/{pid}/swap-options")
 def swap_options(pid: str, user=Depends(actor), db=Depends(get_db)):
     emp = own_employee(db, user)
@@ -1711,6 +1752,19 @@ def notifications(user=Depends(actor), db=Depends(get_db)):
             .limit(100)
         ).all()
     ]
+
+
+@router.patch("/notifications/read-all")
+def notifications_read_all(user=Depends(actor), db=Depends(get_db)):
+    items = db.scalars(
+        select(m.Notification).where(
+            m.Notification.user_id == user.id,
+            m.Notification.read.is_(False),
+        )
+    ).all()
+    for item in items:
+        item.read = True
+    return {"ok": True, "updated": len(items)}
 
 
 @router.patch("/notifications/{nid}")

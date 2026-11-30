@@ -11,6 +11,8 @@ import {
   EmployeeMobileAccount,
   EmployeeMobileAttendance,
 } from "./pages/EmployeeMobile";
+import { EmployeeBackButton } from "./EmployeeBackButton";
+import { EmployeeRequestCenter } from "./pages/EmployeeRequestCenter";
 import { AccountSecurityPage } from "./pages/AccountSecurity";
 import { EmployeeAccountMenu, LogoutControl } from "./AccountMenu";
 import { HeaderTools } from "./HeaderTools";
@@ -954,6 +956,21 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
             </div>
           </header>
           <main id="main" className="main-content">
+            {me.role === "employee" &&
+              !me.can_manage_branch &&
+              ![
+                "/app",
+                "/employee",
+                "/employee/work",
+                "/employee/messages",
+                "/employee/account",
+                "/employee/request-center",
+                "/my-schedule",
+              ].includes(location.pathname.replace(/\/$/, "")) && (
+                <div className="employee-route-back">
+                  <EmployeeBackButton />
+                </div>
+              )}
             {periods.isLoading ? (
               <Loading variant="dashboard" label="Đang tải tuần làm việc…" />
             ) : periods.error ? (
@@ -1012,6 +1029,16 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       <Route
                         path="/employee/requests"
                         element={<EmployeeServiceRequests />}
+                      />
+                      <Route
+                        path="/employee/request-center"
+                        element={
+                          me.role === "employee" && !me.can_manage_branch ? (
+                            <EmployeeRequestCenter />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
                       />
                       <Route
                         path="/employee/history"

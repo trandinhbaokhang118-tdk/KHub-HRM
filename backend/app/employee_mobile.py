@@ -84,6 +84,11 @@ def operations(user=Depends(actor), db=Depends(get_db)):
         "advance": "Tạm ứng lương",
         "salary_review": "Đề nghị điều chỉnh lương",
         "feedback": "Góp ý / báo lỗi",
+        "late_arrival": "Xin đi muộn",
+        "early_departure": "Xin về sớm",
+        "leave_workplace": "Xin phép ra ngoài",
+        "shift_cover": "Nhờ làm thay",
+        "shift_rotation": "Xoay ca",
     }
     for r in db.scalars(
         requests_stmt.order_by(m.StaffServiceRequest.created_at.desc()).limit(50)
@@ -93,6 +98,11 @@ def operations(user=Depends(actor), db=Depends(get_db)):
             "request",
             labels[r.kind],
             f"{db.get(m.User, r.user_id).name} · {r.status}\n{r.reason}"
+            + (
+                "\n" + " · ".join(f"{key}: {value}" for key, value in r.details.items())
+                if r.details
+                else ""
+            )
             + (f"\nKết quả: {r.decision_reason}" if r.decision_reason else ""),
             r.created_at,
             "/employee/requests",
@@ -378,12 +388,155 @@ def request_dto(db, row):
         name=db.get(m.User, row.user_id).name,
         kind=row.kind,
         amount_vnd=row.amount_vnd,
+        details=row.details,
         reason=row.reason,
         status=row.status,
         decision_reason=row.decision_reason,
         version=row.version,
         created_at=row.created_at,
     )
+
+
+@router.get("/my-requests")
+def my_requests(user=Depends(actor), db=Depends(get_db)):
+    eligible(db, user)
+    if user.role != "employee":
+        raise HTTPException(403, "Danh sách này chỉ dành cho yêu cầu của nhân viên.")
+    employee = own_employee(db, user)
+    rows = []
+
+    def add(key, kind, title, status, summary, reason, created_at, href):
+        rows.append(
+            dict(
+                id=key,
+                kind=kind,
+                title=title,
+                status=status,
+                summary=summary,
+                reason=reason,
+                created_at=created_at,
+                href=href,
+            )
+        )
+
+    for item in db.scalars(
+        select(m.WorkCorrection)
+        .where(
+            m.WorkCorrection.branch_id == user.branch_id,
+            m.WorkCorrection.employee_id == employee.id,
+        )
+        .order_by(m.WorkCorrection.created_at.desc())
+        .limit(50)
+    ):
+        add(
+            "correction:" + item.id,
+            "attendance_correction",
+            "Bổ sung công",
+            item.status,
+            f"{item.start_at.isoformat()} → {item.end_at.isoformat()}",
+            item.reason,
+            item.created_at,
+            "/attendance?tab=requests",
+        )
+    for item in db.scalars(
+        select(m.LeaveRequest)
+        .where(
+            m.LeaveRequest.branch_id == user.branch_id,
+            m.LeaveRequest.employee_id == employee.id,
+        )
+        .order_by(m.LeaveRequest.created_at.desc())
+        .limit(50)
+    ):
+        add(
+            "leave:" + item.id,
+            "leave",
+            db.get(m.LeaveType, item.type_id).name,
+            item.status,
+            f"{item.start_at.isoformat()} → {item.end_at.isoformat()}",
+            item.reason,
+            item.created_at,
+            "/leave",
+        )
+    for item in db.scalars(
+        select(m.Swap)
+        .where(
+            m.Swap.branch_id == user.branch_id,
+            m.Swap.requester_id == employee.id,
+        )
+        .order_by(m.Swap.created_at.desc())
+        .limit(50)
+    ):
+        source = db.get(m.Assignment, item.source_id)
+        target = db.get(m.Assignment, item.target_id)
+        source_shift = db.get(m.Shift, source.shift_id)
+        target_shift = db.get(m.Shift, target.shift_id)
+        add(
+            "swap:" + item.id,
+            "swap",
+            "Đổi ca",
+            item.status,
+            f"{source_shift.label} ↔ {target_shift.label}",
+            item.reason,
+            item.created_at,
+            "/swaps",
+        )
+    for item in db.scalars(
+        select(m.ProfileRequest)
+        .where(
+            m.ProfileRequest.branch_id == user.branch_id,
+            m.ProfileRequest.employee_id == employee.id,
+        )
+        .order_by(m.ProfileRequest.created_at.desc())
+        .limit(50)
+    ):
+        add(
+            "profile:" + item.id,
+            "profile",
+            "Cập nhật hồ sơ",
+            item.status,
+            item.name,
+            item.reason,
+            item.created_at,
+            "/profiles",
+        )
+    service_labels = {
+        "advance": "Tạm ứng lương",
+        "salary_review": "Đề nghị điều chỉnh lương",
+        "feedback": "Góp ý / báo lỗi",
+        "late_arrival": "Xin đi muộn",
+        "early_departure": "Xin về sớm",
+        "leave_workplace": "Xin phép ra ngoài",
+        "shift_cover": "Nhờ làm thay",
+        "shift_rotation": "Xoay ca",
+    }
+    for item in db.scalars(
+        select(m.StaffServiceRequest)
+        .where(
+            m.StaffServiceRequest.branch_id == user.branch_id,
+            m.StaffServiceRequest.user_id == user.id,
+        )
+        .order_by(m.StaffServiceRequest.created_at.desc())
+        .limit(50)
+    ):
+        summary = (
+            " · ".join(str(value) for value in item.details.values())
+            if item.details
+            else (
+                f"{item.amount_vnd:,} đ" if item.amount_vnd else "Đã gửi đến chủ cơ sở"
+            )
+        )
+        add(
+            "service:" + item.id,
+            item.kind,
+            service_labels[item.kind],
+            item.status,
+            summary,
+            item.reason,
+            item.created_at,
+            "/employee/requests",
+        )
+    rows.sort(key=lambda item: (item["created_at"], item["id"]), reverse=True)
+    return rows[:200]
 
 
 @router.get("/requests")
@@ -407,9 +560,19 @@ def requests(page: int = Query(1, ge=1), user=Depends(actor), db=Depends(get_db)
 
 
 class ServiceRequest(Schema):
-    kind: Literal["advance", "salary_review", "feedback"]
+    kind: Literal[
+        "advance",
+        "salary_review",
+        "feedback",
+        "late_arrival",
+        "early_departure",
+        "leave_workplace",
+        "shift_cover",
+        "shift_rotation",
+    ]
     amount_vnd: int | None = Field(default=None, strict=True, ge=1, le=1000000000)
     reason: str = Field(min_length=10, max_length=1000)
+    details: dict[str, str] = Field(default_factory=dict)
     client_key: str = Field(min_length=8, max_length=80)
 
 
@@ -421,6 +584,45 @@ def create_request(data: ServiceRequest, user=Depends(actor), db=Depends(get_db)
         raise HTTPException(403, "Chức năng gửi dành cho nhân viên.")
     if len(data.reason.strip()) < 10 or data.kind == "advance" and not data.amount_vnd:
         raise HTTPException(422, "Nhập lý do đủ 10 ký tự và số tiền khi tạm ứng.")
+    detail_keys = {
+        "late_arrival": {"day", "time"},
+        "early_departure": {"day", "time"},
+        "leave_workplace": {"day", "start_time", "end_time"},
+        "shift_cover": {"day", "shift", "colleague"},
+        "shift_rotation": {"day", "shift"},
+    }
+    required_detail_keys = {
+        "late_arrival": {"day", "time"},
+        "early_departure": {"day", "time"},
+        "leave_workplace": {"day", "start_time", "end_time"},
+        "shift_cover": {"day", "shift"},
+        "shift_rotation": {"day", "shift"},
+    }
+    if data.kind in detail_keys:
+        allowed = detail_keys[data.kind]
+        if set(data.details) - allowed or not required_detail_keys[data.kind].issubset(
+            data.details
+        ):
+            raise HTTPException(422, "Thiếu hoặc thừa thông tin cho loại yêu cầu.")
+        if any(
+            not value.strip() or len(value) > 120 for value in data.details.values()
+        ):
+            raise HTTPException(422, "Thông tin yêu cầu không hợp lệ.")
+        try:
+            from datetime import date, time
+
+            date.fromisoformat(data.details["day"])
+            if "time" in data.details:
+                time.fromisoformat(data.details["time"])
+            if "start_time" in data.details:
+                start_time = time.fromisoformat(data.details["start_time"])
+                end_time = time.fromisoformat(data.details["end_time"])
+                if end_time <= start_time:
+                    raise ValueError
+        except ValueError as exc:
+            raise HTTPException(422, "Ngày hoặc giờ yêu cầu không hợp lệ.") from exc
+    elif data.details:
+        raise HTTPException(422, "Loại yêu cầu này không nhận thông tin lịch.")
     old = db.scalar(
         select(m.StaffServiceRequest).where(
             m.StaffServiceRequest.user_id == user.id,
@@ -428,10 +630,11 @@ def create_request(data: ServiceRequest, user=Depends(actor), db=Depends(get_db)
         )
     )
     if old:
-        if (old.kind, old.reason, old.amount_vnd) != (
+        if (old.kind, old.reason, old.amount_vnd, old.details) != (
             data.kind,
             data.reason.strip(),
             data.amount_vnd,
+            data.details,
         ):
             raise HTTPException(409, "Mã chống trùng đã dùng cho yêu cầu khác.")
         return request_dto(db, old)
