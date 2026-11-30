@@ -1141,3 +1141,6 @@ Lần gặp ERR-013 —30/11/2026 weeklybrowser rerun .weeklytable0, trùngthờ
 - ERR-074 lần gặp30/11: script kiểm tra tệp Git in tên Unicode gặp stdout cp1252. Chuyển kiểm tra bằng git và script UTF8; không sửa tài liệu nguồn.
 - ERR-078: đã khởi tạo main, origin đúng URL; git ls-remote origin exit0 và không có ref. Loại .env, tài liệu học vụ gốc, RAG, output/tmp và evidence chứa dữ liệu cục bộ khỏi Git; giữ nguyên trên đĩa. Quét mẫu private key/API token staged không có kết quả. Chuẩn bị commit/push bằng Git credential helper.
 
+- ERR-078 resolved30/11: git commit tạo8bebcf1; git push -u origin main exit0, remote main được tạo. git ls-remote xác nhận ref. Không cần gh, không force push, không sửa/xóa dữ liệu nguồn.
+- ERR-074 xác nhận30/11: script .venv/Scripts/python.exe với sys.stdout.reconfigure UTF8 chạy exit0;559tệp staged, không tệp trên40MiB.
+

@@ -757,3 +757,6 @@ Chốt dashboard30/11: npm run typecheck và npm run lint cuối exit0. ERR017 r
 ## Đưa mã nguồn lên GitHub —30/11/2026
 Theo yêu cầu trực tiếp: khởi tạo Git main và origin trandinhbaokhang118-tdk/KHub-HRM; remote trống, ls-remote exit0. ERR-078 ghi nhận chưa có Git/gh, dùng Git HTTPS. .gitignore bổ sung tài liệu nguồn và dữ liệu cục bộ/evidence; không xóa file nguồn. Không thay code sản phẩm, không chạy lại test ứng dụng cho thao tác xuất bản Git. Đang commit/push, kết quả xác nhận qua remote ref sau push.
 
+
+GitHub30/11 xác nhận: commit8bebcf1 (559files), git push -u origin main exit0 và git ls-remote origin refs/heads/main khớp commit. ERR-078 resolved; ERR-074 UTF8 scanner exit0. Bản ghi kết quả được commit bổ sung; bước tiếp theo phát triển theo backlog, chưa deploy.
+
