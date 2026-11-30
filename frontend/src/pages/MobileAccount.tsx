@@ -48,7 +48,10 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
     { locale, setLocale } = useLocale();
   const [panel, setPanel] = useState<Panel>(null),
     [accountPage, setAccountPage] = useState(0),
-    [pageTouchStart, setPageTouchStart] = useState<{ x: number; y: number } | null>(null),
+    [pageTouchStart, setPageTouchStart] = useState<{
+      x: number;
+      y: number;
+    } | null>(null),
     [appearance, setAppearance] = useState(
       () => localStorage.getItem(`khub-mobile-appearance:${me.id}`) || "warm",
     ),
@@ -93,7 +96,9 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
     const deltaX = event.changedTouches[0].clientX - pageTouchStart.x;
     const deltaY = event.changedTouches[0].clientY - pageTouchStart.y;
     if (Math.abs(deltaX) > 55 && Math.abs(deltaX) > Math.abs(deltaY) * 1.25) {
-      setAccountPage((page) => Math.max(0, Math.min(2, page + (deltaX < 0 ? 1 : -1))));
+      setAccountPage((page) =>
+        Math.max(0, Math.min(2, page + (deltaX < 0 ? 1 : -1))),
+      );
     }
     setPageTouchStart(null);
   };
@@ -101,15 +106,27 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
     <div className="hrm-page mobile-account" lang={locale}>
       <section className="ma-group ma-identity">
         <div className="ma-profile-shell">
-          <Link className="ma-profile" to="/profiles" aria-label={t("Mở hồ sơ của bạn", "Open your profile")}>
-            <span className="ma-avatar"><Avatar name={me.name} /></span>
+          <Link
+            className="ma-profile"
+            to="/profiles"
+            aria-label={t("Mở hồ sơ của bạn", "Open your profile")}
+          >
+            <span className="ma-avatar">
+              <Avatar name={me.name} />
+            </span>
             <span>
               <strong>{me.name}</strong>
               <small>{me.login || t("Hồ sơ của tôi", "My profile")}</small>
             </span>
             <ChevronRight size={19} />
           </Link>
-          <button className="ma-account-switch" type="button" aria-label={t("Chuyển cơ sở", "Switch workplace")} title={t("Chuyển cơ sở", "Switch workplace")} onClick={() => open("branch")}>
+          <button
+            className="ma-account-switch"
+            type="button"
+            aria-label={t("Chuyển cơ sở", "Switch workplace")}
+            title={t("Chuyển cơ sở", "Switch workplace")}
+            onClick={() => open("branch")}
+          >
             <ArrowLeftRight size={14} />
           </button>
         </div>
@@ -119,44 +136,115 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
           <ChevronRight size={18} />
         </button>
       </section>
-      <nav className="ma-page-tabs" aria-label={t("Trang tài khoản", "Account pages")}>
+      <nav
+        className="ma-page-tabs"
+        aria-label={t("Trang tài khoản", "Account pages")}
+      >
         {accountPages.map(({ label, icon: Icon }, index) => (
-          <button key={label} type="button" aria-current={accountPage === index ? "page" : undefined} onClick={() => setAccountPage(index)}>
-            <Icon size={17} />{label}
+          <button
+            key={label}
+            type="button"
+            aria-current={accountPage === index ? "page" : undefined}
+            onClick={() => setAccountPage(index)}
+          >
+            <Icon size={17} />
+            {label}
           </button>
         ))}
       </nav>
       <div
         className="ma-page-window"
         onTouchStart={(event) => {
-          if (event.touches.length === 1) setPageTouchStart({ x: event.touches[0].clientX, y: event.touches[0].clientY });
+          if (event.touches.length === 1)
+            setPageTouchStart({
+              x: event.touches[0].clientX,
+              y: event.touches[0].clientY,
+            });
           else setPageTouchStart(null);
         }}
         onTouchEnd={handlePageTouchEnd}
         onTouchCancel={() => setPageTouchStart(null)}
       >
-        <div className="ma-page-track" style={{ transform: `translateX(-${accountPage * 100}%)` }}>
-          <section className="ma-page-panel" aria-label={accountPages[0].label} aria-hidden={accountPage !== 0} inert={accountPage !== 0}>
+        <div
+          className="ma-page-track"
+          style={{ transform: `translateX(-${(accountPage * 100) / 3}%)` }}
+        >
+          <section
+            className="ma-page-panel"
+            aria-label={accountPages[0].label}
+            aria-hidden={accountPage !== 0}
+            inert={accountPage !== 0}
+          >
             <div className="ma-group">
-              <Link className="ma-row" to="/profiles"><span>{t("Hồ sơ cá nhân", "Personal profile")}</span><ChevronRight /></Link>
-              <Link className="ma-row" to="/account/security"><ShieldCheck /><span>{t("Bảo mật", "Security")}</span><ChevronRight /></Link>
-              <button className="ma-row" onClick={() => open("notifications")}><Bell /><span>{t("Cài đặt thông báo", "Notification settings")}</span><ChevronRight /></button>
+              <Link className="ma-row" to="/profiles">
+                <span>{t("Hồ sơ cá nhân", "Personal profile")}</span>
+                <ChevronRight />
+              </Link>
+              <Link className="ma-row" to="/account/security">
+                <ShieldCheck />
+                <span>{t("Bảo mật", "Security")}</span>
+                <ChevronRight />
+              </Link>
+              <button className="ma-row" onClick={() => open("notifications")}>
+                <Bell />
+                <span>{t("Cài đặt thông báo", "Notification settings")}</span>
+                <ChevronRight />
+              </button>
             </div>
           </section>
-          <section className="ma-page-panel" aria-label={accountPages[1].label} aria-hidden={accountPage !== 1} inert={accountPage !== 1}>
+          <section
+            className="ma-page-panel"
+            aria-label={accountPages[1].label}
+            aria-hidden={accountPage !== 1}
+            inert={accountPage !== 1}
+          >
             <div className="ma-group">
-              <button className="ma-row" onClick={() => open("appearance")}><Palette /><span>{t("Giao diện", "Appearance")}</span><ChevronRight /></button>
-              <button className="ma-row" onClick={() => open("language")}><span>{t("Ngôn ngữ", "Language")}</span><small>{en ? "🇬🇧 English" : "🇻🇳 Tiếng Việt"}</small><ChevronRight /></button>
-              <div className="ma-row"><span>{t("Phiên bản", "Version")}</span><small>1.0.0</small></div>
+              <button className="ma-row" onClick={() => open("appearance")}>
+                <Palette />
+                <span>{t("Giao diện", "Appearance")}</span>
+                <ChevronRight />
+              </button>
+              <button className="ma-row" onClick={() => open("language")}>
+                <span>{t("Ngôn ngữ", "Language")}</span>
+                <small>{en ? "🇬🇧 English" : "🇻🇳 Tiếng Việt"}</small>
+                <ChevronRight />
+              </button>
+              <div className="ma-row">
+                <span>{t("Phiên bản", "Version")}</span>
+                <small>1.0.0</small>
+              </div>
             </div>
           </section>
-          <section className="ma-page-panel" aria-label={accountPages[2].label} aria-hidden={accountPage !== 2} inert={accountPage !== 2}>
+          <section
+            className="ma-page-panel"
+            aria-label={accountPages[2].label}
+            aria-hidden={accountPage !== 2}
+            inert={accountPage !== 2}
+          >
             <div className="ma-group">
-              <button className="ma-row" onClick={() => open("referral")}><Gift className="ma-gift" /><span>{t("Giới thiệu và nhận thưởng", "Refer and earn")}</span><ChevronRight /></button>
-              <button className="ma-row" onClick={() => open("feedback")}><Headphones /><span>{t("Đóng góp ý kiến, báo lỗi", "Feedback and bug reports")}</span><ChevronRight /></button>
-              <button className="ma-row" onClick={() => open("community")}><Users /><span>{t("Cộng đồng KHub trên Facebook", "KHub Facebook community")}</span><ChevronRight /></button>
+              <button className="ma-row" onClick={() => open("referral")}>
+                <Gift className="ma-gift" />
+                <span>{t("Giới thiệu và nhận thưởng", "Refer and earn")}</span>
+                <ChevronRight />
+              </button>
+              <button className="ma-row" onClick={() => open("feedback")}>
+                <Headphones />
+                <span>
+                  {t("Đóng góp ý kiến, báo lỗi", "Feedback and bug reports")}
+                </span>
+                <ChevronRight />
+              </button>
+              <button className="ma-row" onClick={() => open("community")}>
+                <Users />
+                <span>
+                  {t("Cộng đồng KHub trên Facebook", "KHub Facebook community")}
+                </span>
+                <ChevronRight />
+              </button>
             </div>
-            <section className="ma-group ma-logout"><LogoutControl onLogout={onLogout} /></section>
+            <section className="ma-group ma-logout">
+              <LogoutControl onLogout={onLogout} />
+            </section>
           </section>
         </div>
       </div>
