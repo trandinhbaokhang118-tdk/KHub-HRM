@@ -24,6 +24,10 @@
   text-align: left;
   color: inherit;
 }
+.hrm-messages-header .hrm-notice-heading {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .hrm-operation-item:focus-visible,
 .khub-notice-row:focus-visible {
   outline: 2px solid #176db4;

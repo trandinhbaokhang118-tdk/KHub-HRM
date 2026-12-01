@@ -1,6 +1,7 @@
+import { HeaderMessages } from "./HeaderMessages";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, ListChecks, Headphones, MessageSquare } from "lucide-react";
+import { Search, ListChecks, Headphones } from "lucide-react";
 import { FunctionSearch } from "./FunctionSearch";
 import { Modal } from "./components";
 import { catalogLinks } from "./catalog-links";
@@ -150,13 +151,7 @@ export function HeaderTools() {
           <Headphones size={17} />
           <span>Hỗ trợ</span>
         </button>
-        <button
-          className="icon-button header-messages"
-          aria-label="Tin nhắn đội ngũ"
-          onClick={() => nav("/employee/messages")}
-        >
-          <MessageSquare size={20} />
-        </button>
+        <HeaderMessages />
       </div>
       {panel === "search" && (
         <FunctionSearch

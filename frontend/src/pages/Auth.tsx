@@ -1,3 +1,4 @@
+import { AccessError } from "./AccessError";
 import { LanguageFlag } from "../LanguageFlag";
 import { BrandLogo } from "../Brand";
 import { useEffect, useRef, useState } from "react";
@@ -212,6 +213,7 @@ export function AuthPage({
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
   }, []);
+  const [loginFailure, setLoginFailure] = useState<number | null>(null);
   const [recovered, setRecovered] = useState(false);
   const [googleNotice, setGoogleNotice] = useState(false);
   const googleResult = new URLSearchParams(window.location.search).get(
@@ -282,6 +284,14 @@ export function AuthPage({
         setMfaRequired(true);
         return;
       }
+      if (
+        path === "/auth/login" &&
+        error instanceof ApiError &&
+        (error.status === 0 || error.status === 404 || error.status >= 500)
+      ) {
+        setLoginFailure(error.status);
+        return;
+      }
       throw error;
     } finally {
       inFlight.current = false;
@@ -291,6 +301,14 @@ export function AuthPage({
     if (data.get("password") !== data.get("confirm"))
       throw new Error("Mật khẩu xác nhận chưa khớp. Vui lòng kiểm tra lại.");
   }
+  if (loginFailure !== null)
+    return (
+      <AccessError
+        status={loginFailure}
+        signIn
+        onRetry={() => setLoginFailure(null)}
+      />
+    );
   return (
     <div lang={locale} className={`auth-portal auth-portal--${mode}`}>
       <section

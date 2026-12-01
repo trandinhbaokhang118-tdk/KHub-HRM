@@ -1115,3 +1115,29 @@ Kiểm tra Edge 390px có cảm ứng qua API fixture: focus trên bảng, khôn
 01/12: căn giữa cụm chữ trong nút Chấm công trang chủ mobile bằng hai cột biên đối xứng, tăng tiêu đề lên 23–29px và dòng phụ lên 12px. Diff whitespace qua. Chưa kiểm tra trên thiết bị.
 
 01/12: Tin nhắn vận hành đưa bộ lọc lên một hàng cuộn ngang, thêm Chưa đọc, Đã đọc, Vào ca, Ra ca/kết thúc ca và Bổ sung công từ dữ liệu feed hiện có. Thẻ gọn hơn, toàn thẻ là link và bỏ hàng thao tác. Mở thông báo chưa đọc gửi PATCH hiện có rồi làm mới cache. Prettier, ESLint file và diff whitespace qua. Chưa kiểm tra cảm ứng.
+
+01/12: sửa tin vận hành mở cả danh sách vì bấm thẻ chuyển theo href của nguồn. Bấm thẻ giờ chọn đúng một bản ghi và mở màn chỉ đọc, header quay lại bộ lọc đang dùng. Trang Thông báo mở nội dung từng thẻ bằng hộp thoại chỉ đọc. Hai nơi giữ API đánh dấu đã đọc và đồng bộ cache. Thẻ tin dài có preview hai dòng, chi tiết giữ nguyên nội dung.
+
+Kiểm tra sửa chi tiết thông báo: ESLint bốn file, npm run typecheck và git diff --check phạm vi trang đều exit0. Chưa xác nhận trên điện thoại.
+
+01/12: Trang chủ mobile hiển thị các ca đang diễn ra và sắp tới đã công bố thành thẻ riêng, có tên, giờ Việt Nam, ngày và ghi chú. Nhiều ca cuộn ngang; trang cho cuộn dọc khi có dải ca. API hiện chưa có ghi chú ca nên hiện dấu gạch. Diff whitespace qua, chưa thử trên thiết bị.
+
+01/12: thêm AccessError với ảnh Khub, mã lỗi và nút quay lại. Đường dẫn con xác thực sai và route không khớp trong workspace hiển thị 404. Mật khẩu sai và MFA vẫn xử lý tại form, API login 404/5xx/lỗi mạng mở màn riêng. ESLint các file liên quan và diff whitespace qua. Chưa nghiệm thu trên thiết bị.
+
+01/12: chuông thông báo web có hai tab Từ hệ thống và Yêu cầu nhân viên, chỉnh độ tương phản tiêu đề và mục. Tab yêu cầu gom số chờ duyệt theo quyền và thông báo yêu cầu dịch vụ có event_key theo bản ghi/người nhận, nhận diện cả nội dung cũ. Bỏ câu Không có thông báo khác. Tái dùng hộp thư hệ thống hiện có. ESLint App.tsx, Ruff và diff whitespace qua. Chưa xác nhận trên trình duyệt.
+
+01/12: nút Tin nhắn cạnh chuông trên web mở menu gọn có tìm theo tên, hội thoại gần đây, tin mới, nhóm, kênh và Xem tất cả. Các lựa chọn chuyển tới vùng nội dung Tin nhắn của workspace, giữ sidebar, không mở overlay toàn màn hình. Tái dùng API hội thoại và cache hiện có. ESLint, typecheck và diff check qua. Chưa đo trực quan trên trình duyệt.
+
+01/12: hai bộ lọc thông báo web dùng chung thanh bo góc với nền xanh trượt 200ms, tắt animation theo reduced motion. Tiêu đề 17px, nút và nội dung 13px, thời gian 11px. Giữ họ font ứng dụng. Diff whitespace qua, chưa kiểm tra trình duyệt.
+
+01/12: chuông thông báo trên web dùng các hàng riêng với đường phân cách, biểu tượng theo nhóm nội dung và tiêu đề/số yêu cầu ở hai dòng. Nút dấu tích đôi dùng PATCH /notifications/read-all hiện có và làm mới cache. Số yêu cầu chờ duyệt vẫn phản ánh nghiệp vụ, không bị xóa do đánh dấu đã đọc. ESLint App.tsx và diff whitespace qua. Chưa kiểm trực quan trên trình duyệt.
+
+01/12: màn trạng thái Khub thay lỗi hồ sơ toàn màn hình trong App. Phân biệt lỗi mất mạng, 401/403, 404, máy chủ và bảo trì. Nút Thử lại gọi lại truy vấn, nút về cơ sở gốc chỉ hiện cho 403/404. Mở /maintenance để xem giao diện. VITE_KHUB_MAINTENANCE=1 lúc build bật trang toàn web, mặc định tắt. ApiError code MAINTENANCE ở truy vấn hồ sơ dùng màn bảo trì, 503 thông thường vẫn là dịch vụ tạm không khả dụng. ESLint và diff whitespace qua. Chưa kiểm tra bằng trình duyệt.
+
+01/12 tiếp: Edge Playwright fixture 360px và 1440px xác nhận /maintenance, /login/missing và /employee/messages khi API trả 503 đều hiện đúng tiêu đề, không tràn ngang. Bấm Thử lại ở màn 503 và kiểm tra màn tiếp tục báo lỗi khi API fixture vẫn trả 503. Exit0.
+
+01/12 webloading: CoffeeLoading không render ly nữa; thay bằng RibbonLoadingMark biểu tượng dải gập thành K, dùng compact112px thường/240px full và mobile330px. Giữ role status/label/progress và thời gian flow. Prettier/ESLintexperience/typecheck exit0; chưa browser visual riêng lượt này.
+## Ảnh đại diện trang chủ và tài khoản —01/12/2026
+
+Sửa đồng bộ avatar mobile: trang chủ và tài khoản dùng chung `khub-home-images:{userId}`; cập nhật cùng tab qua custom event, tab khác qua `storage`. Prettier và `npm run typecheck` frontend exit0. Chưa chạy browser/device visual review.
+

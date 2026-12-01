@@ -140,26 +140,94 @@ function RibbonLoadingMark() {
       <div className="ribbon-loading-halo" />
       <svg className="ribbon-loading-logo" viewBox="0 0 320 320" fill="none">
         <defs>
-          <linearGradient id={`${id}-silk`} x1="70" y1="70" x2="255" y2="260" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#fffefa" /><stop offset=".4" stopColor="#fbe9d4" /><stop offset=".7" stopColor="#e4ad82" /><stop offset="1" stopColor="#fff2df" />
+          <linearGradient
+            id={`${id}-silk`}
+            x1="70"
+            y1="70"
+            x2="255"
+            y2="260"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop stopColor="#fffefa" />
+            <stop offset=".4" stopColor="#fbe9d4" />
+            <stop offset=".7" stopColor="#e4ad82" />
+            <stop offset="1" stopColor="#fff2df" />
           </linearGradient>
-          <linearGradient id={`${id}-fold`} x1="140" y1="170" x2="240" y2="265" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#a95b35" /><stop offset=".35" stopColor="#f9ddbd" /><stop offset="1" stopColor="#eb9b65" />
+          <linearGradient
+            id={`${id}-fold`}
+            x1="140"
+            y1="170"
+            x2="240"
+            y2="265"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop stopColor="#a95b35" />
+            <stop offset=".35" stopColor="#f9ddbd" />
+            <stop offset="1" stopColor="#eb9b65" />
           </linearGradient>
           <linearGradient id={`${id}-tile`} x2=".6" y2="1">
-            <stop stopColor="#ffad7a" /><stop offset=".5" stopColor="#ff6235" /><stop offset="1" stopColor="#d92815" />
+            <stop stopColor="#ffad7a" />
+            <stop offset=".5" stopColor="#ff6235" />
+            <stop offset="1" stopColor="#d92815" />
           </linearGradient>
         </defs>
-        <rect className="ribbon-loading-tile" x="26" y="26" width="268" height="268" rx="62" fill={`url(#${id}-tile)`} />
+        <rect
+          className="ribbon-loading-tile"
+          x="26"
+          y="26"
+          width="268"
+          height="268"
+          rx="62"
+          fill={`url(#${id}-tile)`}
+        />
         <g className="ribbon-loading-weave">
-          <path className="ribbon-piece ribbon-piece--stem" d="M82 97Q82 78 101 78H122Q138 78 138 94V246Q138 263 121 263H101Q82 263 82 244Z" fill={`url(#${id}-silk)`} />
-          <path className="ribbon-piece ribbon-piece--back" d="M133 148L249 248Q261 263 245 263H199Q185 263 173 251L117 193Z" fill={`url(#${id}-fold)`} />
-          <path className="ribbon-piece ribbon-piece--upper" d="M116 143L198 81Q204 76 216 76H260Q275 76 264 90L157 184L119 170Q105 162 116 143Z" fill={`url(#${id}-silk)`} />
-          <path className="ribbon-piece ribbon-piece--front" d="M117 144Q109 157 126 167L240 239Q255 250 255 257Q255 263 244 263H199Q185 263 176 258L121 223Q108 215 106 200L104 168Q104 155 117 144Z" fill={`url(#${id}-silk)`} />
-          <path className="ribbon-loading-seam" d="M117 144L201 81Q207 77 218 77H258M117 144Q109 157 126 167L240 239Q253 248 255 257" stroke="#fff9ed" strokeWidth="1.4" strokeLinecap="round" />
-          <path className="ribbon-loading-glint" pathLength="1" d="M82 244V97Q82 78 101 78H122M117 144L201 81Q207 77 218 77H258M117 144Q109 157 126 167L240 239Q253 248 255 257" stroke="#fffdf4" strokeWidth="2.5" strokeLinecap="round" />
+          <path
+            className="ribbon-piece ribbon-piece--stem"
+            d="M82 97Q82 78 101 78H122Q138 78 138 94V246Q138 263 121 263H101Q82 263 82 244Z"
+            fill={`url(#${id}-silk)`}
+          />
+          <path
+            className="ribbon-piece ribbon-piece--back"
+            d="M133 148L249 248Q261 263 245 263H199Q185 263 173 251L117 193Z"
+            fill={`url(#${id}-fold)`}
+          />
+          <path
+            className="ribbon-piece ribbon-piece--upper"
+            d="M116 143L198 81Q204 76 216 76H260Q275 76 264 90L157 184L119 170Q105 162 116 143Z"
+            fill={`url(#${id}-silk)`}
+          />
+          <path
+            className="ribbon-piece ribbon-piece--front"
+            d="M117 144Q109 157 126 167L240 239Q255 250 255 257Q255 263 244 263H199Q185 263 176 258L121 223Q108 215 106 200L104 168Q104 155 117 144Z"
+            fill={`url(#${id}-silk)`}
+          />
+          <path
+            className="ribbon-loading-seam"
+            d="M117 144L201 81Q207 77 218 77H258M117 144Q109 157 126 167L240 239Q253 248 255 257"
+            stroke="#fff9ed"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+          <path
+            className="ribbon-loading-glint"
+            pathLength="1"
+            d="M82 244V97Q82 78 101 78H122M117 144L201 81Q207 77 218 77H258M117 144Q109 157 126 167L240 239Q253 248 255 257"
+            stroke="#fffdf4"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
         </g>
-        <rect className="ribbon-loading-border" x="27" y="27" width="266" height="266" rx="61" stroke="#ffe4c2" strokeWidth="1" pathLength="1" />
+        <rect
+          className="ribbon-loading-border"
+          x="27"
+          y="27"
+          width="266"
+          height="266"
+          rx="61"
+          stroke="#ffe4c2"
+          strokeWidth="1"
+          pathLength="1"
+        />
       </svg>
     </div>
   );
@@ -172,10 +240,9 @@ export function CoffeeLoading({ full = false }: { full?: boolean }) {
       role="status"
       aria-live="polite"
     >
-      <div className="loading-cup-stage">
-        <CoffeeCup />
+      <div className="loading-ribbon-stage-wrap">
+        <RibbonLoadingMark />
       </div>
-      {full && <RibbonLoadingMark />}
       <div>
         <strong>
           {full ? "Một ngày mới đang mở ra." : "Đang chuẩn bị không gian…"}

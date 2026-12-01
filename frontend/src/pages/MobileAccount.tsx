@@ -4,7 +4,7 @@ import { MobileCompany } from "./MobileCompany";
 import { ProfileAddress, ProfileChoice } from "./ProfileEditorOptions";
 import { banks, ethnicities, religions } from "./profile-catalog";
 import type { ReactNode } from "react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { EmployeeBackButton } from "../EmployeeBackButton";
 import type { TouchEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -133,6 +133,25 @@ function accountPreference(key: string, fallback: string) {
   }
 }
 
+function readHomeAvatar(userId: string) {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(`khub-home-images:${userId}`) || "null",
+    );
+    return typeof saved?.avatar === "string" ? saved.avatar : "";
+  } catch {
+    return "";
+  }
+}
+
+function AccountAvatar({ name, src }: { name: string; src: string }) {
+  return src ? (
+    <img className="avatar" src={src} alt="" />
+  ) : (
+    <Avatar name={name} />
+  );
+}
+
 export function MobileAccount({ onLogout }: { onLogout: () => void }) {
   const { me } = useWorkspace(),
     { locale, setLocale } = useLocale();
@@ -155,6 +174,22 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
   const waitingUpdate = useAppUpdate();
   const [updating, setUpdating] = useState(false);
   const [updateError, setUpdateError] = useState(false);
+  const [homeAvatar, setHomeAvatar] = useState(() => readHomeAvatar(me.id));
+  useEffect(() => {
+    const refresh = (event?: Event) => {
+      const detail = (event as CustomEvent<{ userId?: string }> | undefined)
+        ?.detail;
+      if (!detail?.userId || detail.userId === me.id) {
+        setHomeAvatar(readHomeAvatar(me.id));
+      }
+    };
+    window.addEventListener("storage", refresh);
+    window.addEventListener("khub-home-images-change", refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("khub-home-images-change", refresh);
+    };
+  }, [me.id]);
   const clientKey = useRef<string | null>(null);
   const t = (vi: string, english: string) => localText(locale, vi, english);
   const panel =
@@ -710,7 +745,7 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
             onClick={() => open("switch")}
             aria-label={titles.switch}
           >
-            <Avatar name={me.name} />
+            <AccountAvatar name={me.name} src={homeAvatar} />
             <i aria-hidden="true">
               <ArrowLeftRight size={13} />
             </i>
@@ -878,7 +913,10 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
                   <ChevronLeft size={23} />
                 </button>
                 <span className="ma-profile-top-avatar">
-                  <Avatar name={record?.name ?? me.name} />
+                  <AccountAvatar
+                    name={record?.name ?? me.name}
+                    src={homeAvatar}
+                  />
                   <i aria-hidden="true">
                     <Camera size={13} />
                   </i>
@@ -1257,7 +1295,7 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
           {panel === "switch" && (
             <>
               <div className="ma-switch-current">
-                <Avatar name={me.name} />
+                <AccountAvatar name={me.name} src={homeAvatar} />
                 <div>
                   <strong>{me.name}</strong>
                   <small>{me.login}</small>

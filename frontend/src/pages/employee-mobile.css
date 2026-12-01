@@ -910,6 +910,43 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   display: none;
 }
 @media (max-width: 700px) {
+  .phone-home:has(.phone-home-shifts) {
+    grid-template-rows: minmax(120px, auto) 88px minmax(180px, auto) auto auto;
+    align-content: start;
+    overflow-y: auto;
+  }
+  .phone-home-shifts {
+    min-width: 0;
+  }
+  .phone-home-shift-list {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px;
+  }
+  .phone-home-shift-list > a {
+    display: grid;
+    gap: 4px;
+    flex: 0 0 min(235px, 80%);
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: white;
+    color: #2f3743;
+    overflow-wrap: anywhere;
+  }
+  .phone-home-shift-list > a:only-child {
+    flex: 1;
+  }
+  .phone-home-shift-list strong {
+    font-size: 13px;
+  }
+  .phone-home-shift-list :is(small, span) {
+    color: #526173;
+    font-size: 12px;
+  }
+}
+@media (max-width: 700px) {
   /* Employee mobile uses the page content and bottom navigation; hide the old global brand/account bar on every route. */
   .app-shell.employee-shell > .employee-app-header {
     display: none !important;

@@ -1,0 +1,73 @@
+.khub-access-error {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: #f8f7f3;
+  color: #192735;
+  text-align: center;
+}
+.main-content .khub-access-error {
+  min-height: min(620px, 75dvh);
+}
+.khub-access-error-card {
+  width: min(100%, 480px);
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid #e5ddd3;
+  border-radius: 20px;
+  background: white;
+}
+.khub-access-error-art {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px 20px;
+  border-radius: 24px;
+  background: #f6eee5;
+  color: #a74528;
+}
+.khub-access-error-art img {
+  object-fit: contain;
+}
+.khub-access-error-label {
+  display: block;
+  margin-top: 16px;
+  color: #a74528;
+  font-size: 13px;
+  font-weight: 650;
+}
+.khub-access-error h1 {
+  margin: 6px 0 8px;
+  font-size: clamp(24px, 6vw, 32px);
+  line-height: 1.2;
+}
+.khub-access-error p {
+  margin: 0 0 20px;
+  color: #4f5f6e;
+}
+.khub-access-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.khub-access-error-actions > :is(a, button) {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #1064a0;
+  border-radius: 9px;
+  background: #1064a0;
+  color: white;
+  text-decoration: none;
+}
+.khub-access-error-actions > .secondary {
+  background: white;
+  border-color: #cddbe7;
+  color: #234760;
+}
+.khub-access-error-actions > :focus-visible {
+  outline: 2px solid #176db4;
+  outline-offset: 3px;
+}

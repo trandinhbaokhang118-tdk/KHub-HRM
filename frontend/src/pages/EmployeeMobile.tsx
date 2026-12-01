@@ -235,8 +235,15 @@ function PhoneHomeCover({
                     const next = { ...images, [kind]: data };
                     try {
                       localStorage.setItem(imagesKey, JSON.stringify(next));
+                      window.dispatchEvent(
+                        new CustomEvent("khub-home-images-change", {
+                          detail: { userId },
+                        }),
+                      );
                     } catch {
-                      setError("Chưa lưu được ảnh trên thiết bị. Bạn thử lại nhé.");
+                      setError(
+                        "Chưa lưu được ảnh trên thiết bị. Bạn thử lại nhé.",
+                      );
                       return;
                     }
                     setImages(next);
@@ -443,6 +450,26 @@ export function MobileEmployeeHome() {
             </small>
           </Link>
         </nav>
+        {!schedule.error && shifts.length > 0 && (
+          <section className="phone-home-shifts" aria-label="Ca làm việc">
+            <div className="phone-home-shift-list">
+              {shifts.map(({ assignment_id, shift }) => (
+                <Link to="/my-schedule" key={assignment_id}>
+                  <strong>
+                    {shift.label}: {clock(shift.start_at)} –{" "}
+                    {clock(shift.end_at)}
+                  </strong>
+                  <small>
+                    {date(shift.start_at)}
+                    {dayKey(shift.start_at) !== dayKey(shift.end_at) &&
+                      ` → ${date(shift.end_at)}`}
+                  </small>
+                  <span>Ghi chú: —</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
         <section className="phone-home-tasks">
           <div>
             <h2>Công việc cần làm</h2>

@@ -652,6 +652,7 @@ def create_request(data: ServiceRequest, user=Depends(actor), db=Depends(get_db)
         db.add(
             m.Notification(
                 user_id=uid,
+                event_key=f"employee-request:{row.id}:{uid}",
                 message=f"{user.name} gửi yêu cầu nhân viên mới. Mở Tiện ích nhân viên để xử lý."[
                     :300
                 ],

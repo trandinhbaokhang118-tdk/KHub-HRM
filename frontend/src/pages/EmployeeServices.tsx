@@ -1,7 +1,13 @@
+import type { Conversation, MessageEntry } from "../conversations";
 import { NoticeDetail } from "./NoticeDetail";
 import { EmployeeBackButton } from "../EmployeeBackButton";
 import { useState, useRef } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -37,14 +43,6 @@ import { clock, date } from "../time";
 import { OperationalMessages } from "./OperationalMessages";
 import { useOperations, type Operation } from "./useOperations";
 
-type Conversation = {
-  id: string;
-  title: string;
-  members: { id: string; name: string }[];
-  group: boolean;
-  last_message: string | null;
-  updated_at: string;
-};
 type Message = {
   id: string;
   sender_id: string;
@@ -54,19 +52,24 @@ type Message = {
 };
 export function EmployeeMessages() {
   const [entryParams, setEntryParams] = useSearchParams();
+  const entry = useLocation().state?.messageEntry as MessageEntry | undefined;
   const initialFeedback = entryParams.get("feedback");
   const [openedNotice, setOpenedNotice] = useState<Operation | null>(null);
   const [operationsOpen, setOperationsOpen] = useState(false);
   const [subpage, setSubpage] = useState<"feedback" | "channel" | null>(
-    initialFeedback === "idea" || initialFeedback === "bug" ? "feedback" : null,
+    initialFeedback === "idea" || initialFeedback === "bug"
+      ? "feedback"
+      : entry?.mode === "channel"
+        ? "channel"
+        : null,
   );
   const [feedbackKind, setFeedbackKind] = useState<"idea" | "bug">(
     initialFeedback === "bug" ? "bug" : "idea",
   );
   const [feedbackSent, setFeedbackSent] = useState(false);
   const feedbackKey = useRef<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState(entry?.search ?? "");
+  const [searchOpen, setSearchOpen] = useState(Boolean(entry?.search));
   const { me } = useWorkspace();
   const operations = useOperations();
   const unreadOperations =
@@ -91,8 +94,18 @@ export function EmployeeMessages() {
     }
   };
   const [composerVersion, setComposerVersion] = useState(0);
-  const [selected, setSelected] = useState<Conversation | null>(null),
-    [create, setCreate] = useState<"direct" | "group" | null>(null),
+  const [selected, setSelected] = useState<Conversation | null>(() =>
+      entry?.conversationId
+        ? (queryClient
+            .getQueryData<
+              Conversation[]
+            >(["mobile-conversations", me.branch.id, 1])
+            ?.find((item) => item.id === entry.conversationId) ?? null)
+        : null,
+    ),
+    [create, setCreate] = useState<"direct" | "group" | null>(
+      entry?.mode === "direct" || entry?.mode === "group" ? entry.mode : null,
+    ),
     [members, setMembers] = useState<string[]>([]),
     [page, setPage] = useState(1),
     [messagePage, setMessagePage] = useState(1);
@@ -141,7 +154,7 @@ export function EmployeeMessages() {
             }}
           />
         )}
-        <h1>
+        <h1 className={openedNotice ? "hrm-notice-heading" : undefined}>
           {openedNotice
             ? openedNotice.title
             : subpage === "feedback"

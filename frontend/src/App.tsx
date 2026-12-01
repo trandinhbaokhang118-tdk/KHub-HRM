@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { Capacitor } from "@capacitor/core";
+import { AccessError } from "./pages/AccessError";
 import {
   EmployeeMessages,
   EmployeeServiceRequests,
@@ -69,10 +70,18 @@ import {
   Clock3,
   WalletCards,
   CalendarPlus,
+  CheckCheck,
+  FileText,
 } from "lucide-react";
-import { api, refreshSession, setToken, setActiveBranch } from "./api";
+import {
+  api,
+  ApiError,
+  refreshSession,
+  setToken,
+  setActiveBranch,
+} from "./api";
 import type { Me, Period, Notice, ApprovalInbox } from "./types";
-import { Button, ErrorBox, Loading } from "./components";
+import { ErrorBox, Loading } from "./components";
 import { date, clock } from "./time";
 const EmployeesPage = lazy(() =>
   import("./pages/Employees").then((m) => ({ default: m.EmployeesPage })),
@@ -226,11 +235,25 @@ const RecruitmentPostsPage = lazy(() =>
   })),
 );
 
+function noticeIcon(topic: string) {
+  if (/wifi|wi-fi|thiết bị|device/.test(topic)) return Network;
+  if (/chấm công|bổ sung công|đi muộn|về sớm|attendance|outside/.test(topic))
+    return Clock3;
+  if (/hồ sơ|profile|nhân viên mới|chức vụ|position|new_employee/.test(topic))
+    return ContactRound;
+  if (/lương|salary|advance|payroll/.test(topic)) return WalletCards;
+  if (/nghỉ|đổi ca|lịch|leave|swap|shift/.test(topic)) return CalendarDays;
+  if (/công việc|task/.test(topic)) return ClipboardCheck;
+  if (/yêu cầu|employee-request/.test(topic)) return FileText;
+  return Bell;
+}
+
 function Notifications() {
   const { me } = useWorkspace();
   const approvalSummary = useApprovalSummary();
   const categories = visibleApprovalCategories(me);
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"system" | "requests">("system");
   const [readError, setReadError] = useState<unknown>(null);
   const [reading, setReading] = useState<string | null>(null);
   const readingRef = useRef(false);
@@ -256,6 +279,37 @@ function Notifications() {
     queryFn: () => api<Notice[]>("/notifications"),
     refetchInterval: 15000,
   });
+  const pending = categories.filter(
+    (category) =>
+      (approvalSummary.data?.category_counts?.[category.id] || 0) > 0,
+  );
+  const notices = (query.data ?? []).filter((notice) => {
+    const employeeRequest =
+      notice.event_key?.startsWith("employee-request:") ||
+      notice.message.endsWith(
+        "gửi yêu cầu nhân viên mới. Mở Tiện ích nhân viên để xử lý.",
+      );
+    return tab === "requests" ? employeeRequest : !employeeRequest;
+  });
+  async function markRead(id?: string) {
+    if (readingRef.current) return;
+    readingRef.current = true;
+    setReading(id ?? "all");
+    setReadError(null);
+    try {
+      await api(`/notifications/${id ?? "read-all"}`, "PATCH");
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["notifications"] }),
+        client.invalidateQueries({ queryKey: ["mobile-operations"] }),
+      ]);
+    } catch (error) {
+      setReadError(error);
+    } finally {
+      readingRef.current = false;
+      setReading(null);
+    }
+  }
+
   return (
     <div className="notifications" ref={region}>
       <button
@@ -270,26 +324,69 @@ function Notifications() {
       </button>
       {open && (
         <div className="notification-popover">
-          <h3>Thông báo</h3>
-          {categories
-            .filter(
-              (c) => (approvalSummary.data?.category_counts?.[c.id] || 0) > 0,
-            )
-            .map((c) => (
-              <NavLink
-                className="notification-approval-link"
-                key={c.id}
-                to={`/approvals?category=${c.id}`}
-                onClick={() => setOpen(false)}
-              >
-                <span className="approval-dot" aria-hidden="true">
-                  {approvalSummary.data?.category_counts?.[c.id]}
-                </span>
-                {c.label}: {approvalSummary.data?.category_counts?.[c.id]} yêu
-                cầu chờ duyệt
-              </NavLink>
-            ))}
-          {approvalSummary.error && (
+          <div className="notification-heading">
+            <h3>Thông báo</h3>
+            <button
+              type="button"
+              className="notification-read-all"
+              aria-label="Đánh dấu tất cả đã đọc"
+              title="Đánh dấu tất cả đã đọc"
+              disabled={
+                reading !== null || !query.data?.some((item) => !item.read)
+              }
+              aria-busy={reading === "all"}
+              onClick={() => void markRead()}
+            >
+              <CheckCheck size={20} aria-hidden="true" />
+            </button>
+          </div>
+          <div
+            className="notification-tabs"
+            data-active={tab}
+            role="group"
+            aria-label="Loại thông báo"
+          >
+            <button
+              type="button"
+              aria-pressed={tab === "system"}
+              onClick={() => setTab("system")}
+            >
+              Hệ thống
+            </button>
+            <button
+              type="button"
+              aria-pressed={tab === "requests"}
+              onClick={() => setTab("requests")}
+            >
+              Yêu cầu nhân viên
+            </button>
+          </div>
+          {tab === "requests" &&
+            pending.map((category) => {
+              const Icon = noticeIcon(
+                `${category.id} ${category.label.toLocaleLowerCase("vi")}`,
+              );
+              return (
+                <NavLink
+                  className="notification-row"
+                  key={category.id}
+                  to={`/approvals?category=${category.id}`}
+                  onClick={() => setOpen(false)}
+                >
+                  <span className="notification-row-icon">
+                    <Icon size={17} aria-hidden="true" />
+                  </span>
+                  <span className="notification-row-copy">
+                    <strong>{category.label}</strong>
+                    <small>
+                      {approvalSummary.data?.category_counts?.[category.id]} yêu
+                      cầu chờ duyệt
+                    </small>
+                  </span>
+                </NavLink>
+              );
+            })}
+          {tab === "requests" && approvalSummary.error && (
             <ErrorBox
               error={approvalSummary.error}
               retry={() => approvalSummary.refetch()}
@@ -300,43 +397,44 @@ function Notifications() {
             <Loading variant="list" label="Đang tải thông báo…" />
           ) : query.error ? (
             <ErrorBox error={query.error} />
-          ) : !query.data?.length ? (
-            <p className="muted">
-              {(approvalSummary.data?.total || 0) > 0
-                ? "Không có thông báo khác."
-                : "Bạn chưa có thông báo mới."}
-            </p>
+          ) : !notices.length ? (
+            tab === "system" || (!pending.length && !approvalSummary.error) ? (
+              <p className="notification-empty">
+                {tab === "system"
+                  ? "Chưa có thông báo hệ thống."
+                  : "Chưa có yêu cầu nhân viên."}
+              </p>
+            ) : null
           ) : (
-            query.data.slice(0, 10).map((n) => (
-              <button
-                className={`notification-item ${n.read ? "" : "unread"}`}
-                key={n.id}
-                disabled={reading !== null}
-                aria-busy={reading === n.id}
-                onClick={async () => {
-                  if (n.read || readingRef.current) return;
-                  readingRef.current = true;
-                  setReading(n.id);
-                  setReadError(null);
-                  try {
-                    await api("/notifications/" + n.id, "PATCH");
-                    await client.invalidateQueries({
-                      queryKey: ["notifications"],
-                    });
-                  } catch (error) {
-                    setReadError(error);
-                  } finally {
-                    readingRef.current = false;
-                    setReading(null);
-                  }
-                }}
-              >
-                <span>{n.message}</span>
-                <small>
-                  {date(n.created_at)} · {clock(n.created_at)}
-                </small>
-              </button>
-            ))
+            notices.slice(0, 10).map((notice) => {
+              const Icon = noticeIcon(
+                `${notice.event_key ?? ""} ${notice.message}`.toLocaleLowerCase(
+                  "vi",
+                ),
+              );
+              return (
+                <button
+                  type="button"
+                  className={`notification-row ${notice.read ? "" : "unread"}`}
+                  key={notice.id}
+                  disabled={reading !== null}
+                  aria-busy={reading === notice.id}
+                  onClick={() => {
+                    if (!notice.read) void markRead(notice.id);
+                  }}
+                >
+                  <span className="notification-row-icon">
+                    <Icon size={17} aria-hidden="true" />
+                  </span>
+                  <span className="notification-row-copy">
+                    <span>{notice.message}</span>
+                    <small>
+                      {date(notice.created_at)} · {clock(notice.created_at)}
+                    </small>
+                  </span>
+                </button>
+              );
+            })
           )}
         </div>
       )}
@@ -1079,7 +1177,15 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       />
                       <Route
                         path="/employee/messages"
-                        element={<EmployeeMessages />}
+                        element={
+                          <EmployeeMessages
+                            key={
+                              location.state?.messageEntry
+                                ? location.key
+                                : "messages"
+                            }
+                          />
+                        }
                       />
                       <Route
                         path="/employee/requests"
@@ -1556,7 +1662,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                           )
                         }
                       />
-                      <Route path="*" element={<Navigate to="/app" />} />
+                      <Route path="*" element={<AccessError />} />
                     </Routes>
                   )}
                 </Suspense>
@@ -1617,6 +1723,17 @@ function PublicGateway({
     };
     document.title = `${titles[pathname] || "Không gian làm việc"} · KHub`;
   }, [pathname]);
+  if (
+    pathname === "/maintenance" ||
+    import.meta.env.VITE_KHUB_MAINTENANCE === "1"
+  )
+    return (
+      <AccessError
+        status={503}
+        maintenance
+        onRetry={() => window.location.assign("/app")}
+      />
+    );
   const installedApp =
     Capacitor.isNativePlatform() ||
     window.matchMedia("(display-mode: standalone)").matches;
@@ -1633,6 +1750,12 @@ function PublicGateway({
         <PublicPage key={pathname} page={pages[pathname]} />
       </Suspense>
     );
+  if (
+    /^\/(?:login|register(?:-employee)?|forgot-password|activate-owner)\//.test(
+      pathname,
+    )
+  )
+    return <AccessError />;
   if (!ready) return <CoffeeLoading full />;
   if (modes[pathname] && authenticated && !companyRegistration) {
     const link = registrationLink(
@@ -1786,19 +1909,39 @@ export default function App() {
         {me.isLoading ? (
           <CoffeeLoading full />
         ) : me.error ? (
-          <div className="standalone">
-            <ErrorBox error={me.error} retry={() => me.refetch()} />
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setActiveBranch("");
-                window.location.assign("/app");
-              }}
-            >
-              Về cơ sở gốc của tài khoản
-            </Button>
-            <Button onClick={logout}>Về trang đăng nhập</Button>
-          </div>
+          <AccessError
+            status={me.error instanceof ApiError ? me.error.status : 500}
+            maintenance={
+              me.error instanceof ApiError && me.error.code === "MAINTENANCE"
+            }
+            retrying={me.isFetching}
+            onRetry={() => void me.refetch()}
+            actions={
+              <>
+                {me.error instanceof ApiError &&
+                  (me.error.status === 403 || me.error.status === 404) && (
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => {
+                        setActiveBranch("");
+                        window.location.assign("/app");
+                      }}
+                    >
+                      Về cơ sở gốc
+                    </button>
+                  )}
+                <NavLink
+                  to="/login"
+                  replace
+                  className="secondary"
+                  onClick={logout}
+                >
+                  Về trang đăng nhập
+                </NavLink>
+              </>
+            }
+          />
         ) : me.data ? (
           me.data.role === "admin" ? (
             <AdminWorkspace

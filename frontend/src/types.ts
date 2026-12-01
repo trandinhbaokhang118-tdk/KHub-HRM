@@ -509,6 +509,7 @@ export type Notice = {
   message: string;
   read: boolean;
   created_at: string;
+  event_key?: string | null;
 };
 export type Candidate = {
   candidate_id: string;

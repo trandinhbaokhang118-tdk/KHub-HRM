@@ -1749,7 +1749,11 @@
 }
 
 /* Mobile brand loading: orbit → folded silk → close-up. No navigation delay. */
-.ribbon-loading-stage { display: none; }
+.loading-ribbon-stage-wrap { width: 112px; margin: 0 0 8px; }
+.coffee-loading.full .loading-ribbon-stage-wrap { width: 240px; margin-bottom: 20px; }
+.loading-ribbon-stage-wrap .ribbon-loading-stage { display: grid; width: 100%; aspect-ratio: 1; place-items: center; position: relative; }
+.loading-ribbon-stage-wrap .ribbon-loading-logo { width: 100%; filter: drop-shadow(0 8px 8px #a8421726); }
+.loading-ribbon-stage-wrap .ribbon-loading-halo { position: absolute; inset: 5%; border: 1px solid #d9965938; border-radius: 50%; }
 @media (max-width: 640px) {
   .coffee-loading.full {
     overflow: clip;
@@ -1757,7 +1761,7 @@
     background: radial-gradient(ellipse at 50% 42%, #fff0db 0, #fff9f1 48%, #fffcf8 78%);
     color: #713b28;
   }
-  .coffee-loading.full .loading-cup-stage { display: none; }
+  .loading-ribbon-stage-wrap { width: min(78vw, 330px); margin: 0 0 32px; }
   .ribbon-loading-stage {
     display: grid;
     place-items: center;

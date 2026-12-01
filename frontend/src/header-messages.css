@@ -1,0 +1,109 @@
+.header-message-menu {
+  position: relative;
+}
+.header-message-panel {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 88px);
+  overflow: auto;
+  padding: 16px;
+  background: white;
+  color: #172b40;
+  border: 1px solid #d6e1ec;
+  border-radius: 14px;
+  box-shadow: 0 14px 40px #172b4029;
+}
+.header-message-panel h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  color: inherit;
+}
+.header-message-search,
+.header-message-actions a,
+.header-message-expand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.header-message-search {
+  padding-inline: 10px;
+  border: 1px solid #d6e1ec;
+  border-radius: 9px;
+}
+.header-message-search:focus-within {
+  outline: 2px solid #176db4;
+}
+.header-message-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+}
+.header-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 12px;
+}
+.header-message-actions a {
+  padding: 6px 9px;
+  min-height: 40px;
+  border-radius: 8px;
+  color: #145887;
+  background: #edf5fc;
+  font-size: 12px;
+}
+.header-message-list {
+  max-height: 255px;
+  overflow-y: auto;
+}
+.header-message-list p {
+  margin: 12px 0;
+  color: #526173;
+  font-size: 13px;
+}
+.header-message-list a {
+  display: grid;
+  gap: 3px;
+  padding: 9px 8px;
+  border-radius: 8px;
+  color: #172b40;
+}
+.header-message-list a > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header-message-list span {
+  color: #526173;
+  font-size: 13px;
+}
+.header-message-panel a:hover {
+  background: #e4f0fb;
+}
+.header-message-expand {
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 10px;
+  border-top: 1px solid #e6edf4;
+  color: #125e99;
+  font-weight: 650;
+}
+.app-shell:not(.employee-shell) .main-content > .hrm-messages {
+  max-width: none;
+  width: 100%;
+}
+@media (max-width: 700px) {
+  .header-message-panel {
+    position: fixed;
+    top: 62px;
+    right: 12px;
+    width: min(420px, calc(100vw - 24px));
+  }
+}

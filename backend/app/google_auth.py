@@ -349,7 +349,7 @@ def complete_mfa(
     ):
         raise HTTPException(403, "Liên kếtGoogle đã bị thu hồi.")
     if not consume(user, data.otp):
-        raise HTTPException(401, "MãMFA không đúng hoặc đã dùng.")
+        raise HTTPException(401, "Mã MFA không đúng hoặc đã dùng.")
     flow.stage = "complete"
     response.delete_cookie(COOKIE, path=COOKIE_PATH)
     svc.audit(db, user, "google.login.mfa", user.id)

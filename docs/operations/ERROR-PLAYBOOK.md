@@ -1518,3 +1518,13 @@ Edge fixture 390 px vô hiệu hóa crypto.randomUUID để mô phỏng trình d
 
 01/12/2026: viền xanh chữ nhật xuất hiện ngay khi mở bảng đổi ảnh. Source có auto-focus mặc định của Dialog và viền :focus-within trên dòng chọn tệp. Chuyển focus ban đầu về hộp thoại cho riêng bảng đổi ảnh và giữ chỉ báo focus bàn phím. Chưa xác nhận trên thiết bị.
 Lượt probe đầu bị detach khi tap với fixture cũ. Bổ sung response phân trang cho payroll và internal-posts rồi chạy lại: SHEET_FOCUS_OK, BOTH_FILE_CHOOSERS_OK, exit 0.
+
+- Thông báo mở cả danh sách: thẻ tin vận hành dùng href của nguồn, thông báo hệ thống trỏ /notifications. Đã thay bằng trạng thái bản ghi đang xem và giữ nguyên endpoint đánh dấu đã đọc. Chưa nghiệm thu thiết bị.
+
+- Màn lỗi đăng nhập: patch lặp vào khối catch không khớp vì nhánh xử lý ApiError đã có trong file tại lần đọc lại. Xác nhận có setLoginFailure ở nhánh 404/5xx/lỗi mạng.
+
+- Màn trạng thái truy cập: ESLint phát hiện import Button dư sau khi thay màn lỗi hồ sơ. Đã bỏ import và chạy lại lint.
+
+## 01/12/2026: Ảnh đại diện trang chủ không đồng bộ trang tài khoản
+
+Triệu chứng: đổi ảnh đại diện ở `/employee` nhưng `/employee/account` vẫn hiển thị avatar sinh từ tên. Nguyên nhân đã xác minh: `EmployeeMobile.tsx` lưu ảnh trong `khub-home-images:{userId}`, còn `MobileAccount.tsx` không đọc khóa này và luôn render `Avatar`. Đã sửa tài khoản đọc cùng khóa, lắng nghe cả `storage` và sự kiện nội bộ cùng tab; trang chủ phát sự kiện sau khi lưu thành công. Xác nhận `npx prettier --write src/pages/EmployeeMobile.tsx src/pages/MobileAccount.tsx` và `npm run typecheck` (exit 0). Không thay đổi API/DB.
