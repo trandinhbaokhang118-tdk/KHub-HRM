@@ -1528,3 +1528,72 @@ Lượt probe đầu bị detach khi tap với fixture cũ. Bổ sung response p
 ## 01/12/2026: Ảnh đại diện trang chủ không đồng bộ trang tài khoản
 
 Triệu chứng: đổi ảnh đại diện ở `/employee` nhưng `/employee/account` vẫn hiển thị avatar sinh từ tên. Nguyên nhân đã xác minh: `EmployeeMobile.tsx` lưu ảnh trong `khub-home-images:{userId}`, còn `MobileAccount.tsx` không đọc khóa này và luôn render `Avatar`. Đã sửa tài khoản đọc cùng khóa, lắng nghe cả `storage` và sự kiện nội bộ cùng tab; trang chủ phát sự kiện sau khi lưu thành công. Xác nhận `npx prettier --write src/pages/EmployeeMobile.tsx src/pages/MobileAccount.tsx` và `npm run typecheck` (exit 0). Không thay đổi API/DB.
+
+Bổ sung 01/12: tương thích ảnh cũ lưu ở `khub-home-avatar:{userId}`: tài khoản fallback sang khóa này khi object ảnh mới chưa có avatar hoặc JSON không đọc được; trang chủ cập nhật khóa riêng khi lưu ảnh. Đây là xử lý tương thích dữ liệu local, chưa xác nhận là nguyên nhân phiên người dùng. TypeScript và ESLint hai trang exit0; `git -c core.whitespace=cr-at-eol diff --check` exit0. Chưa chạy browser/thiết bị cho lượt bổ sung này. Ảnh hiện chỉ lưu trên trình duyệt/thiết bị, chưa có API đồng bộ đa thiết bị.
+
+01/12/2026 — ERR-017 tái diễn khi tìm CSS giao diện: `rg ... frontend/src/*.css` trả os error123 trên Windows. Nguyên nhân: glob trong đối số đường dẫn không được expand. Đã tìm lại trong thư mục `frontend/src/pages` và đọc đúng employee-account.css/employee-mobile.css; không cần sửa cấu hình môi trường. Tránh lặp: dùng thư mục và `-g "*.css"`.
+
+## ERR-097 Tạo nhóm không tải được ảnh và migration sai revision —01/12/2026
+
+- Phát hiện qua rà source: migration 0049 trỏ vào tên file thay vì revision 0048. UI gửi data URL ảnh tối đa 2 MB trong khi schema/cột chỉ nhận 500 ký tự. Lọc bộ phận phụ thuộc danh sách đã lọc nên mất lựa chọn. Đang kiểm tra lại migration và luồng nhóm đã sửa.
+
+## ERR-098 PostgreSQL test nhóm đang khởi động —01/12/2026
+
+- Lần đầu chạy script kiểm thử mobile PostgreSQL dừng trước pytest với FATAL: the database system is starting up tại 127.0.0.1:55432. Kiểm tra readiness rồi chạy lại trên DB test riêng.
+01/12/2026: test_group_privacy_settings_avatar_and_branch_scope dùng fixture key owner, gây KeyError trước khi gửi API. Sửa về key manager (vai trò owner). Migration local 0049 đã qua.
+
+- Lần kiểm tra frontend báo TS2300 do created_by bị khai báo hai lần trong kiểu Conversation. Giữ một khai báo và chạy lại typecheck độc lập.
+
+- ERR-098: lần chạy lại kết nối được PostgreSQL. Bảy ca cũ qua, ca mới dừng ở fixture KeyError owner. Fixture đặt tên client chủ cơ sở là manager. Sửa tham chiếu rồi chạy lại.
+- ERR-097: fixture Edge tới được bước chọn thành viên nhưng ảnh PNG viết tay không giải mã được. Chạy lại với ảnh sinh từ canvas. Typecheck chạy độc lập sau khi bỏ trường created_by trùng đã qua.
+01/12: kiểm thử nhóm gán nhầm Eve là người ngoài chi nhánh, fixture thực tế cùng chi nhánh nên HTTP 200 đúng với nhóm công khai. Kiểm tra thêm header chi nhánh không được cấp quyền trả 403. TypeScript lượt trước báo trùng created_by, source cuối chỉ giữ một trường và đang kiểm tra lại.
+
+- Xác nhận ERR-097: Edge 390px với PNG hợp lệ chạy hết tạo nhóm, tải ảnh, đổi riêng tư và gỡ ảnh. Alembic nhận revision 0049 theo chuỗi 0048; local vốn đã có 0049 nên ràng buộc và quyền cập nhật nằm ở 0050. Kiểm tra qua kết nối runtime xác nhận đủ quyền hai cột và có ràng buộc.
+- Xác nhận ERR-098: chạy lại suite trên PostgreSQL test riêng, 8 passed/2 cảnh báo dependency. Khi server đang khởi động, chờ kết nối sẵn sàng trước khi chạy fixture; dùng tên client manager do fixture cấp.
+
+01/12/2026 — Chọn ca check-in mobile hiện nổi: AttendanceDevice dùng select native nên trình duyệt mở bộ chọn ngoài luồng khung. Đổi sang disclosure có mũi tên và danh sách dọc trong luồng; đang kiểm tra. Tra cứu CSS ban đầu dùng tên employee-request-center.css chưa tồn tại (ERR-017); đã tìm file thật bằng rg --files.
+
+Chọn ca check-in mobile: đã sửa disclosure trong luồng; Prettier, ESLint AttendanceDevice, npm run typecheck và diff check exit0. Chưa nghiệm thu thiết bị; tránh dùng select native khi yêu cầu danh sách phải nằm trong khung.
+
+
+01/12/2026 — ERR-007 kiểm tra lại ảnh đăng nhập báo nguồn bị chặn: cấu hình hiện có localhost/127.0.0.1 cổng 5173/5175 và Wi-Fi 192.168.100.58:5173. Probe POST auth/refresh trực tiếp API: các origin local/LAN được thử trả401 không cookie; nguồn untrusted.invalid trả403. Probe POST auth/login qua Vite5173 bằng tài khoản mô phỏng không tồn tại: localhost và LAN trả401 sai tài khoản, nguồn lạ403. Chứng minh origin guard hiện cho phép các URL này, chưa chứng minh đăng nhập tài khoản người dùng thành công; cần URL thực từ trình duyệt. Không dùng mật khẩu trong ảnh, không đổi DB/cấu hình hoặc restart. ERR-017: rg wildcard trong đối số đường dẫn Windows lỗi123; kiểm tra lại qua file/thư mục cụ thể. Diagnostic Python in tiếng Việt lỗi cp1252; chạy lại json ensure_ascii=True thành công. Hai lần update_running_summary dùng labels không đúng dạng bị từ chối; dạng Checking/Checked/login origin thành công.
+
+
+ERR-007 desktop 01/12: CUA xác nhận tab Edge thực mở http://192.168.32.1:5173/login và hiện lỗi origin. IP này thuộc VMware VMnet8, không nằm AUTH_ORIGINS. Chuyển chính tab sang http://localhost:5173/login; AX xác nhận form tải đủ, không còn cảnh báo nguồn khi mở. Không submit credential, chưa claim login thành công. Không thay cấu hình mobile/backend. Tránh dùng IP adapter VMware cho URL desktop; dùng localhost.
+
+01/12 check-in UI: danh sách ca có border riêng và gap nên tách khung; Wi-Fi preview fallback sang tên cấu hình cơ sở dù chưa đọc thiết bị. Đã gom viền vào wrapper, bỏ dòng chưa có ca công bố và fallback Wi-Fi; nút đóng modal dùng style trung tính riêng. ERR-017 đọc nhầm attendance-device.css không tồn tại; dùng employee-mobile.css thực. Đang kiểm chứng.
+
+Checkin-picker browser fixture lượt đầu timeout click hrm-clock-action: selector trỏ CTA desktop ẩn tại viewport mobile. Sửa fixture dùng phone-clock-button thực và kiểm360/390; không thay sản phẩm để né lỗi. Typecheck/ESLint/diffcheck đã exit0.
+
+Checkin-picker xác nhận cuối: Edge fixture360/390 pass chọn ca lên trigger/thu dropdown, cùng frame, close border0px, không fallback Wi-Fi cơ sở; pageerrors rỗng. Evidence docs/verification/checkin-picker-2026-12-01/results.json. Chưa UAT nativeSSID thật.
+
+02/12 check-in followup: người dùng xác nhận nút X vẫn có ô nền hover, picker làm cả sheet nhảy lên. Nguyên nhân source: hover đặt nền #f1f5f9; sheet neo bottom0 nhưng chiều cao auto nên mở options tăng chiều cao làm top đi lên. Sửa nền hover transparent và chiều cao sheet cố định theo viewport, nội dung xổ xuống trong khung; bỏ nhắc chưa có passkey theo yêu cầu. Đang xác nhận browser.
+
+02/12 check-in followup xác nhận Edge360/390: top modal/trigger không đổi mở/chọn; X border0 nền transparent hover, không dòng passkey, không pageerror. Evidence docs/verification/checkin-stable-2026-12-02/results.json. Không bypass yêu cầu thiết bị.
+Check-in02/12: TypeScript cuối exit0, không có lỗi type mới.
+
+02/12 check-in bo góc picker: nền trắng nút con border-radius0 che góc bo10px của frame khi bỏ overflowhidden cho dropdown nổi. Sửa trigger border-radius inherit, giữ dropdown không clip. Theo yêu cầu bỏ nhãn Ca làm việc (aria-labelledby trỏ giá trị nút) và border dưới header modal check-in. Đang kiểm tra.
+
+02/12 check-in bo góc xác nhận Edge360/390: trigger4radius10px, headerborder0, nhãn bỏ, overlay không đẩy nội dung và chọn ca pass. Evidence docs/verification/checkin-corners-2026-12-02/results.json; screenshot390 đã xem.
+
+02/12 web notifications: CUA thực xác nhận chuông mở panel và tab yêu cầu có hai loại chờ duyệt; không tái hiện chuông không mở. Source App Notifications row chỉ gọi markRead nên bấm không mở chi tiết. Thêm modal nội dung bản ghi/thời gian và giữ mark-read; thêm retry tải danh sách. Đang kiểm chứng fixture, chờ người dùng làm rõ bước lỗi. CUA sau inactivity cần khởi tạo lại.
+
+02/12 web notifications làm rõ: người dùng nói nút đánh dấu tất cả đã đọc. CUA thực nút disabled khi notifications không có unread; chấm chuông lại dựa cả approvalSummary.total gây hiểu nhầm. API runtime OpenAPI có PATCH read-all. Bỏ patch modal chi tiết ngoài scope trước đó; sửa badge chỉ theo unread, read-all cho phép khi tải thành công (kể cả0), hiển thị kết quả updated0/thành công và lỗi. Không duyệt/xóa yêu cầu; giữ pending tab/sidebar. Đang kiểm chứng.
+
+02/12 read-all web xác nhận fixture Edge1440/1024 pass: mark-all1record và0record cófeedback, badge hết khi đã đọc nhưng pending2giữ nguyên,503 hiển thị và nút retryenabled; khôngpageerror. Script scripts/verify-notification-read-all.mjs; không PATCH dữ liệu runtime thật. Prettier/ESLint/diffcheck qua.
+
+## ERR-099 Menu thông tin cá nhân web mở quản lý nhân viên —02/12/2026
+- Triệu chứng: menu ảnh đại diện mở /profiles chứa bộ phận, danh sách nhân viên và bảo mật trùng trang riêng.
+- Nguyên nhân xác minh: AccountMenu trỏ trực tiếp ProfilesPage quản lý nhân sự.
+- Hướng sửa: route cá nhân riêng, bố cục Cá nhân/Công việc theo ảnh; chỉ đọc tài khoản hiện tại, không chép PII từ ảnh tham chiếu. Đang triển khai.
+- Thao tác tra cứu: glob positional Profile* trên Windows lỗi123 và đoán workspace.tsx không tồn tại; dùng rg --files tìm workspace.ts (ERR-017 tái diễn).
+- ERR-099 đã sửa route và thiết kế trong workspace. Prettier write hoàn tất4file; targeted ESLint kết thúc exit0 (chuỗi command đã tới tsc); focused diffcheck exit0. Không thêm security vào trang cá nhân. Browser visual chưa chạy; dữ liệu owner độc lập chưa có API, không tuyên bố đã lưu thông tin cá nhân mới.
+- ERR-017 bổ sung lượt này: đoán backend/app/access.py không tồn tại; không ảnh hưởng source, tiếp dùng frontend access/route và endpoint profiles đã đọc.
+- ERR-099 kiểm tra đầu phát hiện TS18048 vì Me.login optional; đã sửa optional chaining. Command sửa đầu dùng sai đường dẫn frontend/frontend khi cwd frontend (ERR-017/092), chạy lại đúng src/pages/PersonalProfile.tsx. Typecheck đang xác nhận lại.
+ERR-099 xác nhận cuối: npm run typecheck exit0 sau optional chaining; ESLint PersonalProfile exit0; Prettier hoàn tất; focused git diffcheck exit0. Chưa browser visual.
+
+## ERR-092 tái diễn 02/12 — chỉnh owner mobile
+Command Python/Add-Content dùng frontend/ khi workdir đã là frontend gây FileNotFoundError; chưa ghi file trong lệnh đó. Chạy lại tại root với đường dẫn frontend/, sau đó kiểm tra frontend tại workdir frontend.
+
+## ERR-100 Kiểm tra form hồ sơ trùng tên nút Công việc —02/12/2026
+- node scripts/verify-personal-profile.mjs: strict mode do Công việc trùng sidebar và tab. Đây là locator fixture, không phải lỗi mở form. Scope locator vào navigation Thông tin cá nhân, chạy lại. PostgreSQL account profile đã 1passed10.65s.

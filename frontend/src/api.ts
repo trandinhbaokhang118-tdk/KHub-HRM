@@ -63,6 +63,7 @@ export async function api<T>(
   body?: unknown,
   retry = true,
   idempotencyKey?: string,
+  branchId = activeBranch,
 ): Promise<T> {
   const version = sessionVersion;
   const headers: Record<string, string> = {
@@ -70,8 +71,7 @@ export async function api<T>(
   };
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (activeBranch && !path.startsWith("/auth/"))
-    headers["X-Branch-ID"] = activeBranch;
+  if (branchId && !path.startsWith("/auth/")) headers["X-Branch-ID"] = branchId;
   if (
     !idempotencyKey &&
     method === "POST" &&
@@ -105,7 +105,14 @@ export async function api<T>(
     if (version !== sessionVersion)
       throw new ApiError("Phiên đăng nhập đã thay đổi. Vui lòng tải lại.", 401);
     if (await refreshSession())
-      return api<T>(path, method, body, false, headers["Idempotency-Key"]);
+      return api<T>(
+        path,
+        method,
+        body,
+        false,
+        headers["Idempotency-Key"],
+        branchId,
+      );
     if (version === sessionVersion)
       window.dispatchEvent(new Event("khub-session-expired"));
   }

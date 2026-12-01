@@ -277,3 +277,84 @@ def test_operations_own_scope_and_published_only(fixture):
         x["kind"] == "request" for x in bob.get("/api/v1/mobile/operations").json()
     )
     assert any(x["kind"] == "request" for x in owner_items)
+
+
+def test_group_privacy_settings_avatar_and_branch_scope(fixture):
+    from base64 import b64encode
+    from io import BytesIO
+    from PIL import Image
+
+    alice, bob, owner, eve = (
+        fixture["clients"][name] for name in ("alice", "bob", "manager", "eve")
+    )
+    directory = alice.get("/api/v1/mobile/peers").json()
+    assert any(
+        peer["employee_id"] == fixture["employees"][1] and peer["code"]
+        for peer in directory
+    )
+    image = BytesIO()
+    Image.new("RGB", (96, 96), "orange").save(image, "PNG")
+    avatar = "data:image/png;base64," + b64encode(image.getvalue()).decode()
+    payload = {
+        "title": "Nhóm kiểm tra",
+        "members": [fixture["users"][2]],
+        "group": True,
+    }
+    assert (
+        post(
+            alice,
+            "/mobile/conversations",
+            {**payload, "avatar_url": "https://example.test/avatar"},
+        ).status_code
+        == 422
+    )
+    response = post(
+        alice,
+        "/mobile/conversations",
+        {**payload, "privacy": "public", "avatar_url": avatar},
+    )
+    assert response.status_code == 201, response.text
+    group = response.json()
+    assert group["avatar_url"].startswith("data:image/jpeg;base64,")
+    path = f"/api/v1/mobile/conversations/{group['id']}"
+    assert any(
+        item["id"] == group["id"]
+        for item in owner.get("/api/v1/mobile/conversations").json()
+    )
+    assert owner.get(f"{path}/messages").status_code == 200
+    assert eve.get(f"{path}/messages").status_code == 200
+    assert (
+        eve.get(
+            f"{path}/messages", headers={"X-Branch-ID": "foreign-branch"}
+        ).status_code
+        == 403
+    )
+    assert (
+        post(
+            owner,
+            f"/mobile/conversations/{group['id']}/messages",
+            {
+                "body": "Tin từ người chưa được thêm",
+                "client_key": "public-group-message",
+            },
+        ).status_code
+        == 201
+    )
+    assert bob.patch(path, json={"privacy": "private"}).status_code == 403
+    response = alice.patch(path, json={"privacy": "private", "avatar_url": None})
+    assert response.status_code == 200, response.text
+    assert response.json()["avatar_url"] is None
+    assert owner.get("/api/v1/mobile/conversations").json() == []
+    assert owner.get(f"{path}/messages").status_code == 404
+    assert (
+        post(
+            owner,
+            f"/mobile/conversations/{group['id']}/messages",
+            {
+                "body": "Tin khi đã đóng quyền",
+                "client_key": "private-group-rejected",
+            },
+        ).status_code
+        == 404
+    )
+    assert bob.get(f"{path}/messages").status_code == 200

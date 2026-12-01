@@ -395,3 +395,149 @@ def decide(
         f"[{branch.name[:60]}] {user.name[:80]} vừa {outcome} yêu cầu thay đổi hồ sơ của bạn.",
     )
     return {"status": item.status, "version": item.version}
+
+
+# Owner account metadata: never used to grant attendance rights or calculate pay.
+ACCOUNT_SECTIONS = {
+    "basic": {
+        "last_name",
+        "first_name",
+        "email",
+        "phone",
+        "birth_date",
+        "gender",
+        "bank",
+        "bank_account",
+        "province",
+        "ward",
+        "address",
+        "current_province",
+        "current_ward",
+        "current_address",
+    },
+    "identity": {"identity_number", "identity_date"},
+    "additional": {"emergency_phone", "marital_status", "ethnicity", "religion"},
+    "work": {"work_form", "join_date", "department", "level", "position"},
+    "attendance": {"attendance_note"},
+    "documents": {"documents_note"},
+    "contract": {"contract_note"},
+    "salary": {"salary_note"},
+    "tax": {
+        "foreign_worker",
+        "insurance",
+        "insurance_salary",
+        "tax_participation",
+        "tax_method",
+        "dependants",
+        "tax_code",
+        "tax_date",
+        "tax_address",
+    },
+}
+
+
+class AccountProfileEdit(Schema):
+    version: int = Field(ge=0)
+    values: dict[str, str]
+
+    @field_validator("values")
+    @classmethod
+    def validate_values(cls, values):
+        import re
+
+        if len(values) > 20 or any(len(v) > 500 for v in values.values()):
+            raise ValueError("Thông tin vượt giới hạn cho phép.")
+        for key in ("birth_date", "identity_date", "join_date", "tax_date"):
+            if values.get(key):
+                parsed = date.fromisoformat(values[key])
+                if key in ("birth_date", "identity_date") and parsed > date.today():
+                    raise ValueError("Ngày sinh/ngày cấp không được ở tương lai.")
+        for key in ("phone", "emergency_phone"):
+            if values.get(key) and not re.fullmatch(
+                r"(0[0-9]{8,10}|\+[0-9]{8,15})", values[key]
+            ):
+                raise ValueError("Số điện thoại không hợp lệ.")
+        if values.get("email") and not re.fullmatch(
+            r"[^\s@]+@[^\s@]+\.[^\s@]+", values["email"]
+        ):
+            raise ValueError("Email không hợp lệ.")
+        if values.get("bank_account") and not values["bank_account"].isdigit():
+            raise ValueError("Số tài khoản chỉ gồm chữ số.")
+        return values
+
+
+@router.get("/account/profile")
+def account_profile(user=Depends(owner), db=Depends(get_db)):
+    record = db.get(m.AccountProfile, user.id)
+    return {
+        "personal": record.data if record else {},
+        "version": record.version if record else 0,
+    }
+
+
+@router.put("/account/profile/{section}")
+def account_profile_edit(
+    section: str, payload: AccountProfileEdit, user=Depends(owner), db=Depends(get_db)
+):
+    if section not in ACCOUNT_SECTIONS or not set(payload.values).issubset(
+        ACCOUNT_SECTIONS[section]
+    ):
+        raise HTTPException(422, "Trường hồ sơ không hợp lệ.")
+    if section == "basic" and any(
+        not payload.values.get(key, "").strip()
+        for key in (
+            "last_name",
+            "first_name",
+            "email",
+            "phone",
+            "birth_date",
+            "gender",
+            "province",
+            "ward",
+            "address",
+            "current_province",
+            "current_ward",
+            "current_address",
+        )
+    ):
+        raise HTTPException(422, "Vui lòng điền đủ thông tin bắt buộc.")
+    # Lock the parent row as well: serializes the first insert, not only updates.
+    db.scalar(select(m.User).where(m.User.id == user.id).with_for_update())
+    record = db.get(m.AccountProfile, user.id)
+    svc.expected(record.version if record else 0, payload.version)
+    if not record:
+        record = m.AccountProfile(user_id=user.id, data={}, version=0)
+        db.add(record)
+    record.data = {**record.data, **payload.values}
+    record.version += 1
+    svc.audit(db, user, f"account_profile.{section}", user.id)
+    return {"personal": record.data, "version": record.version}
+
+
+@router.get("/account/profile-history")
+def account_profile_history(
+    page: int = Query(1, ge=1), user=Depends(owner), db=Depends(get_db)
+):
+    criteria = (
+        m.Audit.actor_id == user.id,
+        m.Audit.resource_id == user.id,
+        m.Audit.action.startswith("account_profile."),
+    )
+    items = db.scalars(
+        select(m.Audit)
+        .where(*criteria)
+        .order_by(m.Audit.created_at.desc(), m.Audit.id.desc())
+        .offset((page - 1) * 30)
+        .limit(30)
+    )
+    return {
+        "items": [
+            {
+                "id": row.id,
+                "section": row.action.split(".")[-1],
+                "created_at": row.created_at,
+            }
+            for row in items
+        ],
+        "total": db.scalar(select(func.count()).select_from(m.Audit).where(*criteria)),
+    }

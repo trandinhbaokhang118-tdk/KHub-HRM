@@ -279,10 +279,551 @@
 .wifi-notice-actions .button {
   flex: 1;
 }
-.wifi-branch-filter label { white-space:nowrap; }
-.attendance-wifi-page .button.wifi-capture-button { color:#0866a8; background:white; border-color:#d8e0e7; }
-.attendance-wifi-page .button.wifi-capture-button:hover:not(:disabled) { color:#07558a; background:#f2f8fc; }
-.attendance-wifi-page .wifi-footer-note .button { background:#edf5fb; color:#0866a8; border:1px solid #d2e3ef; }
-.owner-dashboard > .button.wifi-attendance-action { background:#0b68aa; color:white; border-color:#0b68aa; }
-.modal .wifi-notice-actions .button { background:#0b68aa; color:white; border:1px solid #0b68aa; }
-.modal .wifi-notice-actions .button.secondary { background:#f0f1f3; color:#34485e; border-color:#e7eaf0; }
+.wifi-branch-filter label {
+  white-space: nowrap;
+}
+.attendance-wifi-page .button.wifi-capture-button {
+  color: #0866a8;
+  background: white;
+  border-color: #d8e0e7;
+}
+.attendance-wifi-page .button.wifi-capture-button:hover:not(:disabled) {
+  color: #07558a;
+  background: #f2f8fc;
+}
+.attendance-wifi-page .wifi-footer-note .button {
+  background: #edf5fb;
+  color: #0866a8;
+  border: 1px solid #d2e3ef;
+}
+.owner-dashboard > .button.wifi-attendance-action {
+  background: #0b68aa;
+  color: white;
+  border-color: #0b68aa;
+}
+.modal .wifi-notice-actions .button {
+  background: #0b68aa;
+  color: white;
+  border: 1px solid #0b68aa;
+}
+.modal .wifi-notice-actions .button.secondary {
+  background: #f0f1f3;
+  color: #34485e;
+  border-color: #e7eaf0;
+}
+.owner-mobile-home,
+.wifi-mobile-tools,
+.wifi-mobile-filter {
+  display: none;
+}
+@media (max-width: 700px) {
+  body:has(.owner-mobile-home) .topbar,
+  body:has(.attendance-wifi-page) .topbar,
+  body:has(.owner-mobile-home) .sidebar,
+  body:has(.attendance-wifi-page) .sidebar,
+  body:has(.owner-mobile-home) .page-heading,
+  body:has(.attendance-wifi-page) .page-heading {
+    display: none !important;
+  }
+  body:has(.owner-mobile-home) .main-content,
+  body:has(.attendance-wifi-page) .main-content {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100%;
+  }
+  .owner-dashboard {
+    padding: 0 !important;
+  }
+  .owner-dashboard > :not(.owner-mobile-home) {
+    display: none !important;
+  }
+  .owner-mobile-home,
+  .attendance-wifi-page,
+  .owner-wifi-notice {
+    font-family:
+      "SF Pro Display",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Helvetica Neue",
+      sans-serif !important;
+    color: #090909;
+    letter-spacing: -0.35px;
+  }
+  .owner-mobile-home {
+    display: block;
+    background: #f5f5f5;
+    min-height: 100dvh;
+    padding-bottom: 90px;
+  }
+  .omh-hero {
+    height: 231px;
+    padding: 55px 18px 0;
+    background: url("/home-covers/morning.webp") center/cover;
+  }
+  .omh-hero h2 {
+    font-size: 26px;
+    font-weight: 600;
+    margin: 8px 0 14px;
+  }
+  .omh-person {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .omh-person > span {
+    border-radius: 50%;
+    background: #fff9;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    font-size: 27px;
+  }
+  .omh-person strong {
+    font-size: 16px;
+  }
+  .omh-person p {
+    font-size: 15px;
+    background: #fff8;
+    border-radius: 14px;
+    margin: 5px 0 0;
+    padding: 2px 9px;
+    width: fit-content;
+  }
+  .omh-actions {
+    display: flex;
+    gap: 10px;
+    margin: 0 12px 10px;
+    position: relative;
+  }
+  .omh-actions > div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(#7143ff, #0967a3);
+    color: white;
+    border-radius: 9px;
+    width: 39%;
+    min-height: 46px;
+  }
+  .omh-actions > div > svg {
+    width: 28px;
+    height: 28px;
+    background: white;
+    color: #eaaa83;
+    border-radius: 50%;
+    padding: 4px;
+  }
+  .omh-actions .button.wifi-attendance-action {
+    background: none !important;
+    border: 0 !important;
+    color: white !important;
+    padding: 0;
+    font-size: 15px;
+    box-shadow: none;
+  }
+  .omh-actions > a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: white;
+    border-radius: 9px;
+    flex: 1;
+    color: #080808;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .omh-actions > a svg {
+    color: #dc9a29;
+  }
+  .omh-overview,
+  .omh-work {
+    margin: 10px 12px;
+    background: white;
+    border-radius: 14px;
+    padding: 13px;
+  }
+  .omh-filters {
+    display: flex;
+    gap: 8px;
+  }
+  .omh-filters label {
+    display: flex;
+    background: #f1f4f8;
+    color: #176b9e;
+    border-radius: 5px;
+    align-items: center;
+    min-width: 0;
+    padding: 0 5px;
+    flex: 1;
+  }
+  .omh-filters label:first-child {
+    flex: 1.65;
+  }
+  .omh-filters svg {
+    width: 16px;
+    flex-shrink: 0;
+    color: #a7b8c0;
+  }
+  .omh-filters select,
+  .omh-filters input {
+    background: transparent;
+    border: 0;
+    color: #176b9e;
+    font: inherit;
+    font-size: 14px;
+    width: 100%;
+    min-width: 0;
+    padding: 6px;
+  }
+  .omh-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 16px 0 10px;
+  }
+  .omh-title h3,
+  .omh-task h3,
+  .omh-work h3 {
+    font-size: 17px;
+    margin: 0;
+    font-weight: 600;
+  }
+  .omh-title a {
+    color: #898989;
+    font-size: 13px;
+  }
+  .omh-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .omh-metrics > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #f5f5f5;
+    border: 1px solid #ededed;
+    border-radius: 9px;
+    min-height: 36px;
+    padding: 7px 9px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .omh-metrics > div:last-child {
+    grid-column: 1/-1;
+  }
+  .omh-metrics span {
+    font-size: 15px;
+  }
+  .omh-task {
+    background: linear-gradient(#e9efff, #f5f8ff);
+    border-radius: 9px;
+    padding: 14px;
+    margin-top: 17px;
+  }
+  .omh-task > svg {
+    float: right;
+    width: 36px;
+    height: 36px;
+    color: #a0a1a1;
+  }
+  .omh-task p,
+  .omh-work p {
+    font-size: 14px;
+    line-height: 1.35;
+    color: #858585;
+    margin: 4px 0 18px;
+  }
+  .omh-task a {
+    color: #14689d;
+    font-size: 15px;
+  }
+  .omh-work h3 small {
+    font-size: 13px;
+    font-weight: 400;
+    color: #888;
+  }
+  .omh-work p {
+    margin-top: 8px;
+  }
+  .omh-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    background: white;
+    padding: 8px 8px max(30px, env(safe-area-inset-bottom));
+    z-index: 20;
+    border-top: 1px solid #f4f4f4;
+  }
+  .omh-nav a {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-direction: column;
+    color: #aaa;
+    font-size: 12px;
+  }
+  .omh-nav a:first-child {
+    color: #126b9e;
+  }
+  .omh-nav svg {
+    width: 22px;
+    height: 22px;
+  }
+  .omh-success {
+    position: fixed;
+    top: max(18px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    z-index: 35;
+    background: #f0fff5ed;
+    border-radius: 23px;
+    padding: 12px;
+    display: flex;
+    gap: 12px;
+    box-shadow: 0 4px 18px #637a7833;
+    font-size: 12px;
+    backdrop-filter: blur(14px);
+  }
+  .omh-success img {
+    width: 36px;
+    height: 36px;
+    align-self: center;
+    border-radius: 10px;
+  }
+  .omh-success strong {
+    font-size: 13px;
+  }
+  .omh-success small {
+    float: right;
+    color: #888;
+  }
+  .omh-success p {
+    margin: 4px 0 0;
+    line-height: 1.5;
+  }
+  .owner-wifi-notice.modal {
+    width: calc(100% - 18px);
+    max-width: 440px;
+    padding: 0;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .owner-wifi-notice .modal-heading {
+    justify-content: center;
+    padding: 18px 12px 12px;
+    border-bottom: 1px solid #eee;
+  }
+  .owner-wifi-notice .modal-heading h2 {
+    font-size: 24px !important;
+    font-weight: 600;
+  }
+  .owner-wifi-notice .modal-heading button {
+    display: none;
+  }
+  .owner-wifi-notice .wifi-unconfigured {
+    margin: 6px 10px 10px;
+    padding: 10px 11px;
+    background: #fff3cd;
+    color: #856313;
+    font-size: 17px;
+    line-height: 1.4;
+    border-radius: 10px;
+  }
+  .owner-wifi-notice .wifi-notice-actions {
+    border-top: 1px solid #eee;
+    margin: 0;
+    padding: 14px;
+    gap: 9px;
+  }
+  .owner-wifi-notice .wifi-notice-actions .button {
+    border: 0;
+    border-radius: 7px;
+    min-height: 41px;
+    font-size: 16px;
+    font-weight: 600;
+    background: #1065a3;
+  }
+  .owner-wifi-notice .wifi-notice-actions .button.secondary {
+    color: #000;
+    background: #eee;
+  }
+  .attendance-wifi-page {
+    padding: 0 14px 46px;
+    border: 0;
+    min-height: 100dvh;
+    border-radius: 0;
+  }
+  .wifi-page-heading {
+    height: 98px;
+    margin: 0 -14px;
+    padding: 38px 14px 15px;
+    gap: 26px;
+  }
+  .wifi-page-heading h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: black;
+  }
+  .wifi-page-heading > a {
+    color: black;
+  }
+  .wifi-mobile-tools {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    color: #166b9f;
+  }
+  .wifi-mobile-tools > span {
+    display: flex;
+    align-items: center;
+    background: #f0f0f0;
+    border-radius: 22px;
+    padding: 4px;
+    gap: 8px;
+  }
+  .wifi-mobile-tools button,
+  .wifi-mobile-tools a {
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: none;
+    color: inherit;
+    padding: 2px;
+  }
+  .wifi-desktop-filter,
+  .wifi-branch-label {
+    display: none;
+  }
+  .wifi-mobile-filter {
+    display: block !important;
+    color: #555 !important;
+  }
+  .wifi-branch-filter {
+    margin: 0 -14px 14px;
+    padding: 9px 14px;
+    gap: 12px;
+    min-height: 45px;
+  }
+  .wifi-branch-filter select {
+    min-width: 0;
+    max-width: 180px;
+    width: auto;
+    min-height: 28px;
+    font-size: 13px;
+    color: #666;
+    background: #eee;
+    padding: 5px;
+    border-radius: 5px;
+  }
+  .wifi-information {
+    background: #e5f0f5;
+    padding: 10px;
+    gap: 10px;
+    font-size: 15px;
+    line-height: 1.33;
+    color: #4e626c;
+    border-radius: 9px;
+  }
+  .wifi-information svg {
+    width: 16px;
+  }
+  .attendance-wifi-page .button.wifi-capture-button {
+    margin: 14px 0;
+    min-height: 52px;
+    border: 1px solid #e3e3e3;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 9px;
+    box-shadow: none;
+  }
+  .wifi-capture-button > svg {
+    display: none;
+  }
+  .wifi-form-fields {
+    gap: 14px;
+  }
+  .wifi-config-field {
+    padding: 8px 35px 6px 11px;
+    border-color: #e9e9e9;
+    border-radius: 7px;
+  }
+  .wifi-config-field label {
+    font-size: 12px;
+    color: #888;
+    margin: 0;
+  }
+  .wifi-config-field input {
+    font-size: 16px;
+    min-height: 22px;
+    color: #151515;
+  }
+  .wifi-config-field button {
+    bottom: 13px;
+    right: 8px;
+    color: #aaa;
+    padding: 0;
+  }
+  .wifi-config-field button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .attendance-wifi-page > .form > .button {
+    position: fixed;
+    bottom: max(46px, env(safe-area-inset-bottom));
+    left: 14px;
+    right: 14px;
+    width: calc(100% - 28px);
+    height: 41px;
+    min-height: 41px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow: none;
+    background: #1065a3;
+  }
+  .wifi-footer-note {
+    display: none;
+  }
+  .attendance-wifi-page > .form {
+    padding-bottom: 90px;
+  }
+}
+@media (max-width: 700px) {
+  .omh-hero {
+    background-image: url("/home-covers/owner-morning.svg");
+  }
+  .owner-wifi-notice.modal {
+    background: #fff !important;
+  }
+  .owner-wifi-notice .modal-heading p {
+    display: none;
+  }
+  .owner-wifi-notice .modal-heading {
+    background: white;
+  }
+  .owner-wifi-notice .wifi-notice-actions .button:focus-visible {
+    outline: 2px solid #1065a3;
+    outline-offset: 2px;
+  }
+}
+@media (max-width: 700px) {
+  .owner-mobile-home :is(button, input, select, h2, h3, a),
+  .attendance-wifi-page :is(button, input, select, h1, p, label),
+  .owner-wifi-notice :is(button, h2, p) {
+    font-family: inherit !important;
+  }
+  .owner-wifi-notice .modal-heading h2 {
+    margin: 0;
+  }
+  .owner-wifi-notice .modal-heading > div {
+    width: 100%;
+    text-align: center;
+  }
+}

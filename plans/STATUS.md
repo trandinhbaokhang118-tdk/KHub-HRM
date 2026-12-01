@@ -1141,3 +1141,71 @@ Kiểm tra sửa chi tiết thông báo: ESLint bốn file, npm run typecheck v�
 
 Sửa đồng bộ avatar mobile: trang chủ và tài khoản dùng chung `khub-home-images:{userId}`; cập nhật cùng tab qua custom event, tab khác qua `storage`. Prettier và `npm run typecheck` frontend exit0. Chưa chạy browser/device visual review.
 
+## Tạo nhóm tin nhắn —01/12/2026
+
+Mở rộng luồng `EmployeeMessages` và `/mobile/conversations` để tạo nhóm với tìm theo ID/tên, lọc bộ phận, checkbox chọn thành viên, chọn tất cả, ảnh đại diện tối đa 2MB và quyền riêng tư riêng tư/công khai. Nhóm lưu `privacy` và `avatar_url`, migration `0049_conversation_privacy_avatar.py`; danh sách hội thoại trả hai trường này. Frontend `npm run typecheck` exit0, backend `python -m compileall -q app migrations` exit0 và `git diff --check` với `cr-at-eol` không có diagnostic. Chưa kiểm tra trực quan trình duyệt và chưa chạy migration trên database thật.
+
+
+01/12 bổ sung đồng bộ avatar: Account đọc fallback khóa avatar riêng của phiên cũ, Home ghi đồng thời khóa riêng và object ảnh mới. Typecheck, ESLint hai trang và diff check exit0. Chưa xác nhận browser/thiết bị; xem mục ảnh đại diện trong ERROR-PLAYBOOK. Không thay API/DB; ảnh vẫn lưu local theo thiết bị.
+
+## Công tắc giao diện trắng/đen —01/12/2026
+
+Thay Màu nền trong Tài khoản → Cài đặt → Giao diện bằng nút gạt role=switch: trắng hiện Sun, đen hiện Moon; hỗ trợ bàn phím/focus và reduced motion. Lưu lựa chọn theo tài khoản; giá trị warm/neutral cũ trở về trắng. Thêm màu tối cho shell/header/nav, thẻ đồng hồ và vùng tài khoản/modal. File: MobileAccount.tsx, EmployeeMobile.tsx, employee-account.css, employee-mobile.css. Prettier đã chạy; git diff whitespace phạm vi bốn file exit0. Typecheck/ESLint đang xác nhận. Chưa nghiệm thu trực quan toàn bộ trang/thiết bị. Lỗi tra cứu glob Windows ghi bổ sung ERR-017 trong ERROR-PLAYBOOK.
+
+Xác nhận cuối lượt: npm run typecheck và ESLint MobileAccount.tsx/EmployeeMobile.tsx hoàn tất exit0; git diff --check bốn file giao diện exit0. Chưa chạy browser/device visual review.
+01/12: Tài khoản mobile dùng useSyncExternalStore để đọc ảnh ngay khi đổi người dùng và khi trang chủ lưu ảnh. npm --prefix frontend run typecheck exit 0. Chưa thử trên máy ảo. [Sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md).
+01/12/2026: hoàn tất form tạo nhóm với tìm theo tên/mã/ID, lọc chi nhánh được cấp quyền và bộ phận, chọn tất cả kết quả tối đa 49 người, ảnh nén 128 px, quyền riêng tư và cài đặt đổi quyền/ảnh cho người tạo. Migration 0049 local exit 0. PostgreSQL test_employee_mobile.py -k group_privacy: 1 passed, 7 deselected. Ruff và diff check qua. Chưa xác nhận thao tác giao diện trên điện thoại.
+
+## Hoàn thiện tạo và quản lý nhóm tin nhắn — 01/12/2026
+
+EmployeeServices hỗ trợ tìm ID/mã/tên kể cả không dấu, lọc chi nhánh và bộ phận, giữ lựa chọn khi tìm/lọc và chọn tất cả kết quả trong giới hạn 49 người. Chủ cơ sở chọn chi nhánh đang sở hữu và có thể mở lại nhóm từ danh sách theo chi nhánh. API dùng chi nhánh đã được xác thực cho tạo/đọc/gửi/sửa. Ảnh JPG/PNG/WebP tối đa 2 MB được xử lý thành JPEG nhỏ, hiển thị trong danh sách và cuộc trò chuyện. Riêng tư là mặc định. Công khai cho người đủ điều kiện trong chi nhánh xem/gửi tin. Chỉ người tạo chỉnh riêng tư và ảnh.
+
+PostgreSQL suite scripts/run-mobile-services-tests.py: 8 passed, 2 cảnh báo dependency, 133.48 giây. Ca mới xác nhận ảnh lưu và gỡ được, người chưa được thêm có thể xem/gửi khi công khai, không được xem/gửi khi chuyển riêng tư, thành viên vẫn đọc được, người khác không sửa được và chi nhánh khác bị chặn. Local khub đã upgrade 0049 → 0050 và xác nhận ràng buộc visibility cùng quyền UPDATE hai cột cho khub_app. Sổ lỗi [ERR-097/098](../docs/operations/ERROR-PLAYBOOK.md#err-097-tạo-nhóm-không-tải-được-ảnh-và-migration-sai-revision-01122026).
+
+Edge 390px với fixture owner xác nhận chọn chi nhánh khác, lọc bộ phận/mã, chọn tất cả kết quả, tải ảnh, tạo nhóm và lưu quyền/gỡ ảnh, không tràn ngang. Typecheck, ESLint targeted, Prettier, Ruff và diff check đều qua. OpenAPI local cổng 8000 đã có route cài đặt nhóm. Browser dùng dữ liệu giả lập, quyền backend kiểm riêng bằng PostgreSQL.
+
+## Chọn ca check-in mobile trong khung —01/12/2026
+Thay select native trong AttendanceDevice bằng nút disclosure có ChevronDown, danh sách ca dọc trong normal flow và dấu chọn; chọn xong đóng danh sách và trả focus về nút. Giữ chosenShift/API chấm công và khóa chọn khi đang làm/busy. CSS trong employee-mobile.css. Prettier, ESLint targeted và diff check exit0; TypeScript đang chạy. Chưa xác nhận trực quan trên thiết bị. Evidence: docs/operations/ERROR-PLAYBOOK.md (mục chọn ca check-in mobile).
+
+Xác nhận cuối chọn ca mobile: npm run typecheck exit0. Chưa chạy browser/device review.
+
+
+## Kiểm tra ảnh lỗi đăng nhập —01/12/2026
+
+ERR-007: kiểm tra runtime qua urllib POST refresh và login (proxy Vite5173), localhost:5173 và 192.168.100.58:5173 đã qua origin guard; login dùng tài khoản mô phỏng không tồn tại trả401, nguồn lạ trả403 đúng bảo vệ. Không sử dụng credential trong ảnh, không đổi tài khoản/cấu hình. Chưa xác nhận URL trình duyệt người dùng hoặc đăng nhập thật. Tiếp theo: mở URL local/LAN được phép và đối chiếu URL nếu lỗi còn. Evidence command/result tại [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md).
+
+
+## Xác định lỗi URL desktop —01/12/2026
+CUA Edge xác nhận URL thực 192.168.32.1:5173 (adapter VMware VMnet8) không nằm origin allowlist, gây ERR-007. Đã chuyển tab về localhost:5173/login và xác nhận form hiển thị. Chưa submit đăng nhập thật; không đổi phần điện thoại. Evidence tại ERROR-PLAYBOOK ERR-007 desktop01/12.
+
+
+## Chỉnh khung chọn ca check-in —01/12/2026
+Theo yêu cầu trực tiếp: AttendanceDevice và employee-mobile.css gom trigger/danh sách ca vào chung viền; chọn ca cập nhật trigger/thu danh sách và focus về trigger. Bỏ dòng chưa có ca được công bố ngoài picker. Nút đóng modal check-in/out không viền đỏ, hover trung tính, giữ focus bàn phím xanh. Tên Wi-Fi chỉ từ native readCompanyWifi của kết nối thực, bỏ fallback tên mạng cấu hình cơ sở; web không đọc được SSID hiển thị chưa đọc được. Không thay guard/proof/backend.
+Prettier, ESLint AttendanceDevice, npm run typecheck và focused diffcheck exit0. Edge fixture360/390 xác nhận mở/chọn/đóng, cùng wrapper, close border0px, không lấy tên mạng cấu hình làm mạng đang kết nối, không pageerror. Evidence docs/verification/checkin-picker-2026-12-01/results.json và picker-390.png (đã xem). Chưa UAT Wi-Fi native thật; không dùng fixture để xác nhận SSID thiết bị.
+
+
+## Check-in giữ vị trí khi xổ ca —02/12/2026
+AttendanceDevice bỏ dòng chưa có passkey và link thiết lập trong sheet; focus ban đầu vào container. CSS nút X nền trong suốt cả hover, border0, giữ vùng bấm44px. Sheet chiều cao cố định87dvh mobile (desktop min760px/viewport) nên mở options chỉ đẩy nội dung phía dưới, không kéo top/trigger lên. Edge fixture360/390: triggerY249.5 trước/sau mở, modalY117 trước/sau; chọn ca cập nhật/đóng và giữ vị trí, X border0/background transparent, không passkeytext/pageerror. Evidence docs/verification/checkin-stable-2026-12-02/results.json và expanded-390.png đã xem. Prettier/ESLint/focused diffcheck exit0; Typecheck kết quả ghi bổ sung sau. Không đổi proof/passkey backend hoặc điều kiện cho phép chấm công.
+Check-in 02/12: npm run typecheck kết thúc exit0; Prettier, ESLint, browser fixture và focused diffcheck đều qua.
+
+
+## Danh sách ca nổi một lớp —02/12/2026
+Người dùng đính chính: xổ xuống overlay, không chiếm khoảng cách. CSS picker frame relative, options absolute top100% z-index5 nền trắng/bóng nhẹ, không clip; trigger và dữ liệu bên dưới giữ vị trí. Edge fixture360/390 pass: triggerY249.5 không đổi, WiFiY314.5 trước/sau mở; options nổi đúng dưới trigger và nhận hit-test phía trên Wi-Fi, chọn ca cập nhật/thu lại, pageerrors rỗng. Prettier exit0; CSS-only không sửa TypeScript/backend. Evidence docs/verification/checkin-floating-2026-12-02/results.json, expanded-390.png đã xem.
+
+
+## Check-in bỏ nhãn/đường kẻ và sửa bo góc —02/12/2026
+Bỏ nhãn Ca làm việc phía trên trigger, header check-in không border dưới; trigger kế thừa radius10px từ frame để nền trắng không che góc. Accessibility name dùng home-shift-value. Edge fixture360/390 xác nhận đủ4radius10px, không label/headerborder, chọn ca đúng và dropdown vẫn overlay không đẩy Wi-Fi, không pageerror. Đã xem closed-390.png. Evidence docs/verification/checkin-corners-2026-12-02/results.json. Prettier/ESLint/focused diffcheck exit0; typecheck đang chờ. Không backend/schema thay đổi.
+Check-in bo góc02/12: npm run typecheck kết thúc exit0.
+
+
+## Nút đánh dấu tất cả đã đọc trên web —02/12/2026
+Người dùng làm rõ chỉ nút read-all. CUA thực panel có0unread nhưng chuông chấm theo2approvalpending; nút bị disabled vì0unread. App.tsx tách badge unread khỏi pending, cho read-all khi tải danh sách thành công, feedback updated0/thành công/lỗi và retry danh sách. Không đổi mở chi tiết/route/backend, không duyệt yêu cầu. scripts/verify-notification-read-all.mjs fixture Edge1440/1024 pass markall, updated0, pending links giữ nguyên, lỗi503/retry,3PATCH mong đợi, không pageerror. Evidence docs/verification/notification-read-all-2026-12-02/results.json. Prettier/ESLint/diffcheck exit0; typecheck kết quả bổ sung sau. Không thực hiện read-all trên dữ liệu người dùng.
+Read-all web02/12: npm run typecheck cuối exit0.
+
+## Thông tin cá nhân chủ cơ sở trên web —02/12/2026
+Sửa ERR-099: AccountMenu đi /account/profile thay /profiles quản lý nhân viên. PersonalProfile.tsx + personal-profile.css tạo cột danh tính và hai tab theo ảnh; Công việc gồm toàn bộ các phần ảnh2–5 trong một trang cuộn. App.tsx thêm lazy route/tiêu đề. Bảo mật giữ route riêng. Dữ liệu me và /mobile/own-profile chỉ khi có employee_id; không sao chép PII từ ảnh, không lưu localStorage giả, không tạo employee cho owner. Owner không có employee liên kết hiện trường thiếu rõ ràng; chưa bổ sung persistence hồ sơ owner độc lập. Đây là lát cắt thiết kế chỉ đọc theo yêu cầu, không triển khai mới tax/insurance/face recognition. Chưa nghiệm thu trực quan bằng browser trong lượt này. Tiếp: đối chiếu trực quan desktop/mobile và xác định nguồn dữ liệu owner nếu cần chức năng chỉnh sửa. Evidence và kiểm tra tại ERROR-PLAYBOOK ERR-099.
+Kiểm chứng trang cá nhân web: npm run typecheck exit0; ESLint targeted exit0; Prettier và focused diffcheck exit0. TS18048 lượt đầu đã sửa (ERR-099). Chưa kiểm chứng trực quan browser.
+
+## Chủ cơ sở mobile — WiFi đầu vào, form và trang chủ 02/12/2026
+Yêu cầu trực tiếp ba ảnh: mở notice khi owner vào home mobile và branches.wifi_configured=false, hai nút Quay lại/Cấu hình WiFi; form SSID/MAC/clear/capture/Lưu; PUT thành công mới về /app kèm banner dữ liệu tài khoản thật. Dashboard.tsx, AttendanceWifi.tsx, attendance-wifi.css và owner-morning.svg. Native dùng readCompanyWifi hiện hữu; web hướng dẫn nhập thủ công. Giữ API/version/RBAC, không schema hay dữ liệu mẫu. Font SF Pro Display theo tên hệ thống, chưa có file font để bảo đảm Windows/Android giống iOS. Không sao chép PII/logo iPOS. Các chỉ số chưa có projection dùng —, không giả số0. Cảnh nền SVG dựng theo hình tham chiếu, chưa khẳng định trùng pixel.
+Kiểm chứng: scripts/verify-owner-mobile-wifi.mjs Edge360/390 pass mở notice/form/singlePUT/trở home/banner/nooverflow/no pageerrors. Evidence docs/verification/owner-mobile-wifi-2026-12-02/results.json và ảnh; đã xem notice390/form390. npm run typecheck exit0; ESLint targeted, Prettier và focused diffcheck exit0 (lượt format cuối đang chốt). ERR-092 tái diễn sai working directory đã sửa bằng chạy lệnh file tại root. Chưa kiểm chứng native permission/thiết bị thật; backend contract không đổi. Tiếp: đối chiếu iOS thực và font SF đã cấp phép nếu cần đóng gói.

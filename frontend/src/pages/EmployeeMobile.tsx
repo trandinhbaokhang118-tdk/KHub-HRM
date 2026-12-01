@@ -62,8 +62,11 @@ export function EmployeeBottomNav() {
   useEffect(() => {
     document.documentElement.dataset.hrmNav =
       localStorage.getItem(`khub-mobile-nav:${me.id}`) || "standard";
+    const savedAppearance = localStorage.getItem(
+      `khub-mobile-appearance:${me.id}`,
+    );
     document.documentElement.dataset.hrmAppearance =
-      localStorage.getItem(`khub-mobile-appearance:${me.id}`) || "warm";
+      savedAppearance === "black" ? "black" : "white";
     return () => {
       delete document.documentElement.dataset.hrmAppearance;
       delete document.documentElement.dataset.hrmNav;
@@ -235,6 +238,13 @@ function PhoneHomeCover({
                     const next = { ...images, [kind]: data };
                     try {
                       localStorage.setItem(imagesKey, JSON.stringify(next));
+                      // Keep the legacy per-image key in sync so account views
+                      // from an older mounted bundle cannot show a stale avatar.
+                      if (kind === "avatar") {
+                        localStorage.setItem(avatarKey, data);
+                      } else {
+                        localStorage.setItem(key, data);
+                      }
                       window.dispatchEvent(
                         new CustomEvent("khub-home-images-change", {
                           detail: { userId },

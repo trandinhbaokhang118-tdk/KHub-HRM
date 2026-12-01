@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Wifi, Hash, MapPin } from "lucide-react";
+import { Wifi, Hash, MapPin, ChevronDown, Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
@@ -194,6 +194,7 @@ export function AttendanceCapture({
   onHomeSheetClose?: () => void;
 }) {
   const [chosenShift, setChosenShift] = useState("");
+  const [shiftPickerOpen, setShiftPickerOpen] = useState(false);
   const [wifiPreview, setWifiPreview] = useState<{
     ssid: string;
     bssid: string;
@@ -267,6 +268,7 @@ export function AttendanceCapture({
     wifiPreview.ssid !== expectedWifi
   );
   const resetPreview = () => {
+    setShiftPickerOpen(false);
     setWifiPreview(null);
     setGpsPreview(null);
     setWifiUnavailable(false);
@@ -340,6 +342,8 @@ export function AttendanceCapture({
     >
       <Modal
         open={!!homeSheetOpen}
+        className="hrm-clock-modal"
+        focusContainerOnOpen
         title={
           status.data?.open_session
             ? "Check-out ca làm việc"
@@ -364,36 +368,72 @@ export function AttendanceCapture({
             </div>
           ) : (
             <>
-              <Field label="Ca làm việc">
-                <select
-                  value={status.data?.open_session ? "open" : chosenShift}
-                  disabled={!!status.data?.open_session || busy}
-                  onChange={(e) => setChosenShift(e.target.value)}
-                >
-                  {status.data?.open_session ? (
-                    <option value="open">
-                      Ca đang làm · Vào lúc{" "}
-                      {clock(status.data.open_session.start_at)}
-                    </option>
-                  ) : (
-                    <>
-                      <option value="">Chọn ca làm việc</option>
-                      {status.data?.shifts.map((s) => (
-                        <option key={s.assignment_id} value={s.assignment_id}>
-                          {date(s.start_at)} · {clock(s.start_at)} —{" "}
-                          {clock(s.end_at)}
-                        </option>
-                      ))}
-                    </>
-                  )}
-                </select>
-              </Field>
-              {!status.data?.open_session && !status.data?.shifts.length && (
-                <p>
-                  Chưa có ca được công bố phù hợp. Bạn có thể gửi yêu cầu bổ
-                  sung công.
-                </p>
-              )}
+              <div className="hrm-shift-picker">
+                <div className="hrm-shift-picker-frame">
+                  <button
+                    type="button"
+                    className="hrm-shift-picker-trigger"
+                    aria-labelledby="home-shift-value"
+                    aria-expanded={shiftPickerOpen}
+                    aria-controls="home-shift-options"
+                    disabled={!!status.data?.open_session || busy}
+                    onClick={() => setShiftPickerOpen((open) => !open)}
+                  >
+                    <span id="home-shift-value">
+                      {status.data?.open_session
+                        ? `Ca đang làm · Vào lúc ${clock(status.data.open_session.start_at)}`
+                        : (() => {
+                            const shift = status.data?.shifts.find(
+                              (item) => item.assignment_id === chosenShift,
+                            );
+                            return shift
+                              ? `${date(shift.start_at)} · ${clock(shift.start_at)} — ${clock(shift.end_at)}`
+                              : "Chọn ca làm việc";
+                          })()}
+                    </span>
+                    <ChevronDown
+                      size={20}
+                      aria-hidden="true"
+                      className={shiftPickerOpen ? "is-open" : ""}
+                    />
+                  </button>
+                  <div
+                    id="home-shift-options"
+                    hidden={!shiftPickerOpen}
+                    className="hrm-shift-picker-options"
+                    aria-label="Các ca làm việc"
+                  >
+                    {status.data?.shifts.map((shift) => (
+                      <button
+                        type="button"
+                        key={shift.assignment_id}
+                        aria-pressed={chosenShift === shift.assignment_id}
+                        onClick={(event) => {
+                          setChosenShift(shift.assignment_id);
+                          setShiftPickerOpen(false);
+                          event.currentTarget
+                            .closest(".hrm-shift-picker")
+                            ?.querySelector<HTMLButtonElement>(
+                              ".hrm-shift-picker-trigger",
+                            )
+                            ?.focus();
+                        }}
+                      >
+                        <span>
+                          {date(shift.start_at)} · {clock(shift.start_at)} —{" "}
+                          {clock(shift.end_at)}
+                        </span>
+                        {chosenShift === shift.assignment_id && (
+                          <Check size={18} aria-hidden="true" />
+                        )}
+                      </button>
+                    ))}
+                    {!status.data?.shifts.length && (
+                      <p>Chưa có ca làm việc phù hợp.</p>
+                    )}
+                  </div>
+                </div>
+              </div>
               <div className="hrm-wifi-preview">
                 <dl>
                   <div>
@@ -403,7 +443,6 @@ export function AttendanceCapture({
                     </dt>
                     <dd>
                       {wifiPreview?.ssid ||
-                        (expectedWifi && `${expectedWifi} (mạng cơ sở)`) ||
                         (wifiUnavailable
                           ? "Chưa đọc được Wi-Fi"
                           : "Đang kiểm tra…")}
@@ -494,14 +533,6 @@ export function AttendanceCapture({
                       "Tôi đồng ý xác minh chấm công theo chính sách cơ sở."}
                   </span>
                 </label>
-              )}
-              {!status.data?.devices.length && (
-                <p>
-                  Chưa có passkey chấm công.{" "}
-                  <Link to="/attendance" onClick={() => onHomeSheetClose?.()}>
-                    Thiết lập thiết bị
-                  </Link>
-                </p>
               )}
               {!!error && (
                 <p className="hrm-sheet-notice" role="status">

@@ -32,3 +32,6 @@ Theo yêu cầu và 4 ảnh: lối tắt Yêu cầu ở trang chủ mở Trung t
 
 ## Thông báo nổi và push khi đóng app —30/11/2026
 Người dùng xác nhận cả foreground/background. ADR027 mở rộng baselineinapp: bannerKHub/nội dungđộng/link/nhắcca published; nativeCapacitorFCM/APNs, đăngkýtokenprivategắnphiên, queuePostgreSQLretryworkerhiệnhữu/migration0047. Web/PWAchỉforeground, nativecầnprovider/signing/OSpermission. Khôngtriểnkhaihoặctựgửi tới người dùng khi chưa có cấu hình. Hướngdẫn docs/operations/MOBILE-PUSH.md; kiểmchứngthực tếSTATUS.
+
+## Chủ cơ sở mobile theo ba ảnh —02/12/2026
+Yêu cầu trực tiếp mở rộng shell owner mobile: notice WiFi lần vào khi chưa cấu hình, form theo ảnh và lưu xong trở home có banner. Dùng endpoint attendance-setup hiện hữu; native capture thật, web nhập tay. Scope desktop/quyền không đổi. Acceptance360/390: notice → form → một PUT thành công → home/banner, khôngoverflow, error giữ form; không dùng SSID/PII tham chiếu làm dữ liệu thật. Font SF Pro Display hệ thống, chưa có file font đi kèm. Kết quả và giới hạn ở STATUS/evidence owner-mobile-wifi-2026-12-02.

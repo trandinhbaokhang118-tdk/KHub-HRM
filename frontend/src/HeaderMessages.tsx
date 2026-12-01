@@ -6,7 +6,6 @@ import {
   MessageSquare,
   Megaphone,
   Plus,
-  Search,
   Users,
 } from "lucide-react";
 import { api } from "./api";
@@ -79,7 +78,6 @@ export function HeaderMessages() {
         >
           <h2>Tin nhắn</h2>
           <label className="header-message-search">
-            <Search size={17} aria-hidden="true" />
             <input
               type="search"
               placeholder="Tìm hội thoại theo tên"

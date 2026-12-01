@@ -4,7 +4,7 @@ import { MobileCompany } from "./MobileCompany";
 import { ProfileAddress, ProfileChoice } from "./ProfileEditorOptions";
 import { banks, ethnicities, religions } from "./profile-catalog";
 import type { ReactNode } from "react";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useSyncExternalStore } from "react";
 import { EmployeeBackButton } from "../EmployeeBackButton";
 import type { TouchEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -35,6 +35,8 @@ import {
   History,
   Folder,
   Eye,
+  Sun,
+  Moon,
 } from "lucide-react";
 import type { AttendanceDeviceStatus } from "../AttendanceDevice";
 import { api, selectBranch } from "../api";
@@ -133,14 +135,28 @@ function accountPreference(key: string, fallback: string) {
   }
 }
 
+function subscribeHomeImages(refresh: () => void) {
+  window.addEventListener("storage", refresh);
+  window.addEventListener("khub-home-images-change", refresh);
+  return () => {
+    window.removeEventListener("storage", refresh);
+    window.removeEventListener("khub-home-images-change", refresh);
+  };
+}
+
 function readHomeAvatar(userId: string) {
   try {
     const saved = JSON.parse(
       localStorage.getItem(`khub-home-images:${userId}`) || "null",
     );
-    return typeof saved?.avatar === "string" ? saved.avatar : "";
+    if (typeof saved?.avatar === "string" && saved.avatar) return saved.avatar;
+    return localStorage.getItem(`khub-home-avatar:${userId}`) || "";
   } catch {
-    return "";
+    try {
+      return localStorage.getItem(`khub-home-avatar:${userId}`) || "";
+    } catch {
+      return "";
+    }
   }
 }
 
@@ -162,9 +178,13 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
       x: number;
       y: number;
     } | null>(null),
-    [appearance, setAppearance] = useState(() =>
-      accountPreference(`khub-mobile-appearance:${me.id}`, "warm"),
-    ),
+    [appearance, setAppearance] = useState(() => {
+      const saved = accountPreference(
+        `khub-mobile-appearance:${me.id}`,
+        "white",
+      );
+      return saved === "black" ? "black" : "white";
+    }),
     [navStyle, setNavStyle] = useState(() =>
       accountPreference(`khub-mobile-nav:${me.id}`, "standard"),
     ),
@@ -174,22 +194,9 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
   const waitingUpdate = useAppUpdate();
   const [updating, setUpdating] = useState(false);
   const [updateError, setUpdateError] = useState(false);
-  const [homeAvatar, setHomeAvatar] = useState(() => readHomeAvatar(me.id));
-  useEffect(() => {
-    const refresh = (event?: Event) => {
-      const detail = (event as CustomEvent<{ userId?: string }> | undefined)
-        ?.detail;
-      if (!detail?.userId || detail.userId === me.id) {
-        setHomeAvatar(readHomeAvatar(me.id));
-      }
-    };
-    window.addEventListener("storage", refresh);
-    window.addEventListener("khub-home-images-change", refresh);
-    return () => {
-      window.removeEventListener("storage", refresh);
-      window.removeEventListener("khub-home-images-change", refresh);
-    };
-  }, [me.id]);
+  const homeAvatar = useSyncExternalStore(subscribeHomeImages, () =>
+    readHomeAvatar(me.id),
+  );
   const clientKey = useRef<string | null>(null);
   const t = (vi: string, english: string) => localText(locale, vi, english);
   const panel =
@@ -1412,15 +1419,21 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
                   </button>
                 ))}
               </div>
-              <h3>{t("Màu nền", "Background")}</h3>
-              {[
-                ["warm", t("Giấy ấm KHub", "Warm KHub")],
-                ["neutral", t("Trắng dịu", "Neutral white")],
-              ].map(([value, label]) => (
+              <h3>{t("Chế độ giao diện", "Appearance mode")}</h3>
+              <div className="ma-theme-row">
+                <span>
+                  {appearance === "black"
+                    ? t("Chế độ đen", "Dark mode")
+                    : t("Chế độ trắng", "Light mode")}
+                </span>
                 <button
-                  key={value}
-                  className="ma-choice"
+                  type="button"
+                  role="switch"
+                  aria-label={t("Chế độ đen", "Dark mode")}
+                  aria-checked={appearance === "black"}
+                  className="ma-theme-toggle"
                   onClick={() => {
+                    const value = appearance === "black" ? "white" : "black";
                     localStorage.setItem(
                       `khub-mobile-appearance:${me.id}`,
                       value,
@@ -1429,10 +1442,15 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
                     setAppearance(value);
                   }}
                 >
-                  {label}
-                  {appearance === value && <Check size={18} />}
+                  <span className="ma-theme-thumb">
+                    {appearance === "black" ? (
+                      <Moon size={20} aria-hidden="true" />
+                    ) : (
+                      <Sun size={20} aria-hidden="true" />
+                    )}
+                  </span>
                 </button>
-              ))}
+              </div>
             </>
           )}
           {panel === "notifications" && (

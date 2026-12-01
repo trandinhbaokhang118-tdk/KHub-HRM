@@ -29,12 +29,12 @@
   gap: 7px;
 }
 .header-message-search {
-  padding-inline: 10px;
-  border: 1px solid #d6e1ec;
-  border-radius: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
 }
 .header-message-search:focus-within {
-  outline: 2px solid #176db4;
+  outline: none;
 }
 .header-message-search input {
   width: 100%;
@@ -44,6 +44,14 @@
   outline: none;
   background: transparent;
   color: inherit;
+  box-shadow: none;
+  appearance: none;
+}
+.header-message-search input::-webkit-search-decoration,
+.header-message-search input::-webkit-search-cancel-button,
+.header-message-search input::-webkit-search-results-button,
+.header-message-search input::-webkit-search-results-decoration {
+  display: none;
 }
 .header-message-actions {
   display: flex;

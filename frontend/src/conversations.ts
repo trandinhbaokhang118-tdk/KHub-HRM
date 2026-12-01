@@ -5,6 +5,10 @@ export type Conversation = {
   group: boolean;
   last_message: string | null;
   updated_at: string;
+  branch_id?: string;
+  created_by?: string;
+  privacy?: "private" | "public";
+  avatar_url?: string | null;
 };
 
 export type MessageEntry = {

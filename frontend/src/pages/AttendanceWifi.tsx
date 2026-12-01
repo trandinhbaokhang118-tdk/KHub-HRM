@@ -9,8 +9,14 @@ import {
   SlidersHorizontal,
   Settings,
   ChevronRight,
+  Headphones,
+  Home,
+  UserCheck,
+  Filter,
 } from "lucide-react";
 import { api } from "../api";
+import { Capacitor } from "@capacitor/core";
+import { readCompanyWifi, type NativeWifi } from "../native-wifi";
 import { useWorkspace } from "../workspace";
 import { Button, ErrorBox, Form, Loading, Modal } from "../components";
 import "./attendance-wifi.css";
@@ -22,9 +28,14 @@ type WifiSetup = {
   wifi_bssid: string;
   automatic_checkin_enabled: boolean;
 };
-export function WifiAttendanceAction() {
+export function WifiAttendanceAction({
+  autoNotice = false,
+}: {
+  autoNotice?: boolean;
+}) {
   const { me } = useWorkspace();
   const nav = useNavigate();
+  const [dismissed, setDismissed] = useState(false);
   const [notice, setNotice] = useState(false);
   const branches = useQuery({
     queryKey: ["branches"],
@@ -49,22 +60,42 @@ export function WifiAttendanceAction() {
       >
         Chấm công
       </Button>
-      <Modal open={notice} title="Thông báo" onClose={() => setNotice(false)}>
+      <Modal
+        className="owner-wifi-notice"
+        description={null}
+        open={
+          notice ||
+          (autoNotice &&
+            !dismissed &&
+            window.matchMedia("(max-width: 700px)").matches &&
+            branches.data?.find((b) => b.id === me.branch.id)
+              ?.wifi_configured === false)
+        }
+        title="Thông báo"
+        onClose={() => {
+          setNotice(false);
+          setDismissed(true);
+        }}
+      >
         <p className="wifi-unconfigured">
-          Chi nhánh {me.branch.name} chưa được cấu hình WiFi. Hãy bổ sung thông
-          tin mạng dùng cho chấm công.
+          Chi nhánh {me.branch.name} chưa được cấu hình WiFi! Hãy cấu hình ngay
+          để nhân viên có thể thực hiện chấm công
         </p>
-        <p className="muted">
-          Thông tin WiFi không thay thế xác thực thiết bị hoặc quy trình duyệt
-          công.
-        </p>
+
         <div className="wifi-notice-actions">
-          <Button variant="secondary" onClick={() => setNotice(false)}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setNotice(false);
+              setDismissed(true);
+            }}
+          >
             Quay lại
           </Button>
           <Button
             onClick={() => {
               setNotice(false);
+              setDismissed(true);
               nav("/settings/wifi");
             }}
           >
@@ -130,7 +161,11 @@ export function AttendanceWifiPage() {
     <div className="attendance-wifi-page">
       <header className="wifi-page-heading">
         <Link
-          to="/settings"
+          to={
+            window.matchMedia("(max-width: 700px)").matches
+              ? "/app"
+              : "/settings"
+          }
           aria-label="Quay lại Cài đặt"
           onClick={(e) => {
             if (
@@ -144,12 +179,31 @@ export function AttendanceWifiPage() {
           <ArrowLeft size={22} />
         </Link>
         <h1>Cấu hình WiFi</h1>
-        <Wifi size={25} />
+        <div className="wifi-mobile-tools">
+          <UserCheck size={21} />
+          <span>
+            <button
+              type="button"
+              aria-label="Hướng dẫn WiFi"
+              onClick={() =>
+                window.alert(
+                  "Kết nối WiFi của cơ sở, lấy thông tin mạng và lưu cấu hình.",
+                )
+              }
+            >
+              <Headphones size={22} />
+            </button>
+            <Link to="/app" aria-label="Trang chủ">
+              <Home size={22} />
+            </Link>
+          </span>
+        </div>
       </header>
       <div className="wifi-branch-filter">
-        <SlidersHorizontal size={20} />
+        <SlidersHorizontal className="wifi-desktop-filter" size={20} />
+        <Filter className="wifi-mobile-filter" size={23} />
         <label>
-          Chi nhánh
+          <span className="wifi-branch-label">Chi nhánh</span>
           <select
             aria-label="Chi nhánh cấu hình WiFi"
             value={selected}
@@ -205,12 +259,15 @@ function WifiForm({
   setBusy: (value: boolean) => void;
 }) {
   const client = useQueryClient();
+  const nav = useNavigate();
   const query = useQuery({
     queryKey: ["attendance-wifi", branchId],
     queryFn: () => api<WifiSetup>(`/branches/${branchId}/attendance-setup`),
     refetchOnWindowFocus: false,
   });
   const [autoInfo, setAutoInfo] = useState(false);
+  const [captured, setCaptured] = useState<NativeWifi | null>(null);
+  const [captureError, setCaptureError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
   const [reloading, setReloading] = useState(false);
   const [reloadError, setReloadError] = useState<unknown>(null);
@@ -224,19 +281,34 @@ function WifiForm({
       <div className="wifi-information">
         <Info size={23} />
         <p>
-          Mỗi chi nhánh lưu một WiFi dùng cho chấm công. Nhập tên mạng và địa
-          chỉ MAC của điểm phát WiFi rồi lưu lại.
+          Mỗi chi nhánh sẽ sử dụng 1 WiFi để chấm công. Vui lòng kết nối điện
+          thoại của bạn vào WiFi sử dụng chấm công, sau đó ấn nút Lấy thông tin
+          WiFi hiện tại và Lưu lại.
         </p>
       </div>
       <Button
         className="wifi-capture-button"
         variant="secondary"
-        onClick={() => setAutoInfo(true)}
+        onClick={async () => {
+          if (!Capacitor.isNativePlatform()) {
+            setAutoInfo(true);
+            return;
+          }
+          setCaptureError(null);
+          try {
+            setCaptured(await readCompanyWifi());
+            setDirty(true);
+          } catch (error) {
+            setCaptureError(error);
+          }
+        }}
       >
         <Wifi size={20} />
         Lấy thông tin WiFi hiện tại
       </Button>
+      {!!captureError && <ErrorBox error={captureError} />}
       <WifiFields
+        captured={captured}
         key={`${branchId}:${query.data.version}:${reloadVersion}`}
         setup={query.data}
         active={active}
@@ -266,6 +338,8 @@ function WifiForm({
               client.invalidateQueries({ queryKey: ["notifications"] }),
               client.invalidateQueries({ queryKey: ["me"] }),
             ]);
+            if (window.matchMedia("(max-width: 700px)").matches)
+              nav("/app", { state: { wifiSaved: true } });
           } finally {
             setBusy(false);
           }
@@ -327,12 +401,14 @@ function WifiForm({
 }
 
 function WifiFields({
+  captured,
   setup,
   active,
   onSave,
   saved,
   changed,
 }: {
+  captured: NativeWifi | null;
   setup: WifiSetup;
   active: boolean;
   onSave: (ssid: string, bssid: string) => Promise<void>;
@@ -341,6 +417,12 @@ function WifiFields({
 }) {
   const [ssid, setSsid] = useState(setup.wifi_ssid);
   const [bssid, setBssid] = useState(setup.wifi_bssid || "");
+  useEffect(() => {
+    if (captured) {
+      setSsid(captured.ssid);
+      setBssid(captured.bssid);
+    }
+  }, [captured]);
   return (
     <Form
       label="Lưu"

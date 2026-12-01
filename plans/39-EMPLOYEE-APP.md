@@ -35,3 +35,7 @@ Yêu cầu trực tiếp: iconAndroid chữKcam trênnềnkem, vector drawablekh
 
 ## Hoàn thiện demo local —01/12/2026
 Người dùng chọn chưa có HTTPS, ưu tiên demo local. Acceptance: bundle production dùng qua server loopback5175 + ADB reverse giữ origin5173; API no-store, gzip/cache public assets, route lazy; Android lỗi tải có retry, camera permission; release HTTP/missing URL bị chặn. Không suy ra Google native/push/iOS/WiFi thật hoặc load balancing đã nghiệm thu. Hướng dẫn thủ công: [MOBILE-LOCAL-FINALIZATION](../docs/operations/MOBILE-LOCAL-FINALIZATION.md); kết quả thực tế ở STATUS.
+
+## Nhóm tin nhắn theo chi nhánh — 01/12/2026
+
+Chọn nhân viên đang hoạt động theo ID, mã, tên và bộ phận. Chủ cơ sở chọn trong các chi nhánh đang hoạt động mà mình sở hữu. Nhân viên dùng chi nhánh của mình. Chọn tất cả áp dụng cho kết quả lọc, tối đa 49 người được thêm ngoài người tạo. Nhóm riêng tư chỉ hiện với thành viên. Nhóm công khai cho tài khoản đủ điều kiện trong chi nhánh xem và gửi tin, kể cả người chưa được thêm. Người tạo có thể đổi chế độ và cập nhật hoặc gỡ ảnh trong Cài đặt nhóm. Ảnh nhận JPG, PNG, WebP tối đa 2 MB và được thu nhỏ trước khi lưu. Backend kiểm tra quyền theo phiên, chi nhánh và nhóm cho từng thao tác. Kết quả kiểm thử ở STATUS.

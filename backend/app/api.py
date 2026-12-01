@@ -1784,6 +1784,7 @@ def notifications_read_all(user=Depends(actor), db=Depends(get_db)):
     ).all()
     for item in items:
         item.read = True
+    db.commit()
     return {"ok": True, "updated": len(items)}
 
 
@@ -1793,6 +1794,7 @@ def notification_read(nid: str, user=Depends(actor), db=Depends(get_db)):
     if not item or item.user_id != user.id:
         raise HTTPException(404, "Không tìm thấy thông báo.")
     item.read = True
+    db.commit()
     return {"ok": True}
 
 

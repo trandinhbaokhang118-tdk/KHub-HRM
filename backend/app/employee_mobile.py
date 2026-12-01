@@ -1,6 +1,11 @@
 """Branch-private messages and reviewed requests; never automatic payroll writes."""
 
+from base64 import b64decode, b64encode
+from binascii import Error as Base64Error
+from io import BytesIO
 from typing import Literal
+
+from PIL import Image, UnidentifiedImageError
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
 from sqlalchemy import select
@@ -188,42 +193,64 @@ def eligible(db, user):
             raise HTTPException(403, "Hồ sơ nhân viên không còn hoạt động.")
 
 
+def peer_rows(db, user):
+    return db.execute(
+        select(m.User, m.Employee, m.Department.name)
+        .outerjoin(
+            m.Employee,
+            (m.Employee.user_id == m.User.id)
+            & (m.Employee.branch_id == user.branch_id)
+            & m.Employee.active.is_(True),
+        )
+        .outerjoin(m.Department, m.Department.id == m.Employee.department_id)
+        .where(
+            m.User.active.is_(True),
+            m.User.role != "admin",
+            (
+                m.Employee.id.is_not(None)
+                | m.User.id.in_(
+                    select(m.BranchOwnership.user_id).where(
+                        m.BranchOwnership.branch_id == user.branch_id
+                    )
+                )
+            ),
+        )
+        .order_by(m.User.name, m.User.id)
+    ).all()
+
+
 def peers(db, user):
-    ids = list(
-        db.scalars(
-            select(m.Employee.user_id).where(
-                m.Employee.branch_id == user.branch_id,
-                m.Employee.active.is_(True),
-                m.Employee.user_id.is_not(None),
-            )
-        )
-    )
-    ids.extend(
-        db.scalars(
-            select(m.BranchOwnership.user_id).where(
-                m.BranchOwnership.branch_id == user.branch_id
-            )
-        )
-    )
-    return list(
-        db.scalars(
-            select(m.User)
-            .where(m.User.id.in_(ids), m.User.active.is_(True), m.User.role != "admin")
-            .order_by(m.User.name, m.User.id)
-        )
-    )
+    return [account for account, _, _ in peer_rows(db, user)]
 
 
 @router.get("/peers")
 def peer_list(user=Depends(actor), db=Depends(get_db)):
     eligible(db, user)
-    return [dict(id=u.id, name=u.name) for u in peers(db, user) if u.id != user.id]
+    return [
+        dict(
+            id=account.id,
+            name=employee.name if employee else account.name,
+            employee_id=employee.id if employee else None,
+            code=employee.code if employee else None,
+            department_id=employee.department_id if employee else None,
+            department_name=department_name,
+        )
+        for account, employee, department_name in peer_rows(db, user)
+        if account.id != user.id
+    ]
 
 
 def conversation(db, user, cid):
     eligible(db, user)
     row = db.get(m.StaffConversation, cid)
-    if not row or row.branch_id != user.branch_id or user.id not in row.members:
+    if (
+        not row
+        or row.branch_id != user.branch_id
+        or (
+            user.id not in row.members
+            and (row.direct_key is not None or row.privacy != "public")
+        )
+    ):
         raise HTTPException(404, "Không tìm thấy cuộc trò chuyện.")
     return row
 
@@ -240,6 +267,10 @@ def conversation_dto(db, row):
         title=row.title,
         members=[dict(id=uid, name=db.get(m.User, uid).name) for uid in row.members],
         group=row.direct_key is None,
+        privacy=row.privacy,
+        created_by=row.created_by,
+        branch_id=row.branch_id,
+        avatar_url=row.avatar_url,
         last_message=latest.body if latest else None,
         updated_at=latest.created_at if latest else row.created_at,
     )
@@ -252,7 +283,13 @@ def conversations(page: int = Query(1, ge=1), user=Depends(actor), db=Depends(ge
         select(m.StaffConversation)
         .where(
             m.StaffConversation.branch_id == user.branch_id,
-            m.StaffConversation.members.contains([user.id]),
+            (
+                m.StaffConversation.members.contains([user.id])
+                | (
+                    (m.StaffConversation.privacy == "public")
+                    & m.StaffConversation.direct_key.is_(None)
+                )
+            ),
         )
         .order_by(m.StaffConversation.created_at.desc(), m.StaffConversation.id)
         .offset((page - 1) * 30)
@@ -262,9 +299,65 @@ def conversations(page: int = Query(1, ge=1), user=Depends(actor), db=Depends(ge
 
 
 class ConversationCreate(Schema):
+    text_limits = {"avatar_url": 100_000}
     members: list[str] = Field(min_length=1, max_length=49)
     title: str = Field(default="", max_length=120)
     group: bool = False
+    privacy: Literal["private", "public"] = "private"
+    avatar_url: str | None = Field(default=None, max_length=100_000)
+
+
+def group_avatar(value):
+    if value is None:
+        return None
+    try:
+        prefix, encoded = value.split(",", 1)
+        if prefix not in (
+            "data:image/jpeg;base64",
+            "data:image/png;base64",
+            "data:image/webp;base64",
+        ):
+            raise ValueError()
+        with Image.open(
+            BytesIO(b64decode(encoded, validate=True)), formats=["JPEG", "PNG", "WEBP"]
+        ) as image:
+            if image.width * image.height > 1_048_576:
+                raise ValueError()
+            image.thumbnail((128, 128))
+            output = BytesIO()
+            image.convert("RGB").save(output, format="JPEG", quality=84)
+        return "data:image/jpeg;base64," + b64encode(output.getvalue()).decode("ascii")
+    except (
+        ValueError,
+        OSError,
+        Base64Error,
+        UnidentifiedImageError,
+        Image.DecompressionBombError,
+    ):
+        raise HTTPException(422, "Ảnh đại diện không hợp lệ.") from None
+
+
+class GroupSettings(Schema):
+    text_limits = {"avatar_url": 100_000}
+    privacy: Literal["private", "public"]
+    avatar_url: str | None = Field(default=None, max_length=100_000)
+
+
+@router.patch("/conversations/{cid}")
+def update_group(
+    cid: str, data: GroupSettings, user=Depends(actor), db=Depends(get_db)
+):
+    svc.lock_branch(db, user)
+    row = conversation(db, user, cid)
+    if row.direct_key is not None:
+        raise HTTPException(404, "Không tìm thấy nhóm.")
+    if row.created_by != user.id:
+        raise HTTPException(403, "Chỉ người tạo được chỉnh cài đặt nhóm.")
+    row.privacy = data.privacy
+    if "avatar_url" in data.model_fields_set:
+        row.avatar_url = group_avatar(data.avatar_url)
+    svc.audit(db, user, "mobile.conversation.update", row.id)
+    return conversation_dto(db, row)
 
 
 @router.post("/conversations", status_code=201)
@@ -305,6 +398,8 @@ def create_conversation(
         members=members,
         direct_key=key,
         created_by=user.id,
+        privacy=data.privacy if data.group else "private",
+        avatar_url=group_avatar(data.avatar_url) if data.group else None,
     )
     db.add(row)
     db.flush()

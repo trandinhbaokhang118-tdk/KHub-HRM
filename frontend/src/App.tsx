@@ -147,6 +147,11 @@ const OrganizationsPage = lazy(() =>
     default: m.OrganizationsPage,
   })),
 );
+const PersonalProfilePage = lazy(() =>
+  import("./pages/PersonalProfile").then((m) => ({
+    default: m.PersonalProfilePage,
+  })),
+);
 const ProfilesPage = lazy(() =>
   import("./pages/Profiles").then((m) => ({ default: m.ProfilesPage })),
 );
@@ -255,6 +260,7 @@ function Notifications() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"system" | "requests">("system");
   const [readError, setReadError] = useState<unknown>(null);
+  const [readMessage, setReadMessage] = useState("");
   const [reading, setReading] = useState<string | null>(null);
   const readingRef = useRef(false);
   const region = useRef<HTMLDivElement>(null);
@@ -296,8 +302,19 @@ function Notifications() {
     readingRef.current = true;
     setReading(id ?? "all");
     setReadError(null);
+    setReadMessage("");
     try {
-      await api(`/notifications/${id ?? "read-all"}`, "PATCH");
+      const result = await api<{ ok: boolean; updated?: number }>(
+        `/notifications/${id ?? "read-all"}`,
+        "PATCH",
+      );
+      if (!id) {
+        setReadMessage(
+          result.updated === 0
+            ? "Không có thông báo chưa đọc."
+            : "Đã đánh dấu tất cả thông báo là đã đọc.",
+        );
+      }
       await Promise.all([
         client.invalidateQueries({ queryKey: ["notifications"] }),
         client.invalidateQueries({ queryKey: ["mobile-operations"] }),
@@ -319,8 +336,7 @@ function Notifications() {
         onClick={() => setOpen(!open)}
       >
         <Bell size={20} />
-        {(query.data?.some((n) => !n.read) ||
-          (approvalSummary.data?.total || 0) > 0) && <i />}
+        {query.data?.some((n) => !n.read) && <i />}
       </button>
       {open && (
         <div className="notification-popover">
@@ -331,9 +347,7 @@ function Notifications() {
               className="notification-read-all"
               aria-label="Đánh dấu tất cả đã đọc"
               title="Đánh dấu tất cả đã đọc"
-              disabled={
-                reading !== null || !query.data?.some((item) => !item.read)
-              }
+              disabled={reading !== null || query.isLoading || !!query.error}
               aria-busy={reading === "all"}
               onClick={() => void markRead()}
             >
@@ -392,11 +406,12 @@ function Notifications() {
               retry={() => approvalSummary.refetch()}
             />
           )}
+          {readMessage && <p role="status">{readMessage}</p>}
           {!!readError && <ErrorBox error={readError} />}
           {query.isLoading ? (
             <Loading variant="list" label="Đang tải thông báo…" />
           ) : query.error ? (
-            <ErrorBox error={query.error} />
+            <ErrorBox error={query.error} retry={() => query.refetch()} />
           ) : !notices.length ? (
             tab === "system" || (!pending.length && !approvalSummary.error) ? (
               <p className="notification-empty">
@@ -1063,6 +1078,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                         "/organization": "Doanh nghiệp",
                         "/profiles": "Hồ sơ nhân viên",
                         "/account/security": "Bảo mật tài khoản",
+                        "/account/profile": "Thông tin cá nhân",
                         "/shifts": "Ca làm việc",
                         "/swaps": "Yêu cầu đổi ca",
                         "/leave": "Nghỉ phép",
@@ -1439,6 +1455,10 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       />
                       <Route path="/incidents" element={<IncidentsPage />} />
                       <Route path="/profiles" element={<ProfilesPage />} />
+                      <Route
+                        path="/account/profile"
+                        element={<PersonalProfilePage />}
+                      />
                       <Route
                         path="/account/security"
                         element={<AccountSecurityPage />}

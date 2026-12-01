@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   RotateCw,
@@ -7,6 +7,13 @@ import {
   ClipboardCheck,
   CalendarDays,
   Coffee,
+  Home,
+  LayoutGrid,
+  MessageCircle,
+  UserRound,
+  Store,
+  Fingerprint,
+  Paintbrush,
 } from "lucide-react";
 import { api, setActiveBranch } from "../api";
 import { useWorkspace } from "../workspace";
@@ -115,6 +122,7 @@ function CafeScene({ empty = false }: { empty?: boolean }) {
 
 export function Dashboard() {
   const { me, periods } = useWorkspace();
+  const location = useLocation();
   const today = dayKey(new Date().toISOString());
   const [draftDay, setDraftDay] = useState(today);
   const [selectedDay, setSelectedDay] = useState(today);
@@ -194,6 +202,140 @@ export function Dashboard() {
   return (
     <div className="owner-dashboard">
       <h1 className="sr-only">Tổng quan</h1>
+      {me.role === "owner" && (
+        <div className="owner-mobile-home">
+          <header className="omh-hero">
+            <h2>Chào buổi sáng</h2>
+            <div className="omh-person">
+              <span>👤</span>
+              <div>
+                <strong>{me.name}</strong>
+                <p>Chủ thương hiệu</p>
+              </div>
+            </div>
+          </header>
+          {location.state?.wifiSaved && (
+            <div className="omh-success" role="status">
+              <img src="/icons/khub-app.png" alt="" />
+              <div>
+                <strong>Tạo WiFi chấm công</strong>
+                <small>bây giờ</small>
+                <p>
+                  {me.name} vừa cấu hình WiFi chấm công cho chi nhánh{" "}
+                  {me.branch.name}
+                </p>
+              </div>
+            </div>
+          )}
+          <div className="omh-actions">
+            <div>
+              <Fingerprint />
+              <WifiAttendanceAction autoNotice />
+            </div>
+            <Link to="/approvals">
+              <Paintbrush /> Yêu cầu chờ duyệt
+            </Link>
+          </div>
+          <section className="omh-overview">
+            <div className="omh-filters">
+              <label>
+                <Store />
+                <select
+                  aria-label="Cơ sở"
+                  value={me.branch.id}
+                  onChange={(e) => {
+                    setActiveBranch(e.target.value);
+                    window.location.assign("/app");
+                  }}
+                >
+                  {(branches.data || [me.branch]).map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <CalendarDays />
+                <input
+                  aria-label="Ngày"
+                  type="date"
+                  value={selectedDay}
+                  onChange={(e) => {
+                    setSelectedDay(e.target.value);
+                    setDraftDay(e.target.value);
+                  }}
+                />
+              </label>
+            </div>
+            <div className="omh-title">
+              <h3>Tổng quan ngày</h3>
+              <Link to="/attendance">Xem chi tiết ›</Link>
+            </div>
+            <div className="omh-metrics">
+              {[
+                "Đi muộn",
+                "Về sớm",
+                "Quên check-in",
+                "Quên check-out",
+                "Nghỉ phép",
+                "Nghỉ không phép",
+                "Ca phát sinh so với kế hoạch",
+              ].map((label) => (
+                <div key={label}>
+                  <span>—</span>
+                  {label}
+                </div>
+              ))}
+            </div>
+            <div className="omh-task">
+              <ClipboardCheck />
+              <h3>Công việc</h3>
+              <p>
+                {tasks.data?.total
+                  ? `${tasks.data.total} công việc đến hạn trong ngày`
+                  : "Chưa có công việc nào. Cấu hình giao việc tự động để theo dõi tiến độ tại đây"}
+              </p>
+              <Link to="/tasks/automatic">Cấu hình ngay</Link>
+            </div>
+          </section>
+          <section className="omh-work">
+            <h3>
+              Tổng giờ công chi nhánh <small>({selectedDay.slice(0, 7)})</small>
+            </h3>
+            <p>
+              Tổng số giờ công được ghi nhận để tính lương nhân viên theo dữ
+              liệu chấm công và cấu hình chấm công của công ty.
+            </p>
+            {work.data && (
+              <strong>
+                {(
+                  work.data.days.reduce((n, d) => n + d.seconds, 0) / 3600
+                ).toFixed(1)}{" "}
+                giờ
+              </strong>
+            )}
+          </section>
+          <nav className="omh-nav" aria-label="Điều hướng chủ cơ sở">
+            <Link to="/app">
+              <Home />
+              Trang chủ
+            </Link>
+            <Link to="/tasks">
+              <LayoutGrid />
+              Tác vụ
+            </Link>
+            <Link to="/employee/messages">
+              <MessageCircle />
+              Tin nhắn
+            </Link>
+            <Link to="/account/profile">
+              <UserRound />
+              Tài khoản
+            </Link>
+          </nav>
+        </div>
+      )}
       <form
         className="od-filter"
         onSubmit={(e) => {

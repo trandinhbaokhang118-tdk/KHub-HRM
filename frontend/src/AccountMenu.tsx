@@ -113,7 +113,7 @@ export function EmployeeAccountMenu({
               {login && <span>{login}</span>}
             </div>
           </div>
-          <NavLink to="/profiles" onClick={() => setOpen(false)}>
+          <NavLink to="/account/profile" onClick={() => setOpen(false)}>
             <UserRound size={18} /> Thông tin cá nhân
           </NavLink>
           <NavLink to="/account/security" onClick={() => setOpen(false)}>

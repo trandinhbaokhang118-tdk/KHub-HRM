@@ -1453,8 +1453,18 @@ class StaffConversation(Identity, Base):
     members: Mapped[list] = mapped_column(JSONB)
     direct_key: Mapped[str | None] = mapped_column(String(80))
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    privacy: Mapped[str] = mapped_column(
+        String(12), default="private", server_default="private"
+    )
+    avatar_url: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
-    __table_args__ = (UniqueConstraint("branch_id", "direct_key"),)
+    __table_args__ = (
+        UniqueConstraint("branch_id", "direct_key"),
+        CheckConstraint(
+            "privacy = 'private' OR (privacy = 'public' AND direct_key IS NULL)",
+            name="ck_staff_conversations_privacy",
+        ),
+    )
 
 
 class StaffMessage(Identity, Base):
@@ -1494,3 +1504,11 @@ class StaffServiceRequest(Identity, Base):
         CheckConstraint("status in ('pending','approved','rejected','cancelled')"),
         CheckConstraint("amount_vnd IS NULL OR amount_vnd > 0"),
     )
+
+
+class AccountProfile(Base):
+    __tablename__ = "account_profiles"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB, default=dict)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    __table_args__ = (CheckConstraint("version >= 1"),)

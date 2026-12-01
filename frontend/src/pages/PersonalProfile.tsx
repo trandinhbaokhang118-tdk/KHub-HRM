@@ -1,0 +1,395 @@
+import { useState, createContext, useContext, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Building2,
+  Mail,
+  ContactRound,
+  FolderOpen,
+  SquarePen,
+} from "lucide-react";
+import { Avatar, ErrorBox, Loading, Button } from "../components";
+import { useWorkspace } from "../workspace";
+import { api } from "../api";
+import "./personal-profile.css";
+import {
+  PersonalProfileEditor,
+  profileSections,
+} from "./PersonalProfileEditor";
+const EditContext = createContext<((title: string) => void) | null>(null);
+
+type Profile = {
+  code: string;
+  position: string;
+  department: string | null;
+  level: string | null;
+  personal: Record<string, string | number | null>;
+  identity_front_saved: boolean;
+  identity_back_saved: boolean;
+};
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  const edit = useContext(EditContext);
+  return (
+    <section className="personal-card">
+      <header>
+        <h2>{title}</h2>
+        {edit && profileSections[title] && (
+          <button
+            type="button"
+            className="personal-update"
+            onClick={() => edit(title)}
+          >
+            <SquarePen size={16} />
+            Cập nhật
+          </button>
+        )}
+      </header>
+      {children}
+    </section>
+  );
+}
+function Rows({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="personal-rows">
+      {items.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
+            {value === null || value === undefined || value === ""
+              ? "Chưa cập nhật"
+              : value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+function NoData({ text }: { text: string }) {
+  return (
+    <div className="personal-empty">
+      <FolderOpen size={48} strokeWidth={1} />
+      <p>{text}</p>
+    </div>
+  );
+}
+export function PersonalProfilePage() {
+  const { me } = useWorkspace();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [historyPage, setHistoryPage] = useState(1);
+  const ownerProfile = useQuery({
+    queryKey: ["account-profile", me.id],
+    queryFn: () =>
+      api<{
+        personal: Record<string, string | number | null>;
+        version: number;
+      }>("/account/profile"),
+    enabled: me.role === "owner",
+  });
+  const history = useQuery({
+    queryKey: ["account-profile-history", me.id, historyPage],
+    queryFn: () =>
+      api<{
+        items: { id: string; section: string; created_at: string }[];
+        total: number;
+      }>(`/account/profile-history?page=${historyPage}`),
+    enabled: me.role === "owner",
+  });
+  const [tab, setTab] = useState("personal");
+  const profile = useQuery({
+    queryKey: ["mobile-own-profile", me.id, me.branch.id],
+    queryFn: () => api<Profile>("/mobile/own-profile"),
+    enabled: !!me.employee_id && me.role !== "owner",
+  });
+  const data = profile.data;
+  const p =
+    me.role === "owner"
+      ? (ownerProfile.data?.personal ?? {})
+      : (data?.personal ?? {});
+  const displayedName =
+    [p.last_name, p.first_name].filter(Boolean).join(" ") || me.name;
+  const currentQuery = me.role === "owner" ? ownerProfile : profile;
+  const role =
+    me.role === "owner"
+      ? "Chủ cơ sở"
+      : me.role === "admin"
+        ? "Quản trị viên"
+        : "Nhân viên";
+  const address = (prefix: string) =>
+    [p[`${prefix}address`], p[`${prefix}ward`], p[`${prefix}province`]]
+      .filter(Boolean)
+      .join(", ");
+  const day = (value: unknown) =>
+    typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? value.split("-").reverse().join("/")
+      : (value as string);
+  return (
+    <div className="personal-profile">
+      <aside className="personal-summary">
+        <div className="personal-portrait">
+          <Avatar name={displayedName} />
+        </div>
+        <h1>{displayedName}</h1>
+        <p>{role}</p>
+        <div className="personal-summary-details">
+          <span>
+            <ContactRound size={18} />
+            {data?.code || role}
+          </span>
+          <span>
+            <Mail size={18} />
+            {me.login}
+          </span>
+          <span>
+            <Building2 size={18} />
+            {me.branch.name}
+          </span>
+        </div>
+      </aside>
+      <div className="personal-content">
+        <nav className="personal-tabs" aria-label="Thông tin cá nhân">
+          {[
+            ["personal", "Cá nhân"],
+            ["work", "Công việc"],
+            ["history", "Lịch sử hoạt động"],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-current={tab === key ? "page" : undefined}
+              onClick={() => setTab(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+        {currentQuery.isLoading ? (
+          <Loading variant="profile" label="Đang tải thông tin cá nhân…" />
+        ) : currentQuery.error ? (
+          <ErrorBox
+            error={currentQuery.error}
+            retry={() => void currentQuery.refetch()}
+          />
+        ) : (
+          <EditContext.Provider value={me.role === "owner" ? setEditing : null}>
+            <div className="personal-sections">
+              {tab === "history" ? (
+                <Card title="Lịch sử hoạt động">
+                  {history.isLoading ? (
+                    <Loading variant="list" label="Đang tải lịch sử…" />
+                  ) : history.error ? (
+                    <ErrorBox
+                      error={history.error}
+                      retry={() => void history.refetch()}
+                    />
+                  ) : history.data?.items.length ? (
+                    <>
+                      <ol className="personal-history">
+                        {history.data.items.map((item) => (
+                          <li key={item.id}>
+                            <strong>
+                              Cập nhật{" "}
+                              {Object.entries(profileSections)
+                                .find(
+                                  ([, spec]) => spec.key === item.section,
+                                )?.[0]
+                                .toLocaleLowerCase("vi") || "hồ sơ"}
+                            </strong>
+                            <time>
+                              {new Intl.DateTimeFormat("vi-VN", {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                                timeZone: "Asia/Ho_Chi_Minh",
+                              }).format(new Date(item.created_at))}
+                            </time>
+                          </li>
+                        ))}
+                      </ol>
+                      <div className="row-actions">
+                        <Button
+                          disabled={historyPage === 1}
+                          onClick={() => setHistoryPage(historyPage - 1)}
+                        >
+                          Trước
+                        </Button>
+                        <span>Trang {historyPage}</span>
+                        <Button
+                          disabled={historyPage * 30 >= history.data.total}
+                          onClick={() => setHistoryPage(historyPage + 1)}
+                        >
+                          Sau
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                    <NoData text="Chưa có hoạt động cập nhật hồ sơ được ghi nhận" />
+                  )}
+                </Card>
+              ) : tab === "personal" ? (
+                <>
+                  <Card title="Thông tin cơ bản">
+                    <Rows
+                      items={[
+                        ["Họ tên", displayedName],
+                        [
+                          "Email",
+                          p.email ||
+                            (me.login?.includes("@") ? me.login : null),
+                        ],
+                        ["Số điện thoại", p.phone],
+                        ["Ngày sinh", day(p.birth_date)],
+                        ["Giới tính", p.gender],
+                        ["Nơi thường trú", address("")],
+                        ["Nơi ở hiện tại", address("current_")],
+                        [
+                          "Tài khoản ngân hàng",
+                          [p.bank, p.bank_account].filter(Boolean).join(" · "),
+                        ],
+                      ]}
+                    />
+                  </Card>
+                  <Card title="Thông tin định danh">
+                    <div className="personal-id-images">
+                      {[
+                        ["Mặt trước", data?.identity_front_saved],
+                        ["Mặt sau", data?.identity_back_saved],
+                      ].map(([label, saved]) => (
+                        <div key={String(label)}>
+                          <strong>{label}</strong>
+                          <span>
+                            {saved ? "Đã lưu thông tin" : "Chưa có thông tin"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <Rows
+                      items={[
+                        ["Số CCCD", p.identity_number],
+                        ["Ngày cấp CCCD", day(p.identity_date)],
+                      ]}
+                    />
+                  </Card>
+                  <Card title="Thông tin thêm">
+                    <Rows
+                      items={[
+                        ["Số điện thoại khẩn cấp", p.emergency_phone],
+                        ["Tình trạng hôn nhân", p.marital_status],
+                        ["Dân tộc", p.ethnicity],
+                        ["Tôn giáo", p.religion],
+                      ]}
+                    />
+                  </Card>
+                </>
+              ) : (
+                <>
+                  <Card title="Thông tin công việc">
+                    <Rows
+                      items={[
+                        ["Mã nhân viên", data?.code],
+                        [
+                          "Chức vụ",
+                          String(
+                            p.position ||
+                              (me.role === "owner"
+                                ? role
+                                : data?.position || role),
+                          ),
+                        ],
+                        ["Bộ phận", p.department || data?.department],
+                        ["Loại nhân viên", p.work_form],
+                        ["Chi nhánh", me.branch.name],
+                        ["Ngày gia nhập", day(p.join_date)],
+                        ["Level", p.level || data?.level],
+                        ["Mức lương chính thức", p.official_salary],
+                        ["Mức lương KPI", p.kpi_salary],
+                        ["Kiểu hạch toán lương", p.salary_accounting],
+                      ]}
+                    />
+                  </Card>
+                  <Card title="Chấm công">
+                    {p.attendance_note && <p>{p.attendance_note}</p>}
+                    <Rows
+                      items={[
+                        [
+                          "Được chấm công",
+                          me.employee_id
+                            ? "Có hồ sơ nhân viên liên kết"
+                            : "Chưa có hồ sơ nhân viên liên kết",
+                        ],
+                        ["Được tính lương", null],
+                        ["Điện thoại thông minh", null],
+                        ["Trả lương cơ bản không cần chấm công", null],
+                        ["Thiết bị chấm công", null],
+                        ["Tự động duyệt ca phát sinh", null],
+                        [
+                          "Chấm công bằng Wi-Fi của các chi nhánh cùng công ty",
+                          null,
+                        ],
+                        [
+                          "Chấm công bằng Wi-Fi của chi nhánh được xếp lịch làm việc",
+                          null,
+                        ],
+                        ["Cho phép chấm công từ xa", null],
+                        ["Chấm công khuôn mặt", null],
+                        ["Khuôn mặt chấm công", null],
+                      ]}
+                    />
+                  </Card>
+                  <Card title="Giấy tờ đính kèm">
+                    {p.documents_note ? (
+                      <p>{p.documents_note}</p>
+                    ) : (
+                      <NoData text="Chưa có dữ liệu giấy tờ đính kèm" />
+                    )}
+                  </Card>
+                  <Card title="Hợp đồng">
+                    {p.contract_note ? (
+                      <p>{p.contract_note}</p>
+                    ) : (
+                      <NoData text="Chưa có dữ liệu hợp đồng trên hồ sơ cá nhân" />
+                    )}
+                  </Card>
+                  <Card title="Cấu hình lương">
+                    {p.salary_note ? (
+                      <p>{p.salary_note}</p>
+                    ) : (
+                      <NoData text="Chưa có dữ liệu cấu hình lương riêng trên hồ sơ cá nhân" />
+                    )}
+                  </Card>
+                  <Card title="Thuế, bảo hiểm">
+                    <Rows
+                      items={[
+                        ["Người lao động nước ngoài", p.foreign_worker],
+                        ["Tham gia bảo hiểm", p.insurance],
+                        ["Lương đóng bảo hiểm", p.insurance_salary],
+                        ["Tham gia đóng thuế", p.tax_participation],
+                        ["Phương thức tính thuế", p.tax_method],
+                        ["Người phụ thuộc", p.dependants],
+                        ["Mã số thuế", p.tax_code],
+                        ["Ngày cấp", p.tax_date],
+                        ["Địa chỉ đăng ký thuế", p.tax_address],
+                      ]}
+                    />
+                  </Card>
+                </>
+              )}
+            </div>
+          </EditContext.Provider>
+        )}
+        {editing && (
+          <PersonalProfileEditor
+            title={editing}
+            name={displayedName}
+            values={{
+              ...p,
+              email: p.email || (me.login?.includes("@") ? me.login : ""),
+            }}
+            version={ownerProfile.data?.version ?? 0}
+            onClose={() => setEditing(null)}
+            onSaved={async () => {
+              await Promise.all([ownerProfile.refetch(), history.refetch()]);
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

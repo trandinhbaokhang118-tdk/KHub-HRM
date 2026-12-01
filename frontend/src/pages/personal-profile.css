@@ -1,0 +1,359 @@
+.personal-profile {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  background: #fff;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  min-height: 75vh;
+  color: var(--text, #374151);
+}
+.personal-summary {
+  padding: 36px 24px;
+  border-right: 1px solid #edf0f3;
+  text-align: center;
+  min-width: 0;
+}
+.personal-portrait {
+  width: 168px;
+  height: 168px;
+  margin: 0 auto 20px;
+  border: 1px solid #edf0f3;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.personal-portrait .avatar {
+  width: 126px;
+  height: 126px;
+  font-size: 40px;
+}
+.personal-summary h1 {
+  font-size: 21px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  margin: 0 0 10px;
+}
+.personal-summary > p {
+  color: #707b8c;
+  margin: 0;
+}
+.personal-summary-details {
+  border-top: 1px solid #edf0f3;
+  margin-top: 26px;
+  padding-top: 22px;
+  display: grid;
+  gap: 16px;
+  text-align: left;
+}
+.personal-summary-details span {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.personal-summary-details svg {
+  flex-shrink: 0;
+  color: #8591a2;
+}
+.personal-content {
+  min-width: 0;
+}
+.personal-tabs {
+  display: flex;
+  gap: 12px;
+  padding: 12px 20px 0;
+  border-bottom: 1px solid #edf0f3;
+}
+.personal-tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 16px 20px;
+  color: #707b8c;
+  font: inherit;
+  cursor: pointer;
+}
+.personal-tabs button[aria-current] {
+  color: #0069b9;
+  border-bottom-color: #0069b9;
+}
+.personal-tabs button:focus-visible {
+  outline: 2px solid #0069b9;
+  outline-offset: -4px;
+}
+.personal-sections {
+  display: grid;
+  gap: 20px;
+  padding: 20px;
+}
+.personal-card {
+  border: 1px solid #e8ebee;
+  border-radius: 10px;
+  padding: 24px 20px;
+}
+.personal-card h2 {
+  margin: 0 0 24px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.personal-rows {
+  margin: 0;
+  display: grid;
+  gap: 22px;
+}
+.personal-rows > div {
+  display: grid;
+  grid-template-columns: minmax(160px, 26%) minmax(0, 1fr);
+  gap: 24px;
+  line-height: 1.6;
+}
+.personal-rows dt {
+  color: #707b8c;
+}
+.personal-rows dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.personal-id-images {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.personal-id-images > div {
+  width: 200px;
+  min-height: 122px;
+  background: #f5f6f7;
+  border: 1px dashed #d9dee3;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.personal-id-images strong {
+  font-weight: 400;
+}
+.personal-empty {
+  min-height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  color: #778597;
+  gap: 12px;
+  text-align: center;
+}
+.personal-empty svg {
+  color: #a7bed0;
+}
+.personal-empty p {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .personal-profile {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+  .personal-rows > div {
+    grid-template-columns: 145px minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .personal-profile {
+    grid-template-columns: 1fr;
+  }
+  .personal-summary {
+    border-right: 0;
+    border-bottom: 1px solid #edf0f3;
+    padding: 24px 20px;
+  }
+  .personal-portrait {
+    width: 112px;
+    height: 112px;
+  }
+  .personal-portrait .avatar {
+    width: 86px;
+    height: 86px;
+    font-size: 28px;
+  }
+  .personal-summary-details {
+    gap: 12px;
+  }
+  .personal-sections {
+    padding: 12px;
+    gap: 12px;
+  }
+  .personal-card {
+    padding: 20px 16px;
+  }
+  .personal-rows > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .personal-tabs {
+    padding-left: 12px;
+  }
+  .personal-card h2 {
+    font-size: 18px;
+  }
+}
+.personal-profile,
+.personal-editor {
+  font-family:
+    "SF Pro Display",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-size: 18px;
+  color: #505963;
+  font-weight: 400;
+}
+.personal-card > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.personal-card > header h2 {
+  margin: 0;
+  color: #303337;
+  font-size: 22px;
+  font-weight: 600;
+}
+.personal-rows dt {
+  color: #798194;
+}
+.personal-update {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 5px;
+  padding: 4px 12px;
+  background: #f0f7fb;
+  color: #006bb5;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.personal-update:hover {
+  background: #e1f0f9;
+}
+.personal-update:focus-visible {
+  outline: 2px solid #006bb5;
+  outline-offset: 3px;
+}
+.personal-tabs {
+  gap: 10px;
+}
+.personal-tabs button {
+  font-size: 18px;
+}
+.personal-editor {
+  width: min(1000px, calc(100vw - 32px));
+  max-width: 1000px;
+  border-radius: 10px;
+}
+.personal-editor h2 {
+  font-size: 24px;
+  font-weight: 500;
+  color: #24272a;
+}
+.personal-editor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 30px;
+}
+.personal-editor .field label {
+  font-size: 18px;
+  font-weight: 600;
+  color: #505963;
+}
+.personal-editor input,
+.personal-editor select,
+.personal-editor textarea {
+  font: inherit;
+  font-size: 18px;
+  min-height: 44px;
+  border-radius: 6px;
+  border: 1px solid #cbd2dc;
+  color: #505963;
+  background: white;
+}
+.personal-editor .form-footer {
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #edf0f3;
+  padding-top: 20px;
+}
+.personal-editor .form-footer button {
+  font: inherit;
+  font-size: 16px;
+  border-radius: 7px;
+}
+.personal-editor .form-footer button[type="submit"] {
+  background: #086aaf;
+  color: white;
+}
+.personal-editor-note {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #737e8b;
+}
+.personal-history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.personal-history li {
+  padding: 18px 0;
+  border-bottom: 1px solid #edf0f3;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+.personal-history strong {
+  font-size: 16px;
+  font-weight: 500;
+}
+.personal-history time {
+  font-size: 14px;
+  color: #798194;
+}
+.personal-card p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .personal-editor-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .personal-profile {
+    font-size: 16px;
+  }
+  .personal-tabs {
+    gap: 0;
+    padding-inline: 4px;
+  }
+  .personal-tabs button {
+    font-size: 15px;
+    padding-inline: 10px;
+  }
+  .personal-card > header h2 {
+    font-size: 19px;
+  }
+  .personal-update {
+    font-size: 15px;
+    padding-inline: 8px;
+  }
+  .personal-history li {
+    flex-direction: column;
+    gap: 6px;
+  }
+}

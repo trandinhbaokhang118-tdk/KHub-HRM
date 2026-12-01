@@ -893,16 +893,34 @@
 .hrm-page .hrm-session-detail {
   font-size: 14px;
 }
+html[data-hrm-appearance="white"] .app-shell.employee-shell,
 html[data-hrm-appearance="neutral"] .app-shell.employee-shell {
   background: #eff1f4;
 }
+html[data-hrm-appearance="white"] .employee-shell .hrm-clock-card,
 html[data-hrm-appearance="neutral"] .employee-shell .hrm-clock-card {
   background: #f4f5f1;
   border-color: #e0e5db;
 }
+html[data-hrm-appearance="white"] .employee-shell .employee-app-header,
+html[data-hrm-appearance="white"] .employee-shell .hrm-bottom-nav,
 html[data-hrm-appearance="neutral"] .employee-shell .employee-app-header,
 html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   background: white;
+}
+html[data-hrm-appearance="black"] .app-shell.employee-shell {
+  background: #111827;
+  color: #f9fafb;
+}
+html[data-hrm-appearance="black"] .employee-shell .hrm-clock-card {
+  background: #1f2937;
+  border-color: #374151;
+  color: #f9fafb;
+}
+html[data-hrm-appearance="black"] .employee-shell .employee-app-header,
+html[data-hrm-appearance="black"] .employee-shell .hrm-bottom-nav {
+  background: #030712;
+  color: #f9fafb;
 }
 
 /* Phone home: one viewport; detail remains on the destination screens. */
@@ -2156,6 +2174,29 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   border-bottom-color: #b7d1e7;
   color: #214d70;
 }
+.hrm-peer-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.hrm-peer-filters > :last-child {
+  grid-column: 1 / -1;
+}
+.hrm-chat-peers {
+  max-height: 220px;
+  overflow-y: auto;
+}
+.hrm-chat-peers label {
+  min-height: 40px;
+}
+.hrm-group-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
 .hrm-messages .hrm-operation-filters button {
   color: #45647e;
   border-color: #d5e2ed;
@@ -3106,4 +3147,128 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   .modal.phone-image-sheet {
     animation: phone-image-sheet-in 200ms ease-out;
   }
+}
+
+.hrm-shift-picker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.hrm-shift-picker-frame {
+  position: relative;
+  border: 1px solid #d8dee6;
+  border-radius: 10px;
+  background: #fff;
+}
+.hrm-shift-picker-trigger,
+.hrm-shift-picker-options > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 0;
+  border-radius: 0;
+}
+.hrm-shift-picker-trigger > span,
+.hrm-shift-picker-options > button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hrm-shift-picker-trigger > svg,
+.hrm-shift-picker-options > button > svg {
+  flex-shrink: 0;
+}
+.hrm-shift-picker-trigger > svg.is-open {
+  transform: rotate(180deg);
+}
+.hrm-shift-picker-trigger:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.hrm-shift-picker-options {
+  position: absolute;
+  top: 100%;
+  left: -1px;
+  right: -1px;
+  z-index: 5;
+  background: #fff;
+  border: 1px solid #d8dee6;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 10px 24px #24364a24;
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+  border-top: 1px solid #e5eaf0;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.hrm-shift-picker-options[hidden] {
+  display: none;
+}
+.hrm-shift-picker-options > button {
+  border-color: transparent;
+}
+.hrm-shift-picker-options > button[aria-pressed="true"] {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.hrm-shift-picker-trigger:focus-visible,
+.hrm-shift-picker-options > button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.hrm-clock-modal .modal-heading .icon-button {
+  color: #526173;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.hrm-clock-modal .modal-heading .icon-button:hover:not(:disabled) {
+  color: #24364a;
+  background: transparent;
+}
+.hrm-clock-modal .modal-heading .icon-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.hrm-shift-picker-frame button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Keep the check-in sheet stable while the floating options are open. */
+.modal.hrm-clock-modal {
+  height: min(760px, calc(100dvh - 48px));
+  display: flex;
+  flex-direction: column;
+}
+.hrm-clock-modal .hrm-clock-sheet {
+  flex: 1;
+}
+.modal.hrm-clock-modal:focus {
+  outline: none;
+}
+.hrm-clock-modal .modal-heading .icon-button:focus:not(:focus-visible) {
+  outline: none;
+}
+@media (max-width: 700px) {
+  .modal.hrm-clock-modal {
+    height: 87dvh;
+  }
+}
+
+.hrm-clock-modal .modal-heading {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 18px;
+}
+.hrm-shift-picker-trigger {
+  border-radius: inherit;
 }

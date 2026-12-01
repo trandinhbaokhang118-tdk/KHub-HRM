@@ -50,6 +50,86 @@ type Message = {
   body: string;
   created_at: string;
 };
+type ChatPeer = {
+  id: string;
+  name: string;
+  employee_id: string | null;
+  code: string | null;
+  department_id: string | null;
+  department_name: string | null;
+};
+
+function searchKey(value: string) {
+  return value
+    .toLocaleLowerCase("vi")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/đ/g, "d")
+    .trim();
+}
+
+async function groupAvatar(form: FormData) {
+  const file = form.get("avatar");
+  if (!(file instanceof File) || !file.size) return undefined;
+  if (
+    file.size > 2_000_000 ||
+    !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+  ) {
+    throw new Error("Chọn ảnh JPG, PNG hoặc WebP tối đa 2 MB.");
+  }
+  const bitmap = await createImageBitmap(file, {
+    imageOrientation: "from-image",
+  }).catch(() => {
+    throw new Error("Không đọc được ảnh đại diện.");
+  });
+  try {
+    const scale = Math.min(1, 128 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Không xử lý được ảnh đại diện.");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.84);
+  } finally {
+    bitmap.close();
+  }
+}
+
+function GroupOptions({ conversation }: { conversation?: Conversation }) {
+  return (
+    <>
+      <Field label="Quyền riêng tư">
+        <select
+          name="privacy"
+          defaultValue={conversation?.privacy ?? "private"}
+        >
+          <option value="private">Riêng tư</option>
+          <option value="public">Công khai trong chi nhánh</option>
+        </select>
+      </Field>
+      <small>
+        Nhóm riêng tư chỉ hiển thị với người tạo và thành viên đã thêm. Nhóm
+        công khai cho phép người trong chi nhánh xem và gửi tin.
+      </small>
+      <Field label="Ảnh đại diện nhóm (JPG, PNG, WebP tối đa 2 MB)">
+        <input
+          type="file"
+          name="avatar"
+          accept="image/jpeg,image/png,image/webp"
+        />
+      </Field>
+      {conversation?.avatar_url && (
+        <label>
+          <input type="checkbox" name="remove_avatar" /> Gỡ ảnh hiện tại
+        </label>
+      )}
+    </>
+  );
+}
+
 export function EmployeeMessages() {
   const [entryParams, setEntryParams] = useSearchParams();
   const entry = useLocation().state?.messageEntry as MessageEntry | undefined;
@@ -107,24 +187,94 @@ export function EmployeeMessages() {
       entry?.mode === "direct" || entry?.mode === "group" ? entry.mode : null,
     ),
     [members, setMembers] = useState<string[]>([]),
+    [peerSearch, setPeerSearch] = useState(""),
+    [peerDepartment, setPeerDepartment] = useState(""),
+    [peerBranch, setPeerBranch] = useState(""),
+    [settingsOpen, setSettingsOpen] = useState(false),
+    [listBranch, setListBranch] = useState(me.branch.id),
     [page, setPage] = useState(1),
     [messagePage, setMessagePage] = useState(1);
   const pendingMessage = useRef<{ body: string; key: string } | null>(null);
   const conversations = useQuery({
-    queryKey: ["mobile-conversations", me.branch.id, page],
-    queryFn: () => api<Conversation[]>(`/mobile/conversations?page=${page}`),
+    queryKey: ["mobile-conversations", listBranch, page],
+    queryFn: () =>
+      api<Conversation[]>(
+        `/mobile/conversations?page=${page}`,
+        "GET",
+        undefined,
+        true,
+        undefined,
+        listBranch,
+      ),
     refetchInterval: 10000,
   });
+  const branchId = (create === "group" && peerBranch) || listBranch;
+  const branches = useQuery({
+    queryKey: ["message-branches", me.id, me.branch.id],
+    queryFn: () =>
+      api<{ id: string; name: string; active: boolean }[]>("/branches"),
+    enabled: create === "group" || me.role === "owner",
+  });
+  const branchOptions =
+    branches.data?.filter(
+      (branch) =>
+        me.role === "owner" && branch.active && branch.id !== me.branch.id,
+    ) ?? [];
+  const branchChoices = (
+    <>
+      <option value={me.branch.id}>{me.branch.name}</option>
+      {branchOptions.map((branch) => (
+        <option key={branch.id} value={branch.id}>
+          {branch.name}
+        </option>
+      ))}
+    </>
+  );
   const peers = useQuery({
-    queryKey: ["mobile-peers", me.branch.id],
-    queryFn: () => api<{ id: string; name: string }[]>("/mobile/peers"),
+    queryKey: ["mobile-peers", me.id, branchId],
+    queryFn: () =>
+      api<ChatPeer[]>(
+        "/mobile/peers",
+        "GET",
+        undefined,
+        true,
+        undefined,
+        branchId,
+      ),
     enabled: !!create,
   });
+  const departments = new Map(
+    (peers.data ?? []).flatMap((peer) =>
+      peer.department_id && peer.department_name
+        ? [[peer.department_id, peer.department_name] as const]
+        : [],
+    ),
+  );
+  const term = searchKey(peerSearch);
+  const visiblePeers = (peers.data ?? []).filter(
+    (peer) =>
+      create !== "group" ||
+      ((!peerDepartment || peer.department_id === peerDepartment) &&
+        [peer.name, peer.code, peer.employee_id, peer.id].some(
+          (value) => value && searchKey(value).includes(term),
+        )),
+  );
+  const allVisibleSelected =
+    visiblePeers.length > 0 &&
+    visiblePeers.every((peer) => members.includes(peer.id));
+  const selectAllWouldExceedLimit =
+    new Set([...members, ...visiblePeers.map((peer) => peer.id)]).size > 49;
+  const selectedBranch = selected?.branch_id ?? me.branch.id;
   const messages = useQuery({
-    queryKey: ["mobile-messages", selected?.id, messagePage],
+    queryKey: ["mobile-messages", selectedBranch, selected?.id, messagePage],
     queryFn: () =>
       api<Message[]>(
         `/mobile/conversations/${selected!.id}/messages?page=${messagePage}`,
+        "GET",
+        undefined,
+        true,
+        undefined,
+        selectedBranch,
       ),
     enabled: !!selected,
     refetchInterval: 5000,
@@ -342,6 +492,9 @@ export function EmployeeMessages() {
                 onClick={() => {
                   setCreate("group");
                   setMembers([]);
+                  setPeerSearch("");
+                  setPeerDepartment("");
+                  setPeerBranch("");
                 }}
               >
                 <UserRoundPlus size={20} aria-hidden="true" />
@@ -351,6 +504,19 @@ export function EmployeeMessages() {
                 <Megaphone size={20} aria-hidden="true" /> Kênh thông báo
               </Button>
             </div>
+            {!!branchOptions.length && (
+              <Field label="Chi nhánh của cuộc trò chuyện">
+                <select
+                  value={listBranch}
+                  onChange={(e) => {
+                    setListBranch(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  {branchChoices}
+                </select>
+              </Field>
+            )}
             {conversations.isLoading ? (
               <Loading />
             ) : conversations.error ? (
@@ -384,7 +550,15 @@ export function EmployeeMessages() {
                       setMessagePage(1);
                     }}
                   >
-                    <MessageCircle size={23} />
+                    {c.avatar_url ? (
+                      <img
+                        className="hrm-group-avatar"
+                        src={c.avatar_url}
+                        alt=""
+                      />
+                    ) : (
+                      <MessageCircle size={23} />
+                    )}
                     <span>
                       <strong>
                         {c.group
@@ -422,11 +596,28 @@ export function EmployeeMessages() {
       ) : (
         <section className="hrm-card">
           <div className="hrm-section-title">
+            {selected.avatar_url && (
+              <img
+                className="hrm-group-avatar"
+                src={selected.avatar_url}
+                alt=""
+              />
+            )}
             <h2>
               {selected.group
                 ? selected.title
                 : selected.members.find((m) => m.id !== me.id)?.name}
             </h2>
+            {selected.group && (
+              <small>
+                {selected.privacy === "public" ? "Công khai" : "Riêng tư"}
+              </small>
+            )}
+            {selected.group && selected.created_by === me.id && (
+              <Button variant="secondary" onClick={() => setSettingsOpen(true)}>
+                Cài đặt nhóm
+              </Button>
+            )}
           </div>
           <details>
             <summary>Thành viên ({selected.members.length})</summary>
@@ -487,6 +678,9 @@ export function EmployeeMessages() {
                 `/mobile/conversations/${selected.id}/messages`,
                 "POST",
                 { body, client_key: pendingMessage.current.key },
+                true,
+                undefined,
+                selectedBranch,
               );
               pendingMessage.current = null;
               setComposerVersion((v) => v + 1);
@@ -513,61 +707,186 @@ export function EmployeeMessages() {
         title={create === "group" ? "Tạo nhóm làm việc" : "Tin nhắn mới"}
         onClose={() => setCreate(null)}
       >
-        {peers.isLoading ? (
-          <Loading />
-        ) : peers.error ? (
-          <ErrorBox error={peers.error} retry={() => peers.refetch()} />
-        ) : (
+        {create && (
           <Form
             label={create === "group" ? "Tạo nhóm" : "Bắt đầu trò chuyện"}
-            disabled={!members.length}
-            onSubmit={async (f) => {
-              const c = await api<Conversation>(
+            disabled={!members.length || peers.isPending || !!peers.error}
+            onSubmit={async (form) => {
+              const conversation = await api<Conversation>(
                 "/mobile/conversations",
                 "POST",
                 {
                   members,
-                  title: String(f.get("title") || ""),
+                  title: String(form.get("title") ?? ""),
                   group: create === "group",
+                  privacy: form.get("privacy") ?? "private",
+                  avatar_url:
+                    create === "group" ? await groupAvatar(form) : undefined,
                 },
+                true,
+                undefined,
+                branchId,
               );
-              setSelected(c);
+              if (listBranch !== branchId) {
+                setListBranch(branchId);
+                setPage(1);
+              }
+              setSelected(conversation);
               setMessagePage(1);
               setCreate(null);
-              await conversations.refetch();
+              await queryClient.invalidateQueries({
+                queryKey: ["mobile-conversations"],
+              });
             }}
           >
             {create === "group" && (
-              <Field label="Tên nhóm">
-                <input name="title" required maxLength={120} />
-              </Field>
+              <>
+                <Field label="Tên nhóm">
+                  <input name="title" required maxLength={120} />
+                </Field>
+                <GroupOptions />
+                <div className="hrm-peer-filters">
+                  <Field label="Chi nhánh">
+                    <select
+                      value={branchId}
+                      onChange={(e) => {
+                        setPeerBranch(e.target.value);
+                        setPeerDepartment("");
+                        setMembers([]);
+                      }}
+                    >
+                      {branchChoices}
+                    </select>
+                  </Field>
+                  <Field label="Bộ phận">
+                    <select
+                      value={peerDepartment}
+                      onChange={(e) => setPeerDepartment(e.target.value)}
+                    >
+                      <option value="">Tất cả bộ phận</option>
+                      {[...departments].map(([id, name]) => (
+                        <option key={id} value={id}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Tìm nhân viên">
+                    <input
+                      type="search"
+                      placeholder="Nhập ID, mã hoặc tên"
+                      value={peerSearch}
+                      onChange={(e) => setPeerSearch(e.target.value)}
+                    />
+                  </Field>
+                </div>
+                {branches.error && (
+                  <ErrorBox
+                    error={branches.error}
+                    retry={() => branches.refetch()}
+                  />
+                )}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={
+                    !visiblePeers.length ||
+                    (!allVisibleSelected && selectAllWouldExceedLimit)
+                  }
+                  onClick={() => {
+                    const visibleIds = new Set(
+                      visiblePeers.map((peer) => peer.id),
+                    );
+                    setMembers((current) =>
+                      allVisibleSelected
+                        ? current.filter((id) => !visibleIds.has(id))
+                        : [...new Set([...current, ...visibleIds])],
+                    );
+                  }}
+                >
+                  {allVisibleSelected
+                    ? "Bỏ chọn kết quả"
+                    : "Chọn tất cả kết quả"}
+                </Button>
+                <small role="status">
+                  Đã chọn {members.length}/49 người.
+                  {selectAllWouldExceedLimit &&
+                    " Có thể thu hẹp bộ lọc để chọn tất cả kết quả."}
+                </small>
+              </>
             )}
-            <fieldset className="hrm-member-picker">
-              <legend>Đồng nghiệp cùng chi nhánh</legend>
-              {!peers.data?.length ? (
-                <p>Chưa có người nhận phù hợp.</p>
+            <fieldset className="hrm-member-picker hrm-chat-peers">
+              <legend>Chọn đồng nghiệp</legend>
+              {peers.isPending ? (
+                <Loading />
+              ) : peers.error ? (
+                <ErrorBox error={peers.error} retry={() => peers.refetch()} />
+              ) : !visiblePeers.length ? (
+                <p>Không tìm thấy người nhận phù hợp.</p>
               ) : (
-                peers.data.map((p) => (
-                  <label key={p.id}>
+                visiblePeers.map((peer) => (
+                  <label key={peer.id}>
                     <input
                       type={create === "group" ? "checkbox" : "radio"}
                       name="peer"
-                      checked={members.includes(p.id)}
-                      onChange={(e) =>
-                        setMembers(
-                          create === "group"
-                            ? e.target.checked
-                              ? [...members, p.id]
-                              : members.filter((id) => id !== p.id)
-                            : [p.id],
-                        )
+                      checked={members.includes(peer.id)}
+                      disabled={
+                        create === "group" &&
+                        members.length >= 49 &&
+                        !members.includes(peer.id)
                       }
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setMembers((current) =>
+                          create !== "group"
+                            ? [peer.id]
+                            : checked
+                              ? [...current, peer.id]
+                              : current.filter((id) => id !== peer.id),
+                        );
+                      }}
                     />
-                    {p.name}
+                    <span>
+                      {peer.name}
+                      {peer.code && <small> · {peer.code}</small>}
+                    </span>
                   </label>
                 ))
               )}
             </fieldset>
+          </Form>
+        )}
+      </Modal>
+      <Modal
+        open={settingsOpen && !!selected}
+        title="Cài đặt nhóm"
+        onClose={() => setSettingsOpen(false)}
+      >
+        {selected && settingsOpen && (
+          <Form
+            label="Lưu cài đặt"
+            onSubmit={async (form) => {
+              const avatar = await groupAvatar(form);
+              const updated = await api<Conversation>(
+                `/mobile/conversations/${selected.id}`,
+                "PATCH",
+                {
+                  privacy: form.get("privacy"),
+                  avatar_url:
+                    avatar ?? (form.has("remove_avatar") ? null : undefined),
+                },
+                true,
+                undefined,
+                selectedBranch,
+              );
+              setSelected(updated);
+              setSettingsOpen(false);
+              await queryClient.invalidateQueries({
+                queryKey: ["mobile-conversations"],
+              });
+            }}
+          >
+            <GroupOptions conversation={selected} />
           </Form>
         )}
       </Modal>
