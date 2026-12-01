@@ -276,7 +276,7 @@ function Editor({
             </Field>
           )}
           {employees.data && employees.data.total > 30 && (
-            <div className="branch-card-actions">
+            <div className="branch-card-actions list-pagination">
               <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
                 Trước
               </Button>
@@ -697,7 +697,7 @@ export function PayrollPolicyPage({ kind }: { kind: PayrollPolicyKind }) {
             ))}
         </>
       )}
-      <div className="branch-card-actions policy-pagination">
+      <div className="branch-card-actions policy-pagination list-pagination">
         <Button
           variant="secondary"
           disabled={page === 1}

@@ -331,7 +331,7 @@ function EmployeePicker({
         </Field>
       )}
       {query.data && query.data.total > 30 && (
-        <div className="branch-card-actions">
+        <div className="branch-card-actions list-pagination">
           <Button
             variant="secondary"
             disabled={page === 1 || query.isFetching}
@@ -785,7 +785,7 @@ export function ContractsPage({ employeeId }: { employeeId?: string } = {}) {
         </div>
       )}
       {query.data && (
-        <div className="pagination">
+        <div className="pagination list-pagination">
           <span>
             Trang {page} · {query.data.total} hợp đồng
           </span>

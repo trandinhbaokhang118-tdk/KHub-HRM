@@ -1,11 +1,8 @@
+import { PageNavigation } from "../PageNavigation";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Pencil,
   Plus,
   RefreshCw,
@@ -257,7 +254,7 @@ export function BranchTable({
           />
         )}
       </div>
-      <footer className="branch-table-pagination">
+      <footer className="branch-table-pagination list-pagination">
         <label>
           <span className="sr-only">Số dòng mỗi trang</span>
           <select
@@ -275,41 +272,7 @@ export function BranchTable({
           </select>
         </label>
         <span role="status">Tổng {visible.length}</span>
-        <Button
-          variant="secondary"
-          aria-label="Trang đầu"
-          disabled={current === 1}
-          onClick={() => setPage(1)}
-        >
-          <ChevronsLeft size={16} />
-        </Button>
-        <Button
-          variant="secondary"
-          aria-label="Trang trước"
-          disabled={current === 1}
-          onClick={() => setPage(current - 1)}
-        >
-          <ChevronLeft size={16} />
-        </Button>
-        <span>
-          {current} / {pages}
-        </span>
-        <Button
-          variant="secondary"
-          aria-label="Trang sau"
-          disabled={current === pages}
-          onClick={() => setPage(current + 1)}
-        >
-          <ChevronRight size={16} />
-        </Button>
-        <Button
-          variant="secondary"
-          aria-label="Trang cuối"
-          disabled={current === pages}
-          onClick={() => setPage(pages)}
-        >
-          <ChevronsRight size={16} />
-        </Button>
+        <PageNavigation page={current} pages={pages} onChange={setPage} />
       </footer>
       {syncInfo && (
         <Modal open title="Đồng bộ từ FABi" onClose={() => setSyncInfo(false)}>

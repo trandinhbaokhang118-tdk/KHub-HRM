@@ -483,7 +483,7 @@ export function PayrollPage({
           </div>
         )}
         {list.data && list.data.total > 30 && (
-          <div className="section-heading">
+          <div className="section-heading list-pagination">
             <Button
               variant="secondary"
               disabled={page === 1}
@@ -598,7 +598,7 @@ export function PayrollPage({
             ))
           )}
           {staff.data && staff.data.total > 30 && (
-            <div className="section-heading">
+            <div className="section-heading list-pagination">
               <Button
                 variant="secondary"
                 disabled={employeePage === 1}

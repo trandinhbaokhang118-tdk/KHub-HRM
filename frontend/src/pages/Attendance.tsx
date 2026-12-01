@@ -406,7 +406,7 @@ export function AttendancePage({
           ))
         )}
         {corrections.data && corrections.data.total > 30 && (
-          <div className="section-heading">
+          <div className="section-heading list-pagination">
             <Button
               variant="secondary"
               disabled={page === 1}

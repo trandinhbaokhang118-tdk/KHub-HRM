@@ -237,7 +237,7 @@ export function ProfilesPage() {
             </div>
           )}
           {!!employees.data && employees.data.total > 30 && (
-            <div className="row-actions">
+            <div className="row-actions list-pagination">
               <Button
                 variant="secondary"
                 disabled={page === 1}

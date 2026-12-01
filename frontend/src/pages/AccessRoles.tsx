@@ -258,7 +258,7 @@ function GrantEditor({
         </Field>
       )}
       {candidates.data && candidates.data.total > 30 && (
-        <div className="branch-card-actions">
+        <div className="branch-card-actions list-pagination">
           <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
             Người nhận trước
           </Button>
@@ -710,7 +710,7 @@ export function AccessRolesPage() {
           ))
         )}
         {events.data && (
-          <div className="branch-card-actions">
+          <div className="branch-card-actions list-pagination">
             <Button
               disabled={historyPage === 1 || events.isFetching}
               onClick={() => setHistoryPage(historyPage - 1)}

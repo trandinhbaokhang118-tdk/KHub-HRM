@@ -12,6 +12,7 @@ import "./sidebar-layout.css";
 import "./header-layout.css";
 import "./dropdowns.css";
 import "./table-typography.css";
+import "./list-pagination.css";
 initializeMobileApp(import.meta.env.PROD);
 const client = new QueryClient({
   defaultOptions: {

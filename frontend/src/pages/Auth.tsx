@@ -1,3 +1,4 @@
+import { LanguageFlag } from "../LanguageFlag";
 import { BrandLogo } from "../Brand";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -8,6 +9,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  CircleX,
   LogIn,
   KeyRound,
   ShieldCheck,
@@ -23,13 +25,14 @@ import {
 } from "../registration-link";
 import { attendanceLink } from "../attendance-link";
 import "../auth-clean.css";
-import { useLocale } from "../locale";
+import { localText } from "../locale-labels";
+import { languageOptions, useLocale } from "../locale";
 import { authEnglish, type AuthMessage } from "../auth-messages";
 import { accountError } from "../auth-errors";
 
 function useAccountLanguage() {
   const { locale, setLocale } = useLocale();
-  const t = (key: AuthMessage) => (locale === "en" ? authEnglish[key] : key);
+  const t = (key: AuthMessage) => localText(locale, key, authEnglish[key]);
   return { locale, setLocale, t };
 }
 function AccountForm(props: React.ComponentProps<typeof Form>) {
@@ -70,6 +73,71 @@ const copy = {
     icon: Store,
   },
 };
+
+function LoginCredential({ password = false }: { password?: boolean }) {
+  const { t } = useAccountLanguage();
+  const [visible, setVisible] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const [value, setValue] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const label = password ? t("Mật khẩu") : "Email";
+  return (
+    <div
+      className={`portal-floating ${password ? "portal-floating--password" : ""}`}
+    >
+      <label>
+        <input
+          ref={input}
+          name={password ? "password" : "login"}
+          type={password && !visible ? "password" : "text"}
+          inputMode={password ? undefined : "email"}
+          autoComplete={password ? "current-password" : "username"}
+          placeholder=" "
+          required
+          maxLength={password ? 128 : 120}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyUp={(event) =>
+            setCaps(password && event.getModifierState("CapsLock"))
+          }
+          onBlur={() => setCaps(false)}
+        />
+        <span className="portal-floating-label">
+          {label} <span aria-hidden="true">*</span>
+        </span>
+      </label>
+      {password && (
+        <div className="portal-floating-actions">
+          {value && (
+            <button
+              type="button"
+              aria-label="Xóa mật khẩu"
+              onClick={() => {
+                setValue("");
+                input.current?.focus();
+              }}
+            >
+              <CircleX size={19} />
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={`${t(visible ? "Ẩn" : "Hiện")} ${label.toLocaleLowerCase("vi")}`}
+            aria-pressed={visible}
+            onClick={() => setVisible(!visible)}
+          >
+            {visible ? <Eye size={20} /> : <EyeOff size={20} />}
+          </button>
+        </div>
+      )}
+      {caps && (
+        <small className="portal-caps" role="status">
+          {t("Caps Lock đang bật.")}
+        </small>
+      )}
+    </div>
+  );
+}
 
 function PasswordField({
   label,
@@ -130,7 +198,7 @@ export function AuthPage({
   const { locale, setLocale, t } = useAccountLanguage();
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = `${locale === "en" ? authEnglish[copy[mode].title as AuthMessage] : copy[mode].title} | KHub`;
+    document.title = `${localText(locale, copy[mode].title, authEnglish[copy[mode].title as AuthMessage])} | KHub`;
     return () => {
       document.title = previousTitle;
     };
@@ -268,21 +336,11 @@ export function AuthPage({
             }}
           >
             <summary aria-label={t("Chọn ngôn ngữ")}>
-              <span
-                className={`portal-flag portal-flag--${locale}`}
-                aria-hidden="true"
-              >
-                {locale === "vi" ? "★" : ""}
-              </span>
+              <LanguageFlag locale={locale} />
               <ChevronDown size={14} />
             </summary>
             <div className="portal-language-options">
-              {(
-                [
-                  ["vi", "Tiếng Việt"],
-                  ["en", "English"],
-                ] as const
-              ).map(([value, label]) => (
+              {languageOptions.map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
@@ -294,12 +352,7 @@ export function AuthPage({
                     languageMenu.current?.querySelector("summary")?.focus();
                   }}
                 >
-                  <span
-                    className={`portal-flag portal-flag--${value}`}
-                    aria-hidden="true"
-                  >
-                    {value === "vi" ? "★" : ""}
-                  </span>
+                  <LanguageFlag locale={value} />
                   {label}
                 </button>
               ))}
@@ -386,16 +439,8 @@ export function AuthPage({
                   })
                 }
               >
-                <Field label={t("Tài khoản")}>
-                  <input
-                    name="login"
-                    autoComplete="username"
-                    placeholder={t("Tên tài khoản hoặc email")}
-                    maxLength={120}
-                    required
-                  />
-                </Field>
-                <PasswordField label={t("Mật khẩu")} />
+                <LoginCredential />
+                <LoginCredential password />
                 <Link className="portal-forgot" to={route("/forgot-password")}>
                   {t("Quên mật khẩu?")}
                 </Link>

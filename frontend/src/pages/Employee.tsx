@@ -791,7 +791,7 @@ export function SwapsPage() {
             ))}
           </div>
         )}
-        <nav className="pagination" aria-label="Phân trang yêu cầu đổi ca">
+        <nav className="pagination list-pagination" aria-label="Phân trang yêu cầu đổi ca">
           <Button
             variant="secondary"
             disabled={page === 1}

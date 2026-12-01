@@ -274,7 +274,7 @@ export function AttendanceCalendar() {
           )}
         </div>
       )}
-      <div className="weekly-pagination">
+      <div className="weekly-pagination list-pagination">
         <Button
           variant="secondary"
           disabled={page === 1}

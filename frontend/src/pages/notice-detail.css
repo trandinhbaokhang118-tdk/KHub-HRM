@@ -1,0 +1,31 @@
+.khub-notice-detail {
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #dce7f0;
+  border-radius: 14px;
+  color: #172431;
+}
+.khub-notice-detail time {
+  display: block;
+  font-size: 12px;
+  color: #586b7d;
+  margin-bottom: 10px;
+}
+.khub-notice-detail p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.khub-notice-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+}
+.hrm-operation-item:focus-visible,
+.khub-notice-row:focus-visible {
+  outline: 2px solid #176db4;
+  outline-offset: 2px;
+}

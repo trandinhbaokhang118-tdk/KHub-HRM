@@ -47,7 +47,7 @@ function Pagination({
   onChange: (value: number) => void;
 }) {
   return (
-    <div className="pagination">
+    <div className="pagination list-pagination">
       <span>
         Trang {page} · {total} kết quả
       </span>

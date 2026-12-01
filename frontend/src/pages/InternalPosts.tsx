@@ -275,7 +275,7 @@ export function InternalPostsPage({ kind }: { kind: "bulletin" | "policy" }) {
         </section>
       )}
       {query.data && query.data.total > 30 && (
-        <div className="pagination">
+        <div className="pagination list-pagination">
           <Button
             variant="secondary"
             disabled={page === 1 || query.isFetching}
@@ -527,7 +527,7 @@ export function InternalPostsPage({ kind }: { kind: "bulletin" | "policy" }) {
               </p>
             ))}
             {receipts.data.total > 30 && (
-              <div className="branch-card-actions">
+              <div className="branch-card-actions list-pagination">
                 <Button
                   variant="secondary"
                   disabled={receiptPage === 1 || receipts.isFetching}

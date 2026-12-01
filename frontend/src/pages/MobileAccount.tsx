@@ -1,3 +1,5 @@
+import { applyAppUpdate, useAppUpdate } from "../pwa";
+import { LanguageFlag } from "../LanguageFlag";
 import { MobileCompany } from "./MobileCompany";
 import { ProfileAddress, ProfileChoice } from "./ProfileEditorOptions";
 import { banks, ethnicities, religions } from "./profile-catalog";
@@ -11,6 +13,7 @@ import {
   ChevronRight,
   Building2,
   CirclePlus,
+  Smartphone,
   ChevronLeft,
   EllipsisVertical,
   Camera,
@@ -37,7 +40,8 @@ import type { AttendanceDeviceStatus } from "../AttendanceDevice";
 import { api, selectBranch } from "../api";
 import { useWorkspace } from "../workspace";
 import { date } from "../time";
-import { useLocale } from "../locale";
+import { localText } from "../locale-labels";
+import { languages, languageOptions, useLocale } from "../locale";
 import {
   Avatar,
   Button,
@@ -114,6 +118,21 @@ function ProfileCard({
   );
 }
 
+function feedbackRequestKey() {
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
+}
+
+function accountPreference(key: string, fallback: string) {
+  try {
+    return localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export function MobileAccount({ onLogout }: { onLogout: () => void }) {
   const { me } = useWorkspace(),
     { locale, setLocale } = useLocale();
@@ -124,18 +143,20 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
       x: number;
       y: number;
     } | null>(null),
-    [appearance, setAppearance] = useState(
-      () => localStorage.getItem(`khub-mobile-appearance:${me.id}`) || "warm",
+    [appearance, setAppearance] = useState(() =>
+      accountPreference(`khub-mobile-appearance:${me.id}`, "warm"),
     ),
-    [navStyle, setNavStyle] = useState(
-      () => localStorage.getItem(`khub-mobile-nav:${me.id}`) || "standard",
+    [navStyle, setNavStyle] = useState(() =>
+      accountPreference(`khub-mobile-nav:${me.id}`, "standard"),
     ),
     [tab, setTab] = useState("feedback"),
     [sent, setSent] = useState(false),
     [sharing, setSharing] = useState("");
-  const clientKey = useRef(crypto.randomUUID());
-  const en = locale === "en";
-  const t = (vi: string, english: string) => (en ? english : vi);
+  const waitingUpdate = useAppUpdate();
+  const [updating, setUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState(false);
+  const clientKey = useRef<string | null>(null);
+  const t = (vi: string, english: string) => localText(locale, vi, english);
   const panel =
     accountParams.get("view") === "switch-company" ? "branch" : activePanel;
   const branches = useQuery({
@@ -735,13 +756,51 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
         </button>
         <button className="ma-row" onClick={() => open("language")}>
           <span>{t("Ngôn ngữ", "Language")}</span>
-          <small>{en ? "🇬🇧 English" : "🇻🇳 Tiếng Việt"}</small>
+          <small>
+            <LanguageFlag locale={locale} /> {languages[locale]}
+          </small>
           <ChevronRight />
         </button>
         <div className="ma-row">
           <span>{t("Phiên bản", "Version")}</span>
           <small>1.0.0</small>
         </div>
+        {waitingUpdate && (
+          <div className="ma-update-notice">
+            <span className="ma-update-message">
+              <span className="hrm-nav-icon" aria-hidden="true">
+                <Smartphone size={18} />
+                <i className="hrm-update-dot" />
+              </span>
+              {t("Ứng dụng có phiên bản mới", "A new version is available")}
+            </span>
+            <Button
+              disabled={updating}
+              onClick={async () => {
+                setUpdating(true);
+                setUpdateError(false);
+                try {
+                  await applyAppUpdate(waitingUpdate);
+                } catch {
+                  setUpdateError(true);
+                  setUpdating(false);
+                }
+              }}
+            >
+              {updating
+                ? t("Đang cập nhật…", "Updating…")
+                : t("Cập nhật", "Update")}
+            </Button>
+            {updateError && (
+              <small role="alert">
+                {t(
+                  "Không thể cập nhật. Vui lòng thử lại.",
+                  "Could not update. Try again.",
+                )}
+              </small>
+            )}
+          </div>
+        )}
       </div>
       <div className="ma-group">
         <Link className="ma-row" to="/employee/account?view=referral">
@@ -771,13 +830,21 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
         open={!!panel}
         hideHeader={panel === "profile"}
         backLabel={
-          panel === "branch"
+          panel === "branch" || panel === "language"
             ? undefined
             : t("Quay lại Tài khoản", "Back to account")
         }
-        title={panel ? titles[panel] : ""}
+        title={
+          panel === "language"
+            ? t("Chọn ngôn ngữ", "Choose language")
+            : panel
+              ? titles[panel]
+              : ""
+        }
         description={
-          panel === "profile" || panel === "branch" ? null : undefined
+          panel === "profile" || panel === "branch" || panel === "language"
+            ? null
+            : undefined
         }
         onClose={() => {
           setProfileAction(null);
@@ -789,11 +856,13 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
         className={
           panel === "profile"
             ? "ma-user-info-modal"
-            : panel === "branch"
-              ? "ma-company-sheet"
-              : panel === "switch"
-                ? "ma-switch-modal"
-                : ""
+            : panel === "language"
+              ? "ma-company-sheet ma-language-sheet"
+              : panel === "branch"
+                ? "ma-company-sheet"
+                : panel === "switch"
+                  ? "ma-switch-modal"
+                  : ""
         }
       >
         <div className={`ma-detail ma-detail-${panel}`}>
@@ -1212,14 +1281,11 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
               <legend className="sr-only">
                 {t("Chọn ngôn ngữ", "Choose language")}
               </legend>
-              {(
-                [
-                  ["vi", "🇻🇳 Tiếng Việt"],
-                  ["en", "🇬🇧 English"],
-                ] as const
-              ).map(([value, label]) => (
+              {languageOptions.map(([value, label]) => (
                 <label className="ma-language-option" key={value}>
-                  <span>{label}</span>
+                  <span lang={value}>
+                    <LanguageFlag locale={value} /> {label}
+                  </span>
                   <input
                     type="radio"
                     name="account-language"
@@ -1409,13 +1475,14 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
                 <Form
                   label={t("Gửi", "Submit")}
                   onSubmit={async (f) => {
+                    clientKey.current ??= feedbackRequestKey();
                     await api("/mobile/requests", "POST", {
                       kind: "feedback",
                       reason: `${tab === "bug" ? "[Báo lỗi]" : "[Góp ý]"} ${String(f.get("description"))}`,
                       amount_vnd: null,
                       client_key: clientKey.current,
                     });
-                    clientKey.current = crypto.randomUUID();
+                    clientKey.current = null;
                     setSent(true);
                   }}
                 >

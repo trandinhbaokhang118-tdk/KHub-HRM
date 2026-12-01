@@ -1,3 +1,4 @@
+import { PageNavigation } from "../PageNavigation";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -715,7 +716,7 @@ export function ContractDirectory() {
           )}
         </div>
       )}
-      <div className="employee-directory-pagination">
+      <div className="employee-directory-pagination list-pagination">
         <select
           aria-label="Số hợp đồng mỗi trang"
           value={size}
@@ -731,23 +732,12 @@ export function ContractDirectory() {
           ))}
         </select>
         <span>Tổng {total}</span>
-        <Button
-          variant="secondary"
-          disabled={page === 1 || query.isFetching}
-          onClick={() => setPage(page - 1)}
-        >
-          Trước
-        </Button>
-        <span>
-          {page}/{Math.max(1, Math.ceil(total / size))}
-        </span>
-        <Button
-          variant="secondary"
-          disabled={page * size >= total || query.isFetching}
-          onClick={() => setPage(page + 1)}
-        >
-          Sau
-        </Button>
+        <PageNavigation
+          page={page}
+          pages={Math.max(1, Math.ceil(total / size))}
+          onChange={setPage}
+          busy={query.isFetching}
+        />
       </div>
       {person && (
         <ContractForm

@@ -57,3 +57,6 @@ playwright-report/
 **/AuthKey_*.p8
 **/*firebase-adminsdk*.json
 
+
+/frontend/android/app/google-services.json
+*.jks

@@ -260,7 +260,7 @@ export function LeavePage() {
         </div>
       )}
       {!!query.data?.total && (
-        <div className="pagination">
+        <div className="pagination list-pagination">
           <span>
             {query.data.total} yêu cầu · Trang {page}
           </span>

@@ -1,3 +1,4 @@
+import { NoticeDetail } from "./NoticeDetail";
 import { EmployeeBackButton } from "../EmployeeBackButton";
 import { useState, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -34,7 +35,7 @@ import {
 } from "../components";
 import { clock, date } from "../time";
 import { OperationalMessages } from "./OperationalMessages";
-import { useOperations } from "./useOperations";
+import { useOperations, type Operation } from "./useOperations";
 
 type Conversation = {
   id: string;
@@ -54,6 +55,7 @@ type Message = {
 export function EmployeeMessages() {
   const [entryParams, setEntryParams] = useSearchParams();
   const initialFeedback = entryParams.get("feedback");
+  const [openedNotice, setOpenedNotice] = useState<Operation | null>(null);
   const [operationsOpen, setOperationsOpen] = useState(false);
   const [subpage, setSubpage] = useState<"feedback" | "channel" | null>(
     initialFeedback === "idea" || initialFeedback === "bug" ? "feedback" : null,
@@ -125,7 +127,9 @@ export function EmployeeMessages() {
           <EmployeeBackButton
             className="hrm-operations-back"
             onBack={() => {
-              if (subpage) {
+              if (openedNotice) {
+                setOpenedNotice(null);
+              } else if (subpage) {
                 setSubpage(null);
                 if (entryParams.has("feedback")) {
                   const nextParams = new URLSearchParams(entryParams);
@@ -138,51 +142,55 @@ export function EmployeeMessages() {
           />
         )}
         <h1>
-          {subpage === "feedback"
-            ? "Góp ý, báo lỗi"
-            : subpage === "channel"
-              ? "Kênh thông báo"
-              : operationsOpen
-                ? "Tin nhắn vận hành"
-                : "Tin nhắn"}
+          {openedNotice
+            ? openedNotice.title
+            : subpage === "feedback"
+              ? "Góp ý, báo lỗi"
+              : subpage === "channel"
+                ? "Kênh thông báo"
+                : operationsOpen
+                  ? "Tin nhắn vận hành"
+                  : "Tin nhắn"}
         </h1>
-        <div>
-          {subpage ? null : operationsOpen ? (
-            <button
-              type="button"
-              aria-label="Đánh dấu tất cả đã đọc"
-              title="Đánh dấu tất cả đã đọc"
-              disabled={markAllBusy}
-              onClick={() => void markAllRead()}
-            >
-              <CheckCheck size={21} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              aria-label="Tìm cuộc trò chuyện"
-              onClick={() => setSearchOpen(!searchOpen)}
-            >
-              <Search size={21} />
-            </button>
-          )}
-          {subpage === "feedback" ? (
-            <Link to="/employee/requests" aria-label="Lịch sử yêu cầu">
-              <History size={21} />
+        {!openedNotice && (
+          <div>
+            {subpage ? null : operationsOpen ? (
+              <button
+                type="button"
+                aria-label="Đánh dấu tất cả đã đọc"
+                title="Đánh dấu tất cả đã đọc"
+                disabled={markAllBusy}
+                onClick={() => void markAllRead()}
+              >
+                <CheckCheck size={21} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-label="Tìm cuộc trò chuyện"
+                onClick={() => setSearchOpen(!searchOpen)}
+              >
+                <Search size={21} />
+              </button>
+            )}
+            {subpage === "feedback" ? (
+              <Link to="/employee/requests" aria-label="Lịch sử yêu cầu">
+                <History size={21} />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                aria-label="Góp ý, báo lỗi"
+                onClick={() => setSubpage("feedback")}
+              >
+                <Headphones size={21} />
+              </button>
+            )}
+            <Link to="/employee" aria-label="Về trang chủ">
+              <Home size={21} />
             </Link>
-          ) : (
-            <button
-              type="button"
-              aria-label="Góp ý, báo lỗi"
-              onClick={() => setSubpage("feedback")}
-            >
-              <Headphones size={21} />
-            </button>
-          )}
-          <Link to="/employee" aria-label="Về trang chủ">
-            <Home size={21} />
-          </Link>
-        </div>
+          </div>
+        )}
       </header>
       {searchOpen && !operationsOpen && !subpage && (
         <input
@@ -266,7 +274,20 @@ export function EmployeeMessages() {
           </Link>
         </section>
       ) : operationsOpen ? (
-        <OperationalMessages actionError={markAllError} />
+        <>
+          <div hidden={openedNotice !== null}>
+            <OperationalMessages
+              actionError={markAllError}
+              onOpen={setOpenedNotice}
+            />
+          </div>
+          {openedNotice && (
+            <NoticeDetail
+              body={openedNotice.body}
+              createdAt={openedNotice.created_at}
+            />
+          )}
+        </>
       ) : !selected ? (
         <>
           <button
@@ -365,7 +386,7 @@ export function EmployeeMessages() {
                 ))
             )}
             {(page > 1 || (conversations.data?.length ?? 0) >= 30) && (
-              <div className="hrm-service-pagination">
+              <div className="hrm-service-pagination list-pagination">
                 <Button
                   variant="secondary"
                   disabled={page === 1}
@@ -423,7 +444,7 @@ export function EmployeeMessages() {
               ))
             )}
           </div>
-          <div className="hrm-service-pagination">
+          <div className="hrm-service-pagination list-pagination">
             <Button
               variant="secondary"
               disabled={(messages.data?.length || 0) < 50}
@@ -687,7 +708,7 @@ export function EmployeeServiceRequests() {
             </article>
           ))
         )}
-        <div className="hrm-service-pagination">
+        <div className="hrm-service-pagination list-pagination">
           <Button
             disabled={page === 1}
             variant="secondary"
@@ -945,7 +966,7 @@ export function EmployeeAttendanceHistory() {
             </button>
           ))
         )}
-        <div className="hrm-service-pagination">
+        <div className="hrm-service-pagination list-pagination">
           <Button
             variant="secondary"
             disabled={page === 1}

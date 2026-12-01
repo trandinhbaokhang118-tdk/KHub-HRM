@@ -9,6 +9,26 @@ DATABASE_URL = os.getenv(
 SECRET = os.getenv("JWT_SECRET", "")
 ENV = os.getenv("APP_ENV", "development")
 ORIGIN = os.getenv("APP_ORIGIN", "http://localhost:5173")
+AUTH_ORIGINS = [ORIGIN]
+if ENV == "development":
+    for value in os.getenv("APP_DEV_ORIGINS", "").split(","):
+        value = value.strip()
+        if not value:
+            continue
+        parsed = urlsplit(value)
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or value != f"{parsed.scheme}://{parsed.netloc}"
+            or "*" in value
+        ):
+            raise RuntimeError(
+                "APP_DEV_ORIGINS chỉ nhận origin cụ thể, không có đường dẫn."
+            )
+        if value not in AUTH_ORIGINS:
+            AUTH_ORIGINS.append(value)
 if len(SECRET) < 32:
     raise RuntimeError(
         "JWT_SECRET phải có ít nhất 32 ký tự; tạo bằng secrets.token_urlsafe(48)."

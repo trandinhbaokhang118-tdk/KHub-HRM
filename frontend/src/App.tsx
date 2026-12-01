@@ -1,4 +1,13 @@
 import {
+  useEffect,
+  useRef,
+  useState,
+  lazy,
+  Suspense,
+  type ReactNode,
+} from "react";
+import { Capacitor } from "@capacitor/core";
+import {
   EmployeeMessages,
   EmployeeServiceRequests,
   EmployeeAttendanceHistory,
@@ -14,10 +23,16 @@ import {
 import { EmployeeBackButton } from "./EmployeeBackButton";
 import { MobileLiveNotices } from "./MobileLiveNotices";
 import { EmployeeRequestCenter } from "./pages/EmployeeRequestCenter";
-import { AccountSecurityPage } from "./pages/AccountSecurity";
+const AccountSecurityPage = lazy(() =>
+  import("./pages/AccountSecurity").then((m) => ({
+    default: m.AccountSecurityPage,
+  })),
+);
 import { EmployeeAccountMenu, LogoutControl } from "./AccountMenu";
 import { HeaderTools } from "./HeaderTools";
-import { Dashboard } from "./pages/Dashboard";
+const Dashboard = lazy(() =>
+  import("./pages/Dashboard").then((m) => ({ default: m.Dashboard })),
+);
 import {
   useApprovalSummary,
   visibleApprovalCategories,
@@ -26,14 +41,7 @@ import { EmployeeNotifications } from "./pages/EmployeeHome";
 import { AdminWorkspace } from "./admin/AdminWorkspace";
 import { BrandLogo, BrandMark } from "./Brand";
 import { ConnectionStatus } from "./MobileApp";
-import {
-  useEffect,
-  useRef,
-  useState,
-  lazy,
-  Suspense,
-  type ReactNode,
-} from "react";
+
 import {
   BrowserRouter,
   Routes,
@@ -66,11 +74,35 @@ import { api, refreshSession, setToken, setActiveBranch } from "./api";
 import type { Me, Period, Notice, ApprovalInbox } from "./types";
 import { Button, ErrorBox, Loading } from "./components";
 import { date, clock } from "./time";
-import { EmployeesPage } from "./pages/Employees";
-import { SchedulePage, ShiftsPage } from "./pages/Schedule";
-import { AvailabilityPage, MySchedulePage, SwapsPage } from "./pages/Employee";
-import { ReportsPage, SettingsPage } from "./pages/Reports";
-import { AttendanceWifiPage } from "./pages/AttendanceWifi";
+const EmployeesPage = lazy(() =>
+  import("./pages/Employees").then((m) => ({ default: m.EmployeesPage })),
+);
+const SchedulePage = lazy(() =>
+  import("./pages/Schedule").then((m) => ({ default: m.SchedulePage })),
+);
+const ShiftsPage = lazy(() =>
+  import("./pages/Schedule").then((m) => ({ default: m.ShiftsPage })),
+);
+const AvailabilityPage = lazy(() =>
+  import("./pages/Employee").then((m) => ({ default: m.AvailabilityPage })),
+);
+const MySchedulePage = lazy(() =>
+  import("./pages/Employee").then((m) => ({ default: m.MySchedulePage })),
+);
+const SwapsPage = lazy(() =>
+  import("./pages/Employee").then((m) => ({ default: m.SwapsPage })),
+);
+const ReportsPage = lazy(() =>
+  import("./pages/Reports").then((m) => ({ default: m.ReportsPage })),
+);
+const SettingsPage = lazy(() =>
+  import("./pages/Reports").then((m) => ({ default: m.SettingsPage })),
+);
+const AttendanceWifiPage = lazy(() =>
+  import("./pages/AttendanceWifi").then((m) => ({
+    default: m.AttendanceWifiPage,
+  })),
+);
 import { WorkspaceContext, useWorkspace } from "./workspace";
 const AuthPage = lazy(() =>
   import("./pages/Auth").then((module) => ({ default: module.AuthPage })),
@@ -79,23 +111,49 @@ const PublicPage = lazy(() =>
   import("./pages/Public").then((module) => ({ default: module.PublicPage })),
 );
 import { CoffeeLoading, WelcomeTransition } from "./experience";
-import { BranchesPage } from "./pages/Branches";
-import { SubscriptionPage } from "./pages/Subscription";
-import { LeavePage } from "./pages/Leave";
+const BranchesPage = lazy(() =>
+  import("./pages/Branches").then((m) => ({ default: m.BranchesPage })),
+);
+const SubscriptionPage = lazy(() =>
+  import("./pages/Subscription").then((m) => ({ default: m.SubscriptionPage })),
+);
+const LeavePage = lazy(() =>
+  import("./pages/Leave").then((m) => ({ default: m.LeavePage })),
+);
 import { registrationLink } from "./registration-link";
 import { attendanceLink } from "./attendance-link";
-import { TasksPage } from "./pages/Tasks";
-import { TaskRulesPage } from "./pages/TaskRules";
+const TasksPage = lazy(() =>
+  import("./pages/Tasks").then((m) => ({ default: m.TasksPage })),
+);
+const TaskRulesPage = lazy(() =>
+  import("./pages/TaskRules").then((m) => ({ default: m.TaskRulesPage })),
+);
 const InternalPostsPage = lazy(() =>
   import("./pages/InternalPosts").then((m) => ({
     default: m.InternalPostsPage,
   })),
 );
-import { OrganizationsPage } from "./pages/Organizations";
-import { ProfilesPage } from "./pages/Profiles";
-import { AttendanceCalendar } from "./pages/AttendanceCalendar";
-import { RegistrationReview } from "./pages/RegistrationReview";
-import { PayrollPage } from "./pages/Payroll";
+const OrganizationsPage = lazy(() =>
+  import("./pages/Organizations").then((m) => ({
+    default: m.OrganizationsPage,
+  })),
+);
+const ProfilesPage = lazy(() =>
+  import("./pages/Profiles").then((m) => ({ default: m.ProfilesPage })),
+);
+const AttendanceCalendar = lazy(() =>
+  import("./pages/AttendanceCalendar").then((m) => ({
+    default: m.AttendanceCalendar,
+  })),
+);
+const RegistrationReview = lazy(() =>
+  import("./pages/RegistrationReview").then((m) => ({
+    default: m.RegistrationReview,
+  })),
+);
+const PayrollPage = lazy(() =>
+  import("./pages/Payroll").then((m) => ({ default: m.PayrollPage })),
+);
 const HrReportsPage = lazy(() =>
   import("./pages/HrReports").then((m) => ({ default: m.HrReportsPage })),
 );
@@ -135,8 +193,12 @@ const PayrollVouchersPage = lazy(() =>
     default: m.PayrollVouchersPage,
   })),
 );
-import { IncidentsPage } from "./pages/Incidents";
-import { ApprovalsPage } from "./pages/Approvals";
+const IncidentsPage = lazy(() =>
+  import("./pages/Incidents").then((m) => ({ default: m.IncidentsPage })),
+);
+const ApprovalsPage = lazy(() =>
+  import("./pages/Approvals").then((m) => ({ default: m.ApprovalsPage })),
+);
 const ContractTemplatesPage = lazy(() =>
   import("./pages/Contracts").then((m) => ({
     default: m.ContractTemplatesPage,
@@ -220,7 +282,9 @@ function Notifications() {
                 to={`/approvals?category=${c.id}`}
                 onClick={() => setOpen(false)}
               >
-                <span className="approval-dot" />
+                <span className="approval-dot" aria-hidden="true">
+                  {approvalSummary.data?.category_counts?.[c.id]}
+                </span>
                 {c.label}: {approvalSummary.data?.category_counts?.[c.id]} yêu
                 cầu chờ duyệt
               </NavLink>
@@ -814,8 +878,10 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       (approvalSummary.data?.total || 0) > 0 && (
                         <i
                           className="approval-dot"
-                          aria-label="Có yêu cầu chờ duyệt"
-                        />
+                          aria-label={`${approvalSummary.data?.total} yêu cầu chờ duyệt`}
+                        >
+                          {approvalSummary.data?.total}
+                        </i>
                       )}
                   </NavLink>
                 ),
@@ -954,6 +1020,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                 "/employee/account",
                 "/employee/request-center",
                 "/my-schedule",
+                "/tasks/mine",
               ].includes(location.pathname.replace(/\/$/, "")) && (
                 <div className="employee-route-back">
                   <EmployeeBackButton />
@@ -1550,6 +1617,14 @@ function PublicGateway({
     };
     document.title = `${titles[pathname] || "Không gian làm việc"} · KHub`;
   }, [pathname]);
+  const installedApp =
+    Capacitor.isNativePlatform() ||
+    window.matchMedia("(display-mode: standalone)").matches;
+  if (
+    installedApp &&
+    (pages[pathname] === "landing" || pathname === "/welcome")
+  )
+    return <Navigate to={`/login${search}${hash}`} replace />;
   if (pathname === "/" || pathname === "/welcome")
     return <Navigate to={`/quan-ly-nhan-su-khub${search}${hash}`} replace />;
   if (pages[pathname])

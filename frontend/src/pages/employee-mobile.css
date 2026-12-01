@@ -1015,7 +1015,7 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .phone-home-person span:not(.avatar) {
+  .phone-home-person > div > span {
     display: block;
     font-size: 12px;
     margin-top: 5px;
@@ -1098,9 +1098,10 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
     transform: scale(0.7);
   }
   .hrm-home .phone-clock-button {
-    display: flex;
+    display: grid;
+    grid-template-columns: 55px minmax(0, 1fr) 55px;
     align-items: center;
-    gap: 13px;
+    column-gap: 8px;
     min-height: 0;
     padding: 14px 17px;
     border-radius: 19px;
@@ -1139,18 +1140,19 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
     box-shadow: 0 3px 9px #07317b25;
   }
   .phone-clock-button > span:nth-child(2) {
-    flex: 1;
+    grid-column: 2;
     min-width: 0;
+    text-align: center;
   }
   .phone-clock-button strong {
     display: block;
-    font-size: clamp(21px, 6vw, 27px);
+    font-size: clamp(23px, 6.3vw, 29px);
     font-weight: 750;
     line-height: 1.2;
   }
   .phone-clock-button small {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.4;
     margin-top: 5px;
     color: #e3edff;
@@ -1873,10 +1875,17 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
 .hrm-operation-filters {
   display: flex;
   gap: 6px;
-  flex-wrap: wrap;
-  margin: 14px 0;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 4px;
+  margin: 8px 0 10px;
 }
 .hrm-operation-filters button {
+  flex: 0 0 auto;
+  white-space: nowrap;
   min-height: 40px;
   border-radius: 20px;
   padding: 8px 12px;
@@ -1896,11 +1905,15 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
 }
 .hrm-operation-item {
   display: flex;
-  gap: 12px;
-  padding: 18px;
+  width: 100%;
+  text-align: left;
+  gap: 10px;
+  padding: 12px 14px;
+  color: inherit;
+  text-decoration: none;
   background: white;
   border-radius: 15px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   border: 1px solid #e3e9dc;
 }
 .hrm-operation-item.is-unread {
@@ -1911,42 +1924,30 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   flex-shrink: 0;
   padding-top: 4px;
 }
-.hrm-operation-item > div {
+.hrm-operation-copy {
   min-width: 0;
   flex: 1;
 }
-.hrm-operation-item h2 {
+.hrm-operation-copy > strong {
+  display: block;
   font-size: 15px;
-  margin: 0 0 8px;
+  margin: 0 0 4px;
 }
-.hrm-operation-item p {
+.hrm-operation-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.5;
 }
 .hrm-operation-item small {
   display: block;
   font-size: 11px;
   color: #7a8570;
-  margin: 10px 0;
-}
-.hrm-operation-actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.hrm-operation-actions a {
-  font-size: 12px;
-  color: #42664e;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-}
-.hrm-operation-actions .button {
-  font-size: 12px;
-  min-height: 44px;
+  margin: 5px 0 0;
 }
 @media (max-width: 700px) {
   .hrm-messages-header h1 {
@@ -1995,7 +1996,6 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
     .hrm-conversation,
     .hrm-channel-link,
     .hrm-operation-item,
-    .hrm-operation-actions a,
     .hrm-card .hrm-section-title > a,
     .button.secondary
   ) {
@@ -2100,16 +2100,10 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   box-shadow: 0 3px 9px #244d6d18;
 }
 .hrm-messages .hrm-channel-link,
-.hrm-messages .hrm-operation-actions a,
 .hrm-messages .hrm-section-title > a {
   color: var(--message-blue);
 }
-.hrm-messages
-  :is(
-    .hrm-channel-link,
-    .hrm-operation-actions a,
-    .hrm-section-title > a
-  ):hover {
+.hrm-messages :is(.hrm-channel-link, .hrm-section-title > a):hover {
   color: var(--message-blue-strong);
 }
 .hrm-messages .hrm-conversation {
@@ -2172,9 +2166,6 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
 .hrm-messages .hrm-message small {
   color: #63778a;
 }
-.hrm-messages .hrm-operation-actions a:hover {
-  color: var(--message-blue-strong);
-}
 .hrm-messages .button.secondary:hover:not(:disabled) {
   background: var(--message-blue-soft);
   border-color: #85aed0;
@@ -2208,7 +2199,6 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
       .hrm-conversation,
       .hrm-channel-link,
       .hrm-operation-item,
-      .hrm-operation-actions a,
       .hrm-card .hrm-section-title > a,
       .button.secondary
     ) {
@@ -2938,6 +2928,9 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
   background: #145d98;
   color: white;
 }
+.phone-avatar-camera svg {
+  display: block;
+}
 .phone-avatar-edit img {
   object-fit: cover;
 }
@@ -2995,4 +2988,85 @@ html[data-hrm-appearance="neutral"] .employee-shell .hrm-bottom-nav {
 .hrm-clock-sheet .hrm-sheet-submit > .button {
   background: #125d97;
   color: white;
+}
+
+.hrm-nav-icon {
+  display: inline-flex;
+  position: relative;
+}
+.hrm-update-dot {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  background: #e64242;
+  border: 1px solid white;
+  border-radius: 50%;
+}
+
+.modal.phone-image-sheet {
+  inset: auto 0 0;
+  width: min(100%, 520px);
+  max-width: none;
+  margin-inline: auto;
+  padding: 0 0 env(safe-area-inset-bottom);
+  border-radius: 18px 18px 0 0;
+  background: #fff;
+  color: #171717;
+  transform: none;
+  animation: none;
+}
+.phone-image-sheet .phone-image-options {
+  gap: 0;
+}
+.phone-image-sheet .phone-cover-picker {
+  min-height: 56px;
+  gap: 16px;
+  padding: 12px 18px;
+  border-radius: 0;
+  background: #fff;
+  color: #171717;
+  font: 400 16px/1.4 var(--font-sans);
+}
+.phone-image-sheet .phone-cover-picker + .phone-cover-picker {
+  border-top: 1px solid #ebebeb;
+}
+.phone-image-sheet .phone-cover-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.phone-image-sheet .phone-cover-picker:focus-within {
+  outline: none;
+}
+.modal.phone-image-sheet:focus,
+.phone-avatar-edit:focus:not(:focus-visible),
+.phone-image-sheet .phone-cover-picker input:focus {
+  outline: none;
+}
+.phone-image-sheet .phone-cover-picker:has(input:focus-visible) {
+  outline: 2px solid #1768a2;
+  outline-offset: -4px;
+  border-radius: 12px;
+}
+.phone-image-sheet > p[role="alert"] {
+  margin: 0;
+  padding: 10px 18px;
+}
+@keyframes phone-image-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .modal.phone-image-sheet {
+    animation: phone-image-sheet-in 200ms ease-out;
+  }
 }

@@ -3271,3 +3271,19 @@ body > .modal-overlay:has(~ .modal-overlay) {
 dialog::backdrop {
   background: var(--khub-scrim);
 }
+
+.language-flag {
+  display: inline-block;
+  width: 22px;
+  height: 15px;
+  vertical-align: middle;
+  border-radius: 3px;
+  flex-shrink: 0;
+  line-height: 1;
+}
+@media (max-width: 820px) {
+  .auth-portal--login .portal-locale summary .language-flag {
+    width: 20px;
+    height: 14px;
+  }
+}

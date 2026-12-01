@@ -40,11 +40,20 @@
   color: #056bb7;
 }
 .approval-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #eb3d50;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #fb3c16;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
   flex-shrink: 0;
 }
 .approval-content {
@@ -194,8 +203,32 @@
 }
 .approval-table-scroll table {
   width: 100%;
-  min-width: 920px;
+  min-width: 1440px;
   border-collapse: collapse;
+}
+.approval-table-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #aeb6c2 #f1f3f6;
+}
+.approval-table-scroll .approval-source,
+.approval-table-scroll .approval-pending-status {
+  white-space: nowrap;
+}
+.approval-table-scroll .approval-pending-status {
+  color: #d97706;
+}
+.approval-table-scroll .approval-actions-sticky {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  min-width: 108px;
+  width: 108px;
+  background: white;
+  box-shadow: -4px 0 6px -4px #27364a55;
+}
+.approval-table-scroll th.approval-actions-sticky {
+  z-index: 3;
+  background: #f7f8fa;
 }
 .approval-table-scroll th {
   background: #f7f8fa;
@@ -206,11 +239,11 @@
 }
 .approval-table-scroll th,
 .approval-table-scroll td {
-  padding: 16px 12px;
+  padding: 10px 12px;
   border-bottom: 1px solid #edf0f4;
   font-size: 13px;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
 .approval-table-scroll td small {
   display: block;
@@ -220,22 +253,24 @@
 }
 .approval-row-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
-  max-width: 190px;
+  width: max-content;
 }
-.approval-row-actions a {
-  display: block;
-  width: 100%;
-  font-size: 11px;
-  color: #0869af;
-}
+.approval-cell-text,
 .approval-reason {
   display: block;
-  min-width: 130px;
-  max-width: 260px;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.approval-date,
+.approval-time {
+  white-space: nowrap;
+}
+.approval-table-scroll .approval-time {
+  color: #0869af;
 }
 .approval-empty {
   display: grid;
@@ -354,8 +389,21 @@
     padding: 12px 16px;
   }
   .approval-content {
-    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 12px 12px 0;
     overflow-y: auto;
+  }
+  .approval-content > :not(.approval-table-scroll) {
+    flex-shrink: 0;
+  }
+  .approval-content > .approval-table-scroll {
+    flex: 1 1 auto;
+    min-height: 120px;
+  }
+  .approval-content > .approval-pagination {
+    margin-top: auto;
   }
   .main-content:has(.approval-inbox) > .app-footer {
     display: none;
@@ -389,7 +437,7 @@
   border-color: #166534;
 }
 .approval-content .button.approval-approve:hover:not(:disabled) {
-  background: #166534;
+  background: #00dd00;
   color: white;
 }
 .approval-content .button.approval-reject {
@@ -398,12 +446,24 @@
   border-color: #b91c1c;
 }
 .approval-content .button.approval-reject:hover:not(:disabled) {
-  background: #b91c1c;
+  background: #ff3333;
+  color: white;
+}
+.approval-content .button.approval-approve:active:not(:disabled) {
+  background: #00dd00;
+  color: white;
+}
+.approval-content .button.approval-reject:active:not(:disabled) {
+  background: #ff3333;
   color: white;
 }
 .approval-row-actions .button {
-  width: 38px;
-  padding: 7px;
+  box-sizing: border-box;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 5px;
   display: inline-flex;
   justify-content: center;
   align-items: center;

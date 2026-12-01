@@ -1,13 +1,22 @@
 import { useSyncExternalStore } from "react";
 
-export type Locale = "vi" | "en";
+export const languages = {
+  vi: "Tiếng Việt",
+  en: "English",
+  zh: "中文",
+  ko: "한국어",
+} as const;
+export type Locale = keyof typeof languages;
+export const languageOptions = Object.entries(languages) as [Locale, string][];
 const key = "khub-locale";
 let memory: Locale = "vi";
 const listeners = new Set<() => void>();
 function read(): Locale {
   try {
     const saved = localStorage.getItem(key);
-    return saved === "en" || saved === "vi" ? saved : memory;
+    return saved === "en" || saved === "vi" || saved === "zh" || saved === "ko"
+      ? saved
+      : memory;
   } catch {
     return memory;
   }

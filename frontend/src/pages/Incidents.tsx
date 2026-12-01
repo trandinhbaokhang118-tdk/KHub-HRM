@@ -175,7 +175,7 @@ export function IncidentsPage() {
           ))}
         </div>
       )}
-      <div className="actions">
+      <div className="actions list-pagination">
         <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
           Trước
         </Button>
@@ -213,7 +213,7 @@ export function IncidentsPage() {
                 maxLength={120}
               />
             </Field>
-            <div className="actions">
+            <div className="actions list-pagination">
               <Button
                 type="button"
                 disabled={employeePage === 1}

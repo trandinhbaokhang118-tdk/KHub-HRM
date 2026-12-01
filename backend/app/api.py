@@ -20,7 +20,7 @@ from .security import (
     hash_token,
     access_token,
 )
-from .config import ENV, ORIGIN
+from .config import ENV, AUTH_ORIGINS
 from .rate_limit import limiter, auth_limit
 from .cache import reference_cache
 from .domain import covered, minutes
@@ -30,7 +30,7 @@ attempts = limiter  # Compatibility for dev/test reset; never flush shared Redis
 
 
 def origin_check(request):
-    if request.headers.get("origin") != ORIGIN:
+    if request.headers.get("origin") not in AUTH_ORIGINS:
         raise HTTPException(403, "Nguồn truy cập không được phép.")
 
 
@@ -88,7 +88,7 @@ def idem(db, user, key, path, body, callback):
 
 @router.post("/auth/login")
 def login(data: s.Login, request: Request, response: Response, db=Depends(get_db)):
-    if request.headers.get("origin") and request.headers["origin"] != ORIGIN:
+    if request.headers.get("origin") and request.headers["origin"] not in AUTH_ORIGINS:
         raise HTTPException(403, "Nguồn truy cập không được phép.")
     auth_limit(request, "login-account", data.login.lower())
     user = db.scalar(

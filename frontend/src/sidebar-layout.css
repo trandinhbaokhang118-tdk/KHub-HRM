@@ -1,4 +1,7 @@
 .sidebar {
+  width: 288px;
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: 12px;
   font-family: var(--font-sans);
   scrollbar-width: thin;
   scrollbar-color: #b9bec7 transparent;
@@ -11,6 +14,22 @@
   line-height: 1.5;
   font-weight: 400;
   color: #545a6d;
+  white-space: nowrap;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+}
+.sidebar nav > a > span,
+.sidebar .nav-group-toggle > span,
+.sidebar-bottom > a > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar nav > a > svg,
+.sidebar .nav-group-toggle > svg,
+.sidebar-bottom > a > svg {
+  flex-shrink: 0;
 }
 .sidebar .nav-group-children a {
   font-family: inherit;
@@ -45,7 +64,7 @@
   min-height: 43px;
   box-sizing: border-box;
   padding: 10px 12px;
-  gap: 12px;
+  gap: 8px;
   margin-block: 0;
 }
 @supports selector(::-webkit-scrollbar) {
@@ -113,6 +132,9 @@
   color: #b44420;
 }
 @media (min-width: 701px) {
+  .app-content {
+    margin-left: 288px;
+  }
   .sidebar-desktop-toggle {
     display: inline-flex;
     color: inherit;
@@ -136,9 +158,14 @@
   .sidebar-collapsed .sidebar nav > a,
   .sidebar-collapsed .sidebar .nav-group-toggle,
   .sidebar-collapsed .sidebar-bottom > a {
+    display: flex;
+    position: relative;
     justify-content: center;
     padding: 10px 12px;
     min-height: 43px;
+  }
+  .sidebar-collapsed .sidebar nav > a .approval-dot {
+    display: none;
   }
   .sidebar-collapsed .sidebar nav > a > span,
   .sidebar-collapsed .sidebar .nav-group-toggle > span,

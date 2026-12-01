@@ -226,7 +226,7 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
                   </section>
                 )}
                 {filtered.length > 30 && (
-                  <div className="pagination">
+                  <div className="pagination list-pagination">
                     <Button
                       variant="secondary"
                       disabled={page === 1}

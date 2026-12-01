@@ -1,30 +1,66 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
 import { Bell, Clock3, FileText, Inbox } from "lucide-react";
 import { api } from "../api";
-import { Button, ErrorBox, Loading } from "../components";
+import { ErrorBox, Loading } from "../components";
 import { date, clock } from "../time";
-import { useOperations } from "./useOperations";
+import { useOperations, type Operation } from "./useOperations";
 export function OperationalMessages({
   actionError,
+  onOpen,
 }: {
   actionError?: unknown;
+  onOpen: (item: Operation) => void;
 }) {
   const query = useOperations(),
     client = useQueryClient();
   const [filter, setFilter] = useState("all"),
-    [error, setError] = useState<unknown>(null),
-    [busy, setBusy] = useState<string | null>(null);
+    [error, setError] = useState<unknown>(null);
   const labels: Record<string, string> = {
     all: "Tất cả",
+    unread: "Chưa đọc",
+    read: "Đã đọc",
     publication: "Từ cơ sở",
     attendance: "Chấm công",
+    checkIn: "Vào ca",
+    checkOut: "Ra ca / kết thúc ca",
     request: "Yêu cầu",
+    correction: "Bổ sung công",
     notification: "Thông báo",
   };
   const rows =
-    query.data?.filter((x) => filter === "all" || x.kind === filter) || [];
+    query.data?.filter((item) => {
+      switch (filter) {
+        case "all":
+          return true;
+        case "unread":
+          return !item.read;
+        case "read":
+          return item.notification_id !== null && item.read;
+        case "checkIn":
+          return item.kind === "attendance" && item.id.startsWith("in:");
+        case "checkOut":
+          return item.kind === "attendance" && item.id.startsWith("out:");
+        case "correction":
+          return item.kind === "request" && item.id.startsWith("correction:");
+        default:
+          return item.kind === filter;
+      }
+    }) ?? [];
+
+  async function markOpened(item: Operation) {
+    if (!item.notification_id || item.read) return;
+    setError(null);
+    try {
+      await api(`/notifications/${item.notification_id}`, "PATCH");
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["mobile-operations"] }),
+        client.invalidateQueries({ queryKey: ["notifications"] }),
+      ]);
+    } catch (cause) {
+      setError(cause);
+    }
+  }
   return (
     <section className="hrm-operations">
       {!!query.data?.length && (
@@ -58,7 +94,12 @@ export function OperationalMessages({
         </div>
       ) : (
         rows.map((x) => (
-          <article
+          <button
+            type="button"
+            onClick={() => {
+              onOpen(x);
+              void markOpened(x);
+            }}
             className={`hrm-operation-item ${!x.read ? "is-unread" : ""}`}
             key={x.id}
           >
@@ -71,43 +112,14 @@ export function OperationalMessages({
                 <Bell size={21} />
               )}
             </span>
-            <div>
-              <h2>{x.title}</h2>
-              <p>{x.body}</p>
+            <span className="hrm-operation-copy">
+              <strong>{x.title}</strong>
+              <span className="hrm-operation-preview">{x.body}</span>
               <small>
                 {date(x.created_at)} · {clock(x.created_at)}
               </small>
-              <div className="hrm-operation-actions">
-                <Link to={x.href}>Xem chi tiết</Link>
-                {x.notification_id && !x.read && (
-                  <Button
-                    variant="secondary"
-                    disabled={busy !== null}
-                    onClick={async () => {
-                      setBusy(x.id);
-                      setError(null);
-                      try {
-                        await api(
-                          `/notifications/${x.notification_id}`,
-                          "PATCH",
-                        );
-                        await query.refetch();
-                        await client.invalidateQueries({
-                          queryKey: ["notifications"],
-                        });
-                      } catch (e) {
-                        setError(e);
-                      } finally {
-                        setBusy(null);
-                      }
-                    }}
-                  >
-                    Đánh dấu đã đọc
-                  </Button>
-                )}
-              </div>
-            </div>
-          </article>
+            </span>
+          </button>
         ))
       )}
     </section>

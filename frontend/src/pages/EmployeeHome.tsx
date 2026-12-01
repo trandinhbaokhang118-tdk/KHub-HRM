@@ -1,9 +1,10 @@
+import { NoticeDetail } from "./NoticeDetail";
 import { PayrollConfirmations } from "./PayrollActions";
 import { DevicePushSettings } from "../DevicePushSettings";
 import "./employee-app.css";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
   Clock3,
@@ -14,7 +15,7 @@ import {
 } from "lucide-react";
 import { api } from "../api";
 import { useWorkspace } from "../workspace";
-import { Button, ErrorBox, Loading, Badge } from "../components";
+import { Modal, ErrorBox, Loading, Badge } from "../components";
 import type { OwnShift } from "../types";
 import { date, clock } from "../time";
 
@@ -179,7 +180,8 @@ type Notice = {
 };
 export function EmployeeNotifications() {
   const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [opened, setOpened] = useState<Notice | null>(null);
+  const client = useQueryClient();
   const query = useQuery({
     queryKey: ["notifications"],
     queryFn: () => api<Notice[]>("/notifications"),
@@ -202,46 +204,46 @@ export function EmployeeNotifications() {
         <p>Chưa có thông báo.</p>
       ) : (
         query.data.map((n) => (
-          <article className="employee-notice" key={n.id}>
+          <button
+            type="button"
+            className="employee-notice khub-notice-row"
+            key={n.id}
+            onClick={async () => {
+              setOpened(n);
+              if (n.read) return;
+              setError(null);
+              try {
+                await api(`/notifications/${n.id}`, "PATCH");
+                await Promise.all([
+                  client.invalidateQueries({ queryKey: ["notifications"] }),
+                  client.invalidateQueries({ queryKey: ["mobile-operations"] }),
+                ]);
+              } catch (cause) {
+                setError(cause);
+              }
+            }}
+          >
             <Badge tone={n.read ? "" : "amber"}>
               {n.read ? "Đã đọc" : "Chưa đọc"}
             </Badge>
-            <p>{n.message}</p>
-            {n.message.includes("tin nhắn") && (
-              <Link to="/employee/messages">Mở tin nhắn</Link>
-            )}
-            {n.message.includes("Yêu cầu nhân viên") && (
-              <Link to="/employee/requests">Xem yêu cầu</Link>
-            )}
-            {n.message.includes("điều chỉnh công") && (
-              <Link to="/attendance?tab=requests">Xem kết quả duyệt công</Link>
-            )}
+            <span className="hrm-operation-preview">{n.message}</span>
             <small>
               {date(n.created_at)} · {clock(n.created_at)}
             </small>
-            {!n.read && (
-              <Button
-                variant="secondary"
-                disabled={busy !== null}
-                onClick={async () => {
-                  setBusy(n.id);
-                  setError(null);
-                  try {
-                    await api(`/notifications/${n.id}`, "PATCH");
-                    await query.refetch();
-                  } catch (e) {
-                    setError(e);
-                  } finally {
-                    setBusy(null);
-                  }
-                }}
-              >
-                Đánh dấu đã đọc
-              </Button>
-            )}
-          </article>
+          </button>
         ))
       )}
+      <Modal
+        open={opened !== null}
+        title="Nội dung thông báo"
+        description={null}
+        backLabel="Quay lại thông báo"
+        onClose={() => setOpened(null)}
+      >
+        {opened && (
+          <NoticeDetail body={opened.message} createdAt={opened.created_at} />
+        )}
+      </Modal>
     </section>
   );
 }

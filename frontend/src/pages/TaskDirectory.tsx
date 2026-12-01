@@ -404,7 +404,7 @@ export function TaskDirectory({
               {tasks.filter((t) => t.status === "cancelled").map(taskCard)}
             </details>
           )}
-          <nav className="pagination" aria-label="Phân trang công việc">
+          <nav className="pagination list-pagination" aria-label="Phân trang công việc">
             <select
               aria-label="Số công việc mỗi trang"
               value={pageSize}

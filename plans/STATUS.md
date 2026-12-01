@@ -993,3 +993,125 @@ Thêm công ty: bộ đổi ngôn ngữ hiển thị cờ hiện tại và chỉ
 Thêm công ty: thu gọn nút Quay lại trên nền chuyển sắc.
 Tạo công ty: sửa checkbox bị giãn, đồng bộ chiều cao và khoảng cách ô, bổ sung mô tả mã giới thiệu. Chưa xác nhận trên thiết bị.
 Thêm công ty: căn cờ xổ xuống cùng trục với cờ hiện tại và dùng cờ Mỹ cho English.
+
+## Huy hiệu số yêu cầu nền cam —01/12/2026
+Approvals categories và sidebar/header approval links thay chấm đỏ bằng số thật từ approvalsummary, nềncamKHub#b63d1c/chữtrắng/bo tròn, ẩn khi0. Khôngđổi API hoặc gọi count là sốđãđọc; đây là số yêu cầu chờxửlý theoquyền. Browser fixture1440/360 exit0,count23/orange/zeroHidden/noJSerror; ảnhdesktopđãxem. Evidence docs/verification/approval-badges-2026-12-01/results.json. Prettier/ESLint2TSX exit0; typecheckđangchốt; diffcheckexit0.
+
+01/12 cậpnhật trực tiếp: đổi nền huyhiệusố thành #FB3C16 theo mã người dùng, giữchữtrắng. Typechecklượtcuốiexit0. Browsercheckđổi expectedRGB251/60/22.
+
+01/12 huyhiệusố: theoyêucầuthu gọn, height/minwidth18px thay22/24, padding5px, chữ10px thay12; giữ#FB3C16. Browserbadge1440/360rerun.
+
+Badgecompact: diffcheckexit0; browserrerun bịEdgecrashngaylaunchERR025 nênchưaxácnhậntrựcquanlượt18px.
+
+## Tìm app Android cũ — 01/12/2026
+Kiểmtra adb: flutter_emulator5554/pixel_phone5556 không có vn.khub kểcả-u; hai máy chỉ1userOwner. APKdemo30/11cònartifacts. Pháthiện Medium_Phone.avd thiếuiniđăngký, registrytạmTEMP; khởiđộngthiếubộnhớERR077, đóngpixelvừa mở vàretry1536MB; snapshotfailed/adb5558offline nênchưaxácnhậnappmáycũ. Khôngwipe/càiđè/xóadata. HướngdẫncàithủcôngAPKdemo+adbreverse khi người dùng chọn cài; dev khởiđộngdịchvụ.
+
+## Sidebar nhãn một dòng —01/12/2026
+sidebar-layout.css đặtwhite-space nowrap cho nav/group/settings vàspanlabel; minwidth0/ellipsis khi quáhẹp, SVGkhôngshrink đểkhôngđẩybadge/icon. Giữfontsize/sidebarwidth vàcollapsed behavior. Diffcheckexit0; browserbadgeđangrerun.
+
+## Dòng yêu cầu thu gọn —01/12/2026
+Theo2ảnh: Approvals rendererchung mọi nhóm bỏlinkXemchitiết/dòngGửi/nhãnloạilặp; tên/nộidung/lýdo một dòngellipsis/title; táchngày/bắtđầu/kếtthúc, profilekhônglặpthờigiankếtthúc, quangàyghingàykếtthúc. Cellpadding10px/middle,2iconcùnghàng. FormxácnhậngiữDetailsđầyđủvàWorkflowBadge. KhôngAPI/permissionthayđổi. Browserselection1440/360exit0, compactharnessđangchốt, Prettier/ESLinttargetedexit0; typecheckđangchốt.
+
+Compactchốttrựcquan: scripts/verify-approval-compact.mjs1440/360exit0, rowheight≤64px/nowrap/noXemchitiết/selectall/partialfailretryđạt; ảnh1440đãxem. Evidence docs/verification/approval-compact-2026-12-01/results.json. MáyfreeRAM~510MB nêntypecheckchậm, khônggọipasskhiđangchờ.
+
+Compactfinal: npmrun typecheckexit0; khôngcòncheckđangchờ.
+01/12: dùng CSS phân trang chung cho các danh sách web đã có phân trang, ghim đáy khi cuộn, nút 32px. Rà các wrapper hàng nút và danh sách đăng ký của admin. Chưa kiểm tra trình duyệt.
+01/12: bảng duyệt desktop giãn theo chiều cao vùng nội dung và phân trang sát đáy. Các danh sách có phân trang ở cấp nội dung hoặc trong khối trực tiếp dùng bố cục đẩy phân trang xuống đáy. Chưa kiểm tra trình duyệt.
+01/12 tiếp phân trang: vùng cuộn bảng nhân viên, hợp đồng và chi nhánh ở khối có phân trang giãn xuống trên footer. Giữ margin-top của các trang đẩy phân trang sát đáy. Diff check qua. Chưa xác nhận trên trình duyệt.
+01/12: cụm phân trang Yêu cầu, Chi nhánh, Nhân viên, Hợp đồng dùng điều hướng liền viền với nút đầu/trước/sau/cuối và số trang ở giữa. Chưa kiểm tra trình duyệt.
+
+## Sidebar chừa vùng nhãn và huy hiệu —01/12/2026
+Theoảnhbịchữellipsis: sidebar-layout.css rộng288px/paddingngang12/gap8, navgrid3cộticon/label/badge đểchừachỗriêngsố. Desktopappmargin288 đồngbộ; collapsed80giữflexvàbadgegóc, mobileoverlay288. Browser scripts/verify-sidebar-label-room.mjs1600/1440/800/360/320exit0: mọilabelmainkhôngscrollWidthvượtclientWidth,badgekhôngđèlabel,count23/cam/zeroHidden/noJSerror. Ảnh1440đãxem, Prettiercheck/diffcheckexit0. Evidence docs/verification/sidebar-label-room-2026-12-01/results.json. Khôngđổi fontsize hoặcAPI.
+
+01/12sidebarlabelroomfinal: collapsedbadge top-9/right-5 đủtáchicon; -5toplượttrướcvẫngiaonênkhôngtínhpass. Browser1600/1440/800/360/320exit0, mainlabelkhôngcắt/badgekhôngđè, desktopcollapse80/expand288 vàbadgekhônggiaoicon. Diffcheckexit0; evidence docs/verification/sidebar-label-room-2026-12-01/results.json.
+01/12 APKiconKcam: nativekhub_kvector adaptive+legacylauncher vàsystemsplash thayCapacitorlogo. MainActivity coldstart6panelrotationY/fade mởvải850ms+350hold, reducedmotionAnimatorScale0 bỏ; khôngAPI/DBđổi. scripts/build-android-demo.ps1 exit0 BUILD SUCCESSFUL1m53/126tasks; apksignerverifyexit0, adbinstall-rSuccess/amstartOK/PID11917. Đãxem screenshot artifacts/khub-k.png Kcamthậttrênmáyảo; systemsplash vẫnchờWebViewload nên chưaquan sátđủchuỗianimationend-to-end, khôngclaimeffectvisualpass. Video6s chỉ3KBkhôngdùnglàevidence. Focusednativegitdiffcheckexit0, toànrepo whitespaceởdocs taskkhác khôngsửa. APK mới tạiartifacts/KHub-Android-Emulator-Demo.apk. Plan39bổsung; khôngđổilogoweb/sourcebrand. Giữpushpluginthêm bởi taskkhác.
+
+01/12: header đăng nhập mobile (<=820px) căn logo ở tâm bằng grid, đặt nút ngôn ngữ cách mép phải 8px hoặc theo safe area, cờ 20x14px. Thay đổi CSS, git diff --check file liên quan exit0. Chưa đo trên thiết bị.
+
+## 2026-12-01 — Cấu hình đăng nhập Google
+
+- Kiểm tra .env bằng PowerShell và git check-ignore .env. APP_ORIGIN đang là http://localhost:5173, chưa có thông tin OAuth. Đã thêm hai biến GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET rỗng trong .env cục bộ được Git bỏ qua.
+- Compose đọc .env. Web chờ OAuth client từ Google Cloud. App Capacitor cần luồng trình duyệt hệ thống và trả phiên an toàn về app. Chưa xác thực đầu cuối.
+01/12 brandedlaunch ảnhHRM: MainActivity coldintro trắng/KHubHRMcam38sp/subtitleQuảnlýnhânsựF&B15spgray/centerY52.5, hold900msrồifoldeffectgiữ. iOSLaunchScreenstoryboardnhãntươngứngXMLparseOK,chưaXcode. FinalGradleassembleDebugexit0BUILD SUCCESSFUL1m27/126tasks saukhôiphụclỗiERR020newlinecleanup; APKcopiedartifacts/apksignerverifyexit0/adbinstallSuccess/startOK. ChưavisualendtoendvìsystemWebViewcoldload, khôngclaimảnhnativebrandpass. KhôngAPI/DB/logowebđổi. Kiconlaunchergiữcam. Plan39cậpnhật.
+
+## Bảng duyệt thêm nguồn/trạng thái và ghim thao tác —01/12/2026
+Approvals.tsx thêmNguồn(theoloạiyêucầuthật)/TrạngtháiChưaduyệt sauGhi chú. CSSminwidth1440/overflowautothanhcuộnngang, cộtThao tácstickyright0 cóbackgroundopaque/selected vàshadow. Khônggiảnguồnthiếtbị/chấmcôngcaphátsinh khikhôngcódữliệu. Browser verify-approval-sticky.mjs1440/360exit0: có2cột/scrollWidth>clientWidth/vịtrícộtactionkhôngđổi≤1px/checkselectionpartialfailuređạt. Ảnh1440đãxem; evidence docs/verification/approval-sticky-2026-12-01/results.json. Prettier/ESLinttargetedexit0,diffcheckexit0; typecheckđangchốt. KhôngAPI/schema/quyềnđổi.
+
+Chốt bảngduyệtsticky01/12: npmrun typecheckexit0 sauchờ; khôngcòncheckđangchờ. Browser1440/360 vàảnhdesktopđãxem; Nguồn/Trạngthái/scrollngang/actionstickyđạt.
+
+## Rà soát mobile/cache/load balance —01/12/2026
+KếtluậnchưaMobileProductionReady/chưachứngminhchịutảitốt. Report docs/operations/MOBILE-READINESS-AUDIT-2026-12-01.md: APKdemo buildđược nhưngremoteVite/devHTTP+adbreverse, chưastartup/login/passkey/checkin/outfull/deviceUAT. iOSchưabuild/sign, associateddomains/camerapermissionthiếu; Googleclientcredentials/nativebrowserflowchưa, pushFirebase/APNsempty, releaseguardchưađủkhithiếuURL. KhôngclaimAPKpasslàreleasepass.
+Cachecode: RedisreferenceTTL60/branchrevision/checkquyền/fallbackDB; APIprivate no-store/SWkhôngcachePII; static hashimmutableNginx. Compose2API/least_conn/cappedpool/RedisACLđãcóconfig nhưnglocalREDIS_URLempty/enginepipekhôngcó. composeconfigquietexit0; Docker version/psfailERR001, không2replicaruntime/loadbenchmark. DemoVitekhôngđiNginx nênkhôngtậndụngLBproduction.
+Checks: SWnode5passed261ms; PGisolatedkhub_mobile_audit_test requestsecurity12passed1skipped79.57s/2deprecationwarnings, JUnit test-results/mobile-cache-audit.xml. Cachepermission/revision/fallback/rateatomicguardsđạt, realRedisskipkhôngTEST_REDIS_URL, khôngnóiRedislivepass. npmrunbuildTSqua→Vitetransforming chưahoànthành, dừngbuildsessionkhiRAM390MB(ERR026), khôngdistcũthaybằngchứng. Khôngthaycodehệthống/cache/nghiệpvụtrongreview; thứtựfixvàacceptance trongreport.
+
+01/12thuiconduyệt: nútrow32pxthay38, iconCheck/X17pxthay20; Chưaduyệtmàucamvàng#d97706. Browsersticky1440/360exit0, diffcheckchốt; khôngAPIđổi.
+
+01/12: lối mở từ biểu tượng Khub HRM Android/iOS hoặc PWA standalone chuyển các đường dẫn landing sang /login bằng redirect replace, giữ query/hash. Phiên hiện hữu được xử lý qua luồng đăng nhập hiện tại để vào /app. Web mở trong tab trình duyệt vẫn dùng landing. Kiểm diff App.tsx không báo lỗi whitespace. Chưa mở lại APK trên máy ảo trong lượt này.
+
+01/12duyệtnút30x30: CSSwidth/minwidth/height/minheight30borderbox, hoverxanhlásáng#dcfce7/đỏsáng#fee2e2, active#bbf7d0/#fecaca giữiconđậm. Prettier/diffcheckexit0; browserfixturekhôngcórow nênchưaxácnhậnvisualstates, đãghisổlỗi.
+
+01/12 theo mã người dùng: nền hover/active nút duyệt#00DD00, từchối#FF3333; giữ30x30px. Prettiercheck CSS vàdiffcheck.
+
+01/12 bổsung: iconCheck/X dùngwhite khihover/active trênnền#00DD00/#FF3333, trạngtháithườnggiữiconđậm. CSSPrettiercheck/diffcheckexit0.
+
+## Hoàn thiện mobile demo local —01/12/2026
+
+Người dùng chọn chưa có HTTPS, làm demo local. Theo skill karpathy-thesis-planning, acceptance là bundle production qua loopback5175/ADB reverse origin5173, gzip/cache public assets, API no-store; Android retry lỗi tải và camera permission, release chặn thiếuURL/HTTP. App.tsx tách lazy các route quản lý; không đổi API/schema/quyền. Nginx thêm gzip/font cache7ngày. Có scripts serve-mobile-demo.mjs, run-cache-checks.ps1, check-mobile-readiness.py và hướng dẫn docs/operations/MOBILE-LOCAL-FINALIZATION.md.
+
+Checks đã hoàn tất: npm --prefix frontend run lint exit0; Ruff readiness script exit0; node --test scripts/tests/mobile-pwa.test.mjs 5passed; native XML parse và PowerShell scripts syntax pass; git diff --check các file tracked thuộc task exit0. Server local verify-mobile-demo-server.mjs exit0: HTML200/no-cache, JS200/gzip/immutable/Vary, APIhealth200/no-store, missingasset404, POSTstatic405, traversal403. Evidence docs/verification/mobile-local-2026-12-01/server.json. Lượt servercheck đầu dùng nhầm /api/v1/health404, sửa theo actual /api/health, không thay API.
+
+Build production đang chạy (tsc đã qua, Vite transforming), không dùng dist cũ làm kết quả mới. Android retry build lần đầu fail AAPT2 resource link khi freeRAM~550MB; nguyên nhân chưa xác minh, tránh build nặng đồng thời (ERROR-PLAYBOOK). APK cũ còn trên disk chưa phải artifact của thay đổi hiện tại. Docker/Redis/twoAPI chưa runtime test; Google native/push/iOS/WiFi thật chưa nghiệm thu.
+
+01/12 phântrangtheoảnh: Approvals ghépselect20/trang+Tổngtrongpage-size-summary liềnviền, cụmnavigation36px/cell32/số56px khônggiãnrộng, khoảngcách10px; arrowdisabledxám#75869b/opacity1đậmhơn. Prettier/ESLinttargeted/diffcheckexit0. BrowserkhôngđếnUI vìCannot access lazy before initialization, chưa xácnhậntrựcquan; docs/operations/ERROR-PLAYBOOK.md đãghi.
+
+## Icon launcher K dải lụa —01/12/2026
+Android dùng lại ảnh gốc public/icons/khub-app.png cho foreground adaptive icon, đặt inset 8dp và nền cam gradient. Round và mặc định cùng asset. Android cũ dùng tile 512px. Build scripts/build-android-demo.ps1 thành công (1m36s, 126 tasks), adb install -r Success trên emulator-5554. Đã xem artifacts/khub-launcher-preview.png, launcher tròn giữ đủ nét K. Chưa kiểm tra mặt nạ vuông trên launcher thật.
+
+Chốt checks demo local01/12: production build exit0/4728modules/24m59s. Main JS719.23kB/gzip210.21kB; AttendanceCamera1.639MB/gzip326.69kB lazy; cảnh báo >500kB và3module dynamic+static vẫn tồn tại, không gọi tối ưu hoàn toàn. Build snapshot không bao gồm mọi thay đổi đồng thời trong workspace. Android assembleDebug retry exit0/1m7s/126tasks, apksigner verify exit0, adb installSuccess/startOK; SHA2562EA1DD7117057D8D73E00523BC6484DC97C75A49C239C40419D5BA1F13968800 là bản trước sửa initialURL/login cuối. ReleasepreReleaseBuild bị từ chối đúng kỳ vọng với HTTPdemo, exit1 thông báo guard. Browser fixture đã sửa theo collection hiện tại, home360/390/1440 pass incoming/outgoing/error/nooverflow/noJSerror/noWrites. Evidence docs/verification/mobile-local-2026-12-01/browser/results.json; screenshot390 đã xem. Không claim fixture là login/checkin thật. Native screenshot launcherK và sauđóblank, CDP xácnhận landingDOM/nativeandroid; sửa initialserverURL/login để tách khỏi redirect frontend cậpnhậtđồngthời, buildcuốiđangchốt. Docker và WiFi thiết bị thật vẫn chưa nghiệm thu.
+
+01/12 phântrangcompact: summary/navigationheight30px, control28px. Vạchngăntừngôdùnginsetshadow1px thayborderdễbịapprovalbuttonborder0ghiđè; gồm«|‹|page|›|». Prettiercheck/diffcheckexit0.
+Chốt artifact cuối01/12 initialURL/login: scripts/build-android-demo.ps1 exit0 BUILD SUCCESSFUL53s/126tasks; run-android-demo.ps1 installSuccess/startOK; apksignerverifyexit0; SHA2561DFCBEA672A6A44B64CEED9EF5858E7EB1BC7A7D64211443B9B5167FB8AB87C4. Nativecoldstart được mở lại đểkiểmURL, chưaclaimloginE2E. Readiness release_https_originfalse/Firebasefalse đúnggiới hạndemo. Serverloopback5175/API8000 giữchạy. Browserhome3viewports/noJSerror/noWrites vàPWA5passed đãchốt. KhôngcầnngườidùngmuaHTTPSchodemolocal.
+
+01/12sidebarcollapsed: theoảnh/yêucầumớiẩnapprovalbadge khi sidebar-collapsed; mởrộngbằngtogglethìruleẩnkhôngápdụngvàsốhiệnlạitheodata. Bỏbadgepositioncũ, khôngđổicount/API. Diffcheckexit0.
+
+Chốt native coldstart cuối01/12: dùng Bridge.setWebViewClient và khởi động lại request đầu sau setup đã xử lý blank. assembleDebug exit0/1m22s/126tasks; apksignerverifyexit0; adbinstallSuccess/force-stop/startOK. Đãxem artifacts/khub-native-login-final.png: mànĐăngnhậphiệnđủlogo/form/nút, khôngcầntựreload hoặcCDPnavigation. Artifact cuối artifacts/KHub-Android-Emulator-Demo.apk SHA256643B3AE687643532CA0EBB203EDB3138F27ACBDE5A1D8C715F6523439F76DC03 thayhashtrước. Chỉnghiệmthustartup→loginUI, khônglogincredential/passkey/WiFithật. FinalPrettier/diffchecktargetedexit0. Manualsteps trong MOBILE-LOCAL-FINALIZATION.md, DockerEngine/realRedis/twoAPI/push/nativeGoogle/iOS vẫnchưachốt.
+
+## Ngôn ngữ và thông báo phiên bản mobile —01/12/2026
+Đăng nhập và Tài khoản dùng chung bốn lựa chọn locale lưu cục bộ. English dùng cờ Anh. Trung/Hàn có từ điển cho nhãn chính của đăng nhập, Tài khoản, thanh điều hướng và thông báo cập nhật. Chuỗi chưa dịch dùng tiếng Anh trong luồng đã nối từ điển. Các trang nghiệp vụ chưa có đầy đủ bản dịch. PWA cho hiện nút Cập nhật và chấm đỏ khi service worker mới chờ, chỉ kích hoạt/tải lại khi bấm. Vite gắn dấu build vào sw.js theo danh sách output. Không cập nhật APK qua cơ chế này. Typecheck lượt sau khi xóa biến thừa exit0, diff whitespace exit0, chưa chạy build production hoặc mô phỏng release trên thiết bị trong lượt này.
+
+## Hỗ trợ chạy frontend từ terminal —01/12/2026
+Xác nhận `frontend/package.json` có script dev Vite; root không có package.json nên lệnh npm tại root báo ENOENT. Ghi tái diễn ERR-092 trong [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#err-092-lệnh-check-frontend-chạy-nhầm-workspace-30112026). Kiểm tra: liệt kê package và đọc scripts, exit0. Hướng tiếp: chạy npm trong frontend hoặc dùng --prefix frontend; chưa chạy server trong lượt này.
+
+## Form đăng nhập nhãn nổi —01/12/2026
+Yêu cầu trực tiếp ảnh mobile: Email/Mật khẩu nhãn ở giữa khi trống, thu nhỏ12px/lên trong ô khi focus/cógiátrị/autofill; ô56px/font16px/bo9px, passwordclear/toggle vàCapsLock. Giữ login payload username/password, không giới hạn email-only để tránh phá tài khoản hiện hữu; đăng ký/MFA không đổi. Mobile nút xanh/Quênmậtkhẩu dưới submit/Google theoảnh, giữbrandKHub. Files Auth.tsx/auth-clean.css; App.tsx chuyểnReactimport trước lazy để sửa dev runtime TDZ đãtìm trongQA. Browser verify-login-floating.mjs390/360/1440 exit0: empty→focus→filled→blur→emptylabel, clear/toggle/height56/nooverflow; evidence docs/verification/login-floating-2026-12-01/results.json vàảnhfilled390đãxem. Lint targeted exit0, typecheck cuối đangchốt. KhôngbuildAPK/bundleproduction trongtaskUI; serverdemo5175 vẫn bundletrước. ERROR-PLAYBOOK ghi devimport/cwdchecks.
+`nChốt floatingauth01/12: typecheckcuối exit0; browserrerun sauoverrideblue exit0 đủ3viewport; ảnhfilled390đãxem nútxanhđúng. Diffchecktargetedexit0. Khôngcòncheckđangchờ trongtaskUI.
+01/12 chẩnđoán iPhoneLANlogin403: APP_ORIGINlocal chỉlocalhost5173, api.py rejectOrigintrướccheckpassword. Report lỗi trong ERROR-PLAYBOOK cuốifile; chưađổicấu hình/restart, chưatestthiếtbị. CầnoriginđúngURLLAN; khôngbỏkiểmCSRF.
+
+01/12 sửa ERR-007 đăng ký mobile LAN: API dùng AUTH_ORIGINS chung cho auth, CORS và lỗi RequestGuard. APP_DEV_ORIGINS chỉ ở development, từng origin tường minh. Local thêm Wi-Fi 192.168.100.58:5173 và trusted host tương ứng. TestClient POST register-owner với DB stub không ghi dữ liệu: LAN/localhost tới nhánh email đã tồn tại 409; origin lạ/thiếu 403. Ruff và diff check qua. API đang chạy tại 8000 trả preflight 400 theo môi trường cũ; cần khởi động lại tiến trình từ terminal sở hữu để nạp .env. PID listener không xác minh được qua CIM nên chưa dừng.
+01/12 iPhoneLANenabled: web/login+apihealth200 at192.168.100.58:5173; existingexplicitAPP_DEV_ORIGINS includesLAN andlocalhost. Restart staleAPIworker11892 (parent31344gone) via scripts/run-local.ps1, newAPI19520session71127 startupOK. ThroughLANproxyrefresh LAN/local401sessionexpired (originaccepted), untrustedorigin403stillblocked. No fakecredentiallogin/no productionconfigchanged. User openSafari http://192.168.100.58:5173/login on sameWiFi and reload. HTTPdemo doesnotprovepasskey/camera securecontext on iPhone.
+
+01/12 kiểm backend khi chạy trùng: 8000 đang được Uvicorn KHub PID19520 giữ. OPTIONS đăng ký chủ cơ sở từ origin Wi-Fi trả200 và đúng allow-origin trên backend live. Không tạo tài khoản thử thật.
+
+01/12: máy ảo đơ, adb shell HOME ban đầu treo. Cold boot flutter_emulator không wipe thành công, Android nhận Home trở về launcher. Log ghi Google Play Services ANR khi boot; Khub MainActivity hiển thị sau 37,5s. ADB reverse 5173→5173. CDP xác nhận /login có portal-floating-label và thao tác touchStart/touchEnd focus ô login. Bản dist cũ trên 5175 chưa rebuild do RAM thấp. Playwright locator.tap không hỗ trợ context CDP hiện tại, dùng Input.dispatchTouchEvent thành công.
+
+01/12: sửa nhãn nổi ô đăng nhập bằng focus-within trên label và tách selector autofill để WebView không bỏ cả quy tắc focus khi không hỗ trợ pseudo-class. Nhãn nổi 12px khi focus hoặc đã nhập. Kiểm diff whitespace file CSS exit0, chưa xác nhận trên thiết bị.
+
+## Đồng bộ bảng mọi mục chờ duyệt —01/12/2026
+Theoảnhuser: mọi mục con đều dùng filter/table/empty/pagination dù có yêu cầu haykhông. Approvals.tsx bỏapproval-unavailablecard; query vẫn chỉenabled cho category cóbackendkind, rows/total0 khi chưa cókind đểkhônglộ dữliệucategorykhác; Lọc dùngđược mọi mục. Giữ phânquyền/endpoint/duyệtthật, khônggiảlập yêu cầu hoặcchứngnhận module chưa cóbackendđãhoànthành. Browser verify-approval-empty-all.mjs18categories×1440/390exit0: headers/empty/pagination/filterenabled/noJSerror, ảnhdesktopđãxem. Evidence docs/verification/approval-empty-all-2026-12-01/results.json. Targetedlint/diffcheckexit0, typecheck vàpopulatedregressionđangchốt.
+`nChốtbảngmọimục01/12: typecheckcuốiexit0; regressionpopulated1440/360exit0 selectall/indeterminate/pageReset/partialfailure/retryFailedOnly/noJSerror; diffcheckexit0. Khôngcòncheckđangchờ.
+
+## 01/12/2026 — Tài khoản web trắng màn hình khi thiếu randomUUID
+
+Edge 390 px với API fixture và randomUUID bị tắt tái hiện PROFILE_MISSING, lỗi crypto.randomUUID is not a function lúc render MobileAccount. Chỉ tạo khóa gửi góp ý lúc submit bằng getRandomValues, giữ khóa khi retry và xóa sau thành công. Đọc tùy chọn có fallback khi storage bị chặn. Chạy lại fixture cùng điều kiện: PROFILE_VISIBLE, FEEDBACK_OK, NO_PAGE_ERRORS, exit 0. Chưa xác nhận trên điện thoại thật.
+
+01/12/2026: bỏ thanh quay lại chung ở /tasks/mine cho nhân viên vì PersonalTasks đã có nút quay lại trong header. Kiểm tra diff whitespace qua.
+
+01/12/2026: căn giữa icon máy ảnh trên avatar Trang chủ. Quy tắc nhãn chi nhánh trước đó áp nhầm display block và margin-top lên huy hiệu. Thu hẹp selector về nhãn chi nhánh. Kiểm tra diff whitespace qua, chưa đo trên thiết bị.
+01/12/2026: bảng đổi ảnh Trang chủ trượt từ đáy, hai dòng trắng chữ đen với vạch xám. Chọn ảnh hợp lệ tự lưu và đóng bảng. Lỗi ảnh vẫn hiện khi cần. Kiểm tra diff whitespace.
+
+01/12/2026: bảng đổi ảnh tập trung focus vào vùng hộp thoại khi mở thay vì tự focus ô chọn tệp đầu tiên. Viền điều hướng vẫn có khi focus bàn phím. Hai dòng tiếp tục mở trình chọn tệp ảnh của thiết bị. Kiểm tra diff whitespace, chưa xác nhận hộp quyền trên điện thoại.
+Kiểm tra Edge 390px có cảm ứng qua API fixture: focus trên bảng, không viền, hai dòng đều mở file chooser. TypeScript và ESLint qua. Hộp cấp quyền hệ điều hành chưa kiểm tra trên thiết bị thật.
+
+01/12: căn giữa cụm chữ trong nút Chấm công trang chủ mobile bằng hai cột biên đối xứng, tăng tiêu đề lên 23–29px và dòng phụ lên 12px. Diff whitespace qua. Chưa kiểm tra trên thiết bị.
+
+01/12: Tin nhắn vận hành đưa bộ lọc lên một hàng cuộn ngang, thêm Chưa đọc, Đã đọc, Vào ca, Ra ca/kết thúc ca và Bổ sung công từ dữ liệu feed hiện có. Thẻ gọn hơn, toàn thẻ là link và bỏ hàng thao tác. Mở thông báo chưa đọc gửi PATCH hiện có rồi làm mới cache. Prettier, ESLint file và diff whitespace qua. Chưa kiểm tra cảm ứng.

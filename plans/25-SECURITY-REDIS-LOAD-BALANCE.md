@@ -13,3 +13,6 @@ Checks: PostgreSQL test DB thật, Redis thật khi Docker engine hoạt động
 Kết quả08/10: code/config/docs đã viết, PostgreSQL67tests pass; real Redis1integrationtest skip vì Docker Desktop crash. Compose config/Ruff/compileall pass; chưa nginx runtime/2replica/loadtest. Xem STATUS và docs/verification/SECURITY-REDIS-2026-10-08.md; chưa nghiệm thu production.
 
 Cập nhật sau khôi phục Docker: Engine29.1.3/WSL Running; Redis thật healthy, target12tests pass không skip, Lua race/cache/TTL/ACL đạt. Nginx -t trong image pin digest pass. Chưa smoke2API/load/publicTLS; xem biên bản cập nhật, không dùng trạng thái skip trước đó làm trạng thái cuối.
+
+## Hoàn thiện demo local —01/12/2026
+Người dùng chọn chưa có HTTPS, ưu tiên demo local. Acceptance: bundle production dùng qua server loopback5175 + ADB reverse giữ origin5173; API no-store, gzip/cache public assets, route lazy; Android lỗi tải có retry, camera permission; release HTTP/missing URL bị chặn. Không suy ra Google native/push/iOS/WiFi thật hoặc load balancing đã nghiệm thu. Hướng dẫn thủ công: [MOBILE-LOCAL-FINALIZATION](../docs/operations/MOBILE-LOCAL-FINALIZATION.md); kết quả thực tế ở STATUS.

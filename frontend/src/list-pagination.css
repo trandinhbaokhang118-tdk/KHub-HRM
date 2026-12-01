@@ -1,0 +1,160 @@
+@media (min-width: 701px) {
+  .app-shell .main-content:has(> .list-pagination),
+  .app-shell .main-content:has(> :not(.approval-inbox) > .list-pagination) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 62px);
+    padding-bottom: 0;
+  }
+
+  .app-shell .main-content:has(> .list-pagination) > .app-footer,
+  .app-shell
+    .main-content:has(> :not(.approval-inbox) > .list-pagination)
+    > .app-footer {
+    display: none;
+  }
+
+  .app-shell .main-content > :not(.approval-inbox):has(> .list-pagination) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .app-shell .main-content > .list-pagination,
+  .app-shell .main-content > :not(.approval-inbox) > .list-pagination {
+    margin-top: auto;
+  }
+
+  .app-shell
+    .main-content
+    > :has(> .list-pagination)
+    > :is(.employee-directory-table, .branches-table-scroll) {
+    flex: 1 0 auto;
+    min-height: 120px;
+  }
+
+  .list-pagination.list-pagination {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-inline: 0;
+    margin-bottom: 0;
+    padding: 6px 8px;
+    background: #f5f8fb;
+    border-top: 1px solid #dce5ef;
+    font-size: 12px;
+  }
+
+  .list-pagination.list-pagination :is(button, select) {
+    min-height: 32px;
+    min-width: 32px;
+    padding-block: 4px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
+  .list-pagination.list-pagination select {
+    width: auto;
+    max-width: 100%;
+  }
+}
+
+.list-pagination .page-navigation {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid #d7e0eb;
+  border-radius: 8px;
+  background: #fff;
+}
+.list-pagination .page-navigation > :is(button, span) {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  min-width: 31px;
+  margin: 0;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #315474;
+}
+.list-pagination .page-navigation > * + * {
+  box-shadow: inset 1px 0 0 #d7e0eb;
+}
+.list-pagination .page-navigation > span {
+  min-width: 54px;
+}
+.list-pagination .page-navigation > button:disabled {
+  color: #75869b;
+  opacity: 1;
+}
+.list-pagination .page-navigation > button:hover:not(:disabled) {
+  background: #edf5fc;
+}
+.list-pagination .page-navigation > button:focus-visible {
+  outline-offset: -3px;
+}
+
+.list-pagination .page-size-summary {
+  display: inline-flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+  height: 30px;
+  border: 1px solid #d7e0eb;
+  border-radius: 8px;
+  overflow: hidden;
+  background: white;
+}
+.list-pagination .page-size-summary select {
+  width: 116px;
+  min-height: 28px;
+  height: 28px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0 28px 0 12px;
+  font-size: 14px;
+  color: #27364a;
+  background-color: white;
+}
+.list-pagination .page-size-summary > span {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-left: 1px solid #d7e0eb;
+  background: #f7f8fa;
+  color: #27364a;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.approval-pagination.list-pagination .page-navigation {
+  flex: 0 0 auto;
+  width: max-content;
+  height: 30px;
+  overflow: hidden;
+}
+.approval-pagination.list-pagination .page-navigation > button {
+  width: 32px;
+  min-width: 32px;
+  padding: 0;
+}
+.approval-pagination.list-pagination .page-navigation > :is(button, span) {
+  height: 28px;
+  min-height: 28px;
+  border: 0;
+}
+.approval-pagination.list-pagination .page-navigation > span {
+  min-width: 56px;
+  padding: 0 8px;
+  font-size: 14px;
+}
+.approval-pagination.list-pagination {
+  gap: 10px;
+  padding: 14px 12px 10px;
+  background: white;
+}

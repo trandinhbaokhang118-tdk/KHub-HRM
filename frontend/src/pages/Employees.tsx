@@ -338,7 +338,7 @@ function LegacyEmployeesPage({
                 </tbody>
               </table>
             </div>
-            <div className="pagination">
+            <div className="pagination list-pagination">
               <span>Trang {page}</span>
               <Button
                 variant="secondary"

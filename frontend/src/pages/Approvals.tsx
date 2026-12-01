@@ -1,15 +1,9 @@
+import { PageNavigation } from "../PageNavigation";
 import { WorkflowBadge } from "../ApprovalWorkflows";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  Check,
-  X,
-  ChevronsLeft,
-  ChevronsRight,
-  MoreHorizontal,
-  RefreshCw,
-} from "lucide-react";
+import { Check, X, MoreHorizontal, RefreshCw } from "lucide-react";
 import {
   useApprovalSummary,
   visibleApprovalCategories,
@@ -21,13 +15,6 @@ import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
 import { clock, date } from "../time";
 import { useWorkspace } from "../workspace";
 
-const labels: Record<ApprovalKind, string> = {
-  leave: "Nghỉ phép",
-  attendance: "Bổ sung công",
-  swap: "Đổi ca",
-  profile: "Chỉnh sửa hồ sơ",
-  task: "Hoàn thành công việc",
-};
 const paths: Record<ApprovalKind, string> = {
   leave: "/leave-requests",
   attendance: "/attendance/corrections",
@@ -35,14 +22,13 @@ const paths: Record<ApprovalKind, string> = {
   profile: "/profile-requests",
   task: "/staff-tasks",
 };
-const pages: Record<ApprovalKind, string> = {
-  leave: "/leave",
-  attendance: "/attendance",
-  swap: "/swaps",
-  profile: "/profiles",
-  task: "/tasks",
+const requestSources: Record<ApprovalKind, string> = {
+  leave: "Yêu cầu nghỉ phép",
+  attendance: "Đề nghị bổ sung công",
+  swap: "Yêu cầu đổi ca",
+  profile: "Đề nghị cập nhật hồ sơ",
+  task: "Công việc được giao",
 };
-
 function Details({ item }: { item: Approval }) {
   if (item.kind === "profile" || item.kind === "task")
     return (
@@ -148,7 +134,7 @@ export function ApprovalsPage() {
     enabled: !!available,
     refetchInterval: 15000,
   });
-  const rows = query.data?.items || [];
+  const rows = available ? query.data?.items || [] : [];
   const selectedItems = rows.filter(
     (item) => selected[`${item.kind}:${item.id}`] === item.version,
   );
@@ -158,7 +144,7 @@ export function ApprovalsPage() {
     setBatchResult(null);
   }, [category, me.branch.id, page, pageSize, filter, appliedDates]);
   const counts = summary.data?.category_counts || {};
-  const total = query.data?.total || 0;
+  const total = available ? query.data?.total || 0 : 0;
   const pagesCount = Math.max(1, Math.ceil(total / pageSize));
   useEffect(() => {
     if (query.data && page > pagesCount) setPage(pagesCount);
@@ -189,7 +175,9 @@ export function ApprovalsPage() {
               <span
                 className="approval-dot"
                 aria-label={`${counts[c.id]} yêu cầu chờ duyệt`}
-              />
+              >
+                {counts[c.id]}
+              </span>
             )}
           </button>
         ))}
@@ -270,11 +258,7 @@ export function ApprovalsPage() {
               </div>
             )}
           </div>
-          <Button
-            className="approval-filter-submit"
-            type="submit"
-            disabled={!available}
-          >
+          <Button className="approval-filter-submit" type="submit">
             Lọc
           </Button>
           <Button
@@ -298,21 +282,9 @@ export function ApprovalsPage() {
         {summary.error && (
           <ErrorBox error={summary.error} retry={() => summary.refetch()} />
         )}
-        {!available ? (
-          <div className="approval-unavailable">
-            <h2>{selectedCategory?.label || "Không tìm thấy loại yêu cầu"}</h2>
-            <p>
-              Chưa có luồng gửi và duyệt riêng cho mục này. Yêu cầu không được
-              giả lập hoặc tự động áp dụng vào lịch, chấm công hay lương.
-            </p>
-            <p>
-              Các mục đã có dữ liệu gồm nghỉ, đổi ca, duyệt chấm công, cập nhật
-              hồ sơ và hoàn thành công việc.
-            </p>
-          </div>
-        ) : query.isLoading ? (
+        {available && query.isLoading ? (
           <Loading variant="table" label="Đang tải yêu cầu…" />
-        ) : query.error ? (
+        ) : available && query.error ? (
           <ErrorBox error={query.error} retry={() => query.refetch()} />
         ) : (
           <>
@@ -352,9 +324,13 @@ export function ApprovalsPage() {
                     <th>#</th>
                     <th>Nhân viên</th>
                     <th>Ngày làm việc & ca / Nội dung</th>
-                    <th>Thời gian xin</th>
+                    <th>Ngày</th>
+                    <th>Bắt đầu</th>
+                    <th>Kết thúc</th>
                     <th>Lý do / Ghi chú</th>
-                    <th>Thao tác</th>
+                    <th>Nguồn</th>
+                    <th>Trạng thái</th>
+                    <th className="approval-actions-sticky">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -387,34 +363,57 @@ export function ApprovalsPage() {
                       </td>
                       <td>{(page - 1) * pageSize + i + 1}</td>
                       <td>
-                        <strong>{item.name}</strong>
-                        {item.recipient_name && (
-                          <small>↔ {item.recipient_name}</small>
-                        )}
+                        <span
+                          className="approval-cell-text"
+                          title={
+                            item.recipient_name
+                              ? `${item.name} ↔ ${item.recipient_name}`
+                              : item.name
+                          }
+                        >
+                          {item.name}
+                          {item.recipient_name
+                            ? ` ↔ ${item.recipient_name}`
+                            : ""}
+                        </span>
                       </td>
                       <td>
-                        <strong>{item.label}</strong>
-                        <small>{labels[item.kind]}</small>
-                        {item.target_label && (
-                          <small>Đổi với: {item.target_label}</small>
-                        )}
+                        <span className="approval-cell-text" title={item.label}>
+                          {item.label}
+                        </span>
+                      </td>
+                      <td className="approval-date">
+                        {date(item.start_at, {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                        })}
+                      </td>
+                      <td className="approval-time">{clock(item.start_at)}</td>
+                      <td className="approval-time">
+                        {item.kind === "profile" ? "—" : clock(item.end_at)}
+                        {item.kind !== "profile" &&
+                          item.start_at.slice(0, 10) !==
+                            item.end_at.slice(0, 10) && (
+                            <span title="Ngày kết thúc">
+                              {" "}
+                              ({date(item.end_at)})
+                            </span>
+                          )}
                       </td>
                       <td>
-                        {date(item.start_at)} {clock(item.start_at)}
-                        <small>
-                          → {date(item.end_at)} {clock(item.end_at)}
-                        </small>
-                      </td>
-                      <td>
-                        <span className="approval-reason">
+                        <span
+                          className="approval-reason"
+                          title={item.reason || undefined}
+                        >
                           {item.reason || "—"}
                         </span>
-                        <WorkflowBadge workflow={item.workflow} />
-                        <small>
-                          Gửi {date(item.created_at)} {clock(item.created_at)}
-                        </small>
                       </td>
-                      <td>
+                      <td className="approval-source">
+                        {requestSources[item.kind]}
+                      </td>
+                      <td className="approval-pending-status">Chưa duyệt</td>
+                      <td className="approval-actions-sticky">
                         <div className="approval-row-actions">
                           <Button
                             className="approval-approve"
@@ -430,7 +429,7 @@ export function ApprovalsPage() {
                             }}
                           >
                             <Check
-                              size={20}
+                              size={17}
                               strokeWidth={2.5}
                               aria-hidden="true"
                             />
@@ -451,16 +450,15 @@ export function ApprovalsPage() {
                               setDecision({ items: [item], action: "reject" });
                             }}
                           >
-                            <X size={20} strokeWidth={2.5} aria-hidden="true" />
+                            <X size={17} strokeWidth={2.5} aria-hidden="true" />
                           </Button>
-                          <Link to={pages[item.kind]}>Xem chi tiết</Link>
                         </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {!query.data?.items.length && (
+              {!rows.length && (
                 <div className="approval-empty">
                   {page > 1
                     ? "Không còn yêu cầu ở trang này"
@@ -519,55 +517,29 @@ export function ApprovalsPage() {
                 </Button>
               </div>
             )}
-            <footer className="approval-pagination">
-              <select
-                aria-label="Số yêu cầu mỗi trang"
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-              >
-                {[10, 20, 50, 100].map((n) => (
-                  <option key={n} value={n}>
-                    {n} / trang
-                  </option>
-                ))}
-              </select>
-              <span role="status">Tổng {total}</span>
-              <Button
-                variant="secondary"
-                aria-label="Trang đầu"
-                disabled={page <= 1}
-                onClick={() => setPage(1)}
-              >
-                <ChevronsLeft size={17} />
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={page <= 1}
-                onClick={() => setPage(page - 1)}
-              >
-                Trước
-              </Button>
-              <span>
-                {page} / {pagesCount}
-              </span>
-              <Button
-                variant="secondary"
-                disabled={page >= pagesCount}
-                onClick={() => setPage(page + 1)}
-              >
-                Sau
-              </Button>
-              <Button
-                variant="secondary"
-                aria-label="Trang cuối"
-                disabled={page >= pagesCount}
-                onClick={() => setPage(pagesCount)}
-              >
-                <ChevronsRight size={17} />
-              </Button>
+            <footer className="approval-pagination list-pagination">
+              <div className="page-size-summary">
+                <select
+                  aria-label="Số yêu cầu mỗi trang"
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                >
+                  {[10, 20, 50, 100].map((n) => (
+                    <option key={n} value={n}>
+                      {n} / trang
+                    </option>
+                  ))}
+                </select>
+                <span role="status">Tổng {total}</span>
+              </div>
+              <PageNavigation
+                page={page}
+                pages={pagesCount}
+                onChange={setPage}
+              />
             </footer>
           </>
         )}
@@ -637,6 +609,9 @@ export function ApprovalsPage() {
               await client.invalidateQueries();
             }}
           >
+            {decision.items.length === 1 && (
+              <WorkflowBadge workflow={decision.items[0].workflow} />
+            )}
             {decision.items.length === 1 ? (
               <Details item={decision.items[0]} />
             ) : (

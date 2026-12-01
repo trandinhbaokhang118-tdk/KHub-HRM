@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders
 from fastapi import HTTPException
 from .rate_limit import limiter, client_address
-from .config import API_RATE_LIMIT, ORIGIN
+from .config import API_RATE_LIMIT, AUTH_ORIGINS
 
 
 class RequestGuard:
@@ -28,8 +28,9 @@ class RequestGuard:
                 headers["X-Frame-Options"] = "DENY"
                 headers.setdefault("X-Request-ID", str(uuid4()))
                 # Guard responses precede CORSMiddleware; expose errors only to our UI.
-                if request.headers.get("origin") == ORIGIN:
-                    headers.setdefault("Access-Control-Allow-Origin", ORIGIN)
+                origin = request.headers.get("origin")
+                if origin is not None and origin in AUTH_ORIGINS:
+                    headers.setdefault("Access-Control-Allow-Origin", origin)
                     headers.setdefault("Access-Control-Allow-Credentials", "true")
                     headers.add_vary_header("Origin")
                     headers["Access-Control-Expose-Headers"] = (

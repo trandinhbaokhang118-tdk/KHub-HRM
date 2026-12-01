@@ -1,3 +1,5 @@
+import { useAppUpdate } from "../pwa";
+import { localText } from "../locale-labels";
 import { useEffect, useState, type ComponentType } from "react";
 import { Link, NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -29,7 +31,7 @@ import {
 import { api } from "../api";
 import { useLocale } from "../locale";
 import { useWorkspace } from "../workspace";
-import { Avatar, Badge, Button, ErrorBox, Loading, Modal } from "../components";
+import { Avatar, Badge, ErrorBox, Loading, Modal } from "../components";
 import { MobileAccount } from "./MobileAccount";
 import {
   AttendanceCapture,
@@ -54,7 +56,8 @@ function useLocalClock() {
 }
 export function EmployeeBottomNav() {
   const { locale } = useLocale();
-  const en = locale === "en";
+  const waitingUpdate = useAppUpdate();
+  const t = (vi: string, en: string) => localText(locale, vi, en);
   const { me } = useWorkspace();
   useEffect(() => {
     document.documentElement.dataset.hrmNav =
@@ -69,15 +72,28 @@ export function EmployeeBottomNav() {
   return (
     <nav className="hrm-bottom-nav" aria-label="Điều hướng Khub HRM">
       {[
-        ["/employee", en ? "Home" : "Trang chủ", Home],
-        ["/employee/work", en ? "Tasks" : "Tác vụ", Grid2X2],
-        ["/employee/messages", en ? "Messages" : "Tin nhắn", MessageCircle],
-        ["/employee/account", en ? "Account" : "Tài khoản", UserRound],
+        ["/employee", t("Trang chủ", "Home"), Home],
+        ["/employee/work", t("Tác vụ", "Tasks"), Grid2X2],
+        ["/employee/messages", t("Tin nhắn", "Messages"), MessageCircle],
+        ["/employee/account", t("Tài khoản", "Account"), UserRound],
       ].map(([path, label, Icon]) => {
         const NavIcon = Icon as typeof Home;
         return (
           <NavLink key={String(path)} end to={String(path)}>
-            <NavIcon size={21} />
+            <span className="hrm-nav-icon">
+              <NavIcon size={21} />
+              {path === "/employee/account" && waitingUpdate && (
+                <>
+                  <i className="hrm-update-dot" aria-hidden="true" />
+                  <span className="sr-only">
+                    {t(
+                      "Ứng dụng có phiên bản mới",
+                      "A new version is available",
+                    )}
+                  </span>
+                </>
+              )}
+            </span>
             <span>{String(label)}</span>
           </NavLink>
         );
@@ -121,7 +137,6 @@ function PhoneHomeCover({
     },
   );
   const { avatar, cover } = images;
-  const [draft, setDraft] = useState<Partial<typeof images>>({});
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -135,7 +150,6 @@ function PhoneHomeCover({
           aria-label="Đổi ảnh đại diện hoặc ảnh bìa"
           onClick={() => {
             setError("");
-            setDraft({});
             setEditing(true);
           }}
         >
@@ -156,6 +170,9 @@ function PhoneHomeCover({
       <Modal
         open={editing}
         title="Ảnh trang chủ"
+        hideHeader
+        focusContainerOnOpen
+        className="phone-image-sheet"
         description={null}
         onClose={() => {
           if (!busy) setEditing(false);
@@ -166,7 +183,6 @@ function PhoneHomeCover({
             <label key={kind} className="phone-cover-picker">
               <ImagePlus size={19} aria-hidden="true" />
               {kind === "avatar" ? "Đổi ảnh đại diện" : "Đổi ảnh bìa"}
-              {draft[kind] && <span aria-label="Đã chọn ảnh">✓</span>}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -216,7 +232,15 @@ function PhoneHomeCover({
                       bitmap.close();
                     }
                     const data = canvas.toDataURL("image/jpeg", 0.85);
-                    setDraft((previous) => ({ ...previous, [kind]: data }));
+                    const next = { ...images, [kind]: data };
+                    try {
+                      localStorage.setItem(imagesKey, JSON.stringify(next));
+                    } catch {
+                      setError("Chưa lưu được ảnh trên thiết bị. Bạn thử lại nhé.");
+                      return;
+                    }
+                    setImages(next);
+                    setEditing(false);
                   } catch {
                     setError("Không mở được ảnh. Hãy thử một ảnh khác.");
                   } finally {
@@ -226,40 +250,7 @@ function PhoneHomeCover({
               />
             </label>
           ))}
-          {cover && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setDraft((previous) => ({ ...previous, cover: "" }));
-                setError("");
-              }}
-            >
-              Dùng ảnh bìa theo giờ
-            </button>
-          )}
         </div>
-        <p>
-          Chọn ảnh từ thiết bị. Nếu thiết bị hỏi quyền truy cập ảnh, hãy chọn
-          Cho phép.
-        </p>
-        {draft.cover === "" && <p role="status">Đã chọn ảnh bìa theo giờ.</p>}
-        <Button
-          disabled={busy || Object.keys(draft).length === 0}
-          onClick={() => {
-            try {
-              const next = { ...images, ...draft };
-              localStorage.setItem(imagesKey, JSON.stringify(next));
-              setImages(next);
-              setDraft({});
-              setEditing(false);
-            } catch {
-              setError("Chưa lưu được ảnh trên thiết bị. Bạn thử lại nhé.");
-            }
-          }}
-        >
-          Lưu
-        </Button>
         {error && <p role="alert">{error}</p>}
       </Modal>
     </>

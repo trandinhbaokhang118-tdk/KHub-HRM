@@ -16,7 +16,7 @@ try {
     $outputFile = Join-Path $outputFolder 'KHub-Android-Emulator-Demo.apk'
     Copy-Item -LiteralPath 'android/app/build/outputs/apk/debug/app-debug.apk' -Destination $outputFile
     Write-Output "Built: $outputFile"
-    Write-Output 'Run the local API + Vite, then adb reverse tcp:5173 tcp:5173 before opening the app.'
+    Write-Output 'Run the local API + node scripts/serve-mobile-demo.mjs, then scripts/run-android-demo.ps1.'
 } finally {
     $env:KHUB_EMULATOR_DEMO = $previousDemoFlag
     Pop-Location

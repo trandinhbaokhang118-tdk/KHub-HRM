@@ -20,9 +20,9 @@ const config: CapacitorConfig = {
   webDir: "mobile-shell",
   plugins: { PushNotifications: { presentationOptions: [] } },
   ...(emulatorDemo
-    ? { server: { url: "http://localhost:5173", cleartext: true } }
+    ? { server: { url: "http://localhost:5173/login", cleartext: true } }
     : origin
-      ? { server: { url: origin, cleartext: false } }
+      ? { server: { url: `${origin}/login`, cleartext: false } }
       : {}),
 };
 export default config;

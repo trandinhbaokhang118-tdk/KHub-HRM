@@ -1,3 +1,4 @@
+import { PageNavigation } from "../PageNavigation";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -12,14 +13,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, setActiveBranch } from "../api";
-import {
-  Avatar,
-  Button,
-  ErrorBox,
-  Form,
-  Loading,
-  Modal,
-} from "../components";
+import { Avatar, Button, ErrorBox, Form, Loading, Modal } from "../components";
 import { useWorkspace } from "../workspace";
 import type { Employee } from "../types";
 import type { BranchOption } from "./Branches";
@@ -482,7 +476,7 @@ export function EmployeeDirectory({
               <div className="employee-directory-empty">Chưa có dữ liệu</div>
             )}
           </div>
-          <footer className="employee-directory-pagination">
+          <footer className="employee-directory-pagination list-pagination">
             <select
               aria-label="Số nhân viên mỗi trang"
               value={size}
@@ -498,23 +492,7 @@ export function EmployeeDirectory({
               ))}
             </select>
             <span>Tổng {total}</span>
-            <Button
-              variant="secondary"
-              disabled={page === 1}
-              onClick={() => setPage(page - 1)}
-            >
-              Trước
-            </Button>
-            <span>
-              {page}/{pages}
-            </span>
-            <Button
-              variant="secondary"
-              disabled={page >= pages}
-              onClick={() => setPage(page + 1)}
-            >
-              Sau
-            </Button>
+            <PageNavigation page={page} pages={pages} onChange={setPage} />
           </footer>
         </>
       )}

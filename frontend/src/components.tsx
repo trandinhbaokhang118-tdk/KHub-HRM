@@ -119,6 +119,7 @@ export function Modal({
   backLabel,
   hideHeader = false,
   overlayClassName = "",
+  focusContainerOnOpen = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -130,8 +131,10 @@ export function Modal({
   backLabel?: string;
   hideHeader?: boolean;
   overlayClassName?: string;
+  focusContainerOnOpen?: boolean;
 }) {
   const openingElement = useRef<HTMLElement | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   return (
     <Dialog.Root
       open={open}
@@ -144,16 +147,21 @@ export function Modal({
           className={`modal-overlay ${overlayClassName}`.trim()}
         />
         <Dialog.Content
+          ref={contentRef}
           {...(description === null ? { "aria-describedby": undefined } : {})}
           className={`modal ${wide ? "wide" : ""} ${className}`.trim()}
           onEscapeKeyDown={(event) => {
             if (document.querySelector("select:open")) event.preventDefault();
           }}
-          onOpenAutoFocus={() => {
+          onOpenAutoFocus={(event) => {
             openingElement.current =
               document.activeElement instanceof HTMLElement
                 ? document.activeElement
                 : null;
+            if (focusContainerOnOpen) {
+              event.preventDefault();
+              contentRef.current?.focus({ preventScroll: true });
+            }
           }}
           onCloseAutoFocus={(event) => {
             if (openingElement.current?.isConnected) {

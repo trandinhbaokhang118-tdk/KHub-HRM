@@ -1,0 +1,83 @@
+import type { Locale } from "./locale";
+
+const labels = {
+  "Choose language": ["选择语言", "언어 선택"],
+  "Sign in": ["登录", "로그인"],
+  "Create an account": ["注册", "회원가입"],
+  Account: ["账户", "계정"],
+  "Username or email": ["用户名或电子邮箱", "사용자 이름 또는 이메일"],
+  Password: ["密码", "비밀번호"],
+  "Forgot password?": ["忘记密码？", "비밀번호를 잊으셨나요?"],
+  "Enter your password": ["输入密码", "비밀번호 입력"],
+  "Enter your email": ["输入电子邮箱", "이메일 입력"],
+  "Confirm password": ["确认密码", "비밀번호 확인"],
+  "New password": ["新密码", "새 비밀번호"],
+  "Continue with Google": ["使用 Google 继续", "Google로 계속하기"],
+  Or: ["或", "또는"],
+  Back: ["返回", "뒤로"],
+  Hide: ["隐藏", "숨기기"],
+  Show: ["显示", "표시"],
+  Home: ["首页", "홈"],
+  Tasks: ["任务", "업무"],
+  Messages: ["消息", "메시지"],
+  Language: ["语言", "언어"],
+  Version: ["版本", "버전"],
+  Update: ["更新", "업데이트"],
+  "Updating…": ["正在更新…", "업데이트 중…"],
+  "A new version is available": ["有新版本可用", "새 버전이 있습니다"],
+  "Could not update. Try again.": [
+    "无法更新，请重试。",
+    "업데이트할 수 없습니다. 다시 시도하세요.",
+  ],
+  "Back to account": ["返回账户", "계정으로 돌아가기"],
+  "Personal profile": ["个人资料", "개인 프로필"],
+  Appearance: ["外观", "화면 설정"],
+  Security: ["安全", "보안"],
+  "Notification settings": ["通知设置", "알림 설정"],
+  "Switch company": ["切换公司", "회사 전환"],
+  "Current company": ["当前公司", "현재 회사"],
+  "Add company": ["添加公司", "회사 추가"],
+  "Refer and earn": ["推荐有奖", "추천 혜택"],
+  "Feedback and bug reports": ["反馈与错误报告", "의견 및 오류 신고"],
+  "My profile": ["我的资料", "내 프로필"],
+  "Two-step verification": ["两步验证", "2단계 인증"],
+  "Verification or recovery code": [
+    "验证码或恢复码",
+    "인증 코드 또는 복구 코드",
+  ],
+  Verify: ["验证", "확인"],
+  "Back to sign in": ["返回登录", "로그인으로 돌아가기"],
+  "Reset your password": ["重置密码", "비밀번호 재설정"],
+  "Activate your account": ["激活账户", "계정 활성화"],
+  "Invitation code from your manager": ["管理员邀请码", "관리자 초대 코드"],
+  Email: ["电子邮箱", "이메일"],
+  "A clear schedule. A smoother day.": [
+    "日程清晰，工作更顺畅。",
+    "명확한 일정, 더 순조로운 하루.",
+  ],
+  "New to KHub?": ["第一次使用 KHub？", "KHub가 처음이신가요?"],
+  "Already have an account?": ["已有账户？", "이미 계정이 있으신가요?"],
+  "Processing…": ["正在处理…", "처리 중…"],
+  "Create my account": ["创建账户", "계정 만들기"],
+  "Activate and sign in": ["激活并登录", "활성화하고 로그인"],
+  "Reset password": ["重置密码", "비밀번호 재설정"],
+  "Activation code": ["激活码", "활성화 코드"],
+  "Password recovery code": ["密码恢复码", "비밀번호 복구 코드"],
+  "Confirm new password": ["确认新密码", "새 비밀번호 확인"],
+  "Sign out": ["退出登录", "로그아웃"],
+  Notifications: ["通知", "알림"],
+  "The account or password is incorrect.": [
+    "账户或密码不正确。",
+    "계정 또는 비밀번호가 올바르지 않습니다.",
+  ],
+  "Unable to complete this action.": [
+    "无法完成此操作。",
+    "이 작업을 완료할 수 없습니다.",
+  ],
+} satisfies Record<string, [string, string]>;
+
+export function localText(locale: Locale, vi: string, en: string) {
+  if (locale === "vi") return vi;
+  if (locale === "en") return en;
+  return labels[en as keyof typeof labels]?.[locale === "zh" ? 0 : 1] ?? en;
+}

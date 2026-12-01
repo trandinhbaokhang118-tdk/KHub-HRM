@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, OperationalError, TimeoutError as PoolTimeout
-from .config import ORIGIN, ENV, ALLOWED_HOSTS, REDIS_REQUIRED
+from .config import AUTH_ORIGINS, ENV, ALLOWED_HOSTS, REDIS_REQUIRED
 from .cache import redis_client
 from .request_guard import RequestGuard
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -81,7 +81,7 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[ORIGIN],
+    allow_origins=AUTH_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Branch-ID"],

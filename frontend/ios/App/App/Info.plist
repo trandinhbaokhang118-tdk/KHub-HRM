@@ -23,6 +23,8 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSLocationWhenInUseUsageDescription</key><string>KHub cần vị trí chính xác để đọc tên và địa chỉ WiFi công ty khi chấm công.</string>
+<key>NSCameraUsageDescription</key><string>KHub sử dụng camera khi bạn xác nhận chấm công cần đối chiếu khuôn mặt.</string>
+<key>NSFaceIDUsageDescription</key><string>KHub dùng xác thực thiết bị để bảo vệ thao tác chấm công.</string>
 <key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

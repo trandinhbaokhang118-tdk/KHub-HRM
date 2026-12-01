@@ -184,7 +184,7 @@ function EmployeePicker({
         </Field>
       )}
       {query.data && query.data.total > 30 && (
-        <div className="branch-card-actions">
+        <div className="branch-card-actions list-pagination">
           <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
             Trước
           </Button>
@@ -609,7 +609,7 @@ export function PayrollVouchersPage({ kind }: { kind: PayrollVoucherKind }) {
         </div>
       )}
       {query.data && query.data.total > 30 && (
-        <div className="branch-card-actions">
+        <div className="branch-card-actions list-pagination">
           <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
             Trước
           </Button>
@@ -1033,7 +1033,7 @@ export function KpiPage() {
         </div>
       )}
       {query.data && query.data.total > 30 && (
-        <div className="branch-card-actions">
+        <div className="branch-card-actions list-pagination">
           <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
             Trước
           </Button>

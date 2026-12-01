@@ -50,9 +50,10 @@ apply from: 'capacitor.build.gradle'
 tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
     doFirst {
         def mobileConfig = file('src/main/assets/capacitor.config.json')
+        if (!mobileConfig.exists()) throw new GradleException('Missing mobile server configuration. Sync with KHUB_MOBILE_ORIGIN HTTPS first.')
         if (mobileConfig.exists()) {
             def config = new groovy.json.JsonSlurper().parse(mobileConfig)
-            if (config.server?.cleartext || config.server?.url?.startsWith('http:')) {
+            if (!config.server?.url?.startsWith('https://') || config.server?.cleartext) {
                 throw new GradleException('Emulator localhost configuration cannot be packaged as release. Sync with KHUB_MOBILE_ORIGIN HTTPS first.')
             }
         }

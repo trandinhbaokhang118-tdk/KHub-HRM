@@ -128,7 +128,7 @@ function Classification({
             </div>
           ))}
           {query.data && query.data.total > 30 && (
-            <div className="branch-card-actions">
+            <div className="branch-card-actions list-pagination">
               <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
                 Trước
               </Button>
@@ -554,7 +554,7 @@ export function CatalogPage({ kind }: { kind: Kind }) {
       </section>
       {kind === "leave" && (
         <nav
-          className="leave-catalog-pagination"
+          className="leave-catalog-pagination list-pagination"
           aria-label="Phân trang loại ngày nghỉ"
         >
           <label>
@@ -621,7 +621,7 @@ export function CatalogPage({ kind }: { kind: Kind }) {
         </p>
       )}
       {!simple && query.data && query.data.total > 30 && (
-        <div className="branch-card-actions">
+        <div className="branch-card-actions list-pagination">
           <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
             Trước
           </Button>

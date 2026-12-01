@@ -17,6 +17,9 @@
 
 ## ERR-092 Lệnh check frontend chạy nhầm workspace —30/11/2026
 
+- Tái diễn 01/12/2026 (terminal người dùng): chạy `npm run dev -- --host 0.0.0.0` tại `D:\KLTN` báo ENOENT package.json. Đã xác nhận bằng liệt kê file và đọc `frontend/package.json`: script dev là Vite, package nằm trong frontend. Chạy tại `D:\KLTN\frontend` hoặc dùng `npm --prefix frontend run dev -- --host 0.0.0.0` từ root. Chưa khởi động server trong lượt hỗ trợ này; không thêm package giả ở root.
+
+
 - Loại/trạng thái: thao tác kiểm tra; đã xử lý.
 - Command/triệu chứng: từ `D:\KLTN`, chạy Prettier/ESLint qua `node_modules/...` và `npm run typecheck`; báo không tìm thấy module hoặc `D:\KLTN\package.json`.
 - Nguyên nhân đã xác minh: package frontend nằm trong `D:\KLTN\frontend`; command dùng đúng đường dẫn tương đối nhưng working directory sai.
@@ -1435,3 +1438,83 @@ Tạo công ty mobile: ảnh người dùng cho thấy checkbox chiếm quá nhi
 - Màn hình máy ảo đen: adb emulator-5554 online, Awake, launcher foreground trước xử lý. Khởi chạy vn.khub.employee/.MainActivity bằng am start -W, Status ok. Lệnh chẩn đoán gộp ban đầu bị policy chặn, chạy lại lệnh adb riêng. Chưa xác định nguyên nhân khiến app rời foreground.
 
 - ERR-017 khi rà tiến trình local: PowerShell không cho pipe trực tiếp sau khối foreach. Gán kết quả foreach vào biến và format ở lệnh riêng. Đã xác nhận Vite cổng 5173 PID 31816 còn chạy dù không tìm thấy tiến trình cha, Uvicorn cổng 8000 PID 31344 còn chạy. GET /employee trả 200 và GET /api/v1/me qua proxy trả 401 khi chưa đăng nhập.
+
+01/12 badgecompact ERR025: Edgeheadlesslaunch đóng ngay exit3221225725 trước page, khôngchạyassertion. Chưa xácminhnguyênnhân; CSS18px/font10pxđãghi, diffcheckexit0; khônggọibrowserpasslượtcompact.
+
+## ERR-077 Kiểm tra máy ảo Android cũ thiếu bộ nhớ
+- 01/12/2026: Medium_Phone.avd còn trên đĩa nhưng thiếu .ini đăng ký; tạo registry tạm ngoài workspace để kiểm tra, không wipe data. Emulator log báo commit còn334MB/cần4096MB khi chạy đồng thời nhiều máy. Đóng pixel_phone vừa mở cho kiểm tra để giải phóng bộ nhớ; không đóng flutter_emulator của người dùng. Chưa kết luận app đã mất trên máy cũ.
+- ERR-077 kết quả01/12: flutter_emulator/pixel_phone pm list packages -3 và -u vn.khub không có KHub; APK artifacts/KHub-Android-Emulator-Demo.apk30/11 còn. Medium_Phone registry tạm mở với1536MB nhưng snapshot default_boot không load, adb5558offline; chưa đọc được danh sách app, không wipe hoặc kết luận mất app trên máy này.
+01/12 phân trang web: lượt dò file dùng bash gặp WSL thiếu /bin/bash. Đã chạy lại bằng PowerShell và đọc được vị trí wrapper.
+
+01/12 sidebarlabelroom browsercollapsed phát hiện badgegiaoicon khi80px. Đãxácminhboundingboxoverlap, dịchbadgegócphải-5px/top-5px trongcollapsed; giữkhungmở288px. Đangrerun5widths.
+
+01/12sidebarlabelroomfinal: collapsedbadge top-9/right-5 đủtáchicon; -5toplượttrướcvẫngiaonênkhôngtínhpass. Browser1600/1440/800/360/320exit0, mainlabelkhôngcắt/badgekhôngđè, desktopcollapse80/expand288 vàbadgekhônggiaoicon. Diffcheckexit0; evidence docs/verification/sidebar-label-room-2026-12-01/results.json.
+01/12 nativeKicon: gitdiffchecktoànworkspace có trailingwhitespace trongdocs đangđổitừtaskkhác; khôngsửa hoặcclaimclean toànrepo. Kiểmtra focusednativefiles riêng saubuild. Khônglỗibiêndịch đãxácminh.
+01/12 ERR020 brandedlaunch: newlinecleanupscript mởwrite trướcđọclàm2fileempty. Pháthiệnngay, khôiphụcMainActivitybrand/fold vàiOSstoryboardtừnộidungtask, chạybuildcuốilại; khôngdùngAPK từlượtđangbuildlàmfinal.
+01/12 auditmobile/LB: docker version/composeps khôngkếtnối dockerDesktopLinuxEngine pipe (ERR001); composeconfigquiet exit0 chỉsyntax. Khôngreset/startDocker hoặcclaim2replicaruntime. TiếpPGisolated/cachefallback/SWtests.
+01/12 auditmobile ERR017 rg native* Windowswildcardkhôngexpand; dùng -g native trênfolder. ERR001 Dockerpipe khôngcó, khôngrerunrealRedis/multireplica. PG12pass1realRedisskip, SW5pass; productionbuildđangchờ, khônglấydistcũlàevidence.
+01/12 ERR026 audit productionbuild: npmrunbuild quaTypeScript vàoVitetransforming nhưngkhôngchốt; RAMtrốngchỉ390480KB cùngmáyảo/tiếntrìnhkhác. DừngđúngbuildsessionđangchạybằngCtrlC đểkhôngtăngápRAM, khôngcoilàbuildpass/khôngdùngdistcũ. Khôngđóngmáyảocủangườidùng hoặcreset.
+
+ERR01701/12 iconcompact: rgfrontendprefixtrongcwdfrontend saiđườngdẫn; chạyđúngsrc/pages. PrettierTSXcầnformatđãwrite; khôngảnhhưởngdữliệu.
+
+01/12 approvalbuttonstates browserfixture khôngrenderrow (expected20/actual0), chưa tớiassertsize/hover; nguyênnhânchưaxácminh, khônggọivisualpass. CSS30x30borderbox/hovergreen220252231/red254226226/activegreen187247208/red254202202 đãghi; Prettier/diffcheckexit0.
+
+01/12 mobile local: assembleDebug failed processDebugResources AAPT2 Unexpected error during link. FreeRAM measured ~550MB while Vite build ~2.68GB RSS and emulator ~974MB. Memory contention is a hypothesis, no resource XML diagnostic yet. Defer Android retry until Vite finishes; do not stop other task processes. Read path MainActivity used wrong package hrm; corrected via rg --files to employee, no source mutation from failed read.
+`n01/12 mobile demo server check: verification initially requested /api/v1/health, got404; actual route read from main.py is /api/health. Corrected verification URL; no API route changed. Proxy preserved the404 correctly.
+
+01/12 paginationreference browserfixturekhôngrenderrow, pageerror Cannot access lazy before initialization ởAppđangthayđổingoàitaskCSS. KhôngđổiAppđểnétest; chưavisualpass. Prettier/ESLintApprovals/diffcheckexit0.
+
+01/12 mobile production fixture omitted /payroll.items; corrected collection shape before rerun. Initial browser smoke not pass. First edit used Windows default cp1252 and failed before writing; rerun explicitly UTF8. Android assembleDebug retry after Vite finished succeeded1m7s, earlier AAPT2 failure no longer reproduced; memory cause remains hypothesis.
+
+01/12 fixture rerun setup: expect.setTimeout unsupported in standalone Playwright expect, removed; use existing per-page timeout and explicit matcher timeout if needed. No product mutation.
+
+01/12 fixture navigation30/11 uses removed Tien ich label; scope production smoke to home incoming/outgoing/error/nooverflow at360/390/1440, no claims for old route flow.
+
+01/12 native startup visual: launcher K then pale blank; CDP later confirms landing DOM loaded and native android bridge. Production build snapshot predates concurrent App.tsx installed-app redirect edit. Set native initial server URL to /login explicitly (same origin) to avoid landing on older deployed frontend. CDP goto waitUntil load timedout on slow emulator, no claim login visual passed yet.
+
+01/12 native firstload blank /login: CDP documentElement null; explicit sameURL reload immediately fetched HTML/assets200/authrefresh401 and rendered login. Custom WebView client was replaced after Bridge began navigation; now use Bridge.setWebViewClient then stop/restart initial URL after setup. Evidence supports firstload interruption, final coldstart recheck pending.
+01/12 native firstload fix verified: final coldstart directly rendered login form without reload/CDP navigation; screenshot artifacts/khub-native-login-final.png inspected. FinalGradle1m22s exit0/apksignerverifyexit0/installSuccess. Prior blank resolved in tested emulator; no device credential/checkin UAT claim.
+
+- ERR-017 rà locale: đọc nhầm frontend/src/locale.tsx, file thật là locale.ts. Đã tìm lại và đọc đúng file.
+
+- ERR-017 kiểm cấu hình Vite: frontend/tsconfig.node.json không tồn tại. Đã đọc vite.config.ts hiện hành để sửa hook build.
+
+- ERR-017 locale: lượt tsc đầu báo TS6133 cho biến en cũ trong MobileAccount sau khi chuyển sang localText. Đã xóa biến và chạy lại typecheck.
+`nERR-09201/12 floatingauth CSS append used frontend/frontend from frontend cwd; failed before write. Corrected root path and applied CSS; no missing patch counted as done.
+`nERR-09201/12 targetedESLint invoked from root lacked config; rerun with cwd frontend. Product untouched by failed check.
+`n01/12 floatingauth browser firstwait5s inputnotfound while Vite recompiling; increased initial wait60s for rerun, no UI pass inferred. Typecheck and targetedESLint exit0.
+
+01/12 authbrowser inputnotfound60s diagnosed pageerror Cannot access lazy before initialization in Vite dev. App.tsx lazy declarations preceded React import in transformed dev module. Move React import before declarations; no business change. Prior production bundle smoke did not expose this dev-order regression. Verify browser rerun.
+
+## iPhone mở bằng IP mạng bị từ chối nguồn —01/12/2026
+Triệu chứng người dùng: đúng tài khoản nhưng đăng nhập báo Nguồn truy cập không được phép khi mở bằng Network IP. Đã xác minh .env APP_ENVdevelopment/APP_ORIGINhttp://localhost:5173; api.py login kiểm Origin khác ORIGIN trả403 trước kiểm mật khẩu, refresh origin_check bắt khớp. WiFi NIC hiện192.168.100.58. Origin iPhone IP kháclocalhost nên không được allow; không phải bằng chứng sai mật khẩu. Chưa đổi env/restart vì chuyển origin duy nhất sẽ ảnh hưởng emulatorlocalhost và chưa có URL/cổng thực người dùng mở. Hướng sửa demo: cấu hình đúng origin LAN (hoặc explicit allowlist riêng nếu cần cảhai), không wildcard/tắtguard. Không nghiệm thu login iPhone thật.
+
+- ERR-007 đăng ký mobile: APP_ORIGIN chỉ localhost:5173 trong khi frontend có kết nối từ Wi-Fi qua 192.168.100.58:5173. Thêm allowlist development cụ thể và ALLOWED_HOSTS local, áp dụng chung origin guard và CORS. ERR-017: truy vấn CIM parent thất bại vì PID không đọc được, không dừng tiến trình theo PID chưa xác minh.
+
+- ERR-010 kiểm đăng ký LAN: payload fixture có trường name ngoài OwnerRegister, trả 422 trước origin guard. Bỏ trường rồi chạy lại; chưa kết luận lỗi đăng ký.
+
+- ERR-007/010 xác nhận cuối: TestClient đăng ký với dữ liệu mô phỏng, LAN và localhost qua guard (409 giả lập trùng), nguồn lạ và thiếu nguồn vẫn 403. API đang nghe 8000 còn trả preflight 400, chưa nạp môi trường mới. Không ghi tài khoản kiểm tra vào DB.
+01/12 iPhoneLAN followup: APP_DEV_ORIGINS allowlist now present in config/.env (concurrent workspace change), but running API still403LAN. TCPowner31344 no live parent; child11892 verified multiprocessing spawnworker retained old runtime. Restart only verified APIworker11892 via scripts/run-local.ps1; newAPI19520 startupOK. ThroughLANproxy192.168.100.58:5173 refresh now401sessionexpired for LAN andlocalhost, untrustedexample403. No login credentials used/no user data changed. Initial diagnostic printUnicode cp1252 failed; rerun json ensure_ascii. PowerShell rg wildcard paths resolved by rg --files; no source mutation from failed searches. Full iPhone login still user UAT.
+
+- ERR-031, 01/12/2026: chạy thêm run-local.ps1 -Reload báo WinError 10013. netstat xác nhận 127.0.0.1:8000 đã có listener 19520 và CIM xác nhận backend KHub, cha 10704. Cổng không thuộc excluded range IPv4. OPTIONS trực tiếp /api/v1/auth/register-owner với Origin Wi-Fi trả 200 và Access-Control-Allow-Origin đúng; bản đang chạy đã nạp allowlist. Giữ một instance, không khởi động hoặc dừng thêm.
+
+- Máy ảo flutter_emulator không nhận thao tác trên giao diện đăng nhập cũ: adb devices trả device nhưng reverse --list, dumpsys và input HOME không hoàn thành trong các lượt đầu. dist/index.html timestamp 14:31, STATUS xác nhận bản demo 5175 chưa có giao diện login floating mới. Đang dựng bundle mới và kiểm tra phản hồi emulator.
+
+- Máy ảo: adb emu kill OK, khởi động lại AVD không wipe và không load/save snapshot. Lệnh Start-Process lượt đầu không giữ tiến trình trong phiên; chạy emulator trực tiếp có log boot. Lệnh am start trước boot hoàn tất trả Error type 3. Đã nối ADB reverse 5173→5173 và xác nhận Vite HTTP 200 chứa form floating. Dừng build của lượt này khi RAM trống khoảng 510 MB.
+
+- Máy ảo: sau cold boot, Android nhận Home. Log Google Play Services ANR lúc boot, Khub displayed +37s505ms. CDP locator.tap lỗi do context không có hasTouch; dùng CDP Input.dispatchTouchEvent xác nhận ô login nhận focus và form floating mới. Đã khôi phục thao tác đo được, nguyên nhân gốc treo ban đầu chưa được chứng minh.
+
+- Đăng nhập mobile: ảnh cho thấy caret và nhãn Mật khẩu chồng nhau khi ô đang focus. CSS cũ gộp :autofill với focus trong một danh sách selector, có thể làm WebView bỏ cả rule khi không nhận pseudo-class. Đã tách autofill và dùng focus-within cho nhãn. Chưa tái xác nhận trên thiết bị.
+
+ERR-09201/12 approvalempty edit invoked root-relative python from frontendcwd and failed before mutation; rerun from root. No failed command counted as verification.
+
+- 01/12 máy ảo phản hồi chậm: RAM trống 377/16069 MB, bộ nhớ ảo trống 323 MB, ADB emulator-5554 offline. Windows Resource-Exhaustion-Detector ghi event 2004. CPU mẫu khoảng 10%. Chưa can thiệp tiến trình, kết luận có áp lực bộ nhớ hệ thống tại lúc đo.
+
+## Tài khoản mobile trắng màn hình khi thiếu randomUUID — 01/12/2026
+
+Edge fixture 390 px vô hiệu hóa crypto.randomUUID để mô phỏng trình duyệt HTTP nội bộ. Trước sửa trang không mount và báo crypto.randomUUID is not a function. Sau sửa tạo khóa bằng getRandomValues khi submit, mở trang và gửi góp ý fixture thành công, không có page error. Tránh tạo khóa của thao tác gửi trong lúc render.
+
+01/12/2026: icon máy ảnh lệch giữa huy hiệu avatar Trang chủ. Rà selector bằng rg, xác định .phone-home-person span:not(.avatar) ghi đè grid của huy hiệu ở mobile. Thu hẹp selector về nhãn chi nhánh. Kiểm tra diff whitespace qua.
+
+01/12/2026: viền xanh chữ nhật xuất hiện ngay khi mở bảng đổi ảnh. Source có auto-focus mặc định của Dialog và viền :focus-within trên dòng chọn tệp. Chuyển focus ban đầu về hộp thoại cho riêng bảng đổi ảnh và giữ chỉ báo focus bàn phím. Chưa xác nhận trên thiết bị.
+Lượt probe đầu bị detach khi tap với fixture cũ. Bổ sung response phân trang cho payroll và internal-posts rồi chạy lại: SHEET_FOCUS_OK, BOTH_FILE_CHOOSERS_OK, exit 0.

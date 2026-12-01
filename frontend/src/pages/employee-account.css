@@ -1401,3 +1401,41 @@
   min-height: 44px;
   color: inherit;
 }
+
+.ma-update-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 12px 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #e5eff7;
+  color: #344e62;
+}
+.ma-update-notice .button {
+  background: #1267a7;
+  border-color: #1267a7;
+  color: white;
+}
+.ma-update-notice [role="alert"] {
+  flex-basis: 100%;
+}
+
+.modal.ma-language-sheet {
+  background: white;
+}
+.ma-language-sheet .ma-language-option {
+  min-height: 48px;
+}
+.ma-language-sheet .ma-language-option:has(input:checked) {
+  background: #eaf2fb;
+  border-color: #bed4e8;
+}
+
+.ma-update-message {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
