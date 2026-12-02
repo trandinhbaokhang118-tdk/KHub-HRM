@@ -21,6 +21,7 @@ type Settings = {
   updated_at: string | null;
 };
 export function HomepageEditor() {
+  const [published,setPublished]=useState("");
   const q = useQuery({
     queryKey: ["admin", "settings"],
     queryFn: () => api<Settings>("/admin/settings"),
@@ -28,9 +29,9 @@ export function HomepageEditor() {
   if (q.isLoading) return <Loading />;
   if (q.error)
     return <ErrorBox error={q.error} retry={() => void q.refetch()} />;
-  return q.data ? <Editor key={q.data.version} initial={q.data} /> : null;
+  return q.data ? <>{published&&<p role="status" className="ac-notice">{published}</p>}<Editor key={q.data.version} initial={q.data} onPublished={()=>setPublished("Đã lưu và công bố trang chủ.")}/></> : null;
 }
-function Editor({ initial }: { initial: Settings }) {
+function Editor({ initial, onPublished }: { initial: Settings; onPublished:()=>void }) {
   const client = useQueryClient();
   const [home, setHome] = useState(() => normalizeHomepage(initial.homepage));
   const [past, setPast] = useState<Homepage[]>([]);
@@ -68,6 +69,7 @@ function Editor({ initial }: { initial: Settings }) {
         reason,
       });
       client.setQueryData(["admin", "settings"], result);
+      onPublished();
       await client.invalidateQueries({ queryKey: ["public", "site-settings"] });
       await client.invalidateQueries({
         queryKey: ["admin", "settings-history"],
