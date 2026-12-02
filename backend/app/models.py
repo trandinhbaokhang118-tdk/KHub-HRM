@@ -287,6 +287,7 @@ class Branch(Identity, Base):
 
 class User(Identity, Base):
     __tablename__ = "users"
+    admin_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)
     login: Mapped[str] = mapped_column(String(120), unique=True)
     password_hash: Mapped[str] = mapped_column(Text)
@@ -723,6 +724,9 @@ class Job(Identity, Base):
 
 class Notification(Identity, Base):
     __tablename__ = "notifications"
+    source_message_id: Mapped[str | None] = mapped_column(
+        ForeignKey("staff_messages.id"), index=True
+    )
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     message: Mapped[str] = mapped_column(String(300))
     read: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -1512,3 +1516,19 @@ class AccountProfile(Base):
     data: Mapped[dict] = mapped_column(JSONB, default=dict)
     version: Mapped[int] = mapped_column(Integer, default=1)
     __table_args__ = (CheckConstraint("version >= 1"),)
+
+
+class PayrollFundConfig(Base):
+    __tablename__ = "payroll_fund_configs"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB, default=dict)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    __table_args__ = (CheckConstraint("version >= 1"),)
+
+
+class StaffMessageRead(Base):
+    __tablename__ = "staff_message_reads"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    message_id: Mapped[str] = mapped_column(
+        ForeignKey("staff_messages.id"), primary_key=True
+    )

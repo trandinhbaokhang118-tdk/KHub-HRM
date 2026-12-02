@@ -33,3 +33,12 @@ Tại thư mục D:\KLTN:
 APK: `artifacts/KHub-Android-Emulator-Demo.apk`. Bảndebug kết nối `http://localhost:5173` qua `adb reverse tcp:5173 tcp:5173`; khôngphảibảnHTTPSpháthành. ConfigcleartextnàychỉđượcphéppackageDebug, preReleaseBuild chặn nếu vẫn đểemulatorHTTP. `KHUB_EMULATOR_DEMO=1` làbiếnbuild, không làcờbypassbackend.
 
 Đăngnhập bằng tài khoản test của bạn. Khôngtựđiềntài khoản/mật khẩu hoặcseedgiờcông. PasskeyWebView/WiFiquyền/GPS cần thửtừngtrạngthái; máyảo cóWiFimôphỏng khôngchứngnhận WiFicôngtythật. Không tựthayWiFi cơsởthật bằngWiFiảo đểcho testpass. Luồnggửicôngvẫnbắtca/phùhợp/passkey/GPS/WiFi vàduyệt.
+
+
+## Safari nhập thủ công và chuẩn bị iOS —02/12/2026
+
+Safari: owner mở `/settings/wifi`, chọn chi nhánh, nhập SSID và BSSID do quản trị mạng cung cấp, bấm Lưu. BSSID cần đúng radio/băng tần; MAC WAN/LAN trên nhãn router và MAC riêng tư của iPhone không thay thế BSSID. Form chấp nhận dấu gạch ngang và chuẩn hóa thành dấu hai chấm/chữ hoa, kiểm tra 6 cặp hex. Lưu cấu hình không xác minh mạng đang kết nối hoặc tạo giờ công. Không cho nhân viên nhập BSSID vào proof để vượt kiểm tra native.
+
+App iOS: nút lấy WiFi có trạng thái đang đọc, chỉ điền khi native trả dữ liệu hợp lệ; vẫn cho sửa tay trước Lưu. Plugin báo rõ khi tắt dịch vụ vị trí/thiếu quyền/thiếu precise location, chặn đọc đồng thời và kết thúc yêu cầu sau 30 giây nếu chưa có kết quả. Kết quả callback cũ không được ghi vào yêu cầu mới.
+
+Chuẩn bị trên Windows: tiếp tục phát triển React/Swift source; không chạy `cap sync` khi chưa chọn HTTPS origin thật. Chuyển repo sang Mac (không chép node_modules), trong frontend chạy `npm ci`, đặt `KHUB_MOBILE_ORIGIN` thành origin HTTPS do bạn kiểm soát rồi chạy `npx cap sync ios` và `npx cap open ios`. Trong Xcode chọn Apple Team/signing, bật Access WiFi Information, kiểm tra Associated Domains/AASA và passkey theo phần đầu tài liệu. Cài lên iPhone thật để thử permission deny/precise off/location services off/không WiFi/đúng WiFi/đọc lại/check-in/out. Không coi build source trên Windows hoặc fixture browser là nghiệm thu iOS.

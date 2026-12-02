@@ -634,3 +634,60 @@
     justify-content: flex-start;
   }
 }
+/* Manual invitation follows the employee form, with a stable action footer. */
+.modal.employee-invitation-modal {
+  font-family: var(--font-sans);
+}
+.employee-invitation-modal .form-grid > div:has(> .employee-reference-add) {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.employee-invitation-modal .form-grid > div > .employee-reference-add {
+  margin: 0;
+}
+.employee-invitation-modal .employee-reference-add > .button {
+  position: absolute;
+  top: -5px;
+  right: 0;
+  min-height: 30px;
+}
+.employee-invitation-modal .employee-reference-add > div {
+  padding-top: 8px;
+}
+.employee-invitation-modal .employee-salary-note {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f1f7fb;
+  color: #596b7d;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.employee-invitation-modal .employee-invitation-result {
+  padding: 20px;
+  max-height: calc(100dvh - 170px);
+  overflow-y: auto;
+}
+.employee-invitation-modal .invitation-result > div {
+  padding: 14px;
+  background: #f6f8fb;
+  border: 1px solid #e1e7ee;
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+.employee-invitation-modal .invitation-result > div > small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .employee-invitation-modal .employee-record-form .form-footer {
+    flex-wrap: wrap;
+  }
+  .employee-invitation-modal .employee-record-form .form-footer .checkbox {
+    flex-basis: 100%;
+  }
+  .employee-invitation-modal .employee-record-form .form-footer > .button {
+    flex: 1;
+    min-height: 44px;
+  }
+}

@@ -3272,3 +3272,35 @@ html[data-hrm-appearance="black"] .employee-shell .hrm-bottom-nav {
 .hrm-shift-picker-trigger {
   border-radius: inherit;
 }
+
+/* Messages share the employee header and its actions in the owner mobile shell. */
+@media (max-width: 700px) {
+  .owner-shell:has(.hrm-messages) .topbar,
+  .owner-shell:has(.hrm-messages) .page-heading,
+  .owner-shell:has(.hrm-messages) .app-footer {
+    display: none;
+  }
+  .owner-shell .main-content:has(.hrm-messages) {
+    padding: 0 16px calc(var(--owner-nav-height) + 20px);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .owner-shell:has(.hrm-messages) .route-scene {
+    animation: none;
+  }
+}
+/* Neutral backdrop for mobile messages and account; cards retain their surfaces. */
+@media (max-width: 700px) {
+  .app-shell:has(.hrm-messages),
+  .app-shell:has(.mobile-account),
+  .app-shell .main-content:has(.hrm-messages),
+  .app-shell .main-content:has(.mobile-account),
+  .hrm-messages,
+  .mobile-account {
+    background: #f2f3f5;
+  }
+  .app-shell .main-content:has(.hrm-messages),
+  .app-shell .main-content:has(.mobile-account) {
+    min-height: 100dvh;
+  }
+}

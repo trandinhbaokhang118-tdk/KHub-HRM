@@ -1,9 +1,9 @@
 import {createRequire} from 'node:module';
 import fs from 'node:fs/promises';
 const require=createRequire(new URL('../frontend/package.json',import.meta.url));const {chromium,expect}=require('@playwright/test');
-const dir='docs/verification/approval-sticky-2026-12-01';await fs.mkdir(dir,{recursive:true});
+const dir='docs/verification/approval-sticky-2026-12-02';await fs.mkdir(dir,{recursive:true});
 const browser=await chromium.launch({channel:'msedge',headless:true});const results=[];
-try{for(const width of [1440,360]){
+try{for(const width of [1440,1024]){
  const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const branch={id:'fixture',name:'Chi nhánh kiểm thử',active:true,demo:true};
  let items=Array.from({length:23},(_,i)=>({id:`r${i}`,kind:'profile',name:`Nhân viên ${i+1}`,label:'Đổi tên hiển thị',start_at:'2026-11-23T01:00:00Z',end_at:'2026-11-23T02:00:00Z',created_at:'2026-11-23T01:00:00Z',reason:'Đề nghị kiểm thử',version:1,workflow:null}));let posts=[];let failId='r1';
@@ -19,9 +19,19 @@ try{for(const width of [1440,360]){
  const scroller=page.locator('.approval-table-scroll');
  await expect(page.getByRole('columnheader',{name:'Nguồn',exact:true})).toHaveCount(1);
  await expect(page.getByRole('columnheader',{name:'Trạng thái',exact:true})).toHaveCount(1);
+ const pinned='.approval-select-cell, .approval-number-sticky, .approval-employee-sticky, .approval-actions-sticky';
+ const pinnedBefore=await page.locator('thead').locator(pinned).evaluateAll(els=>els.map(el=>({x:el.getBoundingClientRect().x,width:el.getBoundingClientRect().width})));
+ const identityBefore=await page.locator('tbody tr').first().locator(pinned).evaluateAll(els=>els.map(el=>el.getBoundingClientRect().x));
+ const detailBefore=await page.locator('thead th').nth(3).boundingBox();
  const before=await page.locator('tbody .approval-actions-sticky').first().boundingBox();
  expect(await scroller.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
  await scroller.evaluate(el=>{el.scrollLeft=el.scrollWidth;});
+ const pinnedAfter=await page.locator('thead').locator(pinned).evaluateAll(els=>els.map(el=>({x:el.getBoundingClientRect().x,width:el.getBoundingClientRect().width})));
+ const identityAfter=await page.locator('tbody tr').first().locator(pinned).evaluateAll(els=>els.map(el=>el.getBoundingClientRect().x));
+ pinnedBefore.forEach((cell,i)=>expect(Math.abs(cell.x-pinnedAfter[i].x)).toBeLessThanOrEqual(1));
+ identityBefore.forEach((x,i)=>expect(Math.abs(x-identityAfter[i])).toBeLessThanOrEqual(1));
+ for(let i=0;i<3;i++)expect(pinnedAfter[i].x+pinnedAfter[i].width).toBeLessThanOrEqual(pinnedAfter[i+1].x+1);
+ expect((await page.locator('thead th').nth(3).boundingBox()).x).toBeLessThan(detailBefore.x-10);
  const after=await page.locator('tbody .approval-actions-sticky').first().boundingBox();
  expect(Math.abs(before.x-after.x)).toBeLessThanOrEqual(1);
  await page.screenshot({path:`${dir}/sticky-${width}.png`,fullPage:false});

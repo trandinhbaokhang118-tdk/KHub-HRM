@@ -1,6 +1,6 @@
 import "./payroll-table.css";
 import { MoreHorizontal, RotateCcw, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { PayrollActions } from "./PayrollActions";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -119,6 +119,18 @@ export function PayrollPage({
         localInput(new Date().toISOString()).slice(0, 7),
     ),
     [page, setPage] = useState(1);
+  const calculationOpened = useRef(false);
+  useEffect(() => {
+    if (
+      !access.data ||
+      calculationOpened.current ||
+      new URLSearchParams(window.location.search).get("calculate") !== "1"
+    )
+      return;
+    calculationOpened.current = true;
+    if (access.data.enabled) setPicker(true);
+    else setUpgrade(true);
+  }, [access.data]);
   const [picker, setPicker] = useState(false),
     [search, setSearch] = useState(""),
     [employeePage, setEmployeePage] = useState(1),

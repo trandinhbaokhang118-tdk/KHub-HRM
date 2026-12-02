@@ -298,3 +298,11 @@ def assign_all(info):
     assert r.status_code == 200, r.text
 
     return r.json()
+
+
+@pytest.fixture(autouse=True)
+def isolated_mfa_pause(monkeypatch, tmp_path):
+    # A local development pause must never silently disable MFA in the suite.
+    from backend.app import config
+
+    monkeypatch.setattr(config, "MFA_PAUSE_FILE", tmp_path / "mfa-login-paused")

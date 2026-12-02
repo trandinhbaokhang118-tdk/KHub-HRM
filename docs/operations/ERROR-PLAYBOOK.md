@@ -1597,3 +1597,162 @@ Command Python/Add-Content dùng frontend/ khi workdir đã là frontend gây Fi
 
 ## ERR-100 Kiểm tra form hồ sơ trùng tên nút Công việc —02/12/2026
 - node scripts/verify-personal-profile.mjs: strict mode do Công việc trùng sidebar và tab. Đây là locator fixture, không phải lỗi mở form. Scope locator vào navigation Thông tin cá nhân, chạy lại. PostgreSQL account profile đã 1passed10.65s.
+ERR-100 cập nhật: browser fixture sau scope locator pass1440/390; tra cứu rg positional scripts/*profile* tái diễn ERR-017, sửa dùng rg --files. Ruff phát hiện import conftest.post dư trong test mới, đã bỏ. ESLint cảnh báo export constants trong TSX, đã tách personal-profile-fields.ts. Phiên command cũ không còn (Unknown process id), chạy lại check thay vì suy pass. Local schema đã0051/runtime SELECT INSERT UPDATE true, không đổi dữ liệu người dùng.
+ERR-100 resolved: browser cuối1440/390 pass save/history/6sectiondialogs/error-preservesform/nooverflow/no pageerrors. Typecheck, ESLint, Ruff exit0; local migration0051/runtimegrants confirmed. Tránh lặp scope locator theo vùng và dùng rg --files thay glob positional Windows.
+
+## ERR-101 Số đếm yêu cầu thiếu nền trước khi tải trang approvals —02/12/2026
+- Triệu chứng người dùng: số2 nhỏ sau chữ không có nền, thay đổi khi load/chuyển trang.
+- Nguyên nhân xác minh source: approval-dot và sidebar alignment khai báo trong approvals-inbox.css của route lazy, shell App luôn render badge nhưng CSS chưa tải.
+- Sửa: chuyển nguyên style badge và sidebar alignment vào sidebar-layout.css dùng chung; không đổi total/API/approval. Không tạo duplicate rule.
+
+## ERR-102 Menu owner mobile bị che và mất khi chuyển trang —02/12/2026
+- Triệu chứng: menu không neo đáy, mất khi rời trang chủ.
+- Nguyên nhân xác minh source: nav đặt trong Dashboard, bên trong route-scene có animation transform fill-mode both; route unmount gỡ luôn nav, transform tạo containing block cho fixed.
+- Sửa: đưa nav thành con trực tiếp shell owner, CSS global, active theo NavLink, safe-area và padding nội dung. Đang kiểm chứng browser.
+- Tra cứu nhầm RouteTransition.tsx không tồn tại: ERR-017 tái diễn; tìm đúng .route-scene trong auth-experience.css.
+`nERR-102 kiểm chứng: Edge trong sandbox đóng lúc launch (crashpad pipe); đã yêu cầu chạy ngoài sandbox. Chưa có results.json vì launch trước khối try, không suy pass. git diffcheck exit0.
+
+ERR-102 xác nhận: Edge ngoài sandbox exit0,360/390 chuyển4mục/scroll/reload, bottom=viewport844 và hit-testtrue; không pageerror. TypeScript/ESLint exit0. Tránh đặt fixed nav bên trong route có transform hoặc component chỉ mount ở home. Evidence docs/verification/owner-bottom-nav-2026-12-02/results.json.
+
+02/12 owner tasks: ERR-017 tái diễn rg positional Settings* lỗi123; đã dùng file/thư mục cụ thể. Không sửa môi trường.
+
+02/12 owner tasks: Prettier check sau tăng hitarea44px báo owner-tasks.css chưa format do Python đọc/ghi newline. Chạy prettier --write rồi check lại; không lỗi sản phẩm, tránh ghi file sau bước format cuối.
+
+Owner tasks formatting xác nhận cuối: Prettier check exit0 sau write, browser rerun exit0.
+
+## ERR-103 Tài khoản quản lý mobile mở sai trang —02/12/2026
+- Triệu chứng người dùng: mục Tài khoản quản lý cơ sở mobile khác tài khoản nhân viên.
+- Nguyên nhân source: owner nav trỏ /account/profile, route /employee/account chỉ nhận employee không quản lý.
+- Sửa: owner nav dùng /employee/account và route chia sẻ MobileAccount cho owner/employee, giữ admin riêng. Scope mobile manager-account-shell bỏ chrome desktop; hồ sơ owner dùng /account/profile riêng, nhân viên giữ own profile. Không đổi role/API/quyền.
+- Thao tác: đoán OwnerMobileNav.tsx không tồn tại; xác định nav inline App.tsx bằng rg (ERR017).
+ERR-103 kiểm chứng: fixture đầu kỳ vọng2radio nhưng source locale hiện4ngônngữ; không lỗi sản phẩm. Đổi kiểm thử panel/ngôn ngữ hiện hữu, không hạ sửa tính năng locale ngoài scope.
+
+## ERR-104 Nút lưu WiFi bị menu đáy che —02/12/2026
+- Triệu chứng: ảnh `owner-mobile-wifi-2026-12-02/form-390.png` sau chạy fixture cho thấy nút Lưu bị menu owner che một phần.
+- Nguyên nhân xác minh: CSS fixed bottom46px của nút nhỏ hơn chiều cao menu đáy owner hiện hành.
+- Sửa: đặt nút trên vùng menu và safe-area, tăng khoảng trống form. Xác nhận bằng chạy lại fixture và xem ảnh; kết quả ghi trong STATUS.
+- Tránh lặp: kiểm tra vị trí/hit-test nút cố định sau khi thêm navigation mobile.
+ERR-103 resolved: sharedaccount route/nav/shell đã sửa. Edge owner/manager/employee360/390 pass; Typecheck và ESLint exit0, focused diffcheck exit0. Không đổi permission/backend.
+ERR-103 bổ sung theo người dùng: vùng tên owner còn navigate /account/profile khác user. Đã bỏ điều hướng riêng, dùng modal mobile chung, query owner account/profile chuyển về cùng viewmodel; history owner account/profile-history; sửa basic/additional lưu account API không gọi profile-requests. Avatar switch chung không thay semantics. Home owner/manager /app. Đang kiểm tra.
+
+02/12 owner home: ERR-017 tra cứu payroll_policies.py không tồn tại; tìm bằng rg --files xác nhận payroll_policy.py. Không thay môi trường.
+ERR103 xác nhận bổ sung: owner avatar switch/name modal3tabs giống employee tại360/390; saveadditional dùng ownerPUT/feedback thànhcông không POSTprofile-requests,6role/viewportcases pass; Typecheck/ESLint/diffcheck exit0.
+
+## ERR-105 Fixture kiểm tra tổng quan owner thiếu contract phiếu lương —02/12/2026
+- Command node scripts/verify-owner-home-totals.mjs: không thấy dialog sau mở quy trình tính lương; fixture chỉ có số tổng, thiếu id/status/snapshot.days cho PayrollPage. Đang sửa fixture theo kiểu Payslip thực; chưa xác nhận nguyên nhân runtime cuối.
+- Lệnh xem work390 không có file do suite dừng tại360; đã xem ảnh work360. Không suy suite pass.
+- Python read_text mặc định cp1252 bị UnicodeDecodeError trước khi sửa fixture; chạy lại explicit utf-8. ESLint warning export helper trong TSX: bỏ export vì helper chỉ dùng nội bộ.
+
+ERR-105 xác nhận cuối: thêm id/employee_id/name/month/version/status/snapshot.seconds/days và employees pagination đúng contract; browser rerun360/390 exit0, picker hiện và pageerrors rỗng. Không thay sản phẩm để né fixture. ESLint helper không export exit0, TypeScript exit0. Tra cứu báo cáo xác nhận router /hr-reports, đã nối đúng prefix trước browser nghiệmthu. Không suy screenshot thiếu thành lỗi sản phẩm; chỉ đọc ảnh sau suite tạo file.
+02/12/2026 — ERR-017/ERR-092 tra cứu Yêu cầu: positional glob pages/*Request*, Approvals* lỗi123 PowerShell; đọc nhầm ApprovalsInbox.tsx. Đã tìm file thật Approvals.tsx qua rg --files. Lượt ghi CSS/docs dùng đường dẫn root khi cwd frontend thất bại không ghi file; chạy lại từ root thành công. Tránh lặp: kiểm tra cwd, dùng file/thư mục đã xác minh.
+## ERR-106 Panel lọc owner kế thừa animation modal căn giữa —02/12/2026
+- Triệu chứng: ảnh fixture filter-390 cho thấy panel bị dịch ra ngoài cạnh trái trong frame mở, mặc dù checks visibility qua.
+- Nguyên nhân: oam-sheet bỏ transform căn giữa nhưng kế thừa animation modal-in của modal chung, keyframe dùng translate(-50%,-50%).
+- Sửa: tắt animation cho sheet scoped; thêm assertion bounding box và chụp lại. Không đổi modal chung. Kết quả xác nhận bổ sung STATUS.
+- Tránh lặp: kiểm tra bounds dialog và xem ảnh, không chỉ isVisible.
+
+## ERR-106 Nút quay lại hồ sơ mobile có màu viền đỏ —02/12/2026
+- Theo phản hồi: bỏ back ở header Tài khoản; back trong profile sau bấm vùng tên bị action-button style đỏ.
+- Source: ma-profile-top-back mới đặt color, chưa reset background/border/hover của button global.
+- Sửa: bỏ EmployeeBackButton trên trang tài khoản; profile back giữ44px, border0/nềntransparent/textđen cho normal/hover/active/focus, focus-visible xanh. Không đổi nút back form/route khác. Đang kiểm chứng.
+ERR-017 bổ sung owner approvals: patch fixture Python mặc định cp1252 đọc UTF8 gặp UnicodeDecodeError; không ghi file. Chạy lại read_text/write_text encoding=utf-8 thành công, browser fixture exit0.
+ERR-106 resolved: Edge6cases360/390 confirmed noaccountheaderback and neutralprofileback normal/hover(border0,transparent,black); profile/save regressionpass. ESLint/Prettier passed. Evidence docs/verification/manager-mobile-account-2026-12-02/results.json và script assertions.
+ERR106 bổ sung avatar switch: reset modal-back scoped neutral normal/hover/focus, bỏ mô tả đăngxuất, CTA Thêm tài khoản/UserRoundPlus dùng luồng kếtthúcphiên hiệncó rồi đăngnhập; chưa multisession. Không thực hiện logout thật. Đang kiểmtra.
+## ERR-107 Trang con Tài khoản owner trở lại header quản lý —02/12/2026
+- Triệu chứng người dùng: vào các mục Tài khoản role chủ còn header đen cũ, khác user.
+- Nguyên nhân xác minh: manager-account-shell chỉ match /employee/account; links Bảo mật, Thông báo, Bản tin chuyển route khác nên mất shell. Panel Modal trong MobileAccount đã dùng chung renderer cho cả role; không thay scope dữ liệu owner thành employee.
+- Sửa: mở rộng shell tới3route con, header mobile chung back Tài khoản/home theo role, ẩn chrome cũ và heading trùng; desktop giữ nguyên. Đang kiểm chứng browser.
+- Tránh lặp: duyệt link ra khỏi hub khi kiểm shell, kiểm tra owner/employee cả trang con thay vì chỉ modal profile.
+ERR-107 kiểm chứng lượt đầu: verify-account-subpages.mjs timeout tại nút Ngôn ngữ do accessible name gồm Tiếng Việt; exact Ngôn ngữ không match. Đổi locator regex tên label, không đổi sản phẩm để chiều test. Đọc ảnh trước khi fixture sinh file bị file-not-found, tiếp đọc sau khi command hoàn tất.
+
+## ERR-108 Kiểm chứng nút Lưu cấu hình quỹ —02/12/2026
+- node scripts/verify-payroll-fund.mjs: assertion save inviewport thất bại sau fill/screenshot. Đang kiểm ảnh để phân biệt sticky mobile và desktop cần cuộn, chưa kết luận nguyên nhân.
+- PostgreSQL1passed20.25s; local migration0052 và grants true. ERR017 tra cứu glob Owner* Windows tái diễn, chuyển rg folder -g.
+ERR108 xác minh: ảnh360/390 có Lưu fixed đúngviewport; failure là1440 desktop Lưu normalflow cầnscroll khi form dài. Sửa fixture scroll desktop, giữ yêu cầu sticky mobile. Bổ sung header18px/nowrap360 tránh xuốngdòng, paddingbottomform80 để đọcghi chú khôngbịCTAche.
+ERR108 resolved: fixture cuối360/390/1440 pass save/reload/version/scope/cycles/nooverflow/noerrors; form390 đã xem; mobilefixedCTA không che đọc nội dung khi cuộn vì paddingbottom80. Không đánh đồng desktop normalflow với lỗi fixedmobile.
+ERR017 bổ sung lượt responsive: rg dùng -- trước -g khiến -g/glob thành path; command báoerror123, chỉtra cứu khôngsửa file. Chạy search đúng folder/options riêng. Không claim command lỗi là pass.
+## ERR-108 Viền focus lồng bên trong trường hồ sơ mobile —02/12/2026
+- Triệu chứng ảnh người dùng: trường số tài khoản có khung ngoài và thêm khung nhỏ khi nhập.
+- Nguyên nhân xác minh: label ma-basic-editor đã có border; input border0 vẫn kế thừa box-shadow focus toàn cục trong styles.css.
+- Sửa: reset border/outline/shadow cho control bên trong label editor và composite search; đưa focus-within lên khung ngoài, không bỏ keyboard focus của nút/control độc lập. Đang xác nhận browser.
+- Tránh lặp: kiểm computed style khi focus cả input và wrapper của composite field.
+ERR108 xác nhận: fixture cả6case owner/manager/employee360/390 exit0, computed style 8input/case không inner border/shadow/outline, outer focus giữ. Đã xem ảnh owner390; nhập fixture không submit. Prettier/diffcheck exit0.
+
+## ERR-109 Typecheck huy hiệu tin nhắn thiếu import —02/12/2026
+- npm run typecheck: TS2304 useEffect chưa import EmployeeServices.tsx. Thêm import, chạy lại; guard không mark-read khi đang vận hành/subpage hoặc documenthidden. Không coi testbrowser badge là chứng minh typecheck.
+- Tra cứu đoán operations.ts không tồn tại, dùng sourceEmployeeServices tìmuseOperations (ERR017).
+ERR109 resolved: TypeScript exit0 sau importuseEffect, ESLinttargetedexit0; PG1pass vàbrowser6casespass nhưSTATUS. Không che lỗi typecheck bằng fixturepass.
+## ERR-109 Fixture người nhận giao việc tự động không match tên —02/12/2026
+- Command: node scripts/verify-automatic-task-editor.mjs, timeout tìm exact Test Employee.
+- Nguyên nhân: label người nhận chứa tên và mã E01, locator text exact không match nội dung cả span. Dùng radio có accessible name chứa tên; không thay dữ liệu/quyền sản phẩm.
+- Xem ảnh phát hiện fieldset kế thừa khung toàn cục, reset scoped tre-kinds. Đang xác nhận lại.
+02/12 admin console: Get-Content dùng đồng thời -Raw và -TotalCount trả lỗi tham số trước khi đọc fixture; bỏ -TotalCount khi cần toàn file, không ảnh hưởng source. Thuộc lỗi thao tác tra cứu ERR-017; không coi command là pass.
+02/12 admin operations: ERR-017 tái diễn đọc đoán deps.py và test_mfa.py không tồn tại; tra cứu security.py và test files thực. Không ghi sản phẩm trong lệnh lỗi; kiểm đường dẫn bằng rg --files trước đọc.
+02/12 admin AC02 — ERR-093/ERR-102 tái diễn: node scripts/verify-admin-console.mjs Edge launch trong sandbox đóng với crashpad TransactNamedPipe 0x6D; chưa chạy assertion UI. Agent thực hiện lại ngoài sandbox theo quyền, chưa suy pass.
+02/12 AC02 ERR-017 tái diễn lần2: lại ghép Get-Content -Raw với -TotalCount khi đọc admin_operations; lệnh đọc thất bại, không sửa file. Dùng chỉ -TotalCount hoặc chỉ -Raw cho các bước tiếp theo.
+02/12 AC02 ERR-017: đoán tên0055_admin_accounts.py không tồn tại; agent đang tạo migration tên khác. Dùng rg --files backend/migrations/versions để lấy tên thật; không ảnh hưởng migration.
+
+02/12 admin settings — ERR-017 tái diễn tra cứu: đoán backend/app/deps.py và backend/tests/test_branches.py không tồn tại, rg báo os error2; không ghi source trong lệnh tra cứu. Đã xác định dependency tại security.py và helper admin tại test_organizations.py. Tránh lặp: dùng rg --files trước khi đọc tên file chưa xác minh.
+02/12 AC02 kiểm ảnh backup390: component vận hành dùng ac-scope-note flex khiến3đoạn dàn cột hẹp, danh sách kế thừa reset mất số. Đã đổi scoped aca-health grid và ol decimal. Không thay CSS chung. Verify rerun và xem ảnh cuối trước kết luận.
+
+## ERR-110 Admin vận hành dàn đoạn trạng thái thành cột hẹp —02/12/2026
+- Evidence: admin-platform-2026-12-02/backup-390.png từ fixture pass nhưng xem ảnh thấy trạng thái3cột hẹp và danh sách mất số.
+- Nguyên nhân source: dùng class ac-scope-note flex chung; ol bị reset toàn cục.
+- Sửa: class aca-health grid riêng, scoped ol decimal; chờ chạy lại fixture/xem ảnh. Không sửa style chung.
+- Tránh lặp: xem screenshot sau assertion nooverflow; không xem nooverflow là đủ chứng minh readability.
+- ERR-017 bổ sung: đoán runner scripts/run-admin-platform-tests.py chưa có, đọc thất bại; hỏi agent tên thật và dùng rg --files trước khi đọc.
+- ERR-092 tái diễn: Add-Content docs từ cwd frontend thất bại, chưa ghi file; chạy lại từ root. Formatting frontend trong command đã exit0.
+02/12 admin console tests: ERR-094/017 thao tác Python -c sửa runner bị quote PowerShell SyntaxError trước khi ghi; đã dùng apply_patch tạo runner đúng scripts/run-admin-console-tests.py. Lượt sandbox kết nối PostgreSQL127.0.0.1:55432 Win10013 Permission denied; lần escalated bị ngắt, không nhận kết quả; chạy lại plain vẫn denied. Không có chứng cứ PG pass từ các lệnh này; chuyển root chạy host fullaccess. Không reset/xóa userDB.
+02/12 AC02 ERR-001: docker ps báo thiếu dockerDesktopLinuxEngine; PostgreSQL55432 TCP probe0 và PG4tests pass trên host, không cần khởi động/reset Docker. Tra cứu pg_dump qua Program Files/PostgreSQL không tồn tại(ERR017), dùng inventory/tiến trình để xác định binary. ERR017 bổ sung đoán0056_admin_audit_immutability.py sai; rg --files xác định0056_platform_audit_immutable.py.
+
+
+## ERR-111 Trang tài khoản lỗi 500 do thiếu users.admin_version —02/12/2026
+
+- Trạng thái: đã xác minh nguyên nhân; chưa thay đổi database trong lượt kiểm tra.
+- Triệu chứng: ảnh người dùng tại `/account/profile` hiển thị “Lỗi 500 / Chưa thể đăng nhập”.
+- Bằng chứng: `.run/postgres.log` lúc 12:17:39, 12:17:51, 12:18:08 và 12:18:27 (+07) ghi `column users.admin_version does not exist` khi SELECT User. Truy vấn chỉ đọc bằng SQLAlchemy với DATABASE_URL hiện tại: alembic_version=`0053`, information_schema xác nhận thiếu cột public.users.admin_version. Model hiện tại dùng cột này; migration `0055_admin_account_controls.py` thêm cột, phụ thuộc 0054.
+- Kiểm tra: backend cổng 8000 và Vite 5173 đang listen; POST `/api/v1/auth/refresh` qua Vite không cookie trả 401 đúng dự kiến, chưa xác nhận phiên thật của người dùng. Không coi 401 này chứng nhận lỗi đã sửa.
+- Hướng sửa: đồng bộ migration database local với source sau khi chốt các migration 0054–0056 đang nằm trong worktree; không reset/xóa database. Lượt này chỉ chẩn đoán theo yêu cầu.
+- Tránh lặp: kiểm tra revision database trước khi chạy model mới; sau migration xác nhận cột và đăng nhập/tải hồ sơ bằng phiên thật.
+- Môi trường phụ: docker compose ps báo thiếu pipe dockerDesktopLinuxEngine (ERR-001 tái diễn); backend native vẫn phản hồi nên chưa có bằng chứng Docker là nguyên nhân lỗi này. Không áp hướng sửa socket ERR-002.
+- Thao tác: ERR-017 tái diễn khi dùng wildcard positional frontend/src/auth* trên Windows; đã thay bằng rg trên thư mục với -g, không ảnh hưởng source.
+ERR110 resolved: node scripts/verify-admin-platform.mjs chạy lại390/1440 exit0, đã xem backup390 xác nhận các trạng thái thành hàng dọc và danh sách1–5 rõ ràng; nooverflow/noerrors. ERR093: host fullaccess chạy Edge thành công. Suite cũ thiếu mock /admin/overview làm empty assertion fail, đã cập nhật contract fixture; rerun toàn suite exit0, MFA/empty/error/retry pass, không sửa sản phẩm để né fixture. PG suite4passed53.90s/2deprecationwarnings, local schema0053→0056 có backup archive/checksum trước migration, chưa restore thử.
+02/12 AC02 Prettier check báo AdminAccounts sau thêm invalidationcache2dòng chưa format; chạy write/check lại. Lệnh diffcheck ghép với frontendcwd dùng rootpath không kiểm file mong muốn; chạy lại riêng từroot để tránh falsepass(ERR092). Không thay cấu hìnhGit.
+
+
+## ERR-112 Dev giữ dịch vụ nền khiến không thấy terminal và trùng cổng —02/12/2026
+- Trạng thái: đang xử lý theo yêu cầu mở mỗi dịch vụ trong terminal riêng.
+- Triệu chứng: migration thành công nhưng Uvicorn mới lỗi Win10048 cổng8000; người dùng không thấy terminal backend cũ.
+- Nguyên nhân xác minh: dev.ps1 bỏ qua backend/frontend khi cổng đã dùng và worker khi đã chạy. Inventory xác nhận backend workspace reload tree2324→25696, frontend4828 và worker25480→22164 đang tồn tại; không thể tạo lại cửa sổ cho console của process cũ chỉ bằng skip.
+- Acceptance: dev thay thế đúng process tree ứng dụng của workspace; từ chối cổng thuộc process ngoài workspace; mở terminal riêng có tiêu đề cho Backend/Frontend/Worker và PostgreSQL log. Giữ nguyên cluster/database, không migration tự động.
+02/12 AC02 ERR-026 tái diễn: npm run build qua tsc tới Vite transforming, chưa chốt sau nhiều phút. Quan sát node23924 riêng build CPU304s/RSS3.04GB, freeRAM503MB/tổng16069MB. Định dừng ownbuild nhưng Stop-Process báo PID23924 đã không còn; poll session53588 nhận exit1 không thêm diagnostic. Không có bằng chứng agent đã dừng được process hoặc xác minh nguyên nhân exit1. Không dừng Vite dev/userprocess/VM; không gọi RAM là nguyên nhân đã chứng minh hoặc buildpass. TypeScript/ESLint/Ruff/PG4/browser3901440 đãpass độc lập. Tiếp: chạy productionbuild khi máy đủRAM, không lấy dist cũ nghiệmthu.
+
+02/12 ERR-112 xác nhận: sửa dev.ps1 + scripts/dev-service.ps1. PowerShell AST parser không diagnostic; chạy .\dev.ps1 exit0, giữ PostgreSQL hiện hữu, dừng đúng app trees đã xác minh và tạo4PowerShell -NoExit với Service riêng. Backend mới31532/9236, worker3884/21360, frontend HTTP200; GET /api/health HTTP200 statusok. Probe backend ngay sau launch chưa kết nối trong lúc startup, probe sau startup200. Không xem launch asynchronous là readiness. git -c core.whitespace=cr-at-eol diff --check -- dev.ps1 APP_README.md exit0. Chưa xác nhận trực quan cách Windows Terminal hiển thị cửa sổ trên desktop người dùng; process của cả4terminal đã tồn tại. Không migration/reset/đổi role trong task này. ERR111: người dùng đã chạy migration thành công trước lượt này; chưa nghiệm thu hồ sơ với phiên thật.
+02/12 ERR-017 kiểm format scrollbar approvals: Prettier check lượt đầu báo style do thiếu dòng trống trước comment block thêm; chạy write và check lại exit0, focused diffcheck exit0. Không lỗi sản phẩm.
+02/12 ERR017 tra cứu lời mời: đoán scripts/run-employee-records-tests.py không tồn tại và positional docs/operations/EMPLOYEE* lỗi123. Đã rg --files tìm KHUB-EMAIL.md và đọc test/worker hiện có, không sửa môi trường.
+
+
+## ERR-113 Bảng duyệt chưa cố định cột nhân viên và số thứ tự —02/12/2026
+- Theo ảnh người dùng, cột #/Nhân viên phải đứng yên cùng Thao tác khi cuộn nội dung ngang. Source chỉ sticky cột thao tác, hai cột thời gian tách rời.
+- Đang sửa chung Approvals/CSS cho tất cả category, ghép ngày+ca và khoảng giờ; không đổi API/quyền/duyệt.
+- Kiểm chứng lần đầu verify-approval-sticky.mjs fail rowheight68>64 sau thêm ngày dưới ca: small kế thừa margin-top7px. Sửa scoped margin ngày xuống2px, giữ tiêu chí hàng gọn; đang chạy lại.
+
+ERR113 kiểm tra tiếp: verifier cũ ở360 tìm columnheader Nguồn nhưng owner mobile hiện dùng card và ẩn bảng desktop (approval-mobile-mode). Giữ luồng card mobile hiện có; đổi verifier sticky sang1440/1024 cho bảng thực sự hiển thị. Không dùng pass desktop để chứng nhận mobile card.
+
+ERR113 verifier mọi category: lượt cũ mobile390 timeout do card như trên; lượt thêm đo boundingBox trước query mới ổn định nhận null khi loading thay bảng. Chờ empty/pinned visible trước đo, không sửa sản phẩm để né fixture timing.
+
+ERR113 resolved local: verify-approval-sticky.mjs1440/1024 exit0 kiểm cả4cột header/body đứng yên, không chồng, cột giữa di chuyển, selection/pagination/partialfailure/retry. verify-approval-empty-all.mjs18category×2viewport exit0 sau đo geometry cùng DOM trong một evaluate tránh remount giữa hai RPC. Đã xem sticky1440 screenshot. Typecheck+ESLint Approvals exit0; Prettier2file và scoped diffcheck exit0. Evidence docs/verification/approval-sticky-2026-12-02 và approval-empty-all-2026-12-02. Không tác động backend hoặc duyệt dữ liệu thật.
+## ERR-110 Kiểm schedule redesign chờ lazy route quá ngắn —02/12/2026
+- Fixture đầu đợi5s không thấy schedule-workspace, snapshot còn Đang mở nội dung; chưa kết luận lỗi sản phẩm. Tăng đợi30s, đang kiểm lại.
+- ERR017: chạy npx --prefix frontend eslint từ root không tìm eslint.config; chạy lại đúng cwd frontend.
+ERR110 tiếp: overview test hasText tổng giờ match thêm2dòng thường/tăngca sau đổi label; dùng exact dt. Đã thấy total5h đúng; không sửa số liệu để chiều test.
+02/12 landing story — ERR-093 tái diễn: node scripts/verify-landing-story.mjs không mở được Edge trong sandbox, crashpad TransactNamedPipe 0x6D trước assertion. Thực hiện lại ngoài sandbox; chưa kết luận lỗi sản phẩm.
+02/12 ERR-093 landing story resolved verification: chạy cùng script ngoài sandbox exit0 ở360/768/1440; arrows/keyboard/mouse drag/nooverflow/pageerrors đều pass. Không thay launcher hoặc dữ liệu sản phẩm. Ảnh và results trong docs/verification/landing-story-2026-12-02.
+02/12 MFA pause ERR017 tra cứu frontend/src/Auth.tsx và test_mfa_security.py không tồn tại; rg --files xác nhận pages/Auth.tsx và test_login_mfa_step.py, không sửa file từ các lệnh tra cứu lỗi.
+02/12 MFApause RuffE402: thêm import trước module docstring google_auth và cuối config làm lintfail; chuyển vào importgroup đầu, chạy lại. Không suppressrule. Tests tách marker tmp để pause local không làm mất kiểm chứng MFA mặc định.
+02/12 MFApause test lượt2 được khởi chạy khi lượt1 chưa xong trên cùng isolatedDB, lượt2 báoE; chưa có traceback để chốt nguyên nhân, không sửa auth/fixture để né. Lượt1 4passed52.51s. Chạy lại tuần tự sau khi cả2kếtthúc.
+02/12 MFApause xác minh lỗi lượt2: fixture duplicate users.login manager trong lúc2suite cùngDB; không lỗi đăngnhập sản phẩm. Rerun tuần tự5test sau kếtthúc cả2suite, không thay uniqueconstraint.
+MFApause rerun tuần tự resolved:5passed36.77s/2deprecationwarnings; không còn duplicatefixture. Ruff imports đã sửa và exit0, không tắt rule hoặc sửa uniqueconstraint.
+02/12 adminbrand browser: preview admin-design.html không nạp token --font-sans của app; font-family var không fallback khiến nút TimesNewRoman. Khắc phục scoped admin fallback cùng stackSF/system hiện hữu, không thêmfont ngoài. Chạy lại browser3901440.
+02/12 adminbackup ERR017: Get-Content dùng -Raw và -TotalCount cùng lúc thất bại trước đọcschemas; sửa chỉ-TotalCount, không thay code vì lỗi tra cứu.
+02/12 AC03 ERR092 lệnh Ruff chạy cwdfrontend không thấy .venv; chưa kiểm Ruff, rerun từroot. Subagents dừng do usage/network, root tiếp tục các file dangdở; không coi taskagent là đã hoàn tất.

@@ -11,10 +11,8 @@ import { Avatar, ErrorBox, Loading, Button } from "../components";
 import { useWorkspace } from "../workspace";
 import { api } from "../api";
 import "./personal-profile.css";
-import {
-  PersonalProfileEditor,
-  profileSections,
-} from "./PersonalProfileEditor";
+import { PersonalProfileEditor } from "./PersonalProfileEditor";
+import { profileSections } from "./personal-profile-fields";
 const EditContext = createContext<((title: string) => void) | null>(null);
 
 type Profile = {
@@ -172,57 +170,138 @@ export function PersonalProfilePage() {
           <EditContext.Provider value={me.role === "owner" ? setEditing : null}>
             <div className="personal-sections">
               {tab === "history" ? (
-                <Card title="Lịch sử hoạt động">
-                  {history.isLoading ? (
-                    <Loading variant="list" label="Đang tải lịch sử…" />
-                  ) : history.error ? (
-                    <ErrorBox
-                      error={history.error}
-                      retry={() => void history.refetch()}
-                    />
-                  ) : history.data?.items.length ? (
-                    <>
-                      <ol className="personal-history">
-                        {history.data.items.map((item) => (
-                          <li key={item.id}>
-                            <strong>
-                              Cập nhật{" "}
-                              {Object.entries(profileSections)
-                                .find(
-                                  ([, spec]) => spec.key === item.section,
-                                )?.[0]
-                                .toLocaleLowerCase("vi") || "hồ sơ"}
-                            </strong>
-                            <time>
-                              {new Intl.DateTimeFormat("vi-VN", {
-                                dateStyle: "medium",
-                                timeStyle: "short",
-                                timeZone: "Asia/Ho_Chi_Minh",
-                              }).format(new Date(item.created_at))}
-                            </time>
-                          </li>
-                        ))}
-                      </ol>
-                      <div className="row-actions">
-                        <Button
-                          disabled={historyPage === 1}
-                          onClick={() => setHistoryPage(historyPage - 1)}
-                        >
-                          Trước
-                        </Button>
-                        <span>Trang {historyPage}</span>
-                        <Button
-                          disabled={historyPage * 30 >= history.data.total}
-                          onClick={() => setHistoryPage(historyPage + 1)}
-                        >
-                          Sau
-                        </Button>
-                      </div>
-                    </>
-                  ) : (
-                    <NoData text="Chưa có hoạt động cập nhật hồ sơ được ghi nhận" />
-                  )}
-                </Card>
+                <>
+                  <div className="personal-activity-cards">
+                    {[
+                      ["Thử việc", "Chưa có dữ liệu thử việc"],
+                      ["Thay đổi lương", "Chưa có dữ liệu"],
+                      ["Thay đổi chi nhánh", "Chưa có dữ liệu"],
+                      ["Thay đổi bộ phận", "Chưa có dữ liệu"],
+                    ].map(([title, text]) => (
+                      <Card key={title} title={title}>
+                        <div className="personal-activity-empty">
+                          <svg
+                            width="180"
+                            height="128"
+                            viewBox="0 0 180 128"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M18 100L42 34L86 19L153 57L166 106Z"
+                              fill="#f5f6f7"
+                            />
+                            <path
+                              d="M52 26L85 37L74 78L40 66Z"
+                              fill="#eceff1"
+                            />
+                            <path
+                              d="M82 16L116 28L101 70L69 57Z"
+                              fill="#f1f3f4"
+                            />
+                            <path
+                              d="M31 56Q29 50 37 50H76L84 59H137L129 114H39Z"
+                              fill="#bfd7e6"
+                            />
+                            <path
+                              d="M109 57H141L132 108Q130 116 119 114Z"
+                              fill="#90b3c9"
+                            />
+                            <path
+                              d="M64 77L83 96M83 77L64 96"
+                              stroke="#eaf3f8"
+                              strokeWidth="5"
+                            />
+                            <circle cx="145" cy="35" r="7" fill="#d7ac8b" />
+                            <path
+                              d="M140 29Q144 17 150 29L151 42L142 41Z"
+                              fill="#3d4a50"
+                            />
+                            <path
+                              d="M139 43L151 42L157 66L139 70Z"
+                              fill="#e9bd7a"
+                            />
+                            <path
+                              d="M140 68L155 66L153 99L139 100Z"
+                              fill="#626f76"
+                            />
+                            <path
+                              d="M141 98L138 116M152 98L156 116"
+                              stroke="#bd9276"
+                              strokeWidth="4"
+                            />
+                            <path
+                              d="M132 117H143M151 117H162"
+                              stroke="#48565e"
+                              strokeWidth="3"
+                            />
+                            <path
+                              d="M18 113L15 104M20 117L27 112"
+                              stroke="#eea34a"
+                              strokeWidth="3"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                          <p>{text}</p>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                  <details className="personal-audit-details">
+                    <summary>Nhật ký cập nhật hồ sơ</summary>
+                    <Card title="Nhật ký cập nhật hồ sơ">
+                      {history.isLoading ? (
+                        <Loading variant="list" label="Đang tải lịch sử…" />
+                      ) : history.error ? (
+                        <ErrorBox
+                          error={history.error}
+                          retry={() => void history.refetch()}
+                        />
+                      ) : history.data?.items.length ? (
+                        <>
+                          <ol className="personal-history">
+                            {history.data.items.map((item) => (
+                              <li key={item.id}>
+                                <strong>
+                                  Cập nhật{" "}
+                                  {Object.entries(profileSections)
+                                    .find(
+                                      ([, spec]) => spec.key === item.section,
+                                    )?.[0]
+                                    .toLocaleLowerCase("vi") || "hồ sơ"}
+                                </strong>
+                                <time>
+                                  {new Intl.DateTimeFormat("vi-VN", {
+                                    dateStyle: "medium",
+                                    timeStyle: "short",
+                                    timeZone: "Asia/Ho_Chi_Minh",
+                                  }).format(new Date(item.created_at))}
+                                </time>
+                              </li>
+                            ))}
+                          </ol>
+                          <div className="row-actions">
+                            <Button
+                              disabled={historyPage === 1}
+                              onClick={() => setHistoryPage(historyPage - 1)}
+                            >
+                              Trước
+                            </Button>
+                            <span>Trang {historyPage}</span>
+                            <Button
+                              disabled={historyPage * 30 >= history.data.total}
+                              onClick={() => setHistoryPage(historyPage + 1)}
+                            >
+                              Sau
+                            </Button>
+                          </div>
+                        </>
+                      ) : (
+                        <NoData text="Chưa có hoạt động cập nhật hồ sơ được ghi nhận" />
+                      )}
+                    </Card>
+                  </details>
+                </>
               ) : tab === "personal" ? (
                 <>
                   <Card title="Thông tin cơ bản">

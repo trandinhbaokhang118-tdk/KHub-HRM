@@ -115,6 +115,7 @@ export function EmployeeInvitationForm({
     <Modal
       open
       wide
+      className="employee-invitation-modal"
       title={result ? "Lời mời đã tạo" : "Thêm mới lời mời"}
       onClose={() => {
         if (!busy) onClose();
@@ -142,14 +143,14 @@ export function EmployeeInvitationForm({
           <ErrorBox error={refs.error} retry={() => refs.refetch()} />
         ) : (
           <Form
-            label="Tạo lời mời"
+            label="Gửi lời mời"
             footer={
               <>
                 <label className="checkbox">
                   <input type="checkbox" required />
                   Tôi xác nhận thông tin và có quyền mời nhân viên.
                 </label>
-                <Button variant="secondary" onClick={onClose}>
+                <Button variant="secondary" disabled={busy} onClick={onClose}>
                   Quay lại
                 </Button>
               </>
@@ -215,6 +216,7 @@ export function EmployeeInvitationForm({
                   type="tel"
                   required
                   maxLength={20}
+                  pattern="(0[0-9]{8,10}|[+][0-9]{8,15})"
                   placeholder="Nhập số điện thoại"
                 />
               </Field>
@@ -306,8 +308,9 @@ export function EmployeeInvitationForm({
               Nhân viên thử việc
             </label>
             <p className="employee-salary-note">
-              Tạo hồ sơ và mã mời trong cùng lần lưu. Nhân viên tự đăng ký bằng
-              mã, email được gửi khi SMTP sẵn sàng. PARTTIME theo giờ, FULLTIME
+              Email KHub sẽ được gửi đến địa chỉ đã nhập, kèm mã mời và hướng
+              dẫn kích hoạt tài khoản. Nhân viên tự đặt mật khẩu. Trạng thái gửi
+              được hiển thị sau khi lưu. PARTTIME tính lương theo giờ, FULLTIME
               theo tháng.
             </p>
           </Form>

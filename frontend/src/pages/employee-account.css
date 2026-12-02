@@ -1502,3 +1502,125 @@ html[data-hrm-appearance="black"] :is(.ma-profile small, .ma-muted) {
   align-items: center;
   gap: 8px;
 }
+@media (max-width: 700px) {
+  .manager-account-shell > .sidebar,
+  .manager-account-shell .topbar,
+  .manager-account-shell .app-footer {
+    display: none;
+  }
+  .manager-account-shell .app-body {
+    margin-left: 0;
+    min-width: 0;
+    width: 100%;
+  }
+  .manager-account-shell .main-content,
+  .manager-account-shell .main-content:has(.mobile-account) {
+    padding: 20px 16px calc(88px + env(safe-area-inset-bottom, 0px));
+    max-width: 100%;
+    min-width: 0;
+  }
+  .manager-account-shell .mobile-account {
+    font-family: var(--font-sans);
+  }
+}
+/* Back navigation is neutral, independent of global action-button colors. */
+.ma-profile-top button.ma-profile-top-back,
+.ma-profile-top button.ma-profile-top-back:hover,
+.ma-profile-top button.ma-profile-top-back:active,
+.ma-profile-top button.ma-profile-top-back:focus {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #202124;
+}
+.ma-profile-top button.ma-profile-top-back:focus-visible {
+  outline: 2px solid #12649a;
+  outline-offset: -3px;
+}
+.modal.ma-switch-modal .modal-heading button.modal-back,
+.modal.ma-switch-modal .modal-heading button.modal-back:hover,
+.modal.ma-switch-modal .modal-heading button.modal-back:active,
+.modal.ma-switch-modal .modal-heading button.modal-back:focus {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #202124;
+}
+.modal.ma-switch-modal .modal-heading button.modal-back:focus-visible {
+  outline: 2px solid #12649a;
+  outline-offset: -3px;
+}
+.modal.ma-switch-modal .ma-switch-action button {
+  color: #086ca8;
+  border: 0;
+  background: #eef7fc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  width: 100%;
+  border-radius: 10px;
+}
+.mobile-account-route-header {
+  display: none;
+}
+@media (max-width: 700px) {
+  .app-shell:has(.mobile-account-route-header) .topbar,
+  .app-shell:has(.mobile-account-route-header) .employee-app-header,
+  .app-shell:has(.mobile-account-route-header) .page-heading,
+  .app-shell:has(.mobile-account-route-header) .app-footer,
+  .main-content:has(.mobile-account-route-header) .account-security > h1 {
+    display: none;
+  }
+  .app-shell:has(.mobile-account-route-header),
+  .app-shell .main-content:has(.mobile-account-route-header) {
+    background: #f2f3f5;
+  }
+  .mobile-account-route-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    background: #fff;
+    color: #202124;
+    margin: -20px -16px 16px;
+    padding: 8px;
+  }
+  .mobile-account-route-header h1 {
+    flex: 1;
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.4;
+  }
+  .mobile-account-route-header a {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    color: #202124;
+    border: 0;
+    background: transparent;
+  }
+  .main-content:has(.mobile-account-route-header) .route-scene {
+    animation: none;
+  }
+}
+/* Composite fields show focus on their outer frame only. */
+.ma-basic-editor .form-fields label:focus-within,
+.ma-editor-search:focus-within {
+  border-color: #12649a;
+  box-shadow: 0 0 0 2px rgb(18 100 154 / 12%);
+}
+.ma-basic-editor .form-fields label :is(input, select, textarea),
+.ma-basic-editor .form-fields label :is(input, select, textarea):focus,
+.ma-basic-editor .form-fields label :is(input, select, textarea):focus-visible,
+.ma-editor-search input,
+.ma-editor-search input:focus,
+.ma-editor-search input:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}

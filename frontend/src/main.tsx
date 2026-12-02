@@ -13,6 +13,7 @@ import "./header-layout.css";
 import "./dropdowns.css";
 import "./table-typography.css";
 import "./list-pagination.css";
+import "./owner-mobile-responsive.css";
 initializeMobileApp(import.meta.env.PROD);
 const client = new QueryClient({
   defaultOptions: {

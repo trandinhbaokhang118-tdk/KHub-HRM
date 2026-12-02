@@ -1,13 +1,14 @@
+import { TaskRuleEditor as RuleEditor } from "./TaskRuleEditor";
+import "./task-rules.css";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Employee, TaskOccurrence, TaskRule } from "../types";
+import type { TaskOccurrence, TaskRule } from "../types";
 import { api } from "../api";
 import {
   Badge,
   Button,
   Empty,
   ErrorBox,
-  Field,
   Form,
   Loading,
   Modal,
@@ -26,191 +27,6 @@ const weekdays = [
 ];
 const fullDate = (value: string) =>
   date(value, { day: "2-digit", month: "2-digit", year: "numeric" });
-
-function RuleEditor({
-  initial,
-  saved,
-  onBusy,
-}: {
-  initial: TaskRule | null;
-  saved: () => Promise<void>;
-  onBusy: (value: boolean) => void;
-}) {
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [employeeId, setEmployeeId] = useState(initial?.employee_id || "");
-  const query = useQuery({
-    queryKey: ["rule-recipients", search, page],
-    queryFn: () =>
-      api<{ items: Employee[]; total: number }>(
-        `/employees?active=true&has_account=true&page_size=30&page=${page}&q=${encodeURIComponent(search)}&purpose=tasks.automation`,
-      ),
-  });
-  return (
-    <Form
-      label={initial ? "Lưu quy tắc" : "Lưu và bật quy tắc"}
-      disabled={!query.data || !!query.error || !employeeId}
-      onSubmit={async (data) => {
-        onBusy(true);
-        try {
-          await api(
-            `/task-rules${initial ? `/${initial.id}` : ""}`,
-            initial ? "PUT" : "POST",
-            {
-              employee_id: employeeId,
-              title: data.get("title"),
-              description: data.get("description"),
-              checklist: String(data.get("checklist"))
-                .split("\n")
-                .map((value) => value.trim())
-                .filter(Boolean),
-              weekdays: data.getAll("weekday").map(Number),
-              run_time: data.get("run_time"),
-              due_minutes: Number(data.get("due_minutes")),
-              ...(initial
-                ? {
-                    version: initial.version,
-                    active: data.get("active") === "on",
-                  }
-                : {}),
-            },
-          );
-          await saved();
-        } finally {
-          onBusy(false);
-        }
-      }}
-    >
-      <Field label="Tên việc lặp">
-        <input
-          name="title"
-          required
-          minLength={3}
-          maxLength={120}
-          defaultValue={initial?.title}
-        />
-      </Field>
-      <Field label="Tìm người nhận quy tắc">
-        <input
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
-      </Field>
-      {query.error ? (
-        <ErrorBox error={query.error} retry={() => query.refetch()} />
-      ) : (
-        <Field label="Người nhận việc lặp">
-          <select
-            value={employeeId}
-            required
-            disabled={query.isLoading}
-            onChange={(e) => setEmployeeId(e.target.value)}
-          >
-            <option value="">Chọn nhân viên có tài khoản</option>
-            {initial &&
-              !query.data?.items.some((e) => e.id === initial.employee_id) && (
-                <option value={initial.employee_id}>
-                  {initial.name} (người nhận hiện tại)
-                </option>
-              )}
-            {query.data?.items.map((e) => (
-              <option value={e.id} key={e.id}>
-                {e.code} · {e.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
-      {query.data && query.data.total > 30 && (
-        <div className="branch-card-actions list-pagination">
-          <Button
-            variant="secondary"
-            disabled={page === 1 || query.isFetching}
-            onClick={() => setPage(page - 1)}
-          >
-            Người nhận trước
-          </Button>
-          <span>Trang {page}</span>
-          <Button
-            variant="secondary"
-            disabled={page * 30 >= query.data.total || query.isFetching}
-            onClick={() => setPage(page + 1)}
-          >
-            Người nhận sau
-          </Button>
-        </div>
-      )}
-      <fieldset>
-        <legend>Ngày giao việc</legend>
-        <div className="skill-tags">
-          {weekdays.map((label, index) => (
-            <label key={index} className="checkbox">
-              <input
-                type="checkbox"
-                name="weekday"
-                value={index}
-                defaultChecked={
-                  initial ? initial.weekdays.includes(index) : index < 5
-                }
-              />{" "}
-              {label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <Field label="Giờ giao việc (Việt Nam)">
-        <input
-          name="run_time"
-          type="time"
-          required
-          defaultValue={initial?.run_time || "08:00"}
-        />
-      </Field>
-      <Field label="Hạn hoàn thành sau giờ giao (phút)">
-        <input
-          name="due_minutes"
-          type="number"
-          min={1}
-          max={1440}
-          required
-          defaultValue={initial?.due_minutes || 60}
-        />
-      </Field>
-      <Field label="Mô tả việc lặp">
-        <textarea
-          name="description"
-          maxLength={2000}
-          defaultValue={initial?.description}
-        />
-      </Field>
-      <Field label="Checklist việc lặp — mỗi dòng một mục">
-        <textarea
-          name="checklist"
-          required
-          rows={5}
-          defaultValue={initial?.checklist.join("\n")}
-        />
-      </Field>
-      {initial && (
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            name="active"
-            defaultChecked={initial.active}
-          />{" "}
-          Bật quy tắc
-        </label>
-      )}
-      <p className="muted">
-        Mỗi lượt tạo một việc cho người nhận đã chọn. Lượt đã quá hạn được bỏ
-        qua, không bù hàng loạt; hoàn thành vẫn cần người quản lý khác duyệt.
-      </p>
-    </Form>
-  );
-}
 
 export function TaskRulesPage() {
   const client = useQueryClient();
@@ -241,7 +57,7 @@ export function TaskRulesPage() {
         ].includes(String(entry.queryKey[0])),
     });
   return (
-    <>
+    <div className="task-rules-page">
       <PageHeading
         eyebrow="CÔNG VIỆC"
         title="Giao việc tự động"
@@ -330,6 +146,8 @@ export function TaskRulesPage() {
         onClose={() => {
           if (!busy) setEditing(undefined);
         }}
+        className="task-rule-editor-modal"
+        hideHeader
         title={editing ? "Sửa quy tắc giao việc" : "Thêm quy tắc giao việc"}
         wide
       >
@@ -338,6 +156,9 @@ export function TaskRulesPage() {
             key={editing?.id || "new"}
             initial={editing}
             onBusy={setBusy}
+            close={() => {
+              if (!busy) setEditing(undefined);
+            }}
             saved={async () => {
               setEditing(undefined);
               await reload();
@@ -403,6 +224,6 @@ export function TaskRulesPage() {
           ))
         )}
       </Modal>
-    </>
+    </div>
   );
 }

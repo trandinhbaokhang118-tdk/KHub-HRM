@@ -54,3 +54,7 @@ Files chính: `frontend/src/pages/Public.tsx` (điều hướng/landing), `front
 ## Sau chỉnh sửa
 
 Đã triển khai cấu trúc L01–L12 trong source. Typecheck/lint cuối không báo lỗi; 3 suites / 12 tests hiện có pass khi dùng thư mục tạm trong workspace (ERR-032). Browser local bị chặn socket (ERR-031), vì vậy layout responsive và tương tác chưa nghiệm thu trực quan. Kết quả build và chi tiết ở `docs/verification/LANDING-PRODUCT-2026-11-14.md`. Không coi đối chiếu source là nghiệm thu browser hoặc hoàn thành nghiệp vụ. Các module chưa hoàn thiện vẫn theo STATUS; POS/order/kho/kế toán không thuộc đợt HRM này.
+
+## Điều chỉnh trực tiếp 02/12/2026 — kể chuyện bằng hình và kéo ngang
+
+Yêu cầu mới ưu tiên danh sách kéo qua lại, thay L09 chỉ đọc dọc đối với riêng hành trình. Giữ tính năng/FAQ cuộn dọc; hành trình có nút trước/sau, chọn bước, bàn phím Arrow/Home/End, touch native và kéo chuột, không chiếm wheel dọc. Ba chương: chiến lược nhân sự → sáu bước vận hành → nhóm công cụ. Hình SVG nguyên bản trong WorkforceStory.tsx minh họa từng nhóm, không phải ảnh khách hàng hoặc dữ liệu thật. Giữ public site-settings, auth và giới hạn công/lương. Evidence: docs/verification/landing-story-2026-12-02/results.json; 360/768/1440 pass. Thiết bị touch thật chưa nghiệm thu.

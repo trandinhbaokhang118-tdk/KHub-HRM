@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, setActiveBranch } from "./api";
@@ -7,7 +8,11 @@ import {
   ArrowRightLeft,
   ChevronLeft,
   ChevronRight,
-  ChartNoAxesCombined,
+  Coins,
+  Copy,
+  Table2,
+  Plus,
+  Settings,
   X,
 } from "lucide-react";
 import { useWorkspace } from "./workspace";
@@ -69,6 +74,11 @@ export function ScheduleViews({
   const [view, setView] = useState<View>("shift");
   const [notice, setNotice] = useState("");
   const [overview, setOverview] = useState(false);
+  const [adding, setAdding] = useState<{
+    day: string;
+    employee?: Employee;
+  } | null>(null);
+  const [transferError, setTransferError] = useState("");
   const [dayIndex, setDayIndex] = useState(() => {
     const today = dayKey(new Date().toISOString());
     if (!period) return 0;
@@ -202,9 +212,31 @@ export function ScheduleViews({
   const nextWeek = periods?.find(
     (p) => Date.parse(p.start_at) === weekStart + 7 * dayMs,
   );
+  function scheduleText() {
+    return [
+      ["Nhân viên", "Ca làm", "Bắt đầu (Việt Nam)", "Kết thúc (Việt Nam)"],
+      ...visibleAssignments
+        .map((a) => {
+          const shift = shiftMap.get(a.shift_id);
+          return shift
+            ? [
+                employees.find((e) => e.id === a.employee_id)?.name || "",
+                shift.label,
+                `${date(shift.start_at)} ${clock(shift.start_at)}`,
+                `${date(shift.end_at)} ${clock(shift.end_at)}`,
+              ]
+            : [];
+        })
+        .filter((row) => row.length),
+    ]
+      .map((row) =>
+        row.map((value) => value.replace(/[\t\r\n]/g, " ")).join("\t"),
+      )
+      .join("\n");
+  }
   return (
     <section
-      className="schedule-workspace"
+      className={`schedule-workspace sw-view-${view}`}
       aria-label="Các chế độ lịch làm việc"
     >
       <div className="sw-toolbar">
@@ -288,6 +320,55 @@ export function ScheduleViews({
           <button className="sw-filter-button" type="submit">
             Lọc
           </button>
+          <button
+            type="button"
+            className="sw-icon-action"
+            aria-label="Sao chép lịch đang xem"
+            title="Sao chép lịch đang xem"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(scheduleText());
+                setTransferError("");
+                setNotice("Đã sao chép lịch đang xem");
+              } catch {
+                setTransferError(
+                  "Không sao chép được. Bạn có thể xuất lịch CSV để lưu.",
+                );
+              }
+            }}
+          >
+            <Copy size={18} />
+          </button>
+          <button
+            type="button"
+            className="sw-icon-action"
+            aria-label="Xuất lịch CSV"
+            title="Xuất lịch CSV mở bằng Excel"
+            onClick={() => {
+              const csv = scheduleText()
+                .split("\n")
+                .map((line) =>
+                  line
+                    .split("\t")
+                    .map(
+                      (value) =>
+                        `"${(/^[=+@-]/.test(value) ? "'" : "") + value.replaceAll('"', '""')}"`,
+                    )
+                    .join(","),
+                )
+                .join("\r\n");
+              const url = URL.createObjectURL(
+                new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }),
+              );
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `KHub-lich-${dayKey(period.start_at)}.csv`;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }}
+          >
+            <Table2 size={18} />
+          </button>
           {filtered && (
             <button
               type="button"
@@ -306,42 +387,65 @@ export function ScheduleViews({
           className="sw-overview-button"
           onClick={() => setOverview(true)}
         >
-          <ChartNoAxesCombined size={19} /> Tổng quan cả tuần
+          <Coins size={19} /> Tổng quan cả tuần
         </button>
       </div>
-      <div className="sw-date-strip">
-        <button
-          aria-label="Ngày trước"
-          disabled={dayIndex === 0 && !previousWeek}
-          onClick={() => changeDay(-1)}
-        >
-          <ChevronLeft size={18} />
-        </button>
-        {days.map((day, i) => (
+      {view === "timeline" && (
+        <div className="sw-date-strip">
           <button
-            key={day}
-            aria-pressed={dayIndex === i}
-            className={view !== "timeline" ? "sw-week-day" : ""}
+            className="sw-today"
             onClick={() => {
-              setDayIndex(i);
-              if (view !== "timeline") {
-                setView("timeline");
-                setNotice("Đã chuyển sang lịch dạng Timeline");
+              const now = dayKey(new Date().toISOString());
+              const target = periods?.find(
+                (p) => dayKey(p.start_at) <= now && dayKey(p.end_at) > now,
+              );
+              if (target && target.id !== period.id) selectPeriod?.(target.id);
+              else {
+                const index = days.findIndex((d) => dayKey(d) === now);
+                if (index >= 0) setDayIndex(index);
               }
             }}
           >
-            {["T2", "T3", "T4", "T5", "T6", "T7", "CN"][i]} -{" "}
-            {dayKey(day).slice(8, 10)}/{dayKey(day).slice(5, 7)}
+            Hôm nay
           </button>
-        ))}
-        <button
-          aria-label="Ngày sau"
-          disabled={dayIndex === 6 && !nextWeek}
-          onClick={() => changeDay(1)}
-        >
-          <ChevronRight size={18} />
-        </button>
-      </div>
+          <button
+            aria-label="Ngày trước"
+            disabled={dayIndex === 0 && !previousWeek}
+            onClick={() => changeDay(-1)}
+          >
+            <ChevronLeft size={18} />
+          </button>
+          {days.map((day, i) => (
+            <button
+              key={day}
+              aria-pressed={dayIndex === i}
+              className={view !== "timeline" ? "sw-week-day" : ""}
+              onClick={() => {
+                setDayIndex(i);
+                if (view !== "timeline") {
+                  setView("timeline");
+                  setNotice("Đã chuyển sang lịch dạng Timeline");
+                }
+              }}
+            >
+              {["T2", "T3", "T4", "T5", "T6", "T7", "CN"][i]} -{" "}
+              {dayKey(day).slice(8, 10)}/{dayKey(day).slice(5, 7)}
+            </button>
+          ))}
+          <button
+            aria-label="Ngày sau"
+            disabled={dayIndex === 6 && !nextWeek}
+            onClick={() => changeDay(1)}
+          >
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      )}
+      {transferError && (
+        <p role="alert" className="sw-empty-notice">
+          {transferError}
+        </p>
+      )}
       {!schedule && (
         <p className="sw-empty-notice">
           Chưa có bản lịch. Các ca chưa được phân công.
@@ -357,19 +461,41 @@ export function ScheduleViews({
           <table className="sw-week-table">
             <thead>
               <tr>
-                <th>Ca làm việc</th>
+                <th>
+                  <span className="sr-only">Ca làm việc</span>
+                </th>
                 {days.map((d) => (
                   <th key={d}>
-                    {date(d, {
-                      weekday: "short",
-                      day: "2-digit",
-                      month: "2-digit",
-                    })}
+                    {
+                      ["T2", "T3", "T4", "T5", "T6", "T7", "CN"][
+                        days.indexOf(d)
+                      ]
+                    }{" "}
+                    - {dayKey(d).slice(8, 10)}/{dayKey(d).slice(5, 7)}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
+              {!rows.length && (
+                <tr>
+                  <td colSpan={8}>
+                    <div className="sw-no-shifts">
+                      {filtered ? (
+                        "Không có ca phù hợp bộ lọc."
+                      ) : (
+                        <>
+                          Chưa có ca làm việc trong tuần, bạn có thể{" "}
+                          <Link to="/shifts">
+                            thêm ca hoặc quản lý ca làm việc tại đây
+                          </Link>
+                          .
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )}
               {rows.map((label) => (
                 <tr key={label}>
                   <th scope="row">{label}</th>
@@ -443,15 +569,22 @@ export function ScheduleViews({
                   })}
                 </tr>
               ))}
+              <tr className="sw-extra-row">
+                <th scope="row">Ca phát sinh</th>
+                {days.map((day) => (
+                  <td key={day}>
+                    <button
+                      className="sw-cell-add"
+                      aria-label={`Thêm phân công ngày ${dayKey(day)}`}
+                      onClick={() => setAdding({ day })}
+                    >
+                      <Plus size={18} />
+                    </button>
+                  </td>
+                ))}
+              </tr>
             </tbody>
           </table>
-          {rows.length === 0 && (
-            <p className="sw-empty-notice">
-              {filtered
-                ? "Không có ca phù hợp bộ lọc."
-                : "Chưa có ca làm trong tuần."}
-            </p>
-          )}
         </div>
       )}
       {view === "employee" && (
@@ -464,14 +597,17 @@ export function ScheduleViews({
           <table className="sw-week-table">
             <thead>
               <tr>
-                <th>Nhân viên</th>
+                <th>
+                  <span className="sr-only">Nhân viên</span>
+                </th>
                 {days.map((d) => (
                   <th key={d}>
-                    {date(d, {
-                      weekday: "short",
-                      day: "2-digit",
-                      month: "2-digit",
-                    })}
+                    {
+                      ["T2", "T3", "T4", "T5", "T6", "T7", "CN"][
+                        days.indexOf(d)
+                      ]
+                    }{" "}
+                    - {dayKey(d).slice(8, 10)}/{dayKey(d).slice(5, 7)}
                   </th>
                 ))}
               </tr>
@@ -494,6 +630,13 @@ export function ScheduleViews({
                           Date.parse(d),
                           Date.parse(d) + dayMs,
                         ).shifts.map((s) => employeeShiftCard(s, e))}
+                        <button
+                          className="sw-cell-add"
+                          aria-label={`Thêm phân công cho ${e.name} ngày ${dayKey(d)}`}
+                          onClick={() => setAdding({ day: d, employee: e })}
+                        >
+                          <Plus size={18} />
+                        </button>
                       </td>
                     ))}
                   </tr>
@@ -610,13 +753,20 @@ export function ScheduleViews({
       </div>
       <Modal
         open={overview}
+        className="sw-overview-modal"
+        description={null}
         title={`Tổng quan ${weekLabel(dayKey(period.start_at))} (${date(days[0])} – ${date(days[6])})`}
         onClose={() => setOverview(false)}
       >
         <dl className="sw-overview">
           <div>
             <dt>Quỹ lương</dt>
-            <dd>Chưa cấu hình</dd>
+            <dd>
+              <Link to="/payroll/company" aria-label="Cấu hình quỹ lương">
+                <Settings size={17} />
+              </Link>{" "}
+              Chưa cấu hình
+            </dd>
           </div>
           <div>
             <dt>Tổng lương theo lịch</dt>
@@ -627,7 +777,11 @@ export function ScheduleViews({
             <dd>{hours(totalMinutes)}h</dd>
           </div>
           <div>
-            <dt>Giờ lịch thường / tăng ca</dt>
+            <dt>Tổng số giờ được xếp lịch thường</dt>
+            <dd>Chưa phân loại</dd>
+          </div>
+          <div>
+            <dt>Tổng số giờ được xếp lịch tăng ca</dt>
             <dd>Chưa phân loại</dd>
           </div>
           <div>
@@ -648,6 +802,66 @@ export function ScheduleViews({
           theo từng nhân viên, chỉ lấy phần giao với tuần này. Ca qua đêm được
           tính một lần.
         </p>
+      </Modal>
+      <Modal
+        open={!!adding}
+        onClose={() => setAdding(null)}
+        title={
+          adding?.employee
+            ? `Thêm phân công · ${adding.employee.name}`
+            : "Thêm phân công"
+        }
+        description={
+          adding
+            ? `Ngày ${date(adding.day)} · Chọn ca và vị trí để kiểm tra người phù hợp.`
+            : null
+        }
+      >
+        {adding && (
+          <div className="sw-add-options">
+            {shifts
+              .filter(
+                (s) =>
+                  overlap(
+                    s,
+                    Date.parse(adding.day),
+                    Date.parse(adding.day) + dayMs,
+                  ) > 0,
+              )
+              .map((s) => (
+                <div key={s.id}>
+                  <strong>
+                    {s.label} · {clock(s.start_at)}–{clock(s.end_at)}
+                  </strong>
+                  {s.requirements.map((r) => (
+                    <button
+                      className="sw-detail-link"
+                      key={r.id}
+                      onClick={() => {
+                        setAdding(null);
+                        onChoose(s, r);
+                      }}
+                    >
+                      {r.label} · Xem nhân viên phù hợp ›
+                    </button>
+                  ))}
+                </div>
+              ))}
+            {!shifts.some(
+              (s) =>
+                overlap(
+                  s,
+                  Date.parse(adding.day),
+                  Date.parse(adding.day) + dayMs,
+                ) > 0,
+            ) && (
+              <p>Ngày này chưa có ca. Tạo ca trước khi phân công nhân viên.</p>
+            )}
+            <Link className="button secondary" to="/shifts">
+              Thêm hoặc quản lý ca làm việc
+            </Link>
+          </div>
+        )}
       </Modal>
       <Modal
         open={!!detail}

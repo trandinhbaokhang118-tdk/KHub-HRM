@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from ipaddress import ip_network
 from urllib.parse import urlsplit
 
@@ -93,3 +94,11 @@ if not (
     and 1000 <= DB_IDLE_TRANSACTION_TIMEOUT_MS <= 300000
 ):
     raise RuntimeError("Rate limit hoặc pool DB ngoài giới hạn cấu hình.")
+
+
+MFA_PAUSE_FILE = Path(__file__).resolve().parents[2] / ".run" / "mfa-login-paused"
+
+
+def mfa_login_required():
+    """Temporary workspace-local pause; production always enforces MFA."""
+    return ENV != "development" or not MFA_PAUSE_FILE.is_file()

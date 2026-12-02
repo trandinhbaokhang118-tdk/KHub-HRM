@@ -340,12 +340,7 @@
   .owner-mobile-home,
   .attendance-wifi-page,
   .owner-wifi-notice {
-    font-family:
-      "SF Pro Display",
-      -apple-system,
-      BlinkMacSystemFont,
-      "Helvetica Neue",
-      sans-serif !important;
+    font-family: var(--font-sans);
     color: #090909;
     letter-spacing: -0.35px;
   }
@@ -549,33 +544,6 @@
   .omh-work p {
     margin-top: 8px;
   }
-  .omh-nav {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    background: white;
-    padding: 8px 8px max(30px, env(safe-area-inset-bottom));
-    z-index: 20;
-    border-top: 1px solid #f4f4f4;
-  }
-  .omh-nav a {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex-direction: column;
-    color: #aaa;
-    font-size: 12px;
-  }
-  .omh-nav a:first-child {
-    color: #126b9e;
-  }
-  .omh-nav svg {
-    width: 22px;
-    height: 22px;
-  }
   .omh-success {
     position: fixed;
     top: max(18px, env(safe-area-inset-top));
@@ -776,7 +744,7 @@
   }
   .attendance-wifi-page > .form > .button {
     position: fixed;
-    bottom: max(46px, env(safe-area-inset-bottom));
+    bottom: calc(76px + env(safe-area-inset-bottom));
     left: 14px;
     right: 14px;
     width: calc(100% - 28px);

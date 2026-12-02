@@ -1,0 +1,466 @@
+[
+  {
+    "title": "Nhân viên",
+    "items": [
+      {
+        "label": "Mời\nnhân viên",
+        "path": "/employees/invitations",
+        "image": 1,
+        "x": 199,
+        "y": 534
+      },
+      {
+        "label": "Danh sách\nnhân viên",
+        "path": "/employees",
+        "image": 1,
+        "x": 585,
+        "y": 534
+      }
+    ]
+  },
+  {
+    "title": "Tuyển dụng",
+    "items": [
+      {
+        "label": "Tin\ntuyển dụng",
+        "path": "/recruitment/posts",
+        "image": 1,
+        "x": 199,
+        "y": 1126
+      },
+      {
+        "label": "Ứng viên",
+        "path": "/recruitment/candidates",
+        "image": 1,
+        "x": 585,
+        "y": 1126
+      },
+      {
+        "label": "Kênh\ntuyển dụng",
+        "path": "/recruitment/channels",
+        "image": 1,
+        "x": 971,
+        "y": 1126
+      }
+    ]
+  },
+  {
+    "title": "Hợp đồng",
+    "items": [
+      {
+        "label": "Mẫu hợp đồng,\nphụ lục",
+        "path": "/contract-templates",
+        "image": 1,
+        "x": 199,
+        "y": 1718
+      },
+      {
+        "label": "Hợp đồng\nlao động",
+        "path": "/contracts",
+        "image": 1,
+        "x": 585,
+        "y": 1718
+      }
+    ]
+  },
+  {
+    "title": "Lịch làm việc",
+    "items": [
+      {
+        "label": "Lịch làm việc",
+        "path": "/schedule",
+        "image": 1,
+        "x": 199,
+        "y": 2310
+      },
+      {
+        "label": "Duyệt lịch",
+        "path": "/schedule/review",
+        "image": 1,
+        "x": 585,
+        "y": 2310
+      },
+      {
+        "label": "Xếp lịch làm",
+        "path": "/schedule/automatic",
+        "image": 1,
+        "x": 971,
+        "y": 2310
+      }
+    ]
+  },
+  {
+    "title": "Chấm công",
+    "items": [
+      {
+        "label": "Bảng\nchấm công",
+        "path": "/attendance",
+        "image": 2,
+        "x": 199,
+        "y": 558
+      }
+    ]
+  },
+  {
+    "title": "Công việc",
+    "items": [
+      {
+        "label": "Danh sách\ncông việc",
+        "path": "/tasks?view=work",
+        "image": 2,
+        "x": 199,
+        "y": 1150
+      },
+      {
+        "label": "Giao việc\ntự động",
+        "path": "/tasks/automatic",
+        "image": 2,
+        "x": 585,
+        "y": 1150
+      }
+    ]
+  },
+  {
+    "title": "Truyền thông nội bộ",
+    "items": [
+      {
+        "label": "Tin tức",
+        "path": "/internal/bulletins",
+        "image": 2,
+        "x": 199,
+        "y": 1742
+      },
+      {
+        "label": "Thông báo",
+        "path": "/notifications",
+        "image": 2,
+        "x": 585,
+        "y": 1742
+      },
+      {
+        "label": "Thông điệp",
+        "path": "/employee/messages",
+        "image": 2,
+        "x": 971,
+        "y": 1742
+      },
+      {
+        "label": "Nội quy",
+        "path": "/internal/policies",
+        "image": 2,
+        "x": 199,
+        "y": 2038
+      }
+    ]
+  },
+  {
+    "title": "Lương",
+    "items": [
+      {
+        "label": "Lương theo\nchi nhánh",
+        "path": "/payroll",
+        "image": 3,
+        "x": 199,
+        "y": 568
+      },
+      {
+        "label": "Lương theo\ncông ty",
+        "path": "/payroll/company",
+        "image": 3,
+        "x": 585,
+        "y": 568
+      },
+      {
+        "label": "Lương đang\ngiữ",
+        "path": "/payroll/outstanding",
+        "image": 3,
+        "x": 971,
+        "y": 568
+      },
+      {
+        "label": "Phiếu cộng\ntiền",
+        "path": "/payroll/credits",
+        "image": 3,
+        "x": 199,
+        "y": 930
+      },
+      {
+        "label": "Phiếu trừ tiền",
+        "path": "/payroll/deductions",
+        "image": 3,
+        "x": 585,
+        "y": 930
+      },
+      {
+        "label": "Đánh giá KPI",
+        "path": "/payroll/kpi",
+        "image": 3,
+        "x": 971,
+        "y": 930
+      },
+      {
+        "label": "Thưởng hiệu\nsuất",
+        "path": "/payroll/performance",
+        "image": 3,
+        "x": 199,
+        "y": 1294
+      },
+      {
+        "label": "Chi phí\nbảo hiểm",
+        "path": "/payroll/insurance",
+        "image": 3,
+        "x": 585,
+        "y": 1294
+      }
+    ]
+  },
+  {
+    "title": "Báo cáo",
+    "items": [
+      {
+        "label": "Tổng quan\nnhân sự",
+        "path": "/reports/personnel",
+        "image": 3,
+        "x": 199,
+        "y": 1886
+      },
+      {
+        "label": "Số lượng nhân\nsự theo giờ",
+        "path": "/reports/hourly",
+        "image": 3,
+        "x": 585,
+        "y": 1886
+      },
+      {
+        "label": "Báo cáo\nđịnh biên",
+        "path": "/reports/staffing",
+        "image": 3,
+        "x": 971,
+        "y": 1886
+      },
+      {
+        "label": "Chấm công",
+        "path": "/reports/attendance",
+        "image": 3,
+        "x": 199,
+        "y": 2248
+      },
+      {
+        "label": "Chấm công\ntrùng thiết bị",
+        "path": "/reports/devices",
+        "image": 3,
+        "x": 585,
+        "y": 2248
+      },
+      {
+        "label": "Đi muộn\nvề sớm",
+        "path": "/reports/punctuality",
+        "image": 3,
+        "x": 971,
+        "y": 2248
+      },
+      {
+        "label": "Cơ cấu lương",
+        "path": "/reports/salary",
+        "image": 4,
+        "x": 199,
+        "y": 368
+      },
+      {
+        "label": "Quỹ lương",
+        "path": "/reports/fund",
+        "image": 4,
+        "x": 585,
+        "y": 368
+      },
+      {
+        "label": "Tự động\ntăng lương",
+        "path": "/reports/raises",
+        "image": 4,
+        "x": 971,
+        "y": 368
+      },
+      {
+        "label": "Giao việc",
+        "path": "/reports/tasks",
+        "image": 4,
+        "x": 199,
+        "y": 730
+      }
+    ]
+  },
+  {
+    "title": "Cấu hình tính lương",
+    "items": [
+      {
+        "label": "Cấu hình\ntiền phạt",
+        "path": "/payroll-config/fines",
+        "image": 4,
+        "x": 199,
+        "y": 1258
+      },
+      {
+        "label": "Cấu hình\nphụ cấp",
+        "path": "/payroll-config/allowance",
+        "image": 4,
+        "x": 585,
+        "y": 1258
+      },
+      {
+        "label": "Cấu hình tiền\ncông đoàn",
+        "path": "/payroll-config/union",
+        "image": 4,
+        "x": 971,
+        "y": 1258
+      },
+      {
+        "label": "Cấu hình số\ncông chuẩn",
+        "path": "/payroll-config/standard",
+        "image": 4,
+        "x": 199,
+        "y": 1620
+      },
+      {
+        "label": "Cấu hình\nhệ số lương",
+        "path": "/payroll-config/factor",
+        "image": 4,
+        "x": 585,
+        "y": 1620
+      },
+      {
+        "label": "Định biên\nnhân sự",
+        "path": "/payroll-config/staffing",
+        "image": 4,
+        "x": 971,
+        "y": 1620
+      },
+      {
+        "label": "Cấu hình\nquỹ lương",
+        "path": "/payroll-config/budget",
+        "image": 4,
+        "x": 199,
+        "y": 1982
+      },
+      {
+        "label": "Cấu hình\ngiữ lương",
+        "path": "/payroll-config/hold",
+        "image": 4,
+        "x": 585,
+        "y": 1982
+      },
+      {
+        "label": "Cấu hình tự\nđộng tăng\nlương",
+        "path": "/payroll-config/raises",
+        "image": 4,
+        "x": 971,
+        "y": 1982
+      }
+    ]
+  },
+  {
+    "title": "Danh mục",
+    "items": [
+      {
+        "label": "Chi nhánh",
+        "path": "/catalog/branches",
+        "image": 5,
+        "x": 199,
+        "y": 504
+      },
+      {
+        "label": "Bộ phận",
+        "path": "/catalog/departments",
+        "image": 5,
+        "x": 585,
+        "y": 504
+      },
+      {
+        "label": "Ca làm việc",
+        "path": "/catalog/shifts",
+        "image": 5,
+        "x": 971,
+        "y": 504
+      },
+      {
+        "label": "Loại ngày nghỉ",
+        "path": "/catalog/leave-types",
+        "image": 5,
+        "x": 199,
+        "y": 802
+      },
+      {
+        "label": "Chức vụ",
+        "path": "/catalog/positions",
+        "image": 5,
+        "x": 585,
+        "y": 802
+      },
+      {
+        "label": "Level",
+        "path": "/catalog/levels",
+        "image": 5,
+        "x": 971,
+        "y": 802
+      },
+      {
+        "label": "Khu vực",
+        "path": "/catalog/areas",
+        "image": 5,
+        "x": 199,
+        "y": 1098
+      },
+      {
+        "label": "Quy trình\nphê duyệt",
+        "path": "/catalog/approval-workflow",
+        "image": 5,
+        "x": 585,
+        "y": 1098
+      }
+    ]
+  },
+  {
+    "title": "Cài đặt",
+    "items": [
+      {
+        "label": "Cài đặt",
+        "path": "/settings",
+        "image": 5,
+        "x": 199,
+        "y": 1722
+      },
+      {
+        "label": "WiFi chấm\ncông",
+        "path": "/settings/wifi",
+        "image": 5,
+        "x": 585,
+        "y": 1722
+      }
+    ]
+  },
+  {
+    "title": "Khác",
+    "items": [
+      {
+        "label": "Lịch sử mua\nbản quyền",
+        "path": "subscription",
+        "image": 5,
+        "x": 199,
+        "y": 2282
+      },
+      {
+        "label": "Lịch sử\nthao tác",
+        "path": "history",
+        "image": 5,
+        "x": 585,
+        "y": 2282
+      },
+      {
+        "label": "Các bước\nkhai báo",
+        "path": "/branches",
+        "image": 5,
+        "x": 971,
+        "y": 2282
+      }
+    ]
+  }
+]

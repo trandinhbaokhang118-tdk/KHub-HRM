@@ -397,7 +397,15 @@ function Editor({
   );
 }
 
+import { PayrollFundPage } from "./PayrollFund";
 export function PayrollPolicyPage({ kind }: { kind: PayrollPolicyKind }) {
+  return kind === "budget" ? (
+    <PayrollFundPage />
+  ) : (
+    <PolicyDirectory kind={kind} />
+  );
+}
+function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
   const { me } = useWorkspace();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");

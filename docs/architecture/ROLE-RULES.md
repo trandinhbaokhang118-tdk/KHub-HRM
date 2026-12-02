@@ -78,3 +78,8 @@ Theo yêu cầu trực tiếp, admin đã MFA được đọc danh sách đăng 
 
 ## Không gian nhân viên28/11
 Employee thường có trang Hôm nay riêng; người có grant quản lý giữ workspace theo quyền. GET /me/schedule thêm coworkers chỉ danh sách tên nhân viên khác có ActiveAssignment cùng shift đã công bố/cùng cơ sở. Không cấp quyền đọc employee records hoặc lịch khác. Thông báo chỉ own, PATCH người khác404. Xem plan39; giao diện không thay actor/object permission.
+
+## Admin nền tảng —02/12/2026
+Theo ADR028: admin MFA quản lý metadata và khóa/mở tài khoản owner/employee có version, lý do, lịch sử bất biến; thu hồi toàn bộ phiên, không tự đổi role hoặc mở owner đang chờ kích hoạt. Cài đặt homepage/public whitelist và chính sách backup có version/audit. Quản lý phiên/mật khẩu vẫn chỉ tài khoản chính mình. Không mở quyền đọc lương/sinh trắc/hồ sơ riêng. Backup policy không đồng nghĩa worker backup đã chạy; trạng thái chưa kiểm chứng được thể hiện rõ.
+
+02/12 ngoại lệ local theo người dùng: .run/mfa-login-paused tạm bỏ OTP cho đăng nhập và MFA gate admin ở development, không cấp quyền nghiệp vụ hoặc đổi role. mfa_verified vẫn phản ánh xác thực thật; /me.mfa_required cho UI. Production luôn yêu cầu MFA như trước. Xóa marker bật lại, giữ nguyên secret/recovery.

@@ -1,57 +1,14 @@
-/* Complete font files include Vietnamese NFC glyphs and NFD combining marks. */
-@font-face {
-  font-family: "Be Vietnam Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/BeVietnamPro-Regular.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Be Vietnam Pro";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/BeVietnamPro-Medium.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Be Vietnam Pro";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fonts/BeVietnamPro-SemiBold.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Be Vietnam Pro";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/BeVietnamPro-Bold.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Be Vietnam Pro";
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url("/fonts/BeVietnamPro-ExtraBold.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Be Vietnam Pro";
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/BeVietnamPro-Italic.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Lora";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("/fonts/Lora-Variable.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Lora";
-  font-style: italic;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("/fonts/Lora-Italic-Variable.woff2") format("woff2");
+/* Shared font stack requested from the reference. SF Pro Display is used
+   when installed; system faces cover devices without that font. */
+html,
+body,
+button,
+input,
+select,
+textarea,
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-sans);
 }

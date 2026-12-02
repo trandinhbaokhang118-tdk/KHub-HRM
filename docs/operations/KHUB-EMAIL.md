@@ -32,3 +32,6 @@ Khởi động lại backend và worker sau khi đổi `.env`; worker local ch�
 UI cập nhật trạng thái mỗi 5 giây khi đang mở kết quả. Owner xem API `/api/v1/employee-records/email-status` trong đúng cơ sở. Payload mã mời được mã hóa bằng khóa Fernet hiện hữu; API trạng thái không trả mã/payload. Worker xóa payload sau gửi hoặc khi mã không còn hiệu lực. Khi thay khóa, cần tính đến thư đang chờ. Không ghi phản hồi SMTP chứa thông tin nhạy cảm vào log.
 
 Hàng đợi có thể gửi lặp nếu SMTP nhận thư nhưng transaction đánh dấu thành công thất bại; không cam kết exactly-once. Cùng Message-ID giúp đối chiếu. Không tự gửi các dòng dữ liệu mẫu đến email bên ngoài để kiểm thử.
+## Mẫu email KHub —02/12/2026
+Mẫu tại backend/app/invitation_email_template.py có bản plain và HTML: tên cơ sở/người nhận/chức vụ/email, mã một lần, hạn giờ Việt Nam, CTA kích hoạt và hướng dẫn3bước. Dùng mã mời để tự đặt mật khẩu, không gửi mật khẩu dài hạn như ảnh tham chiếu. SMTP sender/worker/outbox/status giữ hiện có. Preview dùng dữ liệu tổng hợp tại docs/verification/manual-invitation-2026-12-02/email-preview.html; đây không phải thư đã gửi Gmail.
+Kiểm local02/12: SMTP_PASSWORD chưa điền; chưa gửi thật. MFA_ENCRYPTION_KEY env trống nhưng development có fallback .run/mfa.key, không tạo/đổi khóa nếu đang có dữ liệu mã hóa. Không đưa secret vào Git/chat.

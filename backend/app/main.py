@@ -1,4 +1,7 @@
+from .platform_settings import router as platform_settings_router
 from .employee_mobile import router as employee_mobile_router
+from .admin_backup import router as admin_backup_router
+from .admin_operations import router as admin_operations_router
 import logging
 import time
 from contextlib import asynccontextmanager
@@ -87,6 +90,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Branch-ID"],
 )
 app.include_router(router)
+app.include_router(admin_backup_router)
 app.include_router(mobile_push_router)
 app.include_router(branches_router)
 app.include_router(management_router)
@@ -104,6 +108,8 @@ app.include_router(attendance_router)
 app.include_router(payroll_delivery_router)
 app.include_router(payroll_router)
 app.include_router(employee_mobile_router)
+app.include_router(platform_settings_router)
+app.include_router(admin_operations_router)
 app.include_router(public_metrics_router)
 app.include_router(approvals_router)
 app.include_router(recruitment_router)

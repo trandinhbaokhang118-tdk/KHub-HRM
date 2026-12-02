@@ -437,3 +437,62 @@ def apply(pid: str, data: Execute, user=Depends(owner), db=Depends(get_db)):
     db.flush()
     svc.audit(db, user, "payroll.policy.apply", execution.id)
     return {"results": results, "replayed": False}
+
+
+class FundConfiguration(Schema):
+    version: int = Field(ge=0)
+    scope: Literal["branch", "company"]
+    branch_ids: list[str] = Field(min_length=1, max_length=200)
+    cycle: Literal["weekly", "monthly", "yearly", "specific_month"]
+    month: str | None = Field(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    amount_vnd: int = Field(strict=True, ge=0, le=1000000000000)
+    note: str = Field(default="", max_length=500)
+
+    @model_validator(mode="after")
+    def specific_month(self):
+        if (self.cycle == "specific_month") != (self.month is not None):
+            raise ValueError("Chỉ chọn tháng/năm cho chu kỳ tháng cụ thể.")
+        if len(set(self.branch_ids)) != len(self.branch_ids):
+            raise ValueError("Chi nhánh bị lặp.")
+        return self
+
+
+@router.get("/fund/configuration")
+def fund_configuration(user=Depends(owner), db=Depends(get_db)):
+    record = db.get(m.PayrollFundConfig, user.id)
+    return {
+        "data": record.data if record else None,
+        "version": record.version if record else 0,
+    }
+
+
+@router.put("/fund/configuration")
+def save_fund_configuration(
+    payload: FundConfiguration, user=Depends(owner), db=Depends(get_db)
+):
+    db.scalar(select(m.User).where(m.User.id == user.id).with_for_update())
+    branches = list(
+        db.scalars(
+            select(m.Branch)
+            .join(m.BranchOwnership, m.BranchOwnership.branch_id == m.Branch.id)
+            .where(
+                m.BranchOwnership.user_id == user.id,
+                m.Branch.active.is_(True),
+                m.Branch.id.in_(payload.branch_ids),
+            )
+            .with_for_update(of=m.Branch)
+        )
+    )
+    if len(branches) != len(payload.branch_ids):
+        raise HTTPException(403, "Chỉ chọn chi nhánh đang sở hữu và hoạt động.")
+    if len({b.organization_id for b in branches}) > 1:
+        raise HTTPException(422, "Các chi nhánh phải cùng công ty.")
+    record = db.get(m.PayrollFundConfig, user.id)
+    svc.expected(record.version if record else 0, payload.version)
+    if not record:
+        record = m.PayrollFundConfig(user_id=user.id, version=0, data={})
+        db.add(record)
+    record.data = payload.model_dump(exclude={"version"})
+    record.version += 1
+    svc.audit(db, user, "payroll_fund.configure", user.id)
+    return {"data": record.data, "version": record.version}

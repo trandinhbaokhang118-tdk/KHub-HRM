@@ -203,12 +203,7 @@
 }
 .personal-profile,
 .personal-editor {
-  font-family:
-    "SF Pro Display",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-sans);
   font-size: 18px;
   color: #505963;
   font-weight: 400;
@@ -355,5 +350,122 @@
   .personal-history li {
     flex-direction: column;
     gap: 6px;
+  }
+}
+.modal.wide.personal-editor {
+  width: min(1000px, calc(100vw - 32px));
+  max-width: 1000px;
+}
+.personal-editor .personal-editor-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 20px 16px;
+}
+.personal-editor-grid > .field {
+  grid-column: span 3;
+}
+.personal-editor-grid > .field:has([name="province"]),
+.personal-editor-grid > .field:has([name="ward"]),
+.personal-editor-grid > .field:has([name="address"]),
+.personal-editor-grid > .field:has([name="current_province"]),
+.personal-editor-grid > .field:has([name="current_ward"]),
+.personal-editor-grid > .field:has([name="current_address"]) {
+  grid-column: span 2;
+}
+.personal-editor input,
+.personal-editor select {
+  height: 44px;
+  padding: 9px 12px;
+  font-weight: 400;
+}
+.personal-editor .form-footer {
+  position: sticky;
+  bottom: -26px;
+  background: white;
+  padding-bottom: 12px;
+  z-index: 1;
+}
+.personal-editor .modal-heading {
+  border-bottom: 1px solid #edf0f3;
+}
+.personal-editor .field label {
+  font-weight: 500;
+}
+@media (max-width: 700px) {
+  .personal-editor .personal-editor-grid {
+    grid-template-columns: 1fr;
+  }
+  .personal-editor-grid > .field,
+  .personal-editor-grid > .field:has(input) {
+    grid-column: 1;
+  }
+  .personal-editor .form-footer {
+    bottom: -20px;
+  }
+}
+.modal.personal-editor .form-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+.modal.personal-editor .form-footer > .button {
+  width: auto;
+  min-width: 76px;
+  border: 1px solid transparent;
+  background: #086aaf;
+  color: #fff;
+}
+.modal.personal-editor .form-footer > .button.secondary {
+  background: #f0f0f0;
+  color: #303337;
+  border-color: transparent;
+}
+.modal.personal-editor input,
+.modal.personal-editor select,
+.modal.personal-editor textarea {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 400;
+}
+.personal-activity-cards {
+  display: grid;
+  gap: 20px;
+}
+.personal-activity-cards > .personal-card {
+  min-height: 268px;
+  padding: 24px 20px;
+}
+.personal-activity-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 168px;
+  gap: 8px;
+}
+.personal-activity-empty p {
+  margin: 0;
+  color: #778597;
+  font-size: 16px;
+  font-weight: 400;
+}
+.personal-audit-details {
+  color: #778597;
+  font-size: 15px;
+}
+.personal-audit-details > summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.personal-audit-details > .personal-card {
+  margin-top: 12px;
+}
+@media (max-width: 700px) {
+  .personal-activity-cards {
+    gap: 12px;
+  }
+  .personal-activity-cards > .personal-card {
+    min-height: 240px;
+    padding: 20px 16px;
   }
 }

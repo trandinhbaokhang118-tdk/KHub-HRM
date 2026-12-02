@@ -2,8 +2,7 @@
 @theme {
   --color-primary: #b63d1c;
   --font-sans:
-    "SF Pro Display", -apple-system, BlinkMacSystemFont, "Be Vietnam Pro",
-    "Segoe UI", system-ui, sans-serif;
+    "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 :root {
   --font-serif: var(--font-sans);

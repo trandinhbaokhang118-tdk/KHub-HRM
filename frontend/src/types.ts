@@ -32,6 +32,7 @@ export type Me = {
   role: "owner" | "admin" | "employee";
   can_manage_branch: boolean;
   mfa_enabled: boolean;
+  mfa_required?: boolean;
   mfa_verified: boolean;
   employee_id: string | null;
   branch: {

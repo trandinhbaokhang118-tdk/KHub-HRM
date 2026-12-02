@@ -1,3 +1,4 @@
+import { OwnerHomeTotals, OwnerBranchSummary } from "./OwnerBranchSummary";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -7,10 +8,6 @@ import {
   ClipboardCheck,
   CalendarDays,
   Coffee,
-  Home,
-  LayoutGrid,
-  MessageCircle,
-  UserRound,
   Store,
   Fingerprint,
   Paintbrush,
@@ -199,6 +196,19 @@ export function Dashboard() {
     if (hasPermission(me, "tasks.read")) void tasks.refetch();
     if (hasPermission(me, "attendance.read")) void work.refetch();
   }
+  const summary = new URLSearchParams(location.search).get("summary");
+  if (
+    me.role === "owner" &&
+    window.matchMedia("(max-width: 700px)").matches &&
+    (summary === "work" || summary === "payroll")
+  ) {
+    return (
+      <OwnerBranchSummary
+        kind={summary}
+        initialMonth={selectedDay.slice(0, 7)}
+      />
+    );
+  }
   return (
     <div className="owner-dashboard">
       <h1 className="sr-only">Tổng quan</h1>
@@ -299,41 +309,7 @@ export function Dashboard() {
               <Link to="/tasks/automatic">Cấu hình ngay</Link>
             </div>
           </section>
-          <section className="omh-work">
-            <h3>
-              Tổng giờ công chi nhánh <small>({selectedDay.slice(0, 7)})</small>
-            </h3>
-            <p>
-              Tổng số giờ công được ghi nhận để tính lương nhân viên theo dữ
-              liệu chấm công và cấu hình chấm công của công ty.
-            </p>
-            {work.data && (
-              <strong>
-                {(
-                  work.data.days.reduce((n, d) => n + d.seconds, 0) / 3600
-                ).toFixed(1)}{" "}
-                giờ
-              </strong>
-            )}
-          </section>
-          <nav className="omh-nav" aria-label="Điều hướng chủ cơ sở">
-            <Link to="/app">
-              <Home />
-              Trang chủ
-            </Link>
-            <Link to="/tasks">
-              <LayoutGrid />
-              Tác vụ
-            </Link>
-            <Link to="/employee/messages">
-              <MessageCircle />
-              Tin nhắn
-            </Link>
-            <Link to="/account/profile">
-              <UserRound />
-              Tài khoản
-            </Link>
-          </nav>
+          <OwnerHomeTotals month={selectedDay.slice(0, 7)} />
         </div>
       )}
       <form
@@ -385,7 +361,6 @@ export function Dashboard() {
           <RotateCw size={18} />
         </button>
       </form>
-      <WifiAttendanceAction />
       <div className="od-columns">
         <div className="od-left">
           <section className="od-hero">

@@ -1,0 +1,20 @@
+import { createRequire } from 'node:module';import fs from 'node:fs/promises';
+const require=createRequire(new URL('../frontend/package.json',import.meta.url));const {chromium,expect}=require('@playwright/test');
+const dir='docs/verification/automatic-task-editor-2026-12-02';await fs.mkdir(dir,{recursive:true});const browser=await chromium.launch({channel:'msedge',headless:true});const results=[];
+try{for(const kind of ['owner'])for(const width of [360,390,1440]){const page=await browser.newPage({viewport:{width,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));const calls=[];
+await page.route('**/api/**',async route=>{const path=new URL(route.request().url()).pathname.replace('/api/v1','');calls.push(path);let body=[];
+if(path==='/auth/refresh')body={access_token:'fixture'};
+else if(path==='/me')body={id:kind,name:'Test Account',login:'account@example.test',role:kind==='owner'?'owner':'employee',can_manage_branch:kind!=='employee',employee_id:kind==='owner'?null:'emp',mfa_enabled:true,mfa_verified:true,branch:{id:'b',name:'Test Branch',revision:1}};
+else if(path==='/task-rules')body=route.request().method()==='POST'?{id:'rule1'}:{items:[],total:0};
+else if(path==='/employees')body={items:[{id:'emp1',name:'Test Employee',code:'E01',active:true}],total:1};
+else if(path==='/approvals')body={items:[],total:0,counts:{},category_counts:{}};
+else if(path==='/account/profile')body={personal:{},version:0};
+else if(path==='/account/profile-history')body={items:[],total:0};
+else if(path==='/mobile/own-profile')body={name:'Test Account',code:'TEST',position:'Test',personal:{}};
+await route.fulfill({json:body});});
+await page.goto('http://localhost:5173/tasks/automatic');await page.getByRole('button',{name:'Thêm quy tắc',exact:true}).click();const editor=page.locator('.task-rule-editor');await expect(editor).toBeVisible();await expect(editor.getByRole('heading',{name:'1. Nội dung'})).toBeVisible();await editor.getByLabel('Tên cấu hình',{exact:true}).fill('Kiểm tra đầu ca');await editor.getByRole('button',{name:'Thêm công việc',exact:true}).click();await editor.getByPlaceholder('Công việc 1').fill('Kiểm tra dụng cụ đầu ca');await page.screenshot({path:`${dir}/content-${width}.png`});
+await editor.getByRole('button',{name:/Nhân viên/}).click();await editor.getByRole('radio',{name:/Test Employee/}).check();await expect(editor.getByRole('button',{name:/Nhân viên/})).toHaveAttribute('aria-expanded','true');await page.screenshot({path:`${dir}/recipient-${width}.png`});
+await editor.getByRole('button',{name:/Chu kỳ áp dụng/}).click();await editor.getByRole('checkbox',{name:'Chủ nhật',exact:true}).uncheck();await editor.getByRole('button',{name:/Khung giờ phải hoàn thành/}).click();await editor.getByLabel('Giờ giao việc (Việt Nam)').fill('09:00');await editor.getByLabel('Hoàn thành sau (phút)').fill('90');await page.screenshot({path:`${dir}/schedule-${width}.png`});
+const response=page.waitForRequest(r=>r.method()==='POST'&&new URL(r.url()).pathname.endsWith('/task-rules'));await editor.getByRole('button',{name:'Lưu',exact:true}).click();const req=await response;expect(req.postDataJSON()).toMatchObject({employee_id:'emp1',title:'Kiểm tra đầu ca',checklist:['Kiểm tra dụng cụ đầu ca'],weekdays:[0,1,2,3,4,5],run_time:'09:00',due_minutes:90});await expect(editor).toHaveCount(0);
+await page.getByRole('button',{name:'Thêm quy tắc',exact:true}).click();await page.getByRole('button',{name:'Mẫu công việc',exact:true}).click();await page.getByRole('button',{name:'Mở ca',exact:true}).click();await expect(page.locator('.tre-item')).toHaveCount(3);await expect(editor.getByRole('radio',{name:/Checklist/})).toBeChecked();await editor.getByRole('button',{name:'Quay lại',exact:true}).click();await expect(editor).toHaveCount(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);results.push({kind,width,savedPayload:true,inlinePickers:true,templates:true,errors});await page.close();}
+}finally{await browser.close();}await fs.writeFile(`${dir}/results.json`,JSON.stringify(results,null,2));console.log(JSON.stringify(results));

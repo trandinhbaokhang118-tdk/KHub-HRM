@@ -1,3 +1,4 @@
+import { OwnerApprovalsMobile } from "./OwnerApprovalsMobile";
 import { PageNavigation } from "../PageNavigation";
 import { WorkflowBadge } from "../ApprovalWorkflows";
 import { useEffect, useState } from "react";
@@ -83,6 +84,15 @@ function Details({ item }: { item: Approval }) {
 
 export function ApprovalsPage() {
   const { me } = useWorkspace();
+  const [mobile, setMobile] = useState(
+    () => window.matchMedia("(max-width: 700px)").matches,
+  );
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 700px)");
+    const change = () => setMobile(media.matches);
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
   const categories = visibleApprovalCategories(me);
   const [params, setParams] = useSearchParams();
   const requestedCategory = params.get("category");
@@ -157,7 +167,15 @@ export function ApprovalsPage() {
     setDecision(null);
   }
   return (
-    <div className="approval-inbox">
+    <div className={`approval-inbox ${mobile ? "approval-mobile-mode" : ""}`}>
+      {mobile && (
+        <OwnerApprovalsMobile
+          onDecision={(item, action) => {
+            setStale(false);
+            setDecision({ items: [item], action });
+          }}
+        />
+      )}
       <aside
         className="approval-categories"
         aria-label="Loại yêu cầu cần duyệt"
@@ -321,13 +339,11 @@ export function ApprovalsPage() {
                         }
                       />
                     </th>
-                    <th>#</th>
-                    <th>Nhân viên</th>
+                    <th className="approval-number-sticky">#</th>
+                    <th className="approval-employee-sticky">Nhân viên</th>
                     <th>Ngày làm việc & ca / Nội dung</th>
-                    <th>Ngày</th>
-                    <th>Bắt đầu</th>
-                    <th>Kết thúc</th>
-                    <th>Lý do / Ghi chú</th>
+                    <th>Thời gian xin</th>
+                    <th>Lý do / Ghi chú (kèm ảnh nếu có)</th>
                     <th>Nguồn</th>
                     <th>Trạng thái</th>
                     <th className="approval-actions-sticky">Thao tác</th>
@@ -361,8 +377,10 @@ export function ApprovalsPage() {
                           }
                         />
                       </td>
-                      <td>{(page - 1) * pageSize + i + 1}</td>
-                      <td>
+                      <td className="approval-number-sticky">
+                        {(page - 1) * pageSize + i + 1}
+                      </td>
+                      <td className="approval-employee-sticky">
                         <span
                           className="approval-cell-text"
                           title={
@@ -381,16 +399,16 @@ export function ApprovalsPage() {
                         <span className="approval-cell-text" title={item.label}>
                           {item.label}
                         </span>
+                        <small className="approval-date">
+                          {date(item.start_at, {
+                            day: "2-digit",
+                            month: "2-digit",
+                            year: "numeric",
+                          })}
+                        </small>
                       </td>
-                      <td className="approval-date">
-                        {date(item.start_at, {
-                          day: "2-digit",
-                          month: "2-digit",
-                          year: "numeric",
-                        })}
-                      </td>
-                      <td className="approval-time">{clock(item.start_at)}</td>
                       <td className="approval-time">
+                        {clock(item.start_at)} –{" "}
                         {item.kind === "profile" ? "—" : clock(item.end_at)}
                         {item.kind !== "profile" &&
                           item.start_at.slice(0, 10) !==

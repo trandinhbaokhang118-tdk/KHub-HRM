@@ -20,7 +20,7 @@ from .security import (
     hash_token,
     access_token,
 )
-from .config import ENV, AUTH_ORIGINS
+from .config import ENV, AUTH_ORIGINS, mfa_login_required
 from .rate_limit import limiter, auth_limit
 from .cache import reference_cache
 from .domain import covered, minutes
@@ -98,7 +98,7 @@ def login(data: s.Login, request: Request, response: Response, db=Depends(get_db
     if not user or not ok or not user.active:
         raise HTTPException(401, "Tài khoản hoặc mật khẩu không đúng.")
     verified = False
-    if user.mfa_secret:
+    if user.mfa_secret and mfa_login_required():
         from .mfa import consume
 
         if not data.otp:
@@ -401,6 +401,7 @@ def me(user=Depends(actor), db=Depends(get_db)):
         },
         "legacy_management": bool(getattr(user, "_legacy_management", False)),
         "mfa_enabled": bool(user.mfa_secret),
+        "mfa_required": mfa_login_required(),
         "mfa_verified": bool(getattr(user, "_mfa_verified", False)),
         "employee_id": emp.id if emp else None,
         "branch": {

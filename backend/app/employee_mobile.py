@@ -468,6 +468,7 @@ def send_message(
             db.add(
                 m.Notification(
                     user_id=uid,
+                    source_message_id=item.id,
                     message=f"{user.name} đã gửi tin nhắn trong {row.title}. Mở Tin nhắn để xem."[
                         :300
                     ],
@@ -793,3 +794,98 @@ def decide(rid: str, data: RequestDecision, user=Depends(actor), db=Depends(get_
     )
     svc.audit(db, user, "mobile.request." + data.action, row.id)
     return request_dto(db, row)
+
+
+@router.get("/message-unread")
+def message_unread(user=Depends(actor), db=Depends(get_db)):
+    from sqlalchemy import func
+
+    eligible(db, user)
+    seen = (
+        select(m.StaffMessageRead.message_id)
+        .where(
+            m.StaffMessageRead.user_id == user.id,
+            m.StaffMessageRead.message_id == m.StaffMessage.id,
+        )
+        .exists()
+    )
+    chat = (
+        db.scalar(
+            select(func.count())
+            .select_from(m.StaffMessage)
+            .join(
+                m.StaffConversation,
+                m.StaffConversation.id == m.StaffMessage.conversation_id,
+            )
+            .where(
+                m.StaffConversation.branch_id == user.branch_id,
+                m.StaffMessage.sender_id != user.id,
+                ~seen,
+                (
+                    m.StaffConversation.members.contains([user.id])
+                    | (
+                        (m.StaffConversation.privacy == "public")
+                        & m.StaffConversation.direct_key.is_(None)
+                    )
+                ),
+            )
+        )
+        or 0
+    )
+    operations_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(m.Notification)
+            .where(
+                m.Notification.user_id == user.id,
+                m.Notification.read.is_(False),
+                m.Notification.source_message_id.is_(None),
+            )
+        )
+        or 0
+    )
+    return {
+        "chat": chat,
+        "operations": operations_count,
+        "total": chat + operations_count,
+    }
+
+
+class MessagesRead(Schema):
+    message_ids: list[str] = Field(min_length=1, max_length=50)
+
+
+@router.post("/conversations/{cid}/read")
+def read_messages(
+    cid: str, data: MessagesRead, user=Depends(actor), db=Depends(get_db)
+):
+    from sqlalchemy.dialects.postgresql import insert
+
+    conversation(db, user, cid)
+    ids = set(data.message_ids)
+    rows = list(
+        db.scalars(
+            select(m.StaffMessage).where(
+                m.StaffMessage.conversation_id == cid, m.StaffMessage.id.in_(ids)
+            )
+        )
+    )
+    if len(rows) != len(ids):
+        raise HTTPException(422, "Tin nhắn không thuộc cuộc trò chuyện.")
+    values = [
+        {"user_id": user.id, "message_id": row.id}
+        for row in rows
+        if row.sender_id != user.id
+    ]
+    if values:
+        db.execute(insert(m.StaffMessageRead).values(values).on_conflict_do_nothing())
+    from sqlalchemy import update
+
+    db.execute(
+        update(m.Notification)
+        .where(
+            m.Notification.user_id == user.id, m.Notification.source_message_id.in_(ids)
+        )
+        .values(read=True)
+    )
+    return {"ok": True}

@@ -1,0 +1,433 @@
+.task-rule-editor {
+  --tre-blue: #12649a;
+  font: 400 15px/1.5 var(--font-sans);
+  color: #202124;
+}
+.modal.task-rule-editor-modal {
+  width: min(760px, calc(100% - 32px));
+  max-width: 760px;
+  padding: 0;
+  background: #fff;
+}
+.tre-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff;
+  padding: 10px 8px;
+  border-bottom: 1px solid #e9ecef;
+}
+.tre-header h1 {
+  font: 650 19px/1.35 inherit;
+  font-family: inherit;
+  font-size: 19px;
+  line-height: 1.35;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tre-header button,
+.tre-header a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--tre-blue);
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.tre-header button:first-child {
+  color: #202124;
+}
+.task-rule-editor .form {
+  gap: 0;
+}
+.task-rule-editor .form-fields {
+  display: grid;
+  gap: 12px;
+  padding: 12px 12px 24px;
+}
+.tre-section {
+  display: grid;
+  gap: 14px;
+  border: 1px solid #d4e5ee;
+  border-radius: 15px;
+  padding: 16px 13px;
+  background: #f1f8fc;
+}
+.tre-section h2 {
+  font-size: 18px;
+  margin: 0 0 2px;
+  font-weight: 650;
+  color: var(--tre-blue);
+}
+.tre-target {
+  background: #f2faf7;
+  border-color: #cee9df;
+}
+.tre-target h2 {
+  color: #247e65;
+}
+.tre-schedule {
+  background: #f6f8fb;
+  border-color: #dfe4ea;
+}
+.tre-schedule h2 {
+  color: #27384b;
+}
+.tre-notify {
+  background: #f8f5fc;
+  border-color: #e4d9ee;
+}
+.tre-notify h2 {
+  color: #715099;
+}
+.tre-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  background: white;
+  border: 1px solid #dfe4e8;
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 13px;
+  color: #69717a;
+}
+.tre-field:focus-within {
+  border-color: var(--tre-blue);
+  box-shadow: 0 0 0 2px #12649a1f;
+}
+.task-rule-editor .tre-field :is(input, textarea),
+.task-rule-editor .tre-field :is(input, textarea):focus {
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  color: #202124;
+  font: 400 16px/1.5 inherit;
+  font-family: inherit;
+  font-size: 16px;
+}
+.task-rule-editor .tre-field input {
+  min-height: 30px;
+}
+.task-rule-editor .tre-field textarea {
+  min-height: 65px;
+}
+.task-rule-editor em {
+  font-style: normal;
+  color: #bd263c;
+}
+.tre-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tre-section-label button {
+  background: transparent;
+  color: var(--tre-blue);
+  min-height: 44px;
+  padding: 0 4px;
+}
+.tre-kinds {
+  display: grid;
+  gap: 10px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.tre-kinds label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  padding: 14px 10px;
+  border: 1px solid #e2e6ea;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.tre-kinds label.selected {
+  border-color: var(--tre-blue);
+  background: #e4f0f8;
+}
+.tre-kinds label > svg {
+  flex-shrink: 0;
+  color: var(--tre-blue);
+  width: 28px;
+  height: 28px;
+}
+.tre-kinds span {
+  flex: 1;
+}
+.tre-kinds small {
+  display: block;
+  font-size: 13px;
+  color: #69717a;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.tre-kinds strong {
+  font-size: 16px;
+}
+.task-rule-editor input:is([type="checkbox"], [type="radio"]) {
+  appearance: auto;
+  min-height: 20px;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--tre-blue);
+  box-shadow: none;
+}
+.tre-task-items {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #dee7ec;
+  border-radius: 12px;
+}
+.tre-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  color: var(--tre-blue);
+  min-height: 44px;
+}
+.tre-item {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.tre-item label {
+  flex: 1;
+  min-width: 0;
+}
+.tre-item button {
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  color: #a43a40;
+  padding: 0;
+}
+.tre-item input {
+  font-size: 16px;
+  min-width: 0;
+}
+.tre-priority {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tre-priority button {
+  min-height: 40px;
+  border-radius: 24px;
+  padding: 7px 15px;
+  border: 1px solid #ddd;
+  background: white;
+  color: #707070;
+  opacity: 1;
+}
+.tre-priority button[aria-pressed="true"] {
+  border-color: var(--tre-blue);
+  color: var(--tre-blue);
+  background: #e5f0f7;
+}
+.tre-muted {
+  font-size: 12px;
+  color: #68717c;
+  line-height: 1.5;
+  margin: 0;
+}
+.tre-picker {
+  border: 1px solid #dfe4e8;
+  border-radius: 11px;
+  background: #fff;
+  overflow: hidden;
+}
+.tre-picker > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 10px;
+  padding: 10px 12px;
+  background: transparent;
+  color: var(--tre-blue);
+  text-align: left;
+  min-height: 62px;
+}
+.tre-picker > button span {
+  min-width: 0;
+}
+.tre-picker small,
+.tre-picker strong {
+  display: block;
+}
+.tre-picker small {
+  font-size: 12px;
+  color: #69717a;
+}
+.tre-picker strong {
+  font-size: 16px;
+  font-weight: 500;
+  color: #202124;
+  overflow-wrap: anywhere;
+}
+.tre-picker svg {
+  flex-shrink: 0;
+}
+.tre-picker svg.is-open {
+  transform: rotate(180deg);
+}
+.tre-options {
+  border-top: 1px solid #e8edf1;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.tre-options p {
+  font-size: 13px;
+  color: #66717b;
+  margin: 0;
+}
+.tre-employee,
+.tre-day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  min-height: 44px;
+}
+.tre-employee small {
+  display: block;
+}
+.tre-page {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.tre-page button {
+  min-height: 44px;
+  background: #edf3f7;
+  color: var(--tre-blue);
+}
+.tre-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: #edf1f4;
+  color: #596572;
+  padding: 12px;
+  border-radius: 9px;
+  margin: 0;
+  font-size: 13px;
+}
+.tre-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.tre-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+}
+.tre-switch-row small {
+  display: block;
+  color: #727983;
+  font-size: 11px;
+}
+.task-rule-editor .tre-switch-row input {
+  appearance: none;
+  width: 38px;
+  height: 23px;
+  border: 0;
+  border-radius: 20px;
+  background: #dfe2e6;
+  position: relative;
+  opacity: 1;
+}
+.tre-switch-row input:before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 17px;
+  height: 17px;
+  background: white;
+  border-radius: 50%;
+}
+.task-rule-editor .form-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: white;
+  border-top: 1px solid #e9ecef;
+  padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+}
+.task-rule-editor .form-footer .button {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--tre-blue);
+  border-color: var(--tre-blue);
+  color: white;
+  font-size: 15px;
+}
+.task-rule-editor .form-footer .button.secondary {
+  background: white;
+  color: var(--tre-blue);
+}
+.task-rule-editor .form > .error-box {
+  margin: 12px;
+}
+.tre-templates {
+  display: grid;
+  gap: 12px;
+}
+@media (max-width: 700px) {
+  .modal.task-rule-editor-modal {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    transform: none;
+    animation: none;
+    border-radius: 0;
+    padding: env(safe-area-inset-top) 0 0;
+  }
+  .owner-shell:has(.task-rules-page) .topbar,
+  .owner-shell:has(.task-rules-page) .app-footer {
+    display: none;
+  }
+  .task-rule-editor-modal .tre-header h1 {
+    font-size: 17px;
+  }
+}
+.task-rule-editor .tre-kinds {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+}

@@ -27,6 +27,8 @@ try {
  if(p==='/auth/refresh')body={access_token:'design-test-session'};
  else if(p==='/me')body={id:'administrator',name:'Quản trị KHub',role:'admin',mfa_enabled:true,mfa_verified:verified,can_manage_branch:false,employee_id:null,branch:{id:'b',name:'Nền tảng',revision:1,demo:false,rest_minutes:660,daily_minutes:480}};
  else if(p==='/branches'||p==='/organizations'){privateReads++;if(fail){status=503;body={message:'Không thể kết nối dữ liệu.'};}else body=p==='/branches'?[]:{items:[],total:0};}
+ else if(p==='/admin/overview'){privateReads++;body={accounts:[],totals:{accounts:0,organizations:0,branches:0},generated_at:new Date().toISOString()};}
+ else if(p==='/public/site-settings')body={homepage:{title:'Quản lý nhân sự KHub',subtitle:'Không gian làm việc cho cả đội ngũ',accent:'blue'}};
  else if(!['/public/platform-stats','/public/stats','/public/metrics'].includes(p))unexpected.push(p);
  await route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});});
  await page.goto('http://localhost:5173/app');await expect(page.getByRole('heading',{name:'Bảo mật quản trị KHub'})).toBeVisible();expect(privateReads).toBe(0);

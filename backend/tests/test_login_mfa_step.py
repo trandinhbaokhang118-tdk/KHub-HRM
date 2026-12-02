@@ -71,3 +71,42 @@ def test_ordinary_employee_password_login(fixture):
         result = post(client, "/auth/login", {"login": "alice", "password": PASSWORD})
         assert result.status_code == 200
         assert result.json()["access_token"]
+
+
+def test_local_mfa_pause_is_reversible_and_never_production(fixture, monkeypatch):
+    from backend.app import config
+
+    owner = fixture["clients"]["manager"]
+    enroll_mfa(owner)
+    config.MFA_PAUSE_FILE.touch()
+    with TestClient(app) as client:
+        client.headers["Origin"] = "http://localhost:5173"
+        result = post(client, "/auth/login", {"login": "manager", "password": PASSWORD})
+        assert result.status_code == 200
+        client.headers["Authorization"] = "Bearer " + result.json()["access_token"]
+        me = client.get("/api/v1/me").json()
+        assert me["mfa_required"] is False
+        assert me["mfa_enabled"] is True
+        assert me["mfa_verified"] is False
+        assert client.get("/api/v1/branches").status_code == 200
+        config.MFA_PAUSE_FILE.unlink()
+        assert client.get("/api/v1/branches").status_code == 403
+        config.MFA_PAUSE_FILE.touch()
+        monkeypatch.setattr(config, "ENV", "production")
+        assert config.mfa_login_required() is True
+        assert client.get("/api/v1/branches").status_code == 403
+
+
+def test_local_admin_pause_access_without_fake_verification(fixture):
+    from backend.app import config
+    from backend.tests.test_admin_operations import admin_client
+
+    config.MFA_PAUSE_FILE.touch()
+    client, _ = admin_client(fixture["branch"], verified=False)
+    assert client.get("/api/v1/admin/accounts").status_code == 200
+    me = client.get("/api/v1/me").json()
+    assert me["mfa_verified"] is False
+    assert me["mfa_required"] is False
+    config.MFA_PAUSE_FILE.unlink()
+    assert client.get("/api/v1/admin/accounts").status_code == 403
+    client.close()

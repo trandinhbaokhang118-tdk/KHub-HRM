@@ -201,3 +201,71 @@
     background: #f5f7fa;
   }
 }
+
+/* Shared shell badge must be styled before the approvals route loads. */
+.approval-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #fb3c16;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.sidebar nav > a .approval-dot {
+  margin-left: auto;
+}
+
+.owner-bottom-nav {
+  display: none;
+}
+@media (max-width: 700px) {
+  .owner-shell {
+    --owner-nav-height: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+  .owner-shell .main-content {
+    padding-bottom: calc(var(--owner-nav-height) + 20px);
+  }
+  .owner-shell > .owner-bottom-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 24;
+    display: flex;
+    min-height: var(--owner-nav-height);
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+    background: #fff;
+    border-top: 1px solid #eee;
+  }
+  .owner-bottom-nav a {
+    flex: 1;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    color: #64748b;
+    font-size: 12px;
+    text-decoration: none;
+  }
+  .owner-bottom-nav a.active {
+    color: #126b9e;
+  }
+  .owner-bottom-nav a:focus-visible {
+    outline: 2px solid #126b9e;
+    outline-offset: -2px;
+  }
+  .owner-bottom-nav svg {
+    width: 22px;
+    height: 22px;
+  }
+}

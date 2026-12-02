@@ -1,0 +1,111 @@
+.hrm-landing.homepage-configured {
+  background: var(--home-background);
+  color: var(--home-text);
+  font-family: var(--home-font);
+  font-size: var(--home-body-size);
+}
+.homepage-configured :is(h1, h2, h3, p, button, a, span, summary, li) {
+  font-family: inherit;
+}
+.homepage-configured .hrm-hero h1 {
+  font-size: clamp(32px, 3.5vw, var(--home-heading-size));
+  color: var(--site-accent);
+}
+.homepage-configured .hrm-hero .hrm-lead {
+  font-size: var(--home-body-size);
+  color: var(--home-text);
+}
+.homepage-configured .wf-hero-caption {
+  background: var(--home-banner);
+}
+.homepage-configured .public-button-primary {
+  background: var(--site-accent);
+  border-color: var(--site-accent);
+}
+.homepage-configured .homepage-section {
+  min-width: 0;
+}
+.homepage-editing .homepage-section {
+  position: relative;
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+.homepage-editing .homepage-section:hover,
+.homepage-editing .homepage-section:focus-within,
+.homepage-editing .homepage-section.is-selected {
+  outline-color: #b63d1c;
+}
+.homepage-section-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+  background: #fff;
+  border: 1px solid #d5866e;
+  padding: 4px;
+  border-radius: 7px;
+  box-shadow: 0 3px 14px #4f2c1d15;
+  max-width: calc(100% - 20px);
+}
+.homepage-section:hover > .homepage-section-tools,
+.homepage-section:focus-within > .homepage-section-tools,
+.homepage-section.is-selected > .homepage-section-tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+.homepage-section-tools button {
+  border: 0;
+  background: transparent;
+  color: #923015;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 500 12px/1.4 var(--font-sans, "Segoe UI", sans-serif);
+  padding: 8px;
+  min-height: 34px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.homepage-section-tools button:hover {
+  background: #fff0e9;
+}
+.homepage-section-tools button:focus-visible {
+  outline: 2px solid #b63d1c;
+  outline-offset: -2px;
+}
+.homepage-section-tools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.homepage-section-tools button[draggable] {
+  cursor: grab;
+}
+.homepage-section.is-hidden-section > section,
+.homepage-section.is-hidden-section > .hrm-models {
+  opacity: 0.4;
+}
+@media (max-width: 700px) {
+  .homepage-section-tools {
+    left: 10px;
+    transform: none;
+  }
+  .homepage-section-tools button {
+    min-height: 44px;
+    padding: 7px;
+  }
+  .homepage-configured .hrm-hero h1 {
+    font-size: min(var(--home-heading-size), 38px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .homepage-section-tools {
+    transition: none;
+  }
+}

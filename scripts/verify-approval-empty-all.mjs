@@ -4,12 +4,12 @@ const require = createRequire(
   new URL("../frontend/package.json", import.meta.url),
 );
 const { chromium, expect } = require("@playwright/test");
-const dir = "docs/verification/approval-empty-all-2026-12-01";
+const dir = "docs/verification/approval-empty-all-2026-12-02";
 await fs.mkdir(dir, { recursive: true });
 const b = await chromium.launch({ channel: "msedge", headless: true });
 const results = [];
 try {
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 1024]) {
     const p = await b.newPage({
       viewport: { width, height: 900 },
       reducedMotion: "reduce",
@@ -52,6 +52,14 @@ try {
     for (let i = 0; i < count; i++) {
       await buttons.nth(i).click();
       await expect(p.locator(".approval-table-scroll thead")).toBeVisible();
+      await expect(p.locator(".approval-empty")).toHaveText("Chưa có dữ liệu");
+      await expect.poll(async () => p.locator(".approval-table-scroll").evaluate(el => {
+        const pinned = el.querySelector(".approval-employee-sticky");
+        el.scrollLeft = 0;
+        const before = pinned.getBoundingClientRect().x;
+        el.scrollLeft = el.scrollWidth;
+        return Math.abs(before - pinned.getBoundingClientRect().x);
+      })).toBeLessThanOrEqual(1);
       await expect(p.locator(".approval-empty")).toHaveText("Chưa có dữ liệu");
       await expect(p.locator(".approval-pagination")).toBeVisible();
       await expect(p.locator(".approval-unavailable")).toHaveCount(0);

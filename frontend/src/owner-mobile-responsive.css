@@ -1,0 +1,87 @@
+/* Owner mobile uses the same application routes, controls and data as web. */
+@media (max-width: 700px) {
+  .owner-shell {
+    --owner-mobile-font: var(--font-sans);
+    font-family: var(--owner-mobile-font);
+  }
+  .owner-shell
+    :is(
+      .main-content,
+      .owner-bottom-nav,
+      .owner-tasks,
+      .obs-page,
+      .payroll-fund-page,
+      .mobile-account
+    ) {
+    font-family: var(--owner-mobile-font);
+    min-width: 0;
+  }
+  .owner-shell .main-content :is(button, input, select, textarea) {
+    font-family: var(--owner-mobile-font);
+  }
+  .owner-shell
+    .main-content
+    :is(
+      h1,
+      h2,
+      h3,
+      .field > label,
+      .fund-field > span,
+      .ma-row > span,
+      .ot-item-label
+    ) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-overflow: clip;
+    -webkit-line-clamp: unset;
+  }
+  .owner-shell .main-content :is(input, select, textarea) {
+    max-width: 100%;
+    min-width: 0;
+    font-size: max(16px, 1em);
+  }
+  .owner-shell .main-content :is(.form, .field, .panel, .fund-field) {
+    min-width: 0;
+  }
+  .owner-shell .main-content .row-actions {
+    flex-wrap: wrap;
+  }
+  .owner-shell .owner-bottom-nav a {
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .owner-shell .payroll-fund-page > header {
+    flex-wrap: wrap;
+  }
+  .owner-shell .payroll-fund-page > header h1 {
+    min-width: 0;
+    flex: 1 1 150px;
+    white-space: normal;
+    line-height: 1.35;
+  }
+  .owner-shell .payroll-fund-page .fund-branches-trigger {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    height: auto;
+  }
+  .owner-shell .payroll-fund-page .fund-branches label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-height: 44px;
+  }
+  .owner-shell .mobile-account .ma-row {
+    height: auto;
+    min-height: 52px;
+  }
+  .owner-shell .mobile-account .ma-profile strong,
+  .owner-shell .mobile-account .ma-profile small,
+  .owner-shell .mobile-account .ma-row small {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+}

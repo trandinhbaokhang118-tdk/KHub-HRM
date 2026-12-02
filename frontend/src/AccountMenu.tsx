@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import {
   LogOut,
+  UserRoundPlus,
   ShieldCheck,
   UserRound,
   Globe,
@@ -21,9 +22,11 @@ import "./account-menu.css";
 export function LogoutControl({
   onLogout,
   admin = false,
+  addAccount = false,
 }: {
   onLogout: () => void;
   admin?: boolean;
+  addAccount?: boolean;
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -37,6 +40,13 @@ export function LogoutControl({
         aria-busy={pending}
         onClick={async () => {
           if (inFlight.current) return;
+          if (
+            addAccount &&
+            !window.confirm(
+              "Để đăng nhập tài khoản khác, phiên hiện tại sẽ được đăng xuất. Tiếp tục?",
+            )
+          )
+            return;
           inFlight.current = true;
           setPending(true);
           setError(null);
@@ -51,8 +61,15 @@ export function LogoutControl({
           }
         }}
       >
-        {!admin && <LogOut size={19} />}
-        {pending ? "Đang đăng xuất…" : "Đăng xuất"}
+        {!admin &&
+          (addAccount ? <UserRoundPlus size={19} /> : <LogOut size={19} />)}
+        {pending
+          ? addAccount
+            ? "Đang mở đăng nhập…"
+            : "Đang đăng xuất…"
+          : addAccount
+            ? "Thêm tài khoản"
+            : "Đăng xuất"}
       </button>
       {!!error && <ErrorBox error={error} />}
     </>

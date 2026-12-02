@@ -1,0 +1,230 @@
+.owner-branch-summary {
+  display: none;
+}
+@media (max-width: 700px) {
+  .owner-shell:has(.owner-branch-summary)
+    :is(.topbar, .sidebar, .page-heading, .app-footer),
+  .owner-shell:has(.owner-branch-summary) > .owner-bottom-nav {
+    display: none;
+  }
+  .owner-shell:has(.owner-branch-summary) .main-content {
+    padding: 0 !important;
+  }
+  .owner-shell:has(.owner-branch-summary) .route-scene {
+    animation: none;
+  }
+  .owner-branch-summary {
+    display: block;
+    min-height: 100dvh;
+    background: #f5f5f5;
+    color: #111;
+    font-family: var(--font-sans);
+    letter-spacing: -0.3px;
+  }
+  .obs-header {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 10px 8px;
+    background: #fff;
+    border-bottom: 1px solid #eee;
+    min-height: 70px;
+  }
+  .obs-header h1 {
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 1.2;
+    margin: 0;
+    flex: 1;
+    color: #080808;
+  }
+  .obs-header > a {
+    color: #000;
+    width: 32px;
+    flex-shrink: 0;
+  }
+  .obs-header > div {
+    display: flex;
+    align-items: center;
+    background: #f0f0f0;
+    border-radius: 22px;
+  }
+  .obs-header :is(button, a) {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    padding: 0;
+  }
+  .obs-header > div :is(button, a) {
+    width: 34px;
+    color: #176797;
+  }
+  .obs-header svg {
+    width: 23px;
+    height: 23px;
+  }
+  .obs-filters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    background: #fff;
+    padding: 10px 12px;
+    border-bottom: 1px solid #eee;
+  }
+  .obs-filters button {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 6px 7px;
+    background: #eee;
+    border-radius: 5px;
+    color: #6a6a6a;
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .obs-filters button:first-child {
+    background: transparent;
+    position: relative;
+    padding: 0 5px;
+  }
+  .obs-filters i {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    background: #ed5148;
+    border-radius: 50%;
+    top: 4px;
+    right: 2px;
+  }
+  .obs-content {
+    padding: 10px 12px calc(105px + env(safe-area-inset-bottom));
+  }
+  .obs-table {
+    background: #fff;
+    border-radius: 14px;
+    padding: 0 13px;
+    margin-bottom: 10px;
+  }
+  .obs-table h2 {
+    margin: 0;
+    padding: 15px 0 8px;
+    font-size: 18px;
+    font-weight: 600;
+    color: #111;
+  }
+  .obs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 39px;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .obs-row:last-child {
+    border-bottom: 0;
+  }
+  .obs-row > span:last-child {
+    flex-shrink: 0;
+  }
+  .obs-row > span:first-child {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .obs-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 36px;
+    background: transparent;
+    color: #888;
+    padding: 0;
+  }
+  .obs-info svg {
+    width: 18px;
+    height: 18px;
+  }
+  .obs-actions {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    background: white;
+    display: flex;
+    gap: 12px;
+    padding: 16px 14px calc(22px + env(safe-area-inset-bottom));
+  }
+  .obs-actions :is(a, button) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-width: 0;
+    min-height: 42px;
+    border: 1px solid #319ddc;
+    border-radius: 9px;
+    color: #2797d6;
+    background: white;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    padding: 8px;
+  }
+  .obs-actions .obs-primary {
+    background: #11679f;
+    color: white;
+    border-color: #11679f;
+  }
+  .obs-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .obs-field :is(input, select) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .obs-status {
+    font-size: 14px;
+    color: #176797;
+  }
+  .obs-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .obs-card-footer strong {
+    font-size: 17px;
+    font-weight: 500;
+    color: #14689d;
+  }
+  .obs-card-footer a {
+    font-size: 14px;
+    color: #888;
+  }
+  .obs-home-card > a {
+    font-size: 15px;
+    color: #14689d;
+  }
+  .obs-budget > svg {
+    float: right;
+    width: 22px;
+    height: 22px;
+    fill: #ffcd00;
+    color: #ffcd00;
+  }
+}

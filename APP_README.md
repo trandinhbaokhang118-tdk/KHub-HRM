@@ -194,3 +194,10 @@ Browser E2E dùng Tabbit đã cài và tab demo quan sát được. Đặt `E2E_
 
 Giờ thống kê là giờ phân công, chưa phải giờ làm thực tế. Policy demo cần quản lý xác nhận trước dùng thật. Chưa có deploy public, smoke AI provider thật, image vulnerability scan hoặc xác nhận clean Docker startup trên máy này. Xem gate release trong tài liệu kiểm chứng; không diễn giải việc build frontend thành chứng nhận production.
 
+
+
+## Chạy dev với terminal riêng (Windows)
+
+Từ `D:\KLTN`, chạy `.\dev.cmd` hoặc `.\dev.ps1`. Mỗi lần chạy sẽ thay thế Backend/Frontend/Worker đã xác minh thuộc workspace và mở cửa sổ PowerShell riêng: `KHub - Backend`, `KHub - Frontend`, `KHub - Worker`, `KHub - Database`. Dịch vụ ngoài workspace chiếm cổng8000/5173 sẽ làm lệnh dừng và báo PID, không tự tắt process đó. Frontend lắng nghe LAN như luồng dev điện thoại hiện tại.
+
+Ctrl+C trong từng cửa sổ dừng dịch vụ tương ứng. Cửa sổ Database chỉ theo dõi log cluster PostgreSQL hiện có; đóng cửa sổ không tắt database. Dev không tự chạy migration. Khi cần migration, dừng Backend trước khi chạy `.\scripts\run-local.ps1 -Migrate` để tránh trùng cổng; sau đó Ctrl+C và chạy dev để trở lại bố cục terminal riêng.

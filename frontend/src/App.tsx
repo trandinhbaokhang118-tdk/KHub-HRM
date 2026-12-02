@@ -1,3 +1,11 @@
+import { MessageUnreadBadge } from "./MessageUnreadBadge";
+import {
+  ArrowLeft,
+  Home,
+  LayoutGrid,
+  MessageCircle,
+  UserRound,
+} from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -45,6 +53,7 @@ import { ConnectionStatus } from "./MobileApp";
 
 import {
   BrowserRouter,
+  Link,
   Routes,
   Route,
   NavLink,
@@ -626,8 +635,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
     ? ([
         ["/app", "Tổng quan", LayoutDashboard],
         ["/approvals", "Yêu cầu chờ duyệt", Clock3],
-        ["/employee/requests", "Yêu cầu nhân viên", ClipboardCheck],
-        ["/employee/messages", "Tin nhắn đội ngũ", Bell],
+        ["/employee/requests", "Nhân viên", ClipboardCheck],
         ["/employees", "Nhân viên", Users],
         ["/recruitment/posts", "Tuyển dụng", ContactRound],
         [
@@ -683,7 +691,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
       }}
     >
       <div
-        className={`app-shell ${collapsed ? "sidebar-collapsed" : ""} ${me.role === "employee" && !me.can_manage_branch ? "employee-shell" : ""}`}
+        className={`app-shell ${["/employee/account", "/account/security", "/notifications", "/internal/bulletins"].includes(location.pathname) && me.can_manage_branch ? "manager-account-shell" : ""} ${me.can_manage_branch ? "owner-shell" : ""} ${collapsed ? "sidebar-collapsed" : ""} ${me.role === "employee" && !me.can_manage_branch ? "employee-shell" : ""}`}
       >
         <a className="skip-link" href="#main">
           Bỏ qua điều hướng
@@ -1124,6 +1132,32 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
             </div>
           </header>
           <main id="main" className="main-content">
+            {[
+              "/account/security",
+              "/notifications",
+              "/internal/bulletins",
+            ].includes(location.pathname) && (
+              <header className="mobile-account-route-header">
+                <Link to="/employee/account" aria-label="Quay lại Tài khoản">
+                  <ArrowLeft size={23} />
+                </Link>
+                <h1>
+                  {
+                    {
+                      "/account/security": "Bảo mật tài khoản",
+                      "/notifications": "Thông báo",
+                      "/internal/bulletins": "Bản tin nội bộ",
+                    }[location.pathname]
+                  }
+                </h1>
+                <Link
+                  to={me.can_manage_branch ? "/app" : "/employee"}
+                  aria-label="Về trang chủ"
+                >
+                  <Home size={23} />
+                </Link>
+              </header>
+            )}
             {me.role === "employee" &&
               !me.can_manage_branch &&
               ![
@@ -1132,6 +1166,9 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                 "/employee/work",
                 "/employee/messages",
                 "/employee/account",
+                "/account/security",
+                "/notifications",
+                "/internal/bulletins",
                 "/employee/request-center",
                 "/my-schedule",
                 "/tasks/mine",
@@ -1238,7 +1275,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       <Route
                         path="/employee/account"
                         element={
-                          me.role === "employee" && !me.can_manage_branch ? (
+                          me.role !== "admin" ? (
                             <EmployeeMobileAccount onLogout={onLogout} />
                           ) : (
                             <Navigate to="/app" replace />
@@ -1694,6 +1731,29 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
             </footer>
           </main>
         </div>
+        {me.can_manage_branch && (
+          <nav className="owner-bottom-nav" aria-label="Điều hướng chủ cơ sở">
+            <NavLink to="/app" end>
+              <Home />
+              Trang chủ
+            </NavLink>
+            <NavLink to="/tasks">
+              <LayoutGrid />
+              Tác vụ
+            </NavLink>
+            <NavLink to="/employee/messages">
+              <span className="mobile-message-icon">
+                <MessageCircle />
+                <MessageUnreadBadge />
+              </span>
+              Tin nhắn
+            </NavLink>
+            <NavLink to="/employee/account">
+              <UserRound />
+              Tài khoản
+            </NavLink>
+          </nav>
+        )}
       </div>
     </WorkspaceContext.Provider>
   );

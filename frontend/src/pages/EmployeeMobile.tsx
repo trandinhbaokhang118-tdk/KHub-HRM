@@ -1,3 +1,4 @@
+import { MessageUnreadBadge } from "../MessageUnreadBadge";
 import { useAppUpdate } from "../pwa";
 import { localText } from "../locale-labels";
 import { useEffect, useState, type ComponentType } from "react";
@@ -83,8 +84,9 @@ export function EmployeeBottomNav() {
         const NavIcon = Icon as typeof Home;
         return (
           <NavLink key={String(path)} end to={String(path)}>
-            <span className="hrm-nav-icon">
+            <span className="hrm-nav-icon mobile-message-icon">
               <NavIcon size={21} />
+              {path === "/employee/messages" && <MessageUnreadBadge />}
               {path === "/employee/account" && waitingUpdate && (
                 <>
                   <i className="hrm-update-dot" aria-hidden="true" />

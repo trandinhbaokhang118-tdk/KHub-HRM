@@ -862,169 +862,180 @@ function ScheduleContent({
   );
   return (
     <div className={`schedule-page schedule-page-${mode}`}>
-      <PageHeading
-        eyebrow="CÂN BẰNG TỪNG PHÂN CÔNG"
-        title={
-          mode === "review"
-            ? "Duyệt lịch làm việc"
-            : mode === "automatic"
-              ? "Xếp lịch làm việc tự động"
-              : "Lịch làm việc."
-        }
-        description={
-          mode === "review"
-            ? "Kiểm tra ràng buộc và số người trước khi công bố lịch cho nhân viên."
-            : mode === "automatic"
-              ? "OR-Tools tìm phương án hợp lệ. Xem trước và áp dụng vào bản nháp, sau đó chuyển sang duyệt lịch."
-              : "Đúng người, đúng ca. Bạn luôn là người quyết định cuối cùng."
-        }
-        action={
-          <>
-            {mode !== "review" && hasPermission(me, "schedule.optimize") && (
+      <details
+        className={`schedule-management ${mode !== "manual" ? "is-expanded" : ""}`}
+        open={mode !== "manual" ? true : undefined}
+      >
+        <summary>
+          Thao tác lịch ·{" "}
+          {current
+            ? `${isDraft ? "Bản nháp" : "Đã công bố"} v${current.revision}`
+            : "Chưa có bản lịch"}
+        </summary>
+        <PageHeading
+          eyebrow="CÂN BẰNG TỪNG PHÂN CÔNG"
+          title={
+            mode === "review"
+              ? "Duyệt lịch làm việc"
+              : mode === "automatic"
+                ? "Xếp lịch làm việc tự động"
+                : "Lịch làm việc."
+          }
+          description={
+            mode === "review"
+              ? "Kiểm tra ràng buộc và số người trước khi công bố lịch cho nhân viên."
+              : mode === "automatic"
+                ? "OR-Tools tìm phương án hợp lệ. Xem trước và áp dụng vào bản nháp, sau đó chuyển sang duyệt lịch."
+                : "Đúng người, đúng ca. Bạn luôn là người quyết định cuối cùng."
+          }
+          action={
+            <>
+              {mode !== "review" && hasPermission(me, "schedule.optimize") && (
+                <Button
+                  variant="secondary"
+                  disabled={pending || !isDraft}
+                  onClick={() => setOptimizing(true)}
+                >
+                  <Sparkles size={17} /> Tối ưu lịch
+                </Button>
+              )}
+              {mode !== "automatic" && hasPermission(me, "schedule.publish") ? (
+                <Button
+                  disabled={
+                    pending ||
+                    !isDraft ||
+                    missing > 0 ||
+                    total === 0 ||
+                    (mode === "review" &&
+                      (!validation?.valid || validatedSnapshot !== snapshot))
+                  }
+                  onClick={() =>
+                    setPublishing({
+                      id: current!.id,
+                      version: current!.version,
+                      inputRevision: me.branch.revision,
+                    })
+                  }
+                >
+                  <Send size={17} /> Công bố lịch
+                </Button>
+              ) : (
+                routeAllowed(me, "/schedule/review") && (
+                  <Link className="button secondary" to="/schedule/review">
+                    Chuyển sang duyệt lịch
+                  </Link>
+                )
+              )}
+            </>
+          }
+        />
+        <nav className="branch-card-actions" aria-label="Các bước lập lịch">
+          <Link className="text-button" to="/schedule">
+            Lịch làm việc
+          </Link>
+          {routeAllowed(me, "/schedule/automatic") && (
+            <Link className="text-button" to="/schedule/automatic">
+              Xếp lịch tự động
+            </Link>
+          )}
+          {routeAllowed(me, "/schedule/review") && (
+            <Link className="text-button" to="/schedule/review">
+              Duyệt lịch làm việc
+            </Link>
+          )}
+        </nav>
+        {mode === "review" && (
+          <p className="muted">
+            Bấm Kiểm tra để mở công bố cho bản nháp hiện tại. Hệ thống kiểm tra
+            lại khi bạn xác nhận.
+          </p>
+        )}
+        <div className="schedule-toolbar">
+          <div className="schedule-title">
+            <CalendarDays size={22} />
+            <strong>
+              {date(period.start_at)} — {date(days[6])}
+            </strong>
+            <Badge tone={isDraft ? "amber" : "green"}>
+              {current
+                ? (isDraft ? "Bản nháp" : "Đã công bố") +
+                  " · v" +
+                  current.revision
+                : "Chưa có bản lịch"}
+            </Badge>
+          </div>
+          <div className="schedule-actions">
+            {!isDraft && hasPermission(me, "schedule.write") && (
               <Button
                 variant="secondary"
-                disabled={pending || !isDraft}
-                onClick={() => setOptimizing(true)}
-              >
-                <Sparkles size={17} /> Tối ưu lịch
-              </Button>
-            )}
-            {mode !== "automatic" && hasPermission(me, "schedule.publish") ? (
-              <Button
-                disabled={
-                  pending ||
-                  !isDraft ||
-                  missing > 0 ||
-                  total === 0 ||
-                  (mode === "review" &&
-                    (!validation?.valid || validatedSnapshot !== snapshot))
-                }
+                disabled={pending}
                 onClick={() =>
-                  setPublishing({
-                    id: current!.id,
-                    version: current!.version,
-                    inputRevision: me.branch.revision,
+                  run(async () => {
+                    await api("/periods/" + period.id + "/schedules", "POST");
                   })
                 }
               >
-                <Send size={17} /> Công bố lịch
+                <Plus size={15} />
+                {current ? "Tạo bản điều chỉnh" : "Tạo bản nháp"}
               </Button>
-            ) : (
-              routeAllowed(me, "/schedule/review") && (
-                <Link className="button secondary" to="/schedule/review">
-                  Chuyển sang duyệt lịch
-                </Link>
-              )
             )}
-          </>
-        }
-      />
-      <nav className="branch-card-actions" aria-label="Các bước lập lịch">
-        <Link className="text-button" to="/schedule">
-          Lịch làm việc
-        </Link>
-        {routeAllowed(me, "/schedule/automatic") && (
-          <Link className="text-button" to="/schedule/automatic">
-            Xếp lịch tự động
-          </Link>
-        )}
-        {routeAllowed(me, "/schedule/review") && (
-          <Link className="text-button" to="/schedule/review">
-            Duyệt lịch làm việc
-          </Link>
-        )}
-      </nav>
-      {mode === "review" && (
-        <p className="muted">
-          Bấm Kiểm tra để mở công bố cho bản nháp hiện tại. Hệ thống kiểm tra
-          lại khi bạn xác nhận.
-        </p>
-      )}
-      <div className="schedule-toolbar">
-        <div className="schedule-title">
-          <CalendarDays size={22} />
-          <strong>
-            {date(period.start_at)} — {date(days[6])}
-          </strong>
-          <Badge tone={isDraft ? "amber" : "green"}>
-            {current
-              ? (isDraft ? "Bản nháp" : "Đã công bố") +
-                " · v" +
-                current.revision
-              : "Chưa có bản lịch"}
-          </Badge>
-        </div>
-        <div className="schedule-actions">
-          {!isDraft && hasPermission(me, "schedule.write") && (
             <Button
               variant="secondary"
-              disabled={pending}
+              disabled={!current || pending}
               onClick={() =>
                 run(async () => {
-                  await api("/periods/" + period.id + "/schedules", "POST");
+                  setValidation(
+                    await api<Validation>(
+                      "/schedules/" + current!.id + "/validate",
+                      "POST",
+                    ),
+                  );
+                  setValidatedSnapshot(snapshot);
                 })
               }
             >
-              <Plus size={15} />
-              {current ? "Tạo bản điều chỉnh" : "Tạo bản nháp"}
+              <CheckCheck size={16} /> Kiểm tra
             </Button>
-          )}
-          <Button
-            variant="secondary"
-            disabled={!current || pending}
-            onClick={() =>
-              run(async () => {
-                setValidation(
-                  await api<Validation>(
-                    "/schedules/" + current!.id + "/validate",
-                    "POST",
-                  ),
-                );
-                setValidatedSnapshot(snapshot);
-              })
-            }
+          </div>
+        </div>
+        {!!error && <ErrorBox error={error} retry={() => refresh()} />}
+        <div className="schedule-summary">
+          <span>
+            <i className="dot teal" /> {current?.assignments.length || 0}/
+            {total} vị trí đã phân công
+          </span>
+          <span>
+            <i className="dot amber" /> {missing} vị trí cần bổ sung
+          </span>
+          <span>Giờ hiển thị theo Việt Nam</span>
+        </div>
+        {validation && validatedSnapshot !== snapshot && (
+          <p role="status">
+            Dữ liệu lịch đã thay đổi. Bấm Kiểm tra lại trước khi công bố.
+          </p>
+        )}
+        {validation && validatedSnapshot === snapshot && (
+          <div
+            className={`validation-box ${validation.valid ? "success" : ""}`}
+            role="status"
           >
-            <CheckCheck size={16} /> Kiểm tra
-          </Button>
-        </div>
-      </div>
-      {!!error && <ErrorBox error={error} retry={() => refresh()} />}
-      <div className="schedule-summary">
-        <span>
-          <i className="dot teal" /> {current?.assignments.length || 0}/{total}{" "}
-          vị trí đã phân công
-        </span>
-        <span>
-          <i className="dot amber" /> {missing} vị trí cần bổ sung
-        </span>
-        <span>Giờ hiển thị theo Việt Nam</span>
-      </div>
-      {validation && validatedSnapshot !== snapshot && (
-        <p role="status">
-          Dữ liệu lịch đã thay đổi. Bấm Kiểm tra lại trước khi công bố.
-        </p>
-      )}
-      {validation && validatedSnapshot === snapshot && (
-        <div
-          className={`validation-box ${validation.valid ? "success" : ""}`}
-          role="status"
-        >
-          <strong>
-            {validation.valid
-              ? "Lịch đáp ứng điều kiện công bố."
-              : "Lịch cần được hoàn thiện."}
-          </strong>
-          {validation.violations.map((v, i) => (
-            <p key={i}>{v.message}</p>
-          ))}
-          {validation.shortage.length > 0 && (
-            <p>
-              Thiếu {validation.shortage.reduce((n, s) => n + s.missing, 0)} vị
-              trí.
-            </p>
-          )}
-        </div>
-      )}
+            <strong>
+              {validation.valid
+                ? "Lịch đáp ứng điều kiện công bố."
+                : "Lịch cần được hoàn thiện."}
+            </strong>
+            {validation.violations.map((v, i) => (
+              <p key={i}>{v.message}</p>
+            ))}
+            {validation.shortage.length > 0 && (
+              <p>
+                Thiếu {validation.shortage.reduce((n, s) => n + s.missing, 0)}{" "}
+                vị trí.
+              </p>
+            )}
+          </div>
+        )}
+      </details>
       <ScheduleViews
         key={`${me.branch.id}:${period.id}`}
         shifts={shifts.data || []}

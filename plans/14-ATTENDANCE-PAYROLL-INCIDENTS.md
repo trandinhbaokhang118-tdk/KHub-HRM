@@ -48,3 +48,6 @@ Nếu bổ sung khấu trừ lương, phải có quyết định hợp lệ và 
 - T19 Attendance schema/state/nonce và exception, T20 WebAuthn + geolocation, T21 adapter camera/liveness và consent (chờ lựa chọn), T22 approved work/rates/day-month payroll, T23 payment ledger + incidents/employee response, T24 tests/E2E/retention/UAT.
 - PG tests bắt buộc: quyền/IDOR, nonce race/replay, doublecheckin, checkout bất hợp lệ, correctionstale, rate change, overnight/month boundary, duplicate daily/month allocation, paid rollback, disputed deduction bị chặn.
 - Browser thiết bị thật: HTTPS/quyền camera/vị trí/passkey, denial/error/recovery, thiết bị mới, face spoof/liveness nếu bật. Không dùng mock passkey/ảnh mẫu để chứng nhận xác thực thật.
+
+## Quỹ lương theo ảnh02/12/2026
+Chủ cơ sở cấu hình quỹbranch/company, chọn activeownedbranches cùngcompany, chu kỳ tuần/tháng/năm/thángcụthể, sốtiền/ghi chú. Branch amount áp dụng riêng từngbranch; company amount tổngchung cho nhóm. Một cấu hìnhhiệnhành/owner cóversion; khôngautopay/khôngbiến quỹtuần/năm thànhtháng. GET/PUT payroll-policies/fund/configuration, modelPayrollFundConfig/migration0052. Home hiểnthị số/chu kỳ/scopethật; reportbudgetlegacy chưaquyđổi chu kỳ mới. Acceptance quyền/validation/stale/persist/browser theo STATUS.

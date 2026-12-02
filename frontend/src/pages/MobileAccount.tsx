@@ -5,7 +5,6 @@ import { ProfileAddress, ProfileChoice } from "./ProfileEditorOptions";
 import { banks, ethnicities, religions } from "./profile-catalog";
 import type { ReactNode } from "react";
 import { useState, useRef, useSyncExternalStore } from "react";
-import { EmployeeBackButton } from "../EmployeeBackButton";
 import type { TouchEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -67,6 +66,7 @@ type Panel =
   | null;
 type ProfileValue = string | number | null | undefined;
 type OwnProfile = {
+  version?: number;
   name: string;
   code: string;
   position: string;
@@ -216,15 +216,44 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
     setEditSection(section);
   };
   const profile = useQuery({
-    queryKey: ["mobile-own-profile", me.id, me.branch.id],
-    queryFn: () => api<OwnProfile>("/mobile/own-profile"),
-    enabled: panel === "profile" && !!me.employee_id,
+    queryKey: [
+      me.role === "owner" ? "mobile-owner-profile" : "mobile-own-profile",
+      me.id,
+      me.branch.id,
+    ],
+    queryFn: async (): Promise<OwnProfile> => {
+      if (me.role !== "owner") return api<OwnProfile>("/mobile/own-profile");
+      const result = await api<{
+        personal: Record<string, ProfileValue>;
+        version: number;
+      }>("/account/profile");
+      return {
+        name:
+          [result.personal.last_name, result.personal.first_name]
+            .filter(Boolean)
+            .join(" ") || me.name,
+        code: "",
+        position: String(result.personal.position || "Chủ cơ sở"),
+        department: String(result.personal.department || ""),
+        level: String(result.personal.level || ""),
+        employment_status: "",
+        personal: result.personal,
+        identity_front_saved: false,
+        identity_back_saved: false,
+        version: result.version,
+      };
+    },
+    enabled: panel === "profile" && (me.role === "owner" || !!me.employee_id),
   });
   const record = profile.data;
   const attendance = useQuery({
     queryKey: ["attendance-device-status", me.branch.id],
     queryFn: () => api<AttendanceDeviceStatus>("/attendance-device/status"),
-    enabled: panel === "profile" && accountPage === 1 && !!me.employee_id,
+    enabled:
+      panel === "profile" &&
+      accountPage === 1 &&
+      !!me.employee_id &&
+      me.role !== "owner",
   });
   const attendancePlaceholder = attendance.isLoading
     ? "Đang tải…"
@@ -247,18 +276,32 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
         }).format(value)
       : undefined;
   const history = useQuery({
-    queryKey: ["profile-history", me.employee_id],
-    queryFn: () =>
-      api<
-        {
-          reason: string;
-          created_at: string;
-          actor: string;
-          before: Record<string, ProfileValue>;
-          after: Record<string, ProfileValue>;
-        }[]
-      >(`/employees/${me.employee_id}/profile-history`),
-    enabled: panel === "profile" && accountPage === 2 && !!me.employee_id,
+    queryKey: ["profile-history", me.id, me.employee_id],
+    queryFn: async () => {
+      type Entry = {
+        reason: string;
+        created_at: string;
+        actor: string;
+        before: Record<string, ProfileValue>;
+        after: Record<string, ProfileValue>;
+      };
+      if (me.role !== "owner")
+        return api<Entry[]>(`/employees/${me.employee_id}/profile-history`);
+      const result = await api<{
+        items: { section: string; created_at: string }[];
+      }>("/account/profile-history");
+      return result.items.map((item) => ({
+        reason: "Cập nhật hồ sơ cá nhân",
+        created_at: item.created_at,
+        actor: me.name,
+        before: {},
+        after: {},
+      })) as Entry[];
+    },
+    enabled:
+      panel === "profile" &&
+      accountPage === 2 &&
+      (me.role === "owner" || !!me.employee_id),
   });
 
   const titles = {
@@ -315,7 +358,11 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
         </header>
         {profileRequestSent ? (
           <div className="ma-basic-success" role="status">
-            <p>Đã gửi yêu cầu cập nhật hồ sơ.</p>
+            <p>
+              {me.role === "owner"
+                ? "Đã lưu thông tin hồ sơ."
+                : "Đã gửi yêu cầu cập nhật hồ sơ."}
+            </p>
             <button type="button" className="button secondary" onClick={back}>
               Quay lại
             </button>
@@ -326,7 +373,7 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
           <ErrorBox error={profile.error} retry={() => profile.refetch()} />
         ) : (
           <Form
-            label="Gửi yêu cầu"
+            label={me.role === "owner" ? "Lưu" : "Gửi yêu cầu"}
             footer={
               <Button type="button" variant="secondary" onClick={back}>
                 Quay lại
@@ -357,6 +404,31 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
               const changes = Object.fromEntries(
                 keys.map((key) => [key, String(form.get(key) ?? "").trim()]),
               );
+              if (me.role === "owner") {
+                await api(
+                  `/account/profile/${basic ? "basic" : "additional"}`,
+                  "PUT",
+                  {
+                    version: record?.version ?? 0,
+                    values: {
+                      ...changes,
+                      ...(basic
+                        ? {
+                            last_name: String(
+                              form.get("family_name") ?? "",
+                            ).trim(),
+                            first_name: String(
+                              form.get("given_name") ?? "",
+                            ).trim(),
+                          }
+                        : {}),
+                    },
+                  },
+                );
+                await profile.refetch();
+                setProfileRequestSent(true);
+                return;
+              }
               if (basic) {
                 for (const group of [
                   ["bank", "bank_account"],
@@ -740,10 +812,6 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
   }
   return (
     <div className="hrm-page mobile-account" lang={locale}>
-      <header className="ma-screen-header">
-        <EmployeeBackButton />
-        <h1>{t("Tài khoản", "Account")}</h1>
-      </header>
       <section className="ma-group ma-identity">
         <div className="ma-profile-shell">
           <button
@@ -955,7 +1023,10 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
                   >
                     <Headphones size={19} />
                   </button>
-                  <Link to="/employee" aria-label="Trang chủ">
+                  <Link
+                    to={me.can_manage_branch ? "/app" : "/employee"}
+                    aria-label="Trang chủ"
+                  >
                     <Home size={19} />
                   </Link>
                 </div>
@@ -1309,14 +1380,9 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
                 </div>
                 <Check size={18} />
               </div>
-              <p>
-                {t(
-                  "Đăng xuất khỏi tài khoản hiện tại để đăng nhập bằng tài khoản khác.",
-                  "Sign out of your current account to sign in with another account.",
-                )}
-              </p>
+
               <div className="ma-switch-action">
-                <LogoutControl onLogout={onLogout} />
+                <LogoutControl onLogout={onLogout} addAccount />
               </div>
             </>
           )}

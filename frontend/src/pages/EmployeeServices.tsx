@@ -1,7 +1,7 @@
 import type { Conversation, MessageEntry } from "../conversations";
 import { NoticeDetail } from "./NoticeDetail";
 import { EmployeeBackButton } from "../EmployeeBackButton";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Link,
   useLocation,
@@ -166,6 +166,7 @@ export function EmployeeMessages() {
       await api<{ updated: number }>("/notifications/read-all", "PATCH");
       await operations.refetch();
       await queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      await queryClient.invalidateQueries({ queryKey: ["message-unread"] });
     } catch (error) {
       setMarkAllError(error);
       await operations.refetch();
@@ -279,6 +280,42 @@ export function EmployeeMessages() {
     enabled: !!selected,
     refetchInterval: 5000,
   });
+  useEffect(() => {
+    if (
+      !selected?.id ||
+      operationsOpen ||
+      subpage !== null ||
+      !messages.data?.length ||
+      document.visibilityState !== "visible"
+    )
+      return;
+    let active = true;
+    void api(
+      `/mobile/conversations/${selected.id}/read`,
+      "POST",
+      { message_ids: messages.data.map((message) => message.id) },
+      true,
+      undefined,
+      selectedBranch,
+    )
+      .then(() => {
+        if (active)
+          void queryClient.invalidateQueries({ queryKey: ["message-unread"] });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [
+    selected?.id,
+    selectedBranch,
+    messages.data,
+    messages.dataUpdatedAt,
+    operationsOpen,
+    subpage,
+    queryClient,
+  ]);
+
   return (
     <div
       className={`hrm-page hrm-messages ${subpage || operationsOpen ? "hrm-messages-detail" : "hrm-messages-index"}`}
@@ -349,7 +386,14 @@ export function EmployeeMessages() {
                 <Headphones size={21} />
               </button>
             )}
-            <Link to="/employee" aria-label="Về trang chủ">
+            <Link
+              to={
+                me.role === "employee" && !me.can_manage_branch
+                  ? "/employee"
+                  : "/app"
+              }
+              aria-label="Về trang chủ"
+            >
               <Home size={21} />
             </Link>
           </div>

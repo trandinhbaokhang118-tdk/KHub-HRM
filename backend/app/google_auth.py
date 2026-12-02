@@ -18,7 +18,7 @@ from . import models as m, services as svc
 from .db import get_db, SessionLocal
 from .schemas import Schema
 from .security import actor, hash_token, verify_password, require_live_session
-from .config import ORIGIN, ENV, SECRET
+from .config import ORIGIN, ENV, SECRET, mfa_login_required
 from .api import tokens, origin_check
 from .mfa import consume
 from .rate_limit import auth_limit
@@ -275,7 +275,7 @@ def callback(
             or session.revoked
             or session.expires_at <= m.now()
             or session.user_id != user.id
-            or (user.mfa_secret and not session.mfa_verified)
+            or (mfa_login_required() and user.mfa_secret and not session.mfa_verified)
         ):
             return redirect_result("/login?google=failed")
         # Serialize with logout and role/account changes before linking an identity.
@@ -311,7 +311,7 @@ def callback(
         )
     ):
         return redirect_result("/login?google=unlinked")
-    if user.mfa_secret:
+    if user.mfa_secret and mfa_login_required():
         flow.user_id = user.id
         flow.stage = "mfa"
         flow.subject_verified = claims["sub"]

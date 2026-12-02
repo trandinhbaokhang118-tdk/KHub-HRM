@@ -8,7 +8,6 @@ import ssl
 from datetime import timedelta
 from email.message import EmailMessage
 from email.utils import formataddr
-from html import escape
 from sqlalchemy import select, or_
 from fastapi import APIRouter, Depends
 from . import models as m
@@ -16,6 +15,7 @@ from .db import get_db, SessionLocal
 from .security import owner
 from .config import ORIGIN
 from .mfa import cipher
+from .invitation_email_template import invitation_content
 
 router = APIRouter(prefix="/api/v1/employee-records")
 
@@ -103,12 +103,17 @@ def message(row, data, sender):
     msg["Subject"] = "KHub HRM - Thông tin tài khoản và hướng dẫn đăng ký"
     msg["Message-ID"] = f"<{row.id}@{sender.split('@')[-1]}>"
     url = ORIGIN.rstrip("/") + "/register-employee"
-    text = f"Thân gửi {data['name']},\n\nBạn được mời vào {data['branch']} trên KHub HRM.\nEmail dùng đăng ký: {row.recipient}\nChức vụ: {data['position']}\nMã mời: {data['code']}\nĐăng ký: {url}\nHết hạn: {db_date(row)}\n\nNhập mã mời và tự đặt mật khẩu để kích hoạt tài khoản. Nếu không yêu cầu, bạn có thể bỏ qua email hoặc liên hệ quản lý.\nKHub HRM"
-    msg.set_content(text)
-    msg.add_alternative(
-        f'<div style="font-family:Arial,sans-serif;background:#f3f6fa;padding:24px"><div style="max-width:600px;margin:auto;background:white;border-radius:12px;padding:28px"><h2 style="color:#26384f">KHub HRM</h2><h3>Thông tin tài khoản và hướng dẫn đăng ký</h3><p>Thân gửi {escape(data["name"])},</p><p>Bạn được mời vào <strong>{escape(data["branch"])}</strong>.</p><p>Email dùng đăng ký: <strong>{escape(row.recipient)}</strong><br>Chức vụ: {escape(data["position"])}</p><p>Mã mời: <strong style="overflow-wrap:anywhere">{escape(data["code"])}</strong></p><p><a href="{escape(url, quote=True)}" style="display:inline-block;background:#086db7;color:white;border-radius:7px;padding:12px 20px;text-decoration:none">Đăng ký tài khoản KHub</a></p><p>Hết hạn: {db_date(row)}</p><p>Nhập mã mời và tự đặt mật khẩu. Nếu có thắc mắc, liên hệ quản lý để được hướng dẫn.</p><hr><small>KHub HRM — email hướng dẫn đăng ký, không chứa mật khẩu có thể tái sử dụng.</small></div></div>',
-        subtype="html",
+    text, html = invitation_content(
+        name=data["name"],
+        branch=data["branch"],
+        position=data["position"],
+        recipient=row.recipient,
+        code=data["code"],
+        url=url,
+        expires=db_date(row),
     )
+    msg.set_content(text)
+    msg.add_alternative(html, subtype="html")
     return msg
 
 

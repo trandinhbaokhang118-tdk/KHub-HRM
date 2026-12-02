@@ -266,6 +266,8 @@ function WifiForm({
     refetchOnWindowFocus: false,
   });
   const [autoInfo, setAutoInfo] = useState(false);
+  const [capturing, setCapturing] = useState(false);
+  const native = Capacitor.isNativePlatform();
   const [captured, setCaptured] = useState<NativeWifi | null>(null);
   const [captureError, setCaptureError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
@@ -281,30 +283,41 @@ function WifiForm({
       <div className="wifi-information">
         <Info size={23} />
         <p>
-          Mỗi chi nhánh sẽ sử dụng 1 WiFi để chấm công. Vui lòng kết nối điện
-          thoại của bạn vào WiFi sử dụng chấm công, sau đó ấn nút Lấy thông tin
-          WiFi hiện tại và Lưu lại.
+          {native
+            ? "Kết nối WiFi tại cơ sở, bấm Lấy thông tin WiFi hiện tại, kiểm tra rồi Lưu. Bạn cũng có thể nhập thủ công bên dưới."
+            : "Nhập thủ công tên WiFi (SSID) và MAC điểm phát (BSSID) từ trang quản trị router, rồi bấm Lưu. Safari không tự đọc được thông tin WiFi đang kết nối."}
         </p>
       </div>
       <Button
         className="wifi-capture-button"
         variant="secondary"
+        disabled={capturing || !active}
+        aria-busy={capturing}
         onClick={async () => {
-          if (!Capacitor.isNativePlatform()) {
+          if (!native) {
             setAutoInfo(true);
             return;
           }
           setCaptureError(null);
+          setCapturing(true);
+          setBusy(true);
           try {
             setCaptured(await readCompanyWifi());
             setDirty(true);
           } catch (error) {
             setCaptureError(error);
+          } finally {
+            setCapturing(false);
+            setBusy(false);
           }
         }}
       >
         <Wifi size={20} />
-        Lấy thông tin WiFi hiện tại
+        {capturing
+          ? "Đang đọc WiFi…"
+          : native
+            ? "Lấy thông tin WiFi hiện tại"
+            : "Hướng dẫn nhập WiFi thủ công"}
       </Button>
       {!!captureError && <ErrorBox error={captureError} />}
       <WifiFields
@@ -470,10 +483,12 @@ function WifiFields({
         </div>
         <div className="wifi-config-field">
           <label htmlFor="wifi-mac">
-            Địa chỉ MAC <b>*</b>
+            Địa chỉ MAC (BSSID) <b>*</b>
           </label>
           <input
             id="wifi-mac"
+            aria-describedby="wifi-mac-help"
+            autoCapitalize="characters"
             autoComplete="off"
             maxLength={17}
             spellCheck={false}
@@ -497,6 +512,11 @@ function WifiFields({
           </button>
         </div>
       </div>
+      <p id="wifi-mac-help" className="muted">
+        Dùng BSSID của điểm phát WiFi đúng băng tần đang sử dụng; không dùng MAC
+        WAN/LAN trên router hoặc Địa chỉ WiFi riêng tư của iPhone. Hãy nhờ người
+        quản lý mạng cung cấp BSSID nếu chưa xác định được.
+      </p>
       {!active && (
         <p role="alert">Chi nhánh đang tạm khóa, không thể lưu cấu hình.</p>
       )}
