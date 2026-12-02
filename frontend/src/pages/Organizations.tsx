@@ -1,3 +1,4 @@
+import { AdminPagination } from "../admin/AdminPagination";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, Plus, Pencil, ShieldCheck } from "lucide-react";
@@ -29,6 +30,7 @@ type Organization = {
 export function OrganizationsPage({ admin = false }: { admin?: boolean }) {
   const client = useQueryClient();
   const [recovering, setRecovering] = useState<string | null>(null);
+  const [pageSize, setPageSize] = useState(30);
   const [page, setPage] = useState(1),
     [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false),
@@ -38,10 +40,10 @@ export function OrganizationsPage({ admin = false }: { admin?: boolean }) {
     expires_at: string;
   } | null>(null);
   const query = useQuery({
-    queryKey: ["organizations", page, search],
+    queryKey: ["organizations", page, search, pageSize],
     queryFn: () =>
       api<{ items: Organization[]; total: number }>(
-        `/organizations?page=${page}&search=${encodeURIComponent(search)}`,
+        `/organizations?page=${page}&page_size=${pageSize}&search=${encodeURIComponent(search)}`,
       ),
   });
   const refresh = () =>
@@ -93,47 +95,40 @@ export function OrganizationsPage({ admin = false }: { admin?: boolean }) {
               <p>
                 {o.owner_name} · {o.branch_count} cơ sở
               </p>
-              <Badge tone={o.owner_active ? "green" : "amber"}>
-                {o.owner_active ? "Chủ đã kích hoạt" : "Chờ chủ kích hoạt"}
-              </Badge>
-              {!admin && (
-                <div className="row-actions">
-                  <Button variant="secondary" onClick={() => setEditing(o)}>
-                    <Pencil size={16} />
-                    Đổi tên doanh nghiệp
+              <div className="organization-card-actions">
+                <Badge tone={o.owner_active ? "green" : "amber"}>
+                  {o.owner_active ? "Chủ đã kích hoạt" : "Chờ chủ kích hoạt"}
+                </Badge>
+                {!admin && (
+                  <div className="row-actions">
+                    <Button variant="secondary" onClick={() => setEditing(o)}>
+                      <Pencil size={16} />
+                      Đổi tên doanh nghiệp
+                    </Button>
+                  </div>
+                )}
+                {admin && o.owner_active && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => setRecovering(o.owner_id)}
+                  >
+                    Cấp mã khôi phục
                   </Button>
-                </div>
-              )}
-              {admin && o.owner_active && (
-                <Button
-                  variant="secondary"
-                  onClick={() => setRecovering(o.owner_id)}
-                >
-                  Cấp mã khôi phục
-                </Button>
-              )}
+                )}
+              </div>
             </article>
           ))}
         </div>
       )}
-      {!!query.data && query.data.total > 30 && (
-        <div className="row-actions list-pagination">
-          <Button
-            variant="secondary"
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
-          >
-            Trước
-          </Button>
-          <span>Trang {page}</span>
-          <Button
-            variant="secondary"
-            disabled={page * 30 >= query.data.total}
-            onClick={() => setPage(page + 1)}
-          >
-            Sau
-          </Button>
-        </div>
+      {!!query.data && (
+        <AdminPagination
+          page={page}
+          pageSize={pageSize}
+          onPageSize={setPageSize}
+          total={query.data.total}
+          onPage={setPage}
+          label="doanh nghiệp"
+        />
       )}
       {creating && (
         <Modal open onClose={() => setCreating(false)} title="Cấp doanh nghiệp">

@@ -33,6 +33,7 @@ export type Homepage = {
   banner_caption: string;
   section_order: SectionId[];
   hidden_sections: SectionId[];
+  section_titles: Partial<Record<SectionId, string>>;
 };
 export const DEFAULT_HOMEPAGE: Homepage = {
   title: "Quản lý nhân sự gọn hơn. Vận hành quán nhịp nhàng hơn.",
@@ -49,6 +50,7 @@ export const DEFAULT_HOMEPAGE: Homepage = {
   banner_caption: "CON NGƯỜI LÀ ĐIỂM BẮT ĐẦU",
   section_order: [...SECTION_IDS],
   hidden_sections: [],
+  section_titles: {},
 };
 export function normalizeHomepage(value?: Partial<Homepage> | null): Homepage {
   const merged = { ...DEFAULT_HOMEPAGE, ...value };

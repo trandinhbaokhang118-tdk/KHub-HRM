@@ -26,8 +26,8 @@ if url.host not in ("localhost", "127.0.0.1"):
 engine = create_engine(url, connect_args={"connect_timeout": 5})
 with engine.connect() as connection:
     before = connection.scalar(text("SELECT version_num FROM alembic_version"))
-if before == "0056":
-    print("Local admin schema already 0056; no migration required.")
+if before == "0059":
+    print("Local admin schema already 0059; no migration required.")
     raise SystemExit(0)
 stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 destination = root / ".run" / "backups" / f"before-admin-{stamp}"
@@ -56,7 +56,7 @@ checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
 child_env["DATABASE_URL"] = os.environ["MIGRATION_DATABASE_URL"]
 subprocess.run(
     [str(root / ".venv/Scripts/python.exe"), "-m", "alembic", "-c",
-     "backend/alembic.ini", "upgrade", "0056"],
+     "backend/alembic.ini", "upgrade", "0059"],
     env=child_env, check=True, timeout=180,
 )
 with engine.begin() as connection:

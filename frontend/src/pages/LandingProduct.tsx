@@ -1,6 +1,13 @@
 import { WorkforceArt, WorkforceStory } from "./WorkforceStory";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useState,
+  cloneElement,
+  isValidElement,
+  Children,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { ArrowUp, ArrowDown, GripVertical, Pencil } from "lucide-react";
 import {
   HOMEPAGE_ACCENTS,
@@ -129,6 +136,25 @@ type LandingEditor = {
   onSelect: (id: SectionId) => void;
   onMove: (from: SectionId, to: SectionId) => void;
 };
+function overrideHeading(
+  content: ReactNode,
+  title: string | undefined,
+  tag = "h2",
+): ReactNode {
+  if (!title) return content;
+  let replaced = false;
+  function visit(node: ReactNode): ReactNode {
+    if (!isValidElement<{ children?: ReactNode }>(node)) return node;
+    if (!replaced && node.type === tag) {
+      replaced = true;
+      return cloneElement(node, {}, title);
+    }
+    return node.props.children
+      ? cloneElement(node, {}, Children.map(node.props.children, visit))
+      : node;
+  }
+  return visit(content);
+}
 export function LandingProduct({
   homepageOverride,
   editor,
@@ -196,6 +222,9 @@ export function LandingProduct({
           />
           <div className="wf-hero-caption">
             <span>{home.banner_caption}</span>
+            <small className="wf-photo-disclosure">
+              Ảnh minh họa tạo bằng AI
+            </small>
             <strong>{home.banner_title}</strong>
           </div>
         </div>
@@ -540,7 +569,11 @@ export function LandingProduct({
                 </button>
               </div>
             )}
-            {sections[id]}
+            {overrideHeading(
+              sections[id],
+              home.section_titles?.[id],
+              id === "models" ? "span" : "h2",
+            )}
           </div>
         ))}
     </div>

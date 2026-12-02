@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { api } from "../api";
 import { ErrorBox, Loading } from "../components";
-import { BranchesPage } from "../pages/Branches";
+import { AdminBranches } from "./AdminBranches";
 import { OrganizationsPage } from "../pages/Organizations";
 import { MfaSetup } from "../pages/Mfa";
 import { AccountSecurityPage } from "../pages/AccountSecurity";
@@ -16,6 +16,9 @@ import { AdminSettings, AdminSettingsHistory } from "./AdminSettings";
 import { AdminCapabilities } from "./AdminCapabilities";
 import { HomepageEditor } from "./HomepageEditor";
 import { AdminBackup } from "./AdminBackup";
+import { AdminRevenue } from "./AdminRevenue";
+import { AdminAnalytics } from "./AdminAnalytics";
+import { AdminHeaderAlerts } from "./AdminHeaderAlerts";
 import {
   AdminConsole,
   type AdminBranch,
@@ -56,19 +59,23 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
         </section>
       </div>
     );
-  if (branches.isLoading || organizations.isLoading)
-    return (
-      <div className="ac-gate">
-        <section>
-          <Loading label="Đang tổng hợp dữ liệu nền tảng…" />
-        </section>
-      </div>
-    );
-  if (branches.error || organizations.error)
-    return (
-      <div className="ac-gate">
-        <section>
-          <h1>Không thể tải dữ liệu quản trị</h1>
+  return (
+    <AdminConsole
+      name={me.name}
+      headerContent={
+        <AdminHeaderAlerts mfaPaused={me.mfa_required === false} />
+      }
+      branches={branches.data || []}
+      organizations={organizations.data?.items || []}
+      organizationTotal={organizations.data?.total || 0}
+      metadataReady={
+        !!branches.data &&
+        !!organizations.data &&
+        !branches.error &&
+        !organizations.error
+      }
+      metadataStatus={
+        branches.error || organizations.error ? (
           <ErrorBox
             error={branches.error || organizations.error}
             retry={() => {
@@ -76,16 +83,10 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
               void organizations.refetch();
             }}
           />
-          {logout}
-        </section>
-      </div>
-    );
-  return (
-    <AdminConsole
-      name={me.name}
-      branches={branches.data || []}
-      organizations={organizations.data?.items || []}
-      organizationTotal={organizations.data?.total || 0}
+        ) : (
+          <Loading label="Đang tải danh mục cơ sở và doanh nghiệp…" />
+        )
+      }
       logout={logout}
       security={
         <>
@@ -96,6 +97,8 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
       }
       usersContent={<AdminAccounts />}
       overviewContent={<AdminAccountOverview />}
+      revenueSummary={<AdminAnalytics />}
+      revenueContent={<AdminRevenue />}
       operationsContent={
         <>
           <AdminBackup />
@@ -115,7 +118,7 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
       organizationContent={<OrganizationsPage admin />}
       branchContent={
         <>
-          <BranchesPage role="admin" />
+          <AdminBranches />
           <AdminRegistrations branches={branches.data || []} />
         </>
       }

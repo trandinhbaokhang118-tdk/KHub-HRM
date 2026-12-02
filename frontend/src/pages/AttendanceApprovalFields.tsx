@@ -1,0 +1,140 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../api";
+import { localInput } from "../time";
+import { AlertTriangle, ImagePlus } from "lucide-react";
+import { Field } from "../components";
+import { useWorkspace } from "../workspace";
+import { clock, date, dayKey } from "../time";
+import type { Approval } from "../types";
+export function AttendanceApprovalFields({ item }: { item: Approval }) {
+  const { me } = useWorkspace();
+  const [convert, setConvert] = useState(false);
+  const policy = useQuery({
+    queryKey: ["attendance-device-policy", me.branch.id],
+    queryFn: () =>
+      api<{ allow_schedule_conversion?: boolean }>("/attendance-device/policy"),
+  });
+  return (
+    <div className="attendance-approval-fields">
+      <div className="aaf-grid">
+        <Field label="Chọn chi nhánh *">
+          <select disabled value={me.branch.id}>
+            <option value={me.branch.id}>{me.branch.name}</option>
+          </select>
+        </Field>
+        <Field label="Chọn ngày bổ sung *">
+          <input type="date" readOnly value={dayKey(item.start_at)} />
+        </Field>
+      </div>
+      <Field label="Ca áp dụng *">
+        <select disabled value="request">
+          <option value="request">
+            {item.label} [{clock(item.start_at)}–{clock(item.end_at)}]
+          </option>
+        </select>
+      </Field>
+      <label className="aaf-toggle">
+        <input type="checkbox" role="switch" disabled />
+        Tăng ca <small>Chưa phân loại trong đề nghị này</small>
+      </label>
+      <div className="aaf-grid">
+        <Field label="Giờ bắt đầu *">
+          <input type="time" readOnly value={clock(item.start_at)} />
+        </Field>
+        <Field label="Giờ kết thúc *">
+          <input type="time" readOnly value={clock(item.end_at)} />
+        </Field>
+      </div>
+      {dayKey(item.start_at) !== dayKey(item.end_at) && (
+        <p className="aaf-overnight">
+          Kết thúc ngày {date(item.end_at)} · Ca qua ngày
+        </p>
+      )}
+      <p className="aaf-note">
+        <AlertTriangle size={19} />
+        Giờ công được ghi nhận theo đề nghị sau khi hoàn tất duyệt. Muốn đổi
+        thời gian, cần gửi lại đề nghị đúng trước khi duyệt.
+      </p>
+      <Field label="Nhân viên cần bổ sung *">
+        <div className="aaf-employee">
+          <span>
+            {item.name} · {me.branch.name}
+          </span>
+        </div>
+      </Field>
+      <Field label="Ghi chú của nhân viên">
+        <textarea
+          readOnly
+          value={item.reason || ""}
+          placeholder="Không có ghi chú"
+        />
+      </Field>
+      {policy.data?.allow_schedule_conversion && (
+        <>
+          <label className="aaf-toggle">
+            <input
+              type="checkbox"
+              name="convert_hours"
+              checked={convert}
+              onChange={(e) => setConvert(e.target.checked)}
+            />
+            Quy đổi giờ qua duyệt ngoại lệ
+          </label>
+          {convert && (
+            <>
+              <div className="aaf-grid">
+                <Field label="Bắt đầu được chấp nhận *">
+                  <input
+                    type="datetime-local"
+                    name="approved_start_at"
+                    required
+                    defaultValue={localInput(item.start_at)}
+                  />
+                </Field>
+                <Field label="Kết thúc được chấp nhận *">
+                  <input
+                    type="datetime-local"
+                    name="approved_end_at"
+                    required
+                    defaultValue={localInput(item.end_at)}
+                  />
+                </Field>
+              </div>
+              <p className="aaf-note">
+                Giữ nguyên giờ gốc. Khoảng giờ này chỉ dùng sau duyệt cuối; cần
+                giải trình ít nhất 10 ký tự.
+              </p>
+            </>
+          )}
+        </>
+      )}
+      <Field label="Ghi chú duyệt *">
+        <textarea
+          name="reason"
+          required
+          maxLength={2000}
+          placeholder="Nhập ghi chú duyệt"
+        />
+      </Field>
+      <div className="aaf-images">
+        <strong>Ảnh</strong>
+        <div>
+          <ImagePlus size={28} />
+        </div>
+        <small>Đề nghị này chưa hỗ trợ ảnh đính kèm.</small>
+      </div>
+      <label className="aaf-toggle">
+        <input type="checkbox" role="switch" disabled />
+        Phạt quên check-in
+      </label>
+      <label className="aaf-toggle">
+        <input type="checkbox" role="switch" disabled />
+        Phạt quên check-out
+      </label>
+      <small className="aaf-muted">
+        Không tự động phát sinh tiền phạt hoặc khấu trừ lương khi duyệt công.
+      </small>
+    </div>
+  );
+}

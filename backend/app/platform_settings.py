@@ -1,7 +1,7 @@
 """Versioned platform appearance and backup policy; never executes backup/restore."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -39,8 +39,19 @@ class PlatformSettingsChange(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=m.now)
 
 
-SectionId = Literal["hero", "models", "strategy", "workflow", "features", "roles", "faq", "start"]
-SECTION_IDS = ("hero", "models", "strategy", "workflow", "features", "roles", "faq", "start")
+SectionId = Literal[
+    "hero", "models", "strategy", "workflow", "features", "roles", "faq", "start"
+]
+SECTION_IDS = (
+    "hero",
+    "models",
+    "strategy",
+    "workflow",
+    "features",
+    "roles",
+    "faq",
+    "start",
+)
 
 
 class Homepage(Schema):
@@ -53,16 +64,30 @@ class Homepage(Schema):
     font: Literal["system", "sans", "serif"] = "system"
     heading_size: int = Field(default=49, strict=True, ge=32, le=76)
     body_size: int = Field(default=16, strict=True, ge=14, le=22)
-    banner_title: str = Field(default="Một đội ngũ. Cùng một nhịp.", min_length=1, max_length=120)
-    banner_caption: str = Field(default="CON NGƯỜI LÀ ĐIỂM BẮT ĐẦU", min_length=1, max_length=100)
-    section_order: list[SectionId] = Field(default_factory=lambda: list(SECTION_IDS), min_length=8, max_length=8)
+    banner_title: str = Field(
+        default="Một đội ngũ. Cùng một nhịp.", min_length=1, max_length=120
+    )
+    banner_caption: str = Field(
+        default="CON NGƯỜI LÀ ĐIỂM BẮT ĐẦU", min_length=1, max_length=100
+    )
+    section_order: list[SectionId] = Field(
+        default_factory=lambda: list(SECTION_IDS), min_length=8, max_length=8
+    )
     hidden_sections: list[SectionId] = Field(default_factory=list, max_length=7)
+    section_titles: dict[
+        SectionId, Annotated[str, Field(min_length=1, max_length=160)]
+    ] = Field(default_factory=dict, max_length=7)
 
     @model_validator(mode="after")
     def valid_sections(self):
+        if "hero" in self.section_titles:
+            raise ValueError("Tiêu đề banner sử dụng trường title riêng.")
         if set(self.section_order) != set(SECTION_IDS):
             raise ValueError("Thứ tự phải chứa đủ mỗi vùng một lần.")
-        if len(set(self.hidden_sections)) != len(self.hidden_sections) or "hero" in self.hidden_sections:
+        if (
+            len(set(self.hidden_sections)) != len(self.hidden_sections)
+            or "hero" in self.hidden_sections
+        ):
             raise ValueError("Không ẩn banner đầu trang hoặc lặp vùng ẩn.")
         return self
 

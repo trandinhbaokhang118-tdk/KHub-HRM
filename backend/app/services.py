@@ -304,6 +304,9 @@ def preserve_published(db, branch):
 
 
 def draft(db, period, branch, copy=None):
+    from .owner_settings import schedule_window
+
+    schedule_window(db, branch.id, period.start_at)
     revision = (
         db.scalar(
             select(func.max(Schedule.revision)).where(Schedule.period_id == period.id)
@@ -333,6 +336,9 @@ def draft(db, period, branch, copy=None):
 
 
 def publish(db, schedule, branch, user):
+    from .owner_settings import schedule_window
+
+    schedule_window(db, branch.id, db.get(Period, schedule.period_id).start_at)
     if schedule.state != "draft":
         raise HTTPException(409, "Chỉ công bố được bản nháp.")
     demand_valid(check_rules(db, schedule, branch, True))

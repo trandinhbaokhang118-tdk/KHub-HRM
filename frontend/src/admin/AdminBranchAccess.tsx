@@ -1,0 +1,412 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "../api";
+import { Button, ErrorBox, Field, Form, Loading } from "../components";
+import { AdminPagination } from "./AdminPagination";
+
+type Role = {
+  id: string;
+  name: string;
+  permissions: string[];
+  version: number;
+  active: boolean;
+};
+type Grant = {
+  id: string;
+  user_id: string;
+  name: string;
+  role_id: string;
+  role_name: string;
+  active: boolean;
+  effective: boolean;
+  department_id: string | null;
+  version: number;
+};
+type Candidate = { id: string; name: string };
+type Catalog = { code: string; label: string; group: string };
+type Result<T> = { items: T[]; total: number; catalog: Catalog[] };
+
+export function AdminBranchAccess({
+  bid,
+  active,
+}: {
+  bid: string;
+  active: boolean;
+}) {
+  const client = useQueryClient();
+  const [rolePage, setRolePage] = useState(1),
+    [grantPage, setGrantPage] = useState(1),
+    [candidatePage, setCandidatePage] = useState(1);
+  const [editing, setEditing] = useState<Role | null | undefined>();
+  const [permissions, setPermissions] = useState<string[]>([]);
+  const [person, setPerson] = useState<Candidate | null>(null),
+    [selectedRole, setSelectedRole] = useState<Role | null>(null);
+  const [decision, setDecision] = useState<Grant | null>(null);
+  const [notice, setNotice] = useState("");
+  const roles = useQuery({
+    queryKey: ["admin-access", bid, "roles", rolePage],
+    queryFn: () =>
+      api<Result<Role>>(
+        `/admin/branches/${bid}/access?kind=roles&page=${rolePage}`,
+      ),
+  });
+  const grants = useQuery({
+    queryKey: ["admin-access", bid, "grants", grantPage],
+    queryFn: () =>
+      api<Result<Grant>>(
+        `/admin/branches/${bid}/access?kind=grants&page=${grantPage}`,
+      ),
+  });
+  const candidates = useQuery({
+    queryKey: ["admin-access", bid, "candidates", candidatePage],
+    queryFn: () =>
+      api<Result<Candidate>>(
+        `/admin/branches/${bid}/access?kind=candidates&page=${candidatePage}`,
+      ),
+  });
+  async function refresh(message: string) {
+    setNotice(message);
+    setEditing(undefined);
+    setDecision(null);
+    await client.invalidateQueries({ queryKey: ["admin-access", bid] });
+    await client.invalidateQueries({ queryKey: ["admin-accounts"] });
+  }
+  const error = roles.error || grants.error || candidates.error;
+  if (error)
+    return (
+      <ErrorBox
+        error={error}
+        retry={() => {
+          void roles.refetch();
+          void grants.refetch();
+          void candidates.refetch();
+        }}
+      />
+    );
+  if (roles.isLoading || grants.isLoading || candidates.isLoading)
+    return <Loading />;
+  return (
+    <div className="aca-access">
+      <p>
+        Quyền áp dụng cho cơ sở đang chọn. Không cấp quyền admin, chủ sở hữu,
+        lương, sinh trắc hoặc hợp đồng. Thay đổi quyền thu hồi phiên đăng nhập
+        của người nhận.
+      </p>
+      {!active && (
+        <p role="status">
+          Cơ sở đã ngừng hoạt động; có thể thu hồi quyền, không cấp mới.
+        </p>
+      )}
+      {notice && <p role="status">{notice}</p>}
+      <div className="aca-section-heading">
+        <h3>Vai trò nghiệp vụ</h3>
+        <Button
+          disabled={!active}
+          onClick={() => {
+            setEditing(null);
+            setPermissions([]);
+          }}
+        >
+          Thêm vai trò
+        </Button>
+      </div>
+      <div className="ac-table-scroll">
+        <table className="ac-table">
+          <thead>
+            <tr>
+              <th>Vai trò</th>
+              <th>Quyền được cấp</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {roles.data?.items.map((r) => (
+              <tr key={r.id}>
+                <td>{r.name}</td>
+                <td>
+                  {r.permissions
+                    .map(
+                      (p) =>
+                        roles.data?.catalog.find((c) => c.code === p)?.label ||
+                        p,
+                    )
+                    .join(" · ")}
+                </td>
+                <td>{r.active ? "Đang dùng" : "Đã thu hồi"}</td>
+                <td>
+                  <Button
+                    variant="secondary"
+                    disabled={!active}
+                    onClick={() => {
+                      setEditing(r);
+                      setPermissions(r.permissions);
+                    }}
+                  >
+                    Sửa / thu hồi vai trò
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!roles.data?.items.length && (
+        <p>
+          Chưa có vai trò. Thêm vai trò và chọn hành động trước khi cấp cho nhân
+          viên.
+        </p>
+      )}
+      <AdminPagination
+        page={rolePage}
+        pageSize={30}
+        total={roles.data?.total || 0}
+        onPage={setRolePage}
+        label="vai trò"
+      />
+      {editing !== undefined && (
+        <section className="aca-access-editor">
+          <h3>{editing ? "Cập nhật vai trò" : "Tạo vai trò"}</h3>
+          <Form
+            label="Lưu vai trò và quyền"
+            disabled={!permissions.length || !active}
+            onSubmit={async (f) => {
+              await api(
+                `/admin/branches/${bid}/roles/${editing?.id || "new"}`,
+                "PUT",
+                {
+                  name: f.get("name"),
+                  permissions,
+                  active: editing ? f.get("active") === "on" : true,
+                  version: editing?.version || 0,
+                  reason: f.get("reason"),
+                },
+              );
+              await refresh(
+                "Đã cập nhật vai trò; các quyền phụ thuộc được kiểm tra tại máy chủ.",
+              );
+            }}
+          >
+            <Field label="Tên vai trò nghiệp vụ">
+              <input
+                name="name"
+                required
+                minLength={2}
+                maxLength={80}
+                defaultValue={editing?.name}
+              />
+            </Field>
+            <fieldset>
+              <legend>Hành động được phép</legend>
+              {roles.data?.catalog.map((c) => (
+                <label key={c.code} className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={permissions.includes(c.code)}
+                    onChange={(e) =>
+                      setPermissions(
+                        e.target.checked
+                          ? [...permissions, c.code]
+                          : permissions.filter((p) => p !== c.code),
+                      )
+                    }
+                  />
+                  {c.group} · {c.label}
+                </label>
+              ))}
+            </fieldset>
+            <p>
+              Quyền đọc cần thiết được thêm tự động cho hành động ghi. Xóa vai
+              trò bằng cách bỏ chọn “Đang sử dụng”; lịch sử phân quyền vẫn được
+              giữ.
+            </p>
+            {editing && (
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  name="active"
+                  defaultChecked={editing.active}
+                />
+                Đang sử dụng vai trò
+              </label>
+            )}
+            <Field label="Lý do thay đổi vai trò">
+              <textarea name="reason" required minLength={5} maxLength={50} />
+            </Field>
+            <Button variant="secondary" onClick={() => setEditing(undefined)}>
+              Hủy sửa vai trò
+            </Button>
+          </Form>
+        </section>
+      )}
+      <section className="aca-access-editor">
+        <h3>Cấp quyền cho nhân viên</h3>
+        <Form
+          label="Xác nhận cấp quyền"
+          disabled={!active || !person || !selectedRole}
+          onSubmit={async (f) => {
+            await api(`/admin/branches/${bid}/grants`, "PUT", {
+              user_id: person!.id,
+              role_id: selectedRole!.id,
+              active: true,
+              version: 0,
+              replace_legacy: f.get("replace_legacy") === "on",
+              reason: f.get("reason"),
+            });
+            setPerson(null);
+            setSelectedRole(null);
+            await refresh(
+              "Đã cấp quyền và thu hồi phiên cũ. Người nhận cần đăng nhập lại.",
+            );
+          }}
+        >
+          <Field label="Nhân viên được cấp quyền">
+            <select
+              value={person?.id || ""}
+              required
+              onChange={(e) =>
+                setPerson(
+                  candidates.data?.items.find((p) => p.id === e.target.value) ||
+                    null,
+                )
+              }
+            >
+              <option value="">Chọn nhân viên</option>
+              {person &&
+                !candidates.data?.items.some((p) => p.id === person.id) && (
+                  <option value={person.id}>{person.name}</option>
+                )}
+              {candidates.data?.items.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <AdminPagination
+            page={candidatePage}
+            pageSize={30}
+            total={candidates.data?.total || 0}
+            onPage={setCandidatePage}
+            label="nhân viên ứng viên"
+          />
+          <Field label="Vai trò sẽ cấp">
+            <select
+              value={selectedRole?.id || ""}
+              required
+              onChange={(e) =>
+                setSelectedRole(
+                  roles.data?.items.find((r) => r.id === e.target.value) ||
+                    null,
+                )
+              }
+            >
+              <option value="">Chọn vai trò</option>
+              {selectedRole &&
+                !roles.data?.items.some((r) => r.id === selectedRole.id) && (
+                  <option value={selectedRole.id}>{selectedRole.name}</option>
+                )}
+              {roles.data?.items
+                .filter((r) => r.active)
+                .map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+            </select>
+          </Field>
+          <p>
+            Danh sách vai trò theo trang bên trên. Quyền này áp dụng toàn cơ sở.
+          </p>
+          <label className="checkbox">
+            <input type="checkbox" name="replace_legacy" />
+            Thay thế quyền quản lý toàn cơ sở cũ nếu có
+          </label>
+          <Field label="Lý do cấp quyền">
+            <textarea name="reason" required minLength={5} maxLength={50} />
+          </Field>
+        </Form>
+      </section>
+      <h3>Quyền đã cấp</h3>
+      <div className="ac-table-scroll">
+        <table className="ac-table">
+          <thead>
+            <tr>
+              <th>Nhân viên</th>
+              <th>Vai trò</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {grants.data?.items.map((g) => (
+              <tr key={g.id}>
+                <td>{g.name}</td>
+                <td>
+                  {g.role_name}
+                  {g.department_id && " · Theo bộ phận"}
+                </td>
+                <td>
+                  {g.effective
+                    ? "Có hiệu lực"
+                    : g.active
+                      ? "Chưa có hiệu lực"
+                      : "Đã thu hồi"}
+                </td>
+                <td>
+                  {g.department_id ? (
+                    "Quyền theo bộ phận do chủ cơ sở quản lý"
+                  ) : (
+                    <button
+                      className={`ac-button ${g.active ? "aca-danger" : "aca-success"}`}
+                      disabled={!active && !g.active}
+                      onClick={() => setDecision(g)}
+                    >
+                      {g.active ? "Thu hồi quyền" : "Cấp lại quyền"}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!grants.data?.items.length && <p>Chưa có quyền được cấp.</p>}
+      <AdminPagination
+        page={grantPage}
+        pageSize={30}
+        total={grants.data?.total || 0}
+        onPage={setGrantPage}
+        label="phân công quyền"
+      />
+      {decision && (
+        <section className="aca-access-editor">
+          <h3>
+            {decision.active ? "Thu hồi" : "Cấp lại"} · {decision.name} ·{" "}
+            {decision.role_name}
+          </h3>
+          <Form
+            label="Xác nhận thay đổi quyền"
+            onSubmit={async (f) => {
+              await api(`/admin/branches/${bid}/grants`, "PUT", {
+                user_id: decision.user_id,
+                role_id: decision.role_id,
+                version: decision.version,
+                active: !decision.active,
+                reason: f.get("reason"),
+              });
+              await refresh("Đã thay đổi quyền và thu hồi phiên cũ.");
+            }}
+          >
+            <Field label="Lý do thu hồi hoặc cấp lại">
+              <textarea name="reason" required minLength={5} maxLength={50} />
+            </Field>
+            <Button variant="secondary" onClick={() => setDecision(null)}>
+              Hủy thay đổi quyền
+            </Button>
+          </Form>
+        </section>
+      )}
+    </div>
+  );
+}

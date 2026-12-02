@@ -299,11 +299,16 @@ def face_profile(db, user):
 
 @router.get("/policy")
 def get_policy(user=Depends(actor), db=Depends(get_db)):
+    from .owner_settings import values as settings_values
+
     row = policy(db, user.branch_id)
     return {
         "version": row.version if row else 0,
         "config": row.config if row else None,
         "face_provider_configured": face.configured(),
+        "allow_schedule_conversion": settings_values(db, user.branch_id, "attendance")[
+            "allow_schedule_conversion"
+        ],
     }
 
 
@@ -700,6 +705,9 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
             raise HTTPException(
                 409, "Khoảng công không hợp lệ; dùng ngoại lệ để đối chiếu."
             )
+        from .owner_settings import attendance_gate
+
+        attendance_gate(db, user, record, now)
         correction = create_correction(
             Correction(
                 start_at=record.start_at,
@@ -742,6 +750,9 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
             },
         )
     )
+    from .owner_settings import capture_notice
+
+    capture_notice(db, user, record, item.purpose)
     svc.audit(db, user, "attendance.device." + item.purpose, record.id)
     db.flush()
     return session_dto(db, record)

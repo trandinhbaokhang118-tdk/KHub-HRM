@@ -205,9 +205,12 @@ def save(db, user, data, employee=None):
             db.scalars(select(m.Employee.code).where(m.Employee.branch_id == branch.id))
         )
         index = 1
-        while f"NV{index:04d}" in existing:
+        from .owner_settings import employee_code
+
+        code = employee_code(db, branch.id, index)
+        while code in existing:
             index += 1
-        code = f"NV{index:04d}"
+            code = employee_code(db, branch.id, index)
     existing = db.scalar(
         select(m.Employee).where(
             m.Employee.branch_id == branch.id, m.Employee.code == code

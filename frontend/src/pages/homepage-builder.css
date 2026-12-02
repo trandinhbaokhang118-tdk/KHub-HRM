@@ -4,16 +4,20 @@
   font-family: var(--home-font);
   font-size: var(--home-body-size);
 }
-.homepage-configured :is(h1, h2, h3, p, button, a, span, summary, li) {
-  font-family: inherit;
+.hrm-landing.homepage-configured
+  :is(h1, h2, h3, p, button, a, span, summary, li) {
+  font-family: var(--home-font);
 }
 .homepage-configured .hrm-hero h1 {
-  font-size: clamp(32px, 3.5vw, var(--home-heading-size));
+  font-size: var(--home-heading-size);
   color: var(--site-accent);
 }
 .homepage-configured .hrm-hero .hrm-lead {
   font-size: var(--home-body-size);
   color: var(--home-text);
+}
+.homepage-configured .hrm-section :is(p, li, summary) {
+  font-size: var(--home-body-size);
 }
 .homepage-configured .wf-hero-caption {
   background: var(--home-banner);

@@ -152,6 +152,8 @@ def route_policy(method, path):
     write = method not in {"GET", "HEAD", "OPTIONS"}
     if p.startswith("/mobile/"):
         return Policy(personal=True)
+    if p.startswith("/owner-settings"):
+        return Policy(("__owner_only__",))
     if p.startswith("/employee-records"):
         return Policy(("__owner_only__",))
     if p in {"/me", "/branches"} and not write:

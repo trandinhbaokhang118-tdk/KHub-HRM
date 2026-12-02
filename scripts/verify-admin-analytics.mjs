@@ -1,0 +1,83 @@
+import {createRequire} from "node:module";
+import fs from "node:fs/promises";
+const require=createRequire(new URL("../frontend/package.json",import.meta.url));
+const {chromium,expect}=require("@playwright/test");
+const dir="docs/verification/admin-analytics-2026-12-02";
+await fs.mkdir(dir,{recursive:true});
+const browser=await chromium.launch({channel:"msedge",headless:true});
+const results=[];
+try {
+ for(const width of [390,1440]) {
+  const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:width===390?"reduce":"no-preference",timezoneId:"America/New_York"});
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  let analyticsReads=0, fail=false;
+  const metric=(current,previous)=>({current,previous,delta:current-previous,percent:previous>0?Math.round((current-previous)/previous*10000)/100:null});
+  await page.route("**/api/**",async route=>{
+    const req=route.request(),url=new URL(req.url()),p=url.pathname.replace("/api/v1","");let body=[],status=200;
+    if(p==="/auth/refresh")body={access_token:"fixture"};
+    else if(p==="/me")body={id:"admin",name:"Quản trị kiểm thử",role:"admin",mfa_enabled:true,mfa_verified:true,branch:{id:"b",name:"KHub",revision:1}};
+    else if(p==="/branches")body=[{id:"b",name:"Cơ sở thử",address:"Địa chỉ thử",active:true,owner_name:"Chủ thử",version:1}];
+    else if(p==="/organizations")body={items:[{id:"org",name:"Doanh nghiệp thử",active:true,owner_active:true,owner_name:"Chủ thử",branch_count:1}],total:1};
+    else if(p==="/admin/overview")body={accounts:[{role:"employee",total:1080,active:1000,inactive:80},{role:"owner",total:120,active:100,inactive:20}],generated_at:new Date().toISOString()};
+    else if(p==="/admin/analytics"){
+      analyticsReads++;
+      await new Promise(resolve=>setTimeout(resolve,350));
+      if(fail){status=503;body={message:"Dữ liệu phân tích tạm gián đoạn."};}
+      else {
+        const mode=url.searchParams.get("mode"),anchor=url.searchParams.get("anchor"),year=Number(anchor.slice(0,4)),mo=Number(anchor.slice(5,7));
+        const count=mode==="day"?24:mode==="month"?new Date(Date.UTC(year,mo,0)).getUTCDate():mode==="quarter"?3:12;
+        const zero=year===2000,down=mode==="quarter",future=year>2026;
+        const start=mode==="day"?`${anchor}T00:00:00+07:00`:mode==="quarter"?`${year}-${String(Math.floor((mo-1)/3)*3+1).padStart(2,"0")}-01T00:00:00+07:00`:mode==="year"?`${year}-01-01T00:00:00+07:00`:`${year}-${String(mo).padStart(2,"0")}-01T00:00:00+07:00`;
+        const points=Array.from({length:count},(_,i)=>{const d=new Date(start);if(mode==="day")d.setUTCHours(d.getUTCHours()+i);else if(mode==="month")d.setUTCDate(d.getUTCDate()+i);else d.setUTCMonth(d.getUTCMonth()+i);const gross=zero||future?0:(i%5+1)*1800000;const reversed=zero||future?0:i%4===0?600000:0;return{at:d.toISOString(),observed:!future,gross,reversed,net:gross-reversed,count:gross?2:0};});
+        const gross=points.reduce((s,p)=>s+p.gross,0),rev=points.reduce((s,p)=>s+p.reversed,0),net=gross-rev;
+        body={mode,start,end_exclusive:`${year+1}-01-01T00:00:00+07:00`,cutoff:new Date().toISOString(),previous_start:`${year-1}-01-01T00:00:00+07:00`,previous_end_exclusive:`${year}-01-01T00:00:00+07:00`,generated_at:new Date().toISOString(),partial:false,future,grain:mode==="day"?"hour":mode==="month"?"day":"month",metrics:{gross:metric(gross,down?gross*2:Math.round(gross*.8)),reversed:metric(rev,rev),net:metric(net,down?net*2:Math.round(net*.8)),count:metric(zero?0:points.length*2,10)},accounts:{users:1200,employees:1080,owners:120,active:1100},points};
+      }
+    }
+    await route.fulfill({status,json:body});
+  });
+  await page.goto("http://localhost:5173/app");
+  await expect(page.getByRole("heading",{name:"Xu hướng thu nhập & quy mô người dùng",exact:true})).toBeVisible();
+  await expect(page.getByRole("group",{name:/Biểu đồ tổng thu/})).toBeVisible();
+  // The chart leads the old KPI wall on the overview.
+  const layout=await page.evaluate(()=>({chart:document.querySelector(".aan-hero").getBoundingClientRect().top,kpis:document.querySelector(".ac-kpis").getBoundingClientRect().top}));
+  expect(layout.chart).toBeLessThan(layout.kpis);
+  const chart=page.locator(".aan-svg");
+  await chart.locator('[role="button"]').nth(1).focus();await page.keyboard.press("ArrowRight");
+  await expect(chart.locator('[role="button"]').nth(2)).toBeFocused();
+  await expect(page.locator(".aan-point")).toContainText("Ròng");
+  await page.getByRole("button",{name:"Xem số liệu từng mốc",exact:true}).click();
+  await expect(page.locator(".aan-detail-table")).toBeVisible();
+  await page.getByRole("button",{name:"Ẩn số liệu từng mốc",exact:true}).click();
+  await expect(page.locator(".aan-highlight .aan-delta")).toContainText("+25%");
+  await expect(page.locator(".aan-card.blue .aan-number")).toHaveAttribute("aria-label","1.200");
+  await expect(page.locator(".aan-card.violet .aan-number")).toHaveAttribute("aria-label","120");
+  await page.getByRole("button",{name:"Quý",exact:true}).click();
+  await expect(page.getByLabel("Quý phân tích",{exact:true})).toBeVisible();
+  await expect(page.locator(".aan-highlight .aan-delta")).toContainText("-50%");
+  await expect(page.locator(".aan-conclusion")).toContainText("Thu ròng giảm");
+  await page.getByRole("button",{name:"Năm",exact:true}).click();
+  await page.getByLabel("Năm phân tích",{exact:true}).selectOption("2000");
+  await expect(page.locator(".aan-conclusion")).toContainText("Chưa có bút toán");
+  await expect(page.locator(".aan-highlight .aan-delta")).toContainText("Chưa phát sinh");
+  await page.getByLabel("Năm phân tích",{exact:true}).selectOption("2030");
+  await expect(page.locator(".aan-conclusion")).toContainText("chưa bắt đầu");
+  await page.getByRole("button",{name:"Ngày",exact:true}).click();
+  await page.getByLabel("Ngày phân tích",{exact:true}).fill("2026-12-01");
+  await expect(chart.locator('[role="button"]')).toHaveCount(24);
+  await page.getByRole("button",{name:"Tháng",exact:true}).click();
+  await page.getByLabel("Tháng phân tích",{exact:true}).fill("2026-12");
+  await expect(chart.locator('[role="button"]')).toHaveCount(31);
+  fail=true;await page.getByRole("button",{name:"Làm mới dữ liệu",exact:true}).click();
+  await expect(page.getByRole("alert")).toContainText("tạm gián đoạn");
+  fail=false;await page.getByRole("button",{name:"Thử lại",exact:true}).click();
+  await expect(chart).toBeVisible();
+  await page.getByLabel("Tự cập nhật",{exact:true}).uncheck();
+  await expect(page.getByLabel("Tự cập nhật",{exact:true})).not.toBeChecked();
+  await page.screenshot({path:`${dir}/overview-${width}.png`,fullPage:false});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+  results.push({width,chartFirst:true,modes:"day/month/quarter/year",upDownPercent:true,zeroBase:true,future:true,keyboard:true,errorRetry:true,accountTotals:true,rootOverflow:false,analyticsReads,errors});
+  await page.close();
+ }
+ await fs.writeFile(`${dir}/results.json`,JSON.stringify(results,null,2));console.log(JSON.stringify(results));
+}finally{await browser.close();}

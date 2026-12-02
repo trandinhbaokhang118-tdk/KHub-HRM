@@ -1,0 +1,27 @@
+{
+  "tool": "built-in image_gen",
+  "useCase": "photorealistic-natural",
+  "team": "Three adult Vietnamese cafe coworkers: manager and two baristas in green/beige aprons discuss staffing around a wooden table with laptop and notebook. Contemporary Vietnamese cafe, natural daylight, documentary realism, natural skin/hands, no cartoon/CGI/text/logo.",
+  "scenes": [
+    {
+      "key": "availability",
+      "prompt": "Use case: photorealistic-natural. Generate one landscape 3:2 editorial photograph for KHub F&B human resources website, coherent warm natural daylight, contemporary Vietnamese cafe with wood and muted forest green decor. An adult Vietnamese female barista in a beige apron sitting at a cafe table before her shift, thoughtfully entering her weekly availability on a smartphone, notebook open beside her, coffee counter and warm plants in background. Medium shot of face and natural hands, screen angled away and unreadable. Authentic real human appearance, natural skin texture, anatomically believable hands, documentary lifestyle photography, subtle depth of field, no cartoons, no illustration, no CGI, no text overlay, no readable private data, no watermarks or branding. Center important subjects with generous crop room for responsive cards. This is a fictional AI-generated illustrative scene."
+    },
+    {
+      "key": "schedule",
+      "prompt": "Use case: photorealistic-natural. Generate one landscape 3:2 editorial photograph for KHub F&B human resources website, coherent warm natural daylight, contemporary Vietnamese cafe with wood and muted forest green decor. An adult Vietnamese female cafe manager and an adult male shift supervisor in green and beige aprons reviewing a weekly staff schedule on a laptop at a wooden table. Manager pointing with a pen to a paper grid calendar with no readable writing. Natural conversation, faces visible, medium wide shot. Authentic real human appearance, natural skin texture, anatomically believable hands, documentary lifestyle photography, subtle depth of field, no cartoons, no illustration, no CGI, no text overlay, no readable private data, no watermarks or branding. Center important subjects with generous crop room for responsive cards. This is a fictional AI-generated illustrative scene."
+    },
+    {
+      "key": "tasks",
+      "prompt": "Use case: photorealistic-natural. Generate one landscape 3:2 editorial photograph for KHub F&B human resources website, coherent warm natural daylight, contemporary Vietnamese cafe with wood and muted forest green decor. Two adult Vietnamese cafe staff wearing forest green and beige aprons preparing the cafe for opening, a female barista checks a plain clipboard checklist while her male colleague arranges clean cups beside an espresso machine. Candid working interaction, medium wide shot, realistic clean coffee equipment. Authentic real human appearance, natural skin texture, anatomically believable hands, documentary lifestyle photography, subtle depth of field, no cartoons, no illustration, no CGI, no text overlay, no readable private data, no watermarks or branding. Center important subjects with generous crop room for responsive cards. This is a fictional AI-generated illustrative scene."
+    },
+    {
+      "key": "attendance",
+      "prompt": "Use case: photorealistic-natural. Generate one landscape 3:2 editorial photograph for KHub F&B human resources website, coherent warm natural daylight, contemporary Vietnamese cafe with wood and muted forest green decor. An adult Vietnamese cafe manager in a cream shirt and green apron and a female employee in beige apron together checking shift hours at a counter, manager holding a tablet and employee looking attentively and discussing a paper timesheet, calm respectful conversation, both faces visible, tablet screen angled away. Authentic real human appearance, natural skin texture, anatomically believable hands, documentary lifestyle photography, subtle depth of field, no cartoons, no illustration, no CGI, no text overlay, no readable private data, no watermarks or branding. Center important subjects with generous crop room for responsive cards. This is a fictional AI-generated illustrative scene."
+    },
+    {
+      "key": "payroll",
+      "prompt": "Use case: photorealistic-natural. Generate one landscape 3:2 editorial photograph for KHub F&B human resources website, coherent warm natural daylight, contemporary Vietnamese cafe with wood and muted forest green decor. An adult Vietnamese woman cafe owner in her 30s wearing a cream blouse reviewing monthly payroll with an adult cafe employee in beige apron at a wooden table. Open laptop, small calculator and orderly unmarked papers, owner using a pen while discussing the figures, relaxed professional expressions, no cash, no bank logos. Authentic real human appearance, natural skin texture, anatomically believable hands, documentary lifestyle photography, subtle depth of field, no cartoons, no illustration, no CGI, no text overlay, no readable private data, no watermarks or branding. Center important subjects with generous crop room for responsive cards. This is a fictional AI-generated illustrative scene."
+    }
+  ]
+}

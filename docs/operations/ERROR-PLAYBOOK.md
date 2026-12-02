@@ -1756,3 +1756,57 @@ MFApause rerun tuần tự resolved:5passed36.77s/2deprecationwarnings; không c
 02/12 adminbrand browser: preview admin-design.html không nạp token --font-sans của app; font-family var không fallback khiến nút TimesNewRoman. Khắc phục scoped admin fallback cùng stackSF/system hiện hữu, không thêmfont ngoài. Chạy lại browser3901440.
 02/12 adminbackup ERR017: Get-Content dùng -Raw và -TotalCount cùng lúc thất bại trước đọcschemas; sửa chỉ-TotalCount, không thay code vì lỗi tra cứu.
 02/12 AC03 ERR092 lệnh Ruff chạy cwdfrontend không thấy .venv; chưa kiểm Ruff, rerun từroot. Subagents dừng do usage/network, root tiếp tục các file dangdở; không coi taskagent là đã hoàn tất.
+02/12 AC03 editorfixture timeout getByLabel exact Kiểu chữ select do wrappinglabel cóoptiontext; thêm aria-label rõ choselect, không sửa tínhnăng/fixturedata đểné. PGsuite7passed74.77s trước lượtchỉnhlabel.
+02/12 AC03 editorfixture sau publish pass nhưng sangbackup không thấynút: mock/admin/operations trả[] thiếudatabasecontract gây rendererror. Bổ sung fixtuređúngcontract, không sửa sảnphẩm đểné. Schema0057/localbackupreadonlyprovider đãcấuhình; chưa chạyjobbackupthật.
+02/12 AC03 ERR092 táidiễn Ruff ghépcùng frontendformat cwdfrontend khôngthấy.venv; thực hiệnbackendcheck riêng từroot vàfrontend riêng. Khôngclaim commandfailpass. Thu nhập mặcđịnhphídịchvụKHub tách payroll sau chờclarification; khôngdựngsố hoặc tựghi khoảnthu.
+
+### ERR-017 — Lần gặp 02/12/2026: tra cứu sidebar admin
+Tra cứu `rg ... frontend/src/App*` trả Windows os error123 vì wildcard path không được mở rộng. Đã dùng đường dẫn file thật `frontend/src/App.tsx`, tìm thấy LogoutControl và đọc source thành công. Tránh lặp: dùng file cụ thể hoặc `rg --glob` thay wildcard trong đối số path.
+02/12 AC03 financebackupfixture đãcreate/reverse/passworderror/jobsuccess nhưng exacttext Chưa diễn tập khôi phục khôngmatchtd gồm3dòng; scopedcell hasText thayexact text. Không sửa trạngthái sảnphẩm đểné. Rerunfixture.
+
+### ERR-017 — Lần gặp 02/12/2026: tra cứu quyền admin
+Tra cứu backend/app/permissions.py trả file not found; chưa xác nhận tên module trước khi đọc. Dùng rg --files và ROLE-RULES/admin_operations xác nhận quyền hiện tại. Không thay backend dựa trên tên file giả định.
+02/12 AC03 xemảnheditor1440 phát hiện headerlogo bị nềncam vì selector>span phủcảBrandLogo span; đãđổi classloginpreview. PreviewCTA thiếupublic-experience.css nên mấtlayout; importCSS côngkhai, khôngdựngrendererkhác. Sửa heading_size dùnggiátrịthật thayclampvwbấtbiếnkhiđổislider. Chờảnh/chạycuối.
+
+ERR-017/ERR-094 — bổ sung lượt AC04 02/12: các tra cứu tên access_control.py/ADR028 đoán trước khi inventory trả not found; wildcard path migrations/versions/0054* trả os error123. Đã dùng rg --files lấy đúng access_roles.py và ADR-028-PLATFORM-ADMIN-CONTROLS.md. Không có thay đổi sản phẩm do lỗi tra cứu; không lặp wildcard path Windows.
+02/12 AC03 PG rerun6passed2failed111.21s: DELETE account không cóAPI trả405 thay404 (đều deny), sửa assertion chấpnhận2mã đểkiểm invariant khôngxóa. Backup test fake subprocess dùng chung icacls mới bịfailtrướcpgdump, expected dump_failed nhưngtrảbackup_failed; tách patchprotect_directory trong fixture synthetic, giữ testdump_failed đúnggiaiđoạn. Không giảm guardACL thật. Source cócommitkhác tronglúc làm; giữ nguyên thayđổi mới, kiểm lại bảnhiện tại.
+
+## ERR-112 Nhật ký Audit chung chưa có trigger bất biến —02/12/2026
+Đang sửa. `pytest backend/tests/test_admin_resources.py -q --tb=short -p no:cacheprovider`: 2passed1failed; test cập nhật Audit không phát sinh IntegrityError. Đã xác minh migration0056 chỉ bảo vệ account_status_changes/platform_settings_changes, chưa bảo vệ audit. Bổ sung migration0059 chặn UPDATE/DELETE audit, giữ nguyên dữ liệu và kiểm lại PostgreSQL thật. Không gọi audit chung là bất biến trước khi xác nhận migration.
+
+ERR-112 xác nhận bước đầu: migration0059 đã chặn UPDATE/DELETE Audit; test race/audit pass trong lượt5passed1failed. Failure còn lại là assertion contract cũ test_admin_operations đòi POST accounts405, trong khi AC04 đã cho phép POST và thiếu body trả422. Đã cập nhật assertion đúng contract mới, giữ DELETE bị từ chối. Local schema0058→0059 có backup/catalog/checksum, không restore. Đang rerun bộ6tests.
+
+## ERR-112 đã xử lý —02/12/2026
+Nguyên nhân: bảng `audit` chung chưa có trigger append-only dù account_status_changes/platform_settings_changes đã được bảo vệ ở0056. Hướng sửa: migration0059 thêm trigger dùng hàm `reject_platform_history_mutation`; cập nhật runner local 0059. Xác nhận: local migration backup/catalog/checksum0058→0059; bộ test admin resources + operations 6 passed, 2 warnings; test race audit không còn cho UPDATE. Tránh lặp: khi thêm luồng admin mới phải kiểm tra cả bảng event/snapshot và audit chung, không chỉ bảng lịch sử riêng.
+02/12 AC03 finalregression oldplatformfixture timeout Xác nhận thayđổi vìAC04 nútđổi nhãnXácnhậnkhóa, history táchrowbutton. Cậpnhậtfixture theoUIhiệnhữu, khôngrevert source. Editor vàfinancebackup cuối3901440 đãpass, typecheck/lint/formatpass.
+02/12 landing photo fixture: waitForFunction kiểm tất cả ảnh complete timeout do ảnh lazy ở rail ngang chưa vào viewport. Đây là điều kiện fixture sai, không chứng minh ảnh sản phẩm lỗi; đổi fixture loading eager trước kiểm asset complete, không đổi lazy loading sản phẩm. Rerun chờ kết quả.
+02/12 pagination apply_patch reject delete/add cùngpath trong1patch, chưa mutation; dùng cậpnhậtfile đơnlẻ. UIcũ thiếu first/last và nhiều pagebutton; thay đúng4nút+ôtrang.
+02/12 pagerreuse: scriptthêm stateOrganizations tìmdeclarationkhôngkhớp dạngcomma nênpageSizechưakhai báo; phát hiệnngayreadsource, bổsungstate trướccheckcuối. Khôngbỏtypecheck. ReusePageNavigation/listpagination chủ thaycontrolriêng.
+
+02/12 AC05 fixture finance: sau đổi phân trang, getByRole(status) match cả thông báo lưu và số lượng phân trang, Playwright strict mode. POST đã tới thông báo thành công; đây là selector fixture không cụ thể. Scope .acr-revenue > .ac-notice cho assertion ghi thu; không bỏ ARIA pagination để né test. Đang rerun.
+
+## ERR-114 Fixture phân tích thu nhập thiếu chứng từ gốc của khoản đảo —02/12/2026
+Trạng thái đang sửa. pytest test_admin_analytics ban đầu lỗi CheckViolation trước assertion: dòng âm thiếu reversal_of. Đã xác minh constraint0058 bắt buộc khoản âm liên kết chứng từ gốc, lỗi ở fixture. Thêm chứng từ gốc50VND ngoài kỳ phân tích và liên kết khoảnđảo, không hạ constraint. Chưa kết luận kiểm chứng PostgreSQL pass trước rerun.
+
+ERR-092 tái diễn02/12 AC06: ESLint binary frontend chạy cwdroot nên thiếu eslint.config.js. Chạy lại workdirfrontend; không sửa cấu hình lint.
+ERR-114 đã xử lý: fixture khoản đảo liên kết chứng từ gốc ngoài kỳ; PostgreSQL test_admin_analytics + test_admin_revenue 2passed32.58s,2warnings. Xác nhận boundaryUTC+7/leap29days/day24hours/quarter/year/partialcapped/future/MFA/owneremployee403. Giữ nguyên constraint tài chính.
+## ERR-111 Form duyệt dùng nội dung chung thiếu đối chiếu nghiệp vụ —02/12/2026
+- Người dùng báo nghỉ phép thiếu ngày/nội dung, đổi ca thiếu người nhận và trước/sau. Đã xác minh renderer Details dùng các đoạn text chung; bảng swap gộp tên và chưa hiển thị đầy đủ target interval.
+- Sửa: ApprovalDetails có nhãn rõ theo từng kind, full date/time hai đầu; swap current/after cho cả2người, leave type/interval/reason, task deadline/description và profile proposed label; titles riêng action/kind/requester/date. Common modal/footer/font/spacing/colors; chặn approve thiếu dữ liệu/can_actfalse, note trim. Profile/task chưa có beforeafter/checklist trong inbox phải chuyển trang nghiệp vụ để duyệt. Loại chưa có inbox có thông báo/link rõ, không giả hoàn tất.
+- Tra cứu swaps.py không tồn tại: ERR017, tìm api.py thật. Không đổi backend mutation hoặc coi frontend guard là bảo mật.
+- Đang chạy PG suites quyền/version/duyệt/workflow và browser matrix.
+
+ERR-079 tái diễn02/12 AC06: typecheck báo Approvals.tsx unused Link/clock ởline8/18, sourceđọclạiđãthayline13/23 vàLinkđượcdùng263. Fileđangđượcsửađồngthời, khôngxóaimportđểnécheck; rerunbảnhiện tại, khôngcoitypespasstrướckếtquả.
+ERR111 checks: TypeScript lượt đầu bắt clock import dư sau renderer mới (đã bỏ); Link diagnostic thuộc source trước khi thêm unavailable link, xác nhận source mới có Link sử dụng. Chạy lại checks, không suy pass từ lượt cũ.
+ERR111 lint: react-refresh cảnh báo helper exports trong TSX; tách approval-detail-utils.ts và kiểm lại, không thay nghiệp vụ.
+## ERR-112 Chế độ tối có nền/chữ trùng và owner không khôi phục lựa chọn —02/12/2026
+- Người dùng báo khi đổi đen bị trùng nền/chữ. Xác minh CSS dark cũ chỉ vài surface, CSS sáng hardcode mới phủ lại; restoreappearance nằm trong EmployeeBottomNav không mount cho owner.
+- Sửa: dark tokens scoped mobile700px cho shell/page/card/form/modal/nav/header/text/input/placeholder/action; move restore theo user từ EmployeeBottomNav sang Shell chung, cleanup logout/user switch. Không đổi màu desktop hoặc user preference key.
+- Đang kiểm switch/reload/route/input/modal cho owner/employee, không claim toànappcontrast từ inspection.
+## ERR-113 Lượt xây owner settings: tra cứu và kiểm chứng —02/12/2026
+- Tra cứu Settings.tsx/alembic/env.py không tồn tại: ERR017; đúng Reports.tsx và migrations/env.py.
+- Patch schedule_window lượt đầu sai indent ở nested execute; phát hiện khi đọc source, sửa trước chạy test. Ruff check sau sửa không lỗi cú pháp; import thừa select đã bỏ.
+- Backend tests lượt đầu có1failure đang thu traceback; không claim cause hoặc pass. Patch UI nguyện vọng substring chưa khớp do format, không ghi UI; đọc lại rồi patch đúng.
+- Employee code review phát hiện while còn NVhardcode, đã đổi while theo formatter mới trước nghiệmthu.
+ERR113 traceback xác minh: test assert .hour theoUTC nhưng PG session trả Asia/Bangkok; so astimezone(timezone.utc), không đổi stored timestamps. SQLAlchemy db.get(None) warning ở taskgatefixture đã guard assignment_id None. 7testđầu qua, chạy lại toàn suite sau sửa assertion.
+ERR113 visual: ảnhsettings sau ẩn sidebar còn gap288px vì wrapper thật .app-content, không phải .app-body. Đọc CSS/JSX xác minh và sửa selector .app-content, chạy lại browser/ảnh.

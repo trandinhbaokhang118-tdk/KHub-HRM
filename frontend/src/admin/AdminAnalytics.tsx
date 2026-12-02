@@ -1,0 +1,827 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  Users,
+  Building2,
+  Wallet,
+  TrendingUp,
+  RotateCcw,
+} from "lucide-react";
+import { api } from "../api";
+import { ErrorBox, Loading } from "../components";
+import "./admin-analytics.css";
+
+type Metric = {
+  current: number;
+  previous: number;
+  delta: number;
+  percent: number | null;
+};
+type Point = {
+  at: string;
+  observed: boolean;
+  gross: number;
+  reversed: number;
+  net: number;
+  count: number;
+};
+type Analytics = {
+  mode: string;
+  generated_at: string;
+  start: string;
+  end_exclusive: string;
+  cutoff: string;
+  previous_start: string;
+  previous_end_exclusive: string;
+  partial: boolean;
+  future: boolean;
+  grain: string;
+  metrics: Record<"gross" | "reversed" | "net" | "count", Metric>;
+  points: Point[];
+  accounts: {
+    users: number;
+    employees: number;
+    owners: number;
+    active: number;
+  };
+};
+const money = (v: number) =>
+  new Intl.NumberFormat("vi-VN", {
+    style: "currency",
+    currency: "VND",
+    maximumFractionDigits: 0,
+  }).format(v);
+const short = (v: number) =>
+  new Intl.NumberFormat("vi-VN", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(v);
+const localDate = (v: string) =>
+  new Date(v).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+const localTime = (v: string) =>
+  new Date(v).toLocaleTimeString("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour12: false,
+  });
+const today = () =>
+  new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
+
+export function AnimatedNumber({
+  value,
+  currency = false,
+}: {
+  value: number;
+  currency?: boolean;
+}) {
+  const [display, setDisplay] = useState(0);
+  const previous = useRef(0);
+  useEffect(() => {
+    const from = previous.current;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    let started = 0,
+      frame = 0;
+    function tick(time: number) {
+      if (!started) started = time;
+      const progress = reduced ? 1 : Math.min(1, (time - started) / 850);
+      setDisplay(
+        Math.round(from + (value - from) * (1 - Math.pow(1 - progress, 3))),
+      );
+      if (progress < 1) frame = requestAnimationFrame(tick);
+      else previous.current = value;
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return (
+    <span
+      className="aan-number"
+      aria-label={currency ? money(value) : value.toLocaleString("vi-VN")}
+    >
+      <span aria-hidden="true">
+        {currency ? money(display) : display.toLocaleString("vi-VN")}
+      </span>
+    </span>
+  );
+}
+
+export function LazyAdminRegion({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setReady(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "160px" },
+    );
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="aan-lazy">
+      {ready ? (
+        children
+      ) : (
+        <div className="aan-skeleton" aria-label="Biểu đồ sẽ tải khi cuộn đến">
+          <Loading label="Đang chờ tải phân tích chi tiết…" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Delta({
+  metric,
+  inverse = false,
+}: {
+  metric: Metric;
+  inverse?: boolean;
+}) {
+  const up = metric.delta > 0,
+    down = metric.delta < 0;
+  const tone =
+    metric.delta === 0
+      ? "neutral"
+      : (inverse ? down : up)
+        ? "positive"
+        : "negative";
+  return (
+    <span className={`aan-delta ${tone}`}>
+      {up ? (
+        <ArrowUpRight size={16} />
+      ) : down ? (
+        <ArrowDownRight size={16} />
+      ) : null}
+      {metric.percent !== null
+        ? `${metric.delta > 0 ? "+" : ""}${metric.percent.toLocaleString("vi-VN")}%`
+        : metric.current === 0 && metric.previous === 0
+          ? "Chưa phát sinh"
+          : "Chưa có tỷ lệ so sánh"}
+      <small>
+        {metric.delta === 0
+          ? "Không thay đổi"
+          : `${up ? "Tăng" : "Giảm"} ${money(Math.abs(metric.delta))}`}
+      </small>
+    </span>
+  );
+}
+
+export function AdminAnalytics() {
+  const [mode, setMode] = useState("month"),
+    [anchor, setAnchor] = useState(today);
+  const [refresh, setRefresh] = useState(true);
+  const [year, mo] = anchor.split("-").map(Number);
+  const q = useQuery({
+    queryKey: ["admin-analytics", mode, anchor],
+    queryFn: () =>
+      api<Analytics>(`/admin/analytics?mode=${mode}&anchor=${anchor}`),
+    refetchInterval: refresh ? 60000 : false,
+    refetchIntervalInBackground: false,
+  });
+  function shift(direction: number) {
+    const d = new Date(`${anchor}T00:00:00Z`);
+    if (mode === "day") d.setUTCDate(d.getUTCDate() + direction);
+    else {
+      d.setUTCDate(1);
+      d.setUTCMonth(
+        d.getUTCMonth() +
+          direction * (mode === "year" ? 12 : mode === "quarter" ? 3 : 1),
+      );
+    }
+    const next = d.toISOString().slice(0, 10);
+    if (next >= "2000-01-01" && next <= "2100-12-31") setAnchor(next);
+  }
+  const title =
+    mode === "day"
+      ? localDate(`${anchor}T00:00:00+07:00`)
+      : mode === "month"
+        ? `Tháng ${mo}/${year}`
+        : mode === "quarter"
+          ? `Quý ${Math.ceil(mo / 3)}/${year}`
+          : `Năm ${year}`;
+  const data = q.data;
+  return (
+    <section
+      className="aan-dashboard"
+      aria-label="Phân tích tăng trưởng nền tảng"
+    >
+      <div className="aan-heading">
+        <div>
+          <span className="aan-eyebrow">HIỆU QUẢ NỀN TẢNG</span>
+          <h2>Xu hướng thu nhập & quy mô người dùng</h2>
+          <p>
+            Số liệu KHub · giờ Việt Nam (UTC+7) · tự cập nhật mỗi 60 giây khi
+            trang đang mở.
+          </p>
+        </div>
+        <button
+          className="aan-refresh"
+          disabled={q.isFetching}
+          onClick={() => void q.refetch()}
+        >
+          <RefreshCw size={17} className={q.isFetching ? "spin" : ""} />
+          {q.isFetching ? "Đang tải…" : "Làm mới dữ liệu"}
+        </button>
+      </div>
+      <div className="aan-filters">
+        <div role="group" aria-label="Đơn vị thời gian">
+          {[
+            ["day", "Ngày"],
+            ["month", "Tháng"],
+            ["quarter", "Quý"],
+            ["year", "Năm"],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              aria-pressed={mode === id}
+              onClick={() => setMode(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="aan-date-picker">
+          <button
+            aria-label="Kỳ trước"
+            onClick={() => shift(-1)}
+            disabled={
+              year === 2000 &&
+              (mode === "year" || (mo === 1 && anchor.endsWith("01")))
+            }
+          >
+            <ChevronLeft size={17} />
+          </button>
+          <div className="aan-calendar-control">
+            {mode === "day" ? (
+              <input
+                aria-label="Ngày phân tích"
+                type="date"
+                value={anchor}
+                min="2000-01-01"
+                max="2100-12-31"
+                onChange={(e) => {
+                  if (
+                    e.target.value &&
+                    Number(e.target.value.slice(0, 4)) >= 2000 &&
+                    Number(e.target.value.slice(0, 4)) <= 2100
+                  )
+                    setAnchor(e.target.value);
+                }}
+              />
+            ) : mode === "month" ? (
+              <input
+                aria-label="Tháng phân tích"
+                type="month"
+                value={anchor.slice(0, 7)}
+                min="2000-01"
+                max="2100-12"
+                onChange={(e) => {
+                  if (
+                    e.target.value &&
+                    Number(e.target.value.slice(0, 4)) >= 2000 &&
+                    Number(e.target.value.slice(0, 4)) <= 2100
+                  )
+                    setAnchor(`${e.target.value}-01`);
+                }}
+              />
+            ) : (
+              <>
+                <select
+                  aria-label="Năm phân tích"
+                  value={year}
+                  onChange={(e) =>
+                    setAnchor(
+                      `${e.target.value}-${String(mo).padStart(2, "0")}-01`,
+                    )
+                  }
+                >
+                  {Array.from({ length: 101 }, (_, i) => 2000 + i).map((y) => (
+                    <option key={y}>{y}</option>
+                  ))}
+                </select>
+                {mode === "quarter" && (
+                  <select
+                    aria-label="Quý phân tích"
+                    value={Math.ceil(mo / 3)}
+                    onChange={(e) =>
+                      setAnchor(
+                        `${year}-${String(Number(e.target.value) * 3 - 2).padStart(2, "0")}-01`,
+                      )
+                    }
+                  >
+                    {[1, 2, 3, 4].map((n) => (
+                      <option key={n} value={n}>
+                        Quý {n}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </>
+            )}
+            <button
+              type="button"
+              className="aan-calendar-trigger"
+              aria-label="Mở bộ chọn thời gian"
+              title="Mở bộ chọn thời gian"
+              onClick={(event) => {
+                const control =
+                  event.currentTarget.parentElement?.querySelector<
+                    HTMLInputElement | HTMLSelectElement
+                  >("input, select");
+                if (!control) return;
+                control.focus();
+                try {
+                  control.showPicker();
+                } catch {
+                  /* Keyboard/manual input remains available. */
+                }
+              }}
+            >
+              <CalendarDays size={22} aria-hidden="true" />
+            </button>
+          </div>
+          <button aria-label="Kỳ sau" onClick={() => shift(1)}>
+            <ChevronRight size={17} />
+          </button>
+        </div>
+        <button className="aan-current" onClick={() => setAnchor(today())}>
+          Kỳ hiện tại
+        </button>
+        <label className="aan-auto">
+          <input
+            type="checkbox"
+            checked={refresh}
+            onChange={(e) => setRefresh(e.target.checked)}
+          />
+          Tự cập nhật
+        </label>
+      </div>
+      {q.error ? (
+        <ErrorBox error={q.error} retry={() => void q.refetch()} />
+      ) : q.isLoading ? (
+        <div className="aan-loading" aria-busy="true">
+          <Loading label="Đang tổng hợp xu hướng và đối chiếu kỳ trước…" />
+        </div>
+      ) : data && Array.isArray(data.points) ? (
+        <>
+          <div className="aan-period-note">
+            <strong>{title}</strong>
+            <span>
+              {localDate(data.start)} –{" "}
+              {localDate(
+                new Date(
+                  new Date(data.end_exclusive).getTime() - 1,
+                ).toISOString(),
+              )}
+            </span>
+            <span>
+              Cập nhật {localTime(data.generated_at)} ·{" "}
+              {localDate(data.generated_at)}
+            </span>
+          </div>
+          <div className="aan-hero aan-reveal">
+            <RevenueChart key={`${mode}-${anchor}`} data={data} />
+            <aside className="aan-highlight">
+              <div className="aan-highlight-label">
+                <Wallet size={20} />
+                Thu nhập ròng
+              </div>
+              <strong>
+                <AnimatedNumber value={data.metrics.net.current} currency />
+              </strong>
+              <Delta metric={data.metrics.net} />
+              <p>
+                So với {localDate(data.previous_start)}{" "}
+                {localTime(data.previous_start)} →{" "}
+                {localDate(data.previous_end_exclusive)}{" "}
+                {localTime(data.previous_end_exclusive)} (không gồm thời điểm
+                kết thúc).
+              </p>
+              <div className="aan-breakdown">
+                <span>
+                  Tổng thu <b>{money(data.metrics.gross.current)}</b>
+                </span>
+                <span>
+                  Khoản đảo <b>{money(data.metrics.reversed.current)}</b>
+                </span>
+                <span>
+                  Số bút toán{" "}
+                  <b>{data.metrics.count.current.toLocaleString("vi-VN")}</b>
+                </span>
+              </div>
+              <div className="aan-conclusion">
+                <strong>Nhận định từ số liệu</strong>
+                <p>
+                  {data.future
+                    ? "Kỳ này chưa bắt đầu, chưa có dữ liệu để đánh giá."
+                    : data.metrics.count.current === 0
+                      ? "Chưa có bút toán trong khoảng đã qua của kỳ. Kiểm tra chứng từ và nguồn thu trước khi đánh giá xu hướng."
+                      : data.metrics.net.previous <= 0
+                        ? "Kỳ trước chưa có mức thu ròng dương để tính tỷ lệ tăng trưởng đáng tin cậy. Theo dõi chênh lệch tuyệt đối."
+                        : data.metrics.net.delta > 0
+                          ? `Thu ròng tăng ${money(data.metrics.net.delta)}. Theo dõi tổng thu và các khoản đảo để đánh giá mức tăng bền vững.`
+                          : data.metrics.net.delta < 0
+                            ? `Thu ròng giảm ${money(Math.abs(data.metrics.net.delta))}. Rà soát khoản đảo và các chứng từ thu trước khi điều chỉnh.`
+                            : "Thu ròng không đổi so với kỳ đối chiếu."}
+                </p>
+              </div>
+            </aside>
+          </div>
+          <div className="aan-comparison">
+            <ClockNote partial={data.partial} future={data.future} />
+            <span>
+              Nguồn: sổ thu phí dịch vụ KHub. Không phải dữ liệu toàn thị
+              trường.
+            </span>
+          </div>
+          <div className="aan-cards aan-reveal">
+            {[
+              {
+                label: "Tổng thu trong kỳ",
+                value: data.metrics.gross.current,
+                icon: TrendingUp,
+                tone: "green",
+                metric: data.metrics.gross,
+              },
+              {
+                label: "Khoản đảo trong kỳ",
+                value: data.metrics.reversed.current,
+                icon: RotateCcw,
+                tone: "amber",
+                metric: data.metrics.reversed,
+              },
+            ].map((c) => (
+              <article className={`aan-card ${c.tone}`} key={c.label}>
+                <div>
+                  <span>{c.label}</span>
+                  <c.icon size={21} />
+                </div>
+                <strong>
+                  <AnimatedNumber value={c.value} currency />
+                </strong>
+                <Delta metric={c.metric} inverse={c.tone === "amber"} />
+                <small>So với kỳ đối chiếu cùng khoảng thời gian</small>
+              </article>
+            ))}
+            <article className="aan-card blue">
+              <div>
+                <span>Tổng người dùng</span>
+                <Users size={21} />
+              </div>
+              <strong>
+                <AnimatedNumber value={data.accounts.users} />
+              </strong>
+              <span className="aan-share">
+                {data.accounts.users
+                  ? Math.round(
+                      (data.accounts.active / data.accounts.users) * 100,
+                    )
+                  : 0}
+                % đang hoạt động
+              </span>
+              <small>
+                {data.accounts.employees} nhân viên + {data.accounts.owners} chủ
+                cơ sở · không gồm admin
+              </small>
+            </article>
+            <article className="aan-card violet">
+              <div>
+                <span>Chủ cơ sở</span>
+                <Building2 size={21} />
+              </div>
+              <strong>
+                <AnimatedNumber value={data.accounts.owners} />
+              </strong>
+              <span className="aan-share">
+                {data.accounts.users
+                  ? (
+                      (data.accounts.owners / data.accounts.users) *
+                      100
+                    ).toLocaleString("vi-VN", { maximumFractionDigits: 1 })
+                  : 0}
+                % tổng người dùng
+              </span>
+              <small>
+                Quy mô hiện tại · chưa có lịch sử tăng trưởng tài khoản
+              </small>
+            </article>
+          </div>
+        </>
+      ) : (
+        <div className="aan-loading">
+          <p>Dữ liệu phân tích chưa sẵn sàng.</p>
+          <button onClick={() => void q.refetch()}>Tải lại dữ liệu</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ClockNote({ partial, future }: { partial: boolean; future: boolean }) {
+  return (
+    <span>
+      {future
+        ? "Kỳ chưa bắt đầu: chưa đủ dữ liệu để so sánh."
+        : partial
+          ? "Kỳ đang diễn ra: so cùng vị trí ngày/giờ kỳ trước; cuối tháng ngắn được giới hạn theo lịch."
+          : "Kỳ đã kết thúc: so với toàn bộ kỳ liền trước."}
+    </span>
+  );
+}
+
+function RevenueChart({ data }: { data: Analytics }) {
+  const points = data.points;
+  const meaningful = points
+    .map((p, i) => (p.observed && p.count > 0 ? i : -1))
+    .filter((i) => i >= 0);
+  const observed = points
+    .map((p, i) => (p.observed ? i : -1))
+    .filter((i) => i >= 0);
+  const [selected, setSelected] = useState(
+    meaningful.at(-1) ?? observed.at(-1) ?? 0,
+  );
+  const [details, setDetails] = useState(false);
+  const width = 760,
+    height = 290,
+    left = 70,
+    right = 20,
+    top = 25,
+    bottom = 48;
+  const max = Math.max(
+    1,
+    ...points
+      .filter((p) => p.observed)
+      .flatMap((p) => [p.gross, p.reversed, p.net]),
+  );
+  const min = Math.min(
+    0,
+    ...points.filter((p) => p.observed).map((p) => p.net),
+  );
+  const padding = (max - min) * 0.12;
+  const upper = max + padding,
+    lower = min < 0 ? min - padding : 0;
+  const y = (v: number) =>
+    top + ((upper - v) / (upper - lower)) * (height - top - bottom);
+  const slot = (width - left - right) / Math.max(1, points.length),
+    x = (i: number) => left + slot * (i + 0.5);
+  const path = points
+    .map((p, i) =>
+      p.observed ? `${i === 0 ? "M" : "L"}${x(i)},${y(p.net)}` : "",
+    )
+    .join(" ");
+  const label = (p: Point) =>
+    data.grain === "hour"
+      ? new Date(p.at).toLocaleTimeString("vi-VN", {
+          timeZone: "Asia/Ho_Chi_Minh",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        })
+      : data.grain === "month"
+        ? new Date(p.at).toLocaleDateString("vi-VN", {
+            timeZone: "Asia/Ho_Chi_Minh",
+            month: "2-digit",
+            year: "numeric",
+          })
+        : new Date(p.at).toLocaleDateString("vi-VN", {
+            timeZone: "Asia/Ho_Chi_Minh",
+            day: "2-digit",
+            month: "2-digit",
+          });
+  const current = points[selected];
+  return (
+    <div className="aan-chart">
+      <div className="aan-chart-heading">
+        <div>
+          <h3>Diễn biến thu nhập</h3>
+          <p>
+            {data.grain === "hour"
+              ? "Theo giờ trong ngày"
+              : data.grain === "day"
+                ? "Theo ngày trong tháng"
+                : "Theo từng tháng"}{" "}
+            · đơn vị VND
+          </p>
+        </div>
+        <span className="aan-chart-chip">
+          {data.partial
+            ? "Đang diễn ra"
+            : data.future
+              ? "Chưa bắt đầu"
+              : "Đã kết thúc"}
+        </span>
+      </div>
+      <div className="aan-legend">
+        <span>
+          <i className="gross" />
+          Tổng thu
+        </span>
+        <span>
+          <i className="reverse" />
+          Khoản đảo
+        </span>
+        <span>
+          <i className="net" />
+          Thu ròng
+        </span>
+      </div>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="group"
+        aria-label="Biểu đồ tổng thu, khoản đảo và thu ròng; chọn từng mốc để xem số liệu"
+        className="aan-svg"
+      >
+        {[0, 0.25, 0.5, 0.75, 1].map((t) => {
+          const value = lower + (upper - lower) * t;
+          return (
+            <g key={t}>
+              <line
+                x1={left}
+                x2={width - right}
+                y1={y(value)}
+                y2={y(value)}
+                stroke="#e6ebf2"
+                strokeDasharray="3 4"
+              />
+              <text
+                x={left - 10}
+                y={y(value) + 4}
+                textAnchor="end"
+                fill="#667085"
+                fontSize="12"
+              >
+                {short(value)}
+              </text>
+            </g>
+          );
+        })}
+        <line
+          x1={left}
+          x2={width - right}
+          y1={y(0)}
+          y2={y(0)}
+          stroke="#a6b4c8"
+        />
+        {points.map((p, i) => (
+          <g key={p.at}>
+            {p.observed ? (
+              <>
+                <rect
+                  x={x(i) - slot * 0.3}
+                  y={y(p.gross)}
+                  width={slot * 0.27}
+                  height={Math.max(p.gross ? 2 : 0, y(0) - y(p.gross))}
+                  rx="2"
+                  fill="#36a476"
+                />
+                <rect
+                  x={x(i) + slot * 0.03}
+                  y={y(p.reversed)}
+                  width={slot * 0.27}
+                  height={Math.max(p.reversed ? 2 : 0, y(0) - y(p.reversed))}
+                  rx="2"
+                  fill="#e6a13a"
+                />
+              </>
+            ) : (
+              <rect
+                x={x(i) - slot * 0.3}
+                y={y(0) - 2}
+                width={slot * 0.6}
+                height="2"
+                fill="#cbd5e1"
+              />
+            )}
+            {(i % Math.ceil(points.length / 7) === 0 ||
+              i === points.length - 1) && (
+              <text
+                x={x(i)}
+                y={height - 20}
+                textAnchor="middle"
+                fill="#667085"
+                fontSize="12"
+              >
+                {label(p)}
+              </text>
+            )}
+          </g>
+        ))}
+        {path && <path d={path} fill="none" stroke="#3568b8" strokeWidth="3" />}
+        {points.map((p, i) => (
+          <g key={p.at}>
+            {p.observed && (
+              <circle
+                cx={x(i)}
+                cy={y(p.net)}
+                r={i === selected ? 5 : 3}
+                fill="#3568b8"
+                stroke="#fff"
+                strokeWidth="2"
+              />
+            )}
+            <rect
+              x={left + i * slot}
+              y={top}
+              width={slot}
+              height={height - top - bottom}
+              fill={i === selected ? "#3568b80b" : "transparent"}
+              tabIndex={0}
+              role="button"
+              aria-label={`${label(p)}: ${p.observed ? `thu ròng ${money(p.net)}, tổng thu ${money(p.gross)}, khoản đảo ${money(p.reversed)}` : "Chưa đến thời điểm"}`}
+              onMouseEnter={() => setSelected(i)}
+              onFocus={() => setSelected(i)}
+              onClick={() => setSelected(i)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  const next = Math.min(
+                    points.length - 1,
+                    Math.max(0, i + (e.key === "ArrowRight" ? 1 : -1)),
+                  );
+                  setSelected(next);
+                  const elements =
+                    e.currentTarget.ownerSVGElement?.querySelectorAll<SVGRectElement>(
+                      '[role="button"]',
+                    );
+                  elements?.[next]?.focus();
+                }
+              }}
+            >
+              <title>
+                {label(p)} · {p.observed ? money(p.net) : "Chưa đến thời điểm"}
+              </title>
+            </rect>
+          </g>
+        ))}
+      </svg>
+      {current && (
+        <div className="aan-point" aria-live="polite">
+          <strong>{label(current)}</strong>
+          {current.observed ? (
+            <>
+              <span>
+                Thu <b>{money(current.gross)}</b>
+              </span>
+              <span>
+                Đảo <b>{money(current.reversed)}</b>
+              </span>
+              <span>
+                Ròng <b>{money(current.net)}</b>
+              </span>
+            </>
+          ) : (
+            <span>Chưa đến thời điểm · không coi là doanh thu bằng 0</span>
+          )}
+        </div>
+      )}
+      <p className="aan-chart-help">
+        Chạm, rê chuột hoặc dùng phím mũi tên trên biểu đồ để xem số liệu.{" "}
+        {data.metrics.count.current === 0
+          ? "Chưa phát sinh bút toán trong khoảng quan sát."
+          : ""}
+      </p>
+      <button
+        className="aan-detail-button"
+        aria-expanded={details}
+        onClick={() => setDetails(!details)}
+      >
+        {details ? "Ẩn" : "Xem"} số liệu từng mốc
+      </button>
+      {details && (
+        <div className="aan-detail-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Mốc giờ Việt Nam</th>
+                <th>Tổng thu</th>
+                <th>Khoản đảo</th>
+                <th>Thu ròng</th>
+              </tr>
+            </thead>
+            <tbody>
+              {points.map((p) => (
+                <tr key={p.at}>
+                  <td>{label(p)}</td>
+                  <td>{p.observed ? money(p.gross) : "Chưa đến"}</td>
+                  <td>{p.observed ? money(p.reversed) : "—"}</td>
+                  <td>{p.observed ? money(p.net) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

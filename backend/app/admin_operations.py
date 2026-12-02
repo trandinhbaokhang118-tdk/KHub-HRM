@@ -43,16 +43,17 @@ class AccountStatusChange(m.Identity, Base):
 
 
 def platform_admin(request: Request, user=Depends(actor)):
-    if (
-        user.role != "admin"
-        or (
-            mfa_login_required()
-            and (not user.mfa_secret or not getattr(user, "_mfa_verified", False))
-        )
+    if user.role != "admin" or (
+        mfa_login_required()
+        and (not user.mfa_secret or not getattr(user, "_mfa_verified", False))
     ):
         raise HTTPException(403, "Cần quyền quản trị nền tảng và xác thực MFA.")
     origin = request.headers.get("origin")
-    if request.method not in ("GET", "HEAD", "OPTIONS") and origin and origin not in AUTH_ORIGINS:
+    if (
+        request.method not in ("GET", "HEAD", "OPTIONS")
+        and origin
+        and origin not in AUTH_ORIGINS
+    ):
         raise HTTPException(403, "Nguồn thao tác quản trị không được phép.")
     return user
 
@@ -72,6 +73,7 @@ def account_metadata(db, user):
 @router.get("/accounts")
 def accounts(
     page: int = Query(1, ge=1),
+    page_size: int = Query(30, ge=10, le=100),
     role: str = Query("", pattern="^(|owner|employee)$"),
     status: str = Query("all", pattern="^(all|active|inactive)$"),
     search: str = Query("", max_length=120),
@@ -88,13 +90,15 @@ def accounts(
         stmt = stmt.where(m.User.name.ilike("%" + escaped + "%", escape="\\"))
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     rows = db.scalars(
-        stmt.order_by(m.User.name, m.User.id).offset((page - 1) * 30).limit(30)
+        stmt.order_by(m.User.name, m.User.id)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
     )
     return {
         "items": [account_metadata(db, row) for row in rows],
         "total": total,
         "page": page,
-        "page_size": 30,
+        "page_size": page_size,
     }
 
 
@@ -110,12 +114,78 @@ def capabilities(user=Depends(platform_admin)):
         "role": "admin",
         "mfa_required": mfa_login_required(),
         "resources": [
-            {"id": "accounts", "label": "Tài khoản chủ / nhân viên", "read": True, "create": False, "update": True, "delete": False, "rule": "Chỉ đổi trạng thái; lý do + phiên bản. Không đổi role hoặc xóa tài khoản."},
-            {"id": "organizations", "label": "Doanh nghiệp", "read": True, "create": True, "update": False, "delete": False, "rule": "Cấp doanh nghiệp và mã kích hoạt; không sửa nghiệp vụ của chủ."},
-            {"id": "branches", "label": "Cơ sở", "read": True, "create": False, "update": True, "delete": False, "rule": "Chỉ khóa/mở với lý do và phiên bản; không sửa dữ liệu nhân sự."},
-            {"id": "homepage", "label": "Giao diện trang chủ", "read": True, "create": False, "update": True, "delete": False, "rule": "Văn bản, bố cục và kiểu hiển thị theo whitelist; không nhận mã thực thi."},
-            {"id": "audit", "label": "Lịch sử quản trị", "read": True, "create": False, "update": False, "delete": False, "rule": "Hệ thống tự ghi; trigger database chặn sửa hoặc xóa."},
-            {"id": "private_business", "label": "Lương / sinh trắc / hợp đồng cơ sở", "read": False, "create": False, "update": False, "delete": False, "rule": "Quyền nền tảng không mở quyền đọc dữ liệu nghiệp vụ riêng."},
+            {
+                "id": "accounts",
+                "label": "Tài khoản chủ / nhân viên",
+                "read": True,
+                "create": True,
+                "update": True,
+                "delete": False,
+                "rule": "Tạo/sửa tài khoản nhân viên; khóa hoặc xóa quyền truy cập giữ lịch sử. Không đổi role. Lý do + phiên bản.",
+            },
+            {
+                "id": "organizations",
+                "label": "Doanh nghiệp",
+                "read": True,
+                "create": True,
+                "update": False,
+                "delete": False,
+                "rule": "Cấp doanh nghiệp và mã kích hoạt; không sửa nghiệp vụ của chủ.",
+            },
+            {
+                "id": "branches",
+                "label": "Cơ sở",
+                "read": True,
+                "create": True,
+                "update": True,
+                "delete": False,
+                "rule": "Thêm/sửa danh mục, ngừng hoạt động và cấp/thu hồi quyền nghiệp vụ theo cơ sở; lý do + phiên bản, không xóa lịch sử.",
+            },
+            {
+                "id": "homepage",
+                "label": "Giao diện trang chủ",
+                "read": True,
+                "create": False,
+                "update": True,
+                "delete": False,
+                "rule": "Văn bản, bố cục và kiểu hiển thị theo whitelist; không nhận mã thực thi.",
+            },
+            {
+                "id": "audit",
+                "label": "Lịch sử quản trị",
+                "read": True,
+                "create": False,
+                "update": False,
+                "delete": False,
+                "rule": "Hệ thống tự ghi; trigger database chặn sửa hoặc xóa.",
+            },
+            {
+                "id": "platform_revenue",
+                "label": "Sổ thu phí dịch vụ KHub",
+                "read": True,
+                "create": True,
+                "update": False,
+                "delete": False,
+                "rule": "Xác nhận mật khẩu/lý do; chứng từ bất biến, điều chỉnh bằng bút toán đảo duy nhất.",
+            },
+            {
+                "id": "backups",
+                "label": "Sao lưu mã hóa local",
+                "read": True,
+                "create": True,
+                "update": False,
+                "delete": False,
+                "rule": "Xác nhận mật khẩu/lý do; tài khoản database chỉ đọc, không tải archive hoặc khôi phục đè database.",
+            },
+            {
+                "id": "private_business",
+                "label": "Lương / sinh trắc / hợp đồng cơ sở",
+                "read": False,
+                "create": False,
+                "update": False,
+                "delete": False,
+                "rule": "Quyền nền tảng không mở quyền đọc dữ liệu nghiệp vụ riêng.",
+            },
         ],
     }
 
@@ -265,8 +335,28 @@ def overview(user=Depends(platform_admin), db=Depends(get_db)):
 def operations(user=Depends(platform_admin), db=Depends(get_db)):
     db.execute(text("SELECT 1"))
     revision = db.scalar(text("SELECT version_num FROM alembic_version"))
+    from .admin_backup import BackupJob
+
+    latest = db.scalar(
+        select(BackupJob)
+        .where(BackupJob.status == "succeeded")
+        .order_by(BackupJob.finished_at.desc())
+        .limit(1)
+    )
     return {
         "database": {"status": "ok", "schema_version": revision},
-        "backup": {"status": "unverified", "last_verified_at": None},
+        "backup": {
+            "status": "archive_checked" if latest else "unverified",
+            "last_verified_at": None,
+            **(
+                {
+                    "last_archive_at": latest.finished_at,
+                    "archive_checked": latest.archive_checked,
+                    "restore_verified": False,
+                }
+                if latest
+                else {}
+            ),
+        },
         "generated_at": m.now(),
     }

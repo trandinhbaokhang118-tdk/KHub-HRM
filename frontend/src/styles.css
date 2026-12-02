@@ -3441,3 +3441,10 @@ dialog::backdrop {
   font-size: 11px;
   font-weight: 400;
 }
+.organization-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}

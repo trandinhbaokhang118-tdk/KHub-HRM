@@ -63,13 +63,7 @@ export function EmployeeBottomNav() {
   useEffect(() => {
     document.documentElement.dataset.hrmNav =
       localStorage.getItem(`khub-mobile-nav:${me.id}`) || "standard";
-    const savedAppearance = localStorage.getItem(
-      `khub-mobile-appearance:${me.id}`,
-    );
-    document.documentElement.dataset.hrmAppearance =
-      savedAppearance === "black" ? "black" : "white";
     return () => {
-      delete document.documentElement.dataset.hrmAppearance;
       delete document.documentElement.dataset.hrmNav;
     };
   }, [me.id]);

@@ -327,3 +327,10 @@ Nếu muốn giữ kết nối chỉ đọc cũ, sau khi tạo xong có thể t�
 Nếu cần chạy kiểm thử sau này, tự tạo thêm database `khub_test` riêng. Không dùng `khub` chopytest; fixture kiểm thử sẽ dọn dữ liệu của database `_test`.
 
 Nguồn thao tác giao diện: [pgAdmin Server Dialog](https://www.pgadmin.org/docs/pgadmin4/latest/server_dialog.html), [pgAdmin Database Dialog](https://www.pgadmin.org/docs/pgadmin4/9.18/database_dialog.html). Các tên menu có thể khác nhẹ giữa phiên bản; host/port/role ở trên lấy từ cấu hình thực tế của máy này.
+
+### Admin: chỉnh trang và backup local —02/12/2026
+- Giao diện trang chủ: xem trước dùng chung renderer công khai, chọn vùng bằng rê chuột/Tab hoặc dropdown; kéo tay nắm hoặc dùng mũi tên để sắp xếp. Có hoàn tác, ẩn vùng phụ, font/màu/cỡ chữ, tiêu đề banner và vùng. Nhập lý do và Lưu & công bố để áp dụng. Màu chữ/nền do người quản trị chọn cần tự kiểm tra độ tương phản; không nhập HTML/script/CSS tùy ý.
+- Backup: Tạo bản sao lưu yêu cầu mật khẩu quản trị và lý do. Archive local được mã hóa, kiểm catalog/checksum, không cho tải raw database qua HTTP. Biên bản chỉ metadata. Khóa mã hóa riêng tại cấu hình ignored `.run/admin-backup-provider.json`; giữ khóa an toàn và sao lưu riêng, không gửi Git/chat. Không mất hoặc tạo đè khóa khi còn archive cần đọc. Các tệp local được giới hạn ACL người chạy; không tự đưa lên cloud.
+- Giữ backupreadrole có SELECT sau migration bằng `scripts/configure-local-admin-backup.py`; script giữ nguyên key/password khi cấu hình đã có. Chạy từ workspace. Không tự cấp superuser cho backup/runtime.
+- Kiểm archive không là diễn tập restore; restore cần database độc lập và đối chiếu dữ liệu/quyền trước xác nhận. UI không có restore-overwrite, không có worker lịch tự động; retention/frequency chỉ chính sách.
+- Thu nhập phí dịch vụ KHub: nhập chứng từ đã thu, không tự chuyển/thu tiền. Sai chứng từ thì đảo có lý do và mật khẩu; không sửa/xóa bản gốc. Tổng chỉ sổ nền tảng, không gộp lương hoặc doanh thu bán hàng cơ sở.

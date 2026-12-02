@@ -60,7 +60,7 @@
   width: 246px;
   flex: none;
   background: #101e36;
-  color: #a0aec5;
+  color: #fff;
   min-height: 100vh;
   padding: 30px 17px 18px;
   display: flex;
@@ -114,14 +114,14 @@
   align-items: center;
   gap: 10px;
   padding: 13px 10px;
-  color: #e7edf8;
+  color: #fff;
   font-size: 12px;
   margin-bottom: 28px;
 }
 .ac-workspace small {
   display: block;
   font-size: 10px;
-  color: #8193b0;
+  color: #fff;
   margin-top: 3px;
 }
 .ac-workspace > svg {
@@ -139,7 +139,7 @@
   letter-spacing: 1.6px;
   font-weight: 600;
   padding: 0 15px 12px;
-  color: #7184a3;
+  color: #fff;
 }
 .ac-sidebar nav {
   display: grid;
@@ -148,7 +148,7 @@
 .ac-sidebar nav button {
   border: 0;
   background: transparent;
-  color: #9eacc3;
+  color: #fff;
   text-align: left;
   display: flex;
   align-items: center;
@@ -175,7 +175,7 @@
   border-radius: 4px;
   background: #263b5c;
   margin-left: auto;
-  color: #c7d9f5;
+  color: #fff;
 }
 .ac-sidebar-footer {
   margin-top: auto;
@@ -193,13 +193,13 @@
 }
 .ac-safety strong {
   display: block;
-  color: #dbe5f7;
+  color: #fff;
   font-size: 12px;
 }
 .ac-safety p {
   font-size: 11px;
   line-height: 1.8;
-  color: #8a9ab3;
+  color: #fff;
   margin: 6px 0 11px;
 }
 .ac-safety button {
@@ -209,7 +209,7 @@
   border: 0;
   background: none;
   padding: 0;
-  color: #a7c2fd;
+  color: #fff;
   font-size: 10px;
 }
 .ac-user {
@@ -221,14 +221,14 @@
   border-top: 1px solid #29364c;
 }
 .ac-user strong {
-  color: #e4ecfa;
+  color: #fff;
   display: block;
   font-size: 11px;
 }
 .ac-user small {
   display: block;
   font-size: 10px;
-  color: #8496b2;
+  color: #fff;
 }
 .ac-user > div {
   flex: 1;
@@ -237,6 +237,25 @@
   padding: 7px !important;
   min-width: 0 !important;
   font-size: 10px !important;
+}
+.ac-root .ac-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #fff;
+  background: transparent;
+  border: 1px solid #ffffff40;
+  border-radius: 8px;
+}
+.ac-root .ac-logout:hover:not(:disabled) {
+  color: #fff;
+  background: #ffffff14;
+  border-color: #ffffff80;
 }
 .ac-workarea {
   margin-left: 246px;
@@ -1524,7 +1543,7 @@
   object-fit: contain;
 }
 .ac-brand-caption {
-  color: #b8c3d4;
+  color: #fff;
   font-size: 9px;
   letter-spacing: 2.4px;
   padding-left: 10px;

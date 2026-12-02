@@ -11,6 +11,7 @@ from .schemas import Schema
 from .security import actor, owner, hash_token, hasher
 from .api import origin_check, tokens
 from .rate_limit import auth_limit
+from .admin_operations import platform_admin
 
 router = APIRouter(prefix="/api/v1")
 
@@ -53,6 +54,7 @@ def metadata(db, item):
 @router.get("/organizations")
 def listing(
     page: int = Query(1, ge=1),
+    page_size: int = Query(30, ge=10, le=100),
     search: str = Query("", max_length=120),
     user=Depends(actor),
     db=Depends(get_db),
@@ -74,8 +76,8 @@ def listing(
             metadata(db, o)
             for o in db.scalars(
                 stmt.order_by(m.Organization.name, m.Organization.id)
-                .offset((page - 1) * 30)
-                .limit(30)
+                .offset((page - 1) * page_size)
+                .limit(page_size)
             )
         ],
         "total": total,
@@ -84,7 +86,7 @@ def listing(
 
 
 @router.post("/organizations", status_code=201)
-def provision(data: Provision, user=Depends(actor), db=Depends(get_db)):
+def provision(data: Provision, user=Depends(platform_admin), db=Depends(get_db)):
     if user.role != "admin":
         raise HTTPException(403, "Chỉ quản trị viên cấp doanh nghiệp.")
     db.refresh(user, with_for_update=True)

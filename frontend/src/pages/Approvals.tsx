@@ -1,3 +1,10 @@
+import { ApprovalDetails as Details } from "./ApprovalDetails";
+import {
+  approvalTitle,
+  completeApproval,
+  intervalText,
+} from "./approval-detail-utils";
+import { AttendanceApprovalFields } from "./AttendanceApprovalFields";
 import { OwnerApprovalsMobile } from "./OwnerApprovalsMobile";
 import { PageNavigation } from "../PageNavigation";
 import { WorkflowBadge } from "../ApprovalWorkflows";
@@ -13,7 +20,7 @@ import "./approvals-inbox.css";
 import { api, ApiError } from "../api";
 import type { Approval, ApprovalInbox, ApprovalKind } from "../types";
 import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
-import { clock, date } from "../time";
+import { date, toISO } from "../time";
 import { useWorkspace } from "../workspace";
 
 const paths: Record<ApprovalKind, string> = {
@@ -30,58 +37,6 @@ const requestSources: Record<ApprovalKind, string> = {
   profile: "Đề nghị cập nhật hồ sơ",
   task: "Công việc được giao",
 };
-function Details({ item }: { item: Approval }) {
-  if (item.kind === "profile" || item.kind === "task")
-    return (
-      <>
-        <p>
-          <strong>{item.name}</strong> · {item.label}
-        </p>
-        <p>
-          {item.kind === "task" ? "Hạn hoàn thành" : "Gửi đề nghị"}:{" "}
-          <strong>
-            {date(item.end_at)} {clock(item.end_at)}
-          </strong>
-        </p>
-        <p>
-          Lý do: <strong>{item.reason}</strong>
-        </p>
-        {item.kind === "profile" && (
-          <Link to="/profiles">Xem các giá trị đề nghị trong hồ sơ</Link>
-        )}
-      </>
-    );
-  return (
-    <>
-      <p>
-        <strong>
-          {item.name}
-          {item.recipient_name ? ` ↔ ${item.recipient_name}` : ""}
-        </strong>
-      </p>
-      <p>
-        {item.label} ·{" "}
-        <strong>
-          {date(item.start_at)} {clock(item.start_at)} → {date(item.end_at)}{" "}
-          {clock(item.end_at)}
-        </strong>
-      </p>
-      {item.target_start_at && item.target_end_at && (
-        <p>
-          {item.target_label} ·{" "}
-          <strong>
-            {date(item.target_start_at)} {clock(item.target_start_at)} →{" "}
-            {date(item.target_end_at)} {clock(item.target_end_at)}
-          </strong>
-        </p>
-      )}
-      <p>
-        Lý do: <strong>{item.reason}</strong>
-      </p>
-    </>
-  );
-}
-
 export function ApprovalsPage() {
   const { me } = useWorkspace();
   const [mobile, setMobile] = useState(
@@ -166,6 +121,10 @@ export function ApprovalsPage() {
     setSearch("");
     setDecision(null);
   }
+  const attendanceDecision =
+    decision?.items.length === 1 &&
+    decision.items[0].kind === "attendance" &&
+    decision.action === "approve";
   return (
     <div className={`approval-inbox ${mobile ? "approval-mobile-mode" : ""}`}>
       {mobile && (
@@ -297,6 +256,25 @@ export function ApprovalsPage() {
             <RefreshCw size={17} />
           </Button>
         </form>
+        {!available && (
+          <div className="approval-unavailable">
+            <h2>{selectedCategory?.label || "Loại yêu cầu"}</h2>
+            <p>Mục này chưa có luồng duyệt trong danh sách tập trung.</p>
+            <Link
+              to={
+                category === "new_employee"
+                  ? "/employees/invitations"
+                  : category === "device"
+                    ? "/attendance"
+                    : category === "wifi"
+                      ? "/settings/wifi"
+                      : "/employee/requests"
+              }
+            >
+              Mở trang nghiệp vụ để kiểm tra ›
+            </Link>
+          </div>
+        )}
         {summary.error && (
           <ErrorBox error={summary.error} retry={() => summary.refetch()} />
         )}
@@ -340,12 +318,45 @@ export function ApprovalsPage() {
                       />
                     </th>
                     <th className="approval-number-sticky">#</th>
-                    <th className="approval-employee-sticky">Nhân viên</th>
-                    <th>Ngày làm việc & ca / Nội dung</th>
-                    <th>Thời gian xin</th>
-                    <th>Lý do / Ghi chú (kèm ảnh nếu có)</th>
-                    <th>Nguồn</th>
-                    <th>Trạng thái</th>
+                    <th className="approval-employee-sticky">
+                      {category === "leave_day"
+                        ? "Nhân viên yêu cầu"
+                        : category === "swap"
+                          ? "Nhân viên yêu cầu"
+                          : "Nhân viên"}
+                    </th>
+                    {category === "swap" && <th>Nhân viên được đổi</th>}
+                    <th>
+                      {category === "leave_day"
+                        ? "Loại ngày nghỉ"
+                        : category === "swap"
+                          ? "Ca hiện tại · nhân viên yêu cầu"
+                          : "Ngày làm việc & ca"}
+                    </th>
+                    <th>
+                      {category === "leave_day"
+                        ? "Thời gian nghỉ"
+                        : category === "swap"
+                          ? "Ca hiện tại · nhân viên được đổi"
+                          : "Thời gian xin"}
+                    </th>
+                    {category === "swap" && (
+                      <>
+                        <th>Ca sau đổi · nhân viên yêu cầu</th>
+                        <th>Ca sau đổi · nhân viên được đổi</th>
+                      </>
+                    )}
+                    <th>
+                      {category.startsWith("leave") || category === "maternity"
+                        ? "Nội dung xin nghỉ"
+                        : "Lý do / Ghi chú"}
+                    </th>
+                    {category !== "leave_day" && (
+                      <>
+                        <th>Nguồn</th>
+                        <th>Trạng thái</th>
+                      </>
+                    )}
                     <th className="approval-actions-sticky">Thao tác</th>
                   </tr>
                 </thead>
@@ -390,35 +401,68 @@ export function ApprovalsPage() {
                           }
                         >
                           {item.name}
-                          {item.recipient_name
+                          {category !== "swap" && item.recipient_name
                             ? ` ↔ ${item.recipient_name}`
                             : ""}
                         </span>
                       </td>
+                      {category === "swap" && (
+                        <td>{item.recipient_name || "Thiếu người nhận"}</td>
+                      )}
                       <td>
                         <span className="approval-cell-text" title={item.label}>
                           {item.label}
                         </span>
-                        <small className="approval-date">
-                          {date(item.start_at, {
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric",
-                          })}
-                        </small>
+                        {category !== "leave_day" && (
+                          <small className="approval-date">
+                            {date(item.start_at, {
+                              day: "2-digit",
+                              month: "2-digit",
+                              year: "numeric",
+                            })}
+                          </small>
+                        )}
                       </td>
                       <td className="approval-time">
-                        {clock(item.start_at)} –{" "}
-                        {item.kind === "profile" ? "—" : clock(item.end_at)}
-                        {item.kind !== "profile" &&
-                          item.start_at.slice(0, 10) !==
-                            item.end_at.slice(0, 10) && (
-                            <span title="Ngày kết thúc">
-                              {" "}
-                              ({date(item.end_at)})
-                            </span>
-                          )}
+                        {item.kind === "swap" ? (
+                          item.target_start_at && item.target_end_at ? (
+                            <>
+                              {item.target_label}
+                              <small>
+                                {intervalText(
+                                  item.target_start_at,
+                                  item.target_end_at,
+                                )}
+                              </small>
+                            </>
+                          ) : (
+                            "Thiếu ca được đổi"
+                          )
+                        ) : (
+                          intervalText(item.start_at, item.end_at)
+                        )}
                       </td>
+                      {category === "swap" && (
+                        <>
+                          <td>
+                            {item.target_label}
+                            <small>
+                              {item.target_start_at && item.target_end_at
+                                ? intervalText(
+                                    item.target_start_at,
+                                    item.target_end_at,
+                                  )
+                                : "Thiếu dữ liệu"}
+                            </small>
+                          </td>
+                          <td>
+                            {item.label}
+                            <small>
+                              {intervalText(item.start_at, item.end_at)}
+                            </small>
+                          </td>
+                        </>
+                      )}
                       <td>
                         <span
                           className="approval-reason"
@@ -427,10 +471,16 @@ export function ApprovalsPage() {
                           {item.reason || "—"}
                         </span>
                       </td>
-                      <td className="approval-source">
-                        {requestSources[item.kind]}
-                      </td>
-                      <td className="approval-pending-status">Chưa duyệt</td>
+                      {category !== "leave_day" && (
+                        <>
+                          <td className="approval-source">
+                            {requestSources[item.kind]}
+                          </td>
+                          <td className="approval-pending-status">
+                            Chưa duyệt
+                          </td>
+                        </>
+                      )}
                       <td className="approval-actions-sticky">
                         <div className="approval-row-actions">
                           <Button
@@ -564,20 +614,74 @@ export function ApprovalsPage() {
       </section>
       <Modal
         open={!!decision}
+        className={`approval-decision-modal ${decision?.action === "reject" ? "is-reject" : ""} ${attendanceDecision ? "attendance-approval-modal" : ""}`}
+        wide
         onClose={() => {
           if (!busy) setDecision(null);
         }}
         title={
-          decision?.action === "approve" ? "Duyệt yêu cầu" : "Từ chối yêu cầu"
+          decision?.items.length === 1
+            ? approvalTitle(decision.items[0], decision.action)
+            : decision?.action === "approve"
+              ? "Duyệt các yêu cầu đã chọn"
+              : "Từ chối các yêu cầu đã chọn"
         }
-        description="Hệ thống kiểm tra lại quyền, trạng thái và dữ liệu trước khi ghi quyết định."
+        description={null}
       >
         {decision && (
           <Form
             key={`${decision.items.map((item) => `${item.kind}:${item.id}`).join(",")}:${decision.action}`}
-            label="Xác nhận quyết định"
-            disabled={stale}
+            label={
+              attendanceDecision
+                ? "Lưu"
+                : decision.action === "approve"
+                  ? "Xác nhận duyệt"
+                  : decision.items[0]?.kind === "task"
+                    ? "Trả lại"
+                    : "Xác nhận từ chối"
+            }
+            footer={
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setDecision(null)}
+              >
+                Quay lại
+              </Button>
+            }
+            disabled={
+              stale ||
+              decision.items.some(
+                (item) =>
+                  !completeApproval(item) || item.workflow?.can_act === false,
+              ) ||
+              (decision.action === "approve" &&
+                decision.items.some(
+                  (item) => item.kind === "profile" || item.kind === "task",
+                ))
+            }
             onSubmit={async (data) => {
+              if (
+                decision.items.some(
+                  (item) =>
+                    !completeApproval(item) || item.workflow?.can_act === false,
+                )
+              )
+                throw new Error(
+                  "Yêu cầu thiếu dữ liệu hoặc không thuộc bước duyệt của bạn. Tải lại để kiểm tra.",
+                );
+              if (
+                decision.action === "approve" &&
+                decision.items.some(
+                  (item) => item.kind === "profile" || item.kind === "task",
+                )
+              )
+                throw new Error(
+                  "Mở trang nghiệp vụ để kiểm tra chi tiết trước khi duyệt.",
+                );
+              const note = String(data.get("reason") || "").trim();
+              if (decision.items.some((item) => item.kind !== "swap") && !note)
+                throw new Error("Nhập ghi chú quyết định.");
               setBusy(true);
               const failures: Approval[] = [];
               const errors: string[] = [];
@@ -592,7 +696,18 @@ export function ApprovalsPage() {
                         ? { version: item.version }
                         : {
                             version: item.version,
-                            reason: String(data.get("reason")),
+                            reason: note,
+                            ...(item.kind === "attendance" &&
+                            data.get("convert_hours") === "on"
+                              ? {
+                                  approved_start_at: toISO(
+                                    String(data.get("approved_start_at")),
+                                  ),
+                                  approved_end_at: toISO(
+                                    String(data.get("approved_end_at")),
+                                  ),
+                                }
+                              : {}),
                           },
                     );
                     succeeded++;
@@ -627,11 +742,33 @@ export function ApprovalsPage() {
               await client.invalidateQueries();
             }}
           >
+            {decision.items.some(
+              (item) =>
+                !completeApproval(item) || item.workflow?.can_act === false,
+            ) && (
+              <p role="alert" className="approval-impact">
+                Chưa đủ dữ liệu hoặc không thuộc bước duyệt của bạn. Tải lại
+                danh sách trước khi quyết định.
+              </p>
+            )}
+            {decision.action === "approve" &&
+              decision.items.some(
+                (item) => item.kind === "profile" || item.kind === "task",
+              ) && (
+                <p role="status" className="approval-impact">
+                  Mở trang nghiệp vụ từ liên kết bên dưới để đối chiếu đầy đủ
+                  trước khi duyệt.
+                </p>
+              )}
             {decision.items.length === 1 && (
               <WorkflowBadge workflow={decision.items[0].workflow} />
             )}
             {decision.items.length === 1 ? (
-              <Details item={decision.items[0]} />
+              attendanceDecision ? (
+                <AttendanceApprovalFields item={decision.items[0]} />
+              ) : (
+                <Details item={decision.items[0]} />
+              )
             ) : (
               <>
                 <p>
@@ -653,11 +790,20 @@ export function ApprovalsPage() {
                 </p>
               </>
             )}
-            {decision.items.some((item) => item.kind !== "swap") && (
-              <Field label="Lý do quyết định">
-                <textarea name="reason" required />
-              </Field>
-            )}
+            {!attendanceDecision &&
+              decision.items.some((item) => item.kind !== "swap") && (
+                <Field label="Ghi chú quyết định *">
+                  <textarea
+                    name="reason"
+                    required
+                    placeholder={
+                      decision.action === "approve"
+                        ? "Ghi nhận kết quả đối chiếu"
+                        : "Nêu lý do từ chối hoặc yêu cầu bổ sung"
+                    }
+                  />
+                </Field>
+              )}
             {stale && (
               <div role="alert">
                 <p>

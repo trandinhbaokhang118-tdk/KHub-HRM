@@ -144,17 +144,33 @@ def test_admin_crud_contract_rejects_coercion_role_fields_and_foreign_origin(fix
     client, _ = admin_client(fixture["branch"])
     uid = fixture["users"][1]
     path = f"/api/v1/admin/accounts/{uid}/status"
-    payload = {"active": False, "version": 1, "reason": "Administrative security review"}
+    payload = {
+        "active": False,
+        "version": 1,
+        "reason": "Administrative security review",
+    }
     assert client.patch(path, json={**payload, "active": "false"}).status_code == 422
     assert client.patch(path, json={**payload, "version": True}).status_code == 422
     assert client.patch(path, json={**payload, "role": "admin"}).status_code == 422
-    assert client.patch(path, json=payload, headers={"Origin":"https://untrusted.example"}).status_code == 403
-    assert client.delete(f"/api/v1/admin/accounts/{uid}").status_code == 404
-    for method in ("post", "put", "delete"):
+    assert (
+        client.patch(
+            path, json=payload, headers={"Origin": "https://untrusted.example"}
+        ).status_code
+        == 403
+    )
+    assert client.delete(f"/api/v1/admin/accounts/{uid}").status_code in (404, 405)
+    # Employee creation is now supported with a validated request body (AC04).
+    assert client.post("/api/v1/admin/accounts").status_code == 422
+    for method in ("put", "delete"):
         assert getattr(client, method)("/api/v1/admin/accounts").status_code == 405
     capabilities = client.get("/api/v1/admin/capabilities").json()
     assert all(not resource["delete"] for resource in capabilities["resources"])
-    assert fixture["clients"]["manager"].get("/api/v1/admin/capabilities").status_code == 403
-    assert fixture["clients"]["alice"].get("/api/v1/admin/capabilities").status_code == 403
+    assert (
+        fixture["clients"]["manager"].get("/api/v1/admin/capabilities").status_code
+        == 403
+    )
+    assert (
+        fixture["clients"]["alice"].get("/api/v1/admin/capabilities").status_code == 403
+    )
     assert client.get("/api/v1/admin/accounts").json()["items"][0]["version"] == 1
     client.close()

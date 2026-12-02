@@ -1,3 +1,4 @@
+import { OwnerSettingsPage } from "./OwnerSettings";
 import { ChangePasswordButton } from "../ChangePasswordButton";
 import { WifiSettingsLink } from "./AttendanceWifi";
 import { AttendanceDeviceSettings } from "../AttendanceDevice";
@@ -200,6 +201,11 @@ export function ReportsPage() {
 }
 
 export function SettingsPage() {
+  const { me } = useWorkspace();
+  return me.role === "owner" ? <OwnerSettingsPage /> : <LegacySettingsPage />;
+}
+
+export function LegacySettingsPage() {
   const { me, period, refresh } = useWorkspace();
   type SettingsSnapshot = {
     policy: { revision: number; rest_minutes: number; daily_minutes: number };

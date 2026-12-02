@@ -49,6 +49,8 @@ class Correction(Schema):
 
 
 class Decision(Schema):
+    approved_start_at: datetime | None = None
+    approved_end_at: datetime | None = None
     version: int = Field(ge=1)
     reason: str = Field(min_length=1)
     text_limits = {"reason": None}
@@ -215,17 +217,65 @@ def decide(
         raise HTTPException(
             409, "Yêu cầu đã được xử lý; công đã duyệt không sửa trực tiếp."
         )
+    approved_start, approved_end = item.start_at, item.end_at
+    if data.approved_start_at is not None or data.approved_end_at is not None:
+        from .owner_settings import values
+
+        if (
+            action != "approve"
+            or not values(db, user.branch_id, "attendance")["allow_schedule_conversion"]
+        ):
+            raise HTTPException(422, "Cơ sở chưa cho phép quy đổi qua duyệt ngoại lệ.")
+        if (
+            not data.approved_start_at
+            or not data.approved_end_at
+            or len(data.reason.strip()) < 10
+        ):
+            raise HTTPException(
+                422, "Nhập đủ khoảng giờ được duyệt và giải trình ít nhất 10 ký tự."
+            )
+        try:
+            converted = Correction(
+                start_at=data.approved_start_at,
+                end_at=data.approved_end_at,
+                break_start=item.break_start,
+                break_end=item.break_end,
+                reason=data.reason[:1000],
+            )
+        except ValueError:
+            raise HTTPException(
+                422,
+                "Khoảng giờ quy đổi không hợp lệ hoặc thời gian nghỉ nằm ngoài khoảng công.",
+            ) from None
+        if (
+            abs((converted.start_at - item.start_at).total_seconds()) > 86400
+            or abs((converted.end_at - item.end_at).total_seconds()) > 86400
+        ):
+            raise HTTPException(
+                422,
+                "Khoảng giờ quy đổi chỉ được điều chỉnh trong 24 giờ quanh đề nghị gốc.",
+            )
+        from .approval_workflows import progress
+
+        step = progress(db, "attendance", item)
+        if step and step["step"] != step["total"]:
+            raise HTTPException(422, "Quy đổi giờ chỉ thực hiện tại bước duyệt cuối.")
+        approved_start, approved_end = converted.start_at, converted.end_at
     if action == "approve":
+        from .owner_settings import review_limits
+
+        review_limits(db, user, emp, item)
         from .payroll import ensure_open
 
         ensure_open(db, emp.id, item.start_at, item.end_at)
+        ensure_open(db, emp.id, approved_start, approved_end)
         if not emp.active or not emp.user_id or not db.get(m.User, emp.user_id).active:
             raise HTTPException(409, "Nhân viên không còn hoạt động.")
         overlap = db.scalar(
             select(m.ApprovedWork.id).where(
                 m.ApprovedWork.employee_id == emp.id,
-                m.ApprovedWork.start_at < item.end_at,
-                m.ApprovedWork.end_at > item.start_at,
+                m.ApprovedWork.start_at < approved_end,
+                m.ApprovedWork.end_at > approved_start,
             )
         )
         if overlap:
@@ -239,8 +289,8 @@ def decide(
                 branch_id=item.branch_id,
                 employee_id=emp.id,
                 correction_id=item.id,
-                start_at=item.start_at,
-                end_at=item.end_at,
+                start_at=approved_start,
+                end_at=approved_end,
                 break_start=item.break_start,
                 break_end=item.break_end,
                 approved_by=user.id,

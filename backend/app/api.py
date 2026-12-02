@@ -216,7 +216,9 @@ def owner_register(
     )
     db.add(user)
     db.flush()
-    organization = m.Organization(owner_id=user.id, name=data.company_name or "Doanh nghiệp mới")
+    organization = m.Organization(
+        owner_id=user.id, name=data.company_name or "Doanh nghiệp mới"
+    )
     db.add(organization)
     db.flush()
     branch.organization_id = organization.id
@@ -795,6 +797,9 @@ def shift_create(
 ):
     branch = svc.lock_branch(db, user)
     p = svc.scoped(db, m.Period, pid, user.branch_id)
+    from .owner_settings import schedule_window
+
+    schedule_window(db, user.branch_id, p.start_at)
     if (
         not p.start_at <= data.start_at < p.end_at
         or minutes(data.start_at, data.end_at) > 1440
@@ -833,6 +838,9 @@ def shift_update(
     shift = svc.scoped(db, m.Shift, sid, user.branch_id)
     svc.expected(shift.version, data.version)
     period = db.get(m.Period, shift.period_id)
+    from .owner_settings import schedule_window
+
+    schedule_window(db, user.branch_id, period.start_at)
     if db.scalar(
         select(m.Assignment.id).where(m.Assignment.shift_id == sid)
     ) or db.scalar(
@@ -866,6 +874,9 @@ def shift_update(
 def shift_delete(sid: str, version: int, user=Depends(manager), db=Depends(get_db)):
     branch = svc.lock_branch(db, user)
     shift = svc.scoped(db, m.Shift, sid, user.branch_id)
+    from .owner_settings import schedule_window
+
+    schedule_window(db, user.branch_id, db.get(m.Period, shift.period_id).start_at)
     svc.expected(shift.version, version)
     if db.scalar(select(m.Assignment).where(m.Assignment.shift_id == sid)):
         raise HTTPException(409, "Ca có lịch sử phân công, không được xóa.")
@@ -1144,6 +1155,9 @@ def assign(sid: str, data: s.AssignInput, user=Depends(manager), db=Depends(get_
     branch = svc.lock_branch(db, user)
     schedule = svc.scoped(db, m.Schedule, sid, user.branch_id)
     draft_only(schedule, data.version)
+    from .owner_settings import schedule_window
+
+    schedule_window(db, user.branch_id, db.get(m.Period, schedule.period_id).start_at)
     svc.scoped(db, m.Employee, data.employee_id, user.branch_id)
     req = svc.scoped(db, m.Requirement, data.requirement_id, user.branch_id)
     if db.get(m.Shift, req.shift_id).period_id != schedule.period_id:
@@ -1171,6 +1185,9 @@ def unassign(
     branch = svc.lock_branch(db, user)
     schedule = svc.scoped(db, m.Schedule, sid, user.branch_id)
     draft_only(schedule, version)
+    from .owner_settings import schedule_window
+
+    schedule_window(db, user.branch_id, db.get(m.Period, schedule.period_id).start_at)
     item = svc.scoped(db, m.Assignment, aid, user.branch_id)
     if item.schedule_id != sid:
         raise HTTPException(404, "Không tìm thấy phân công.")
@@ -1200,6 +1217,11 @@ def publish_schedule(
     def execute():
         schedule = svc.scoped(db, m.Schedule, sid, user.branch_id)
         draft_only(schedule, data.version)
+        from .owner_settings import schedule_window
+
+        schedule_window(
+            db, user.branch_id, db.get(m.Period, schedule.period_id).start_at
+        )
         svc.expected(branch.revision, data.input_revision)
         svc.publish(db, schedule, branch, user)
         return schedule_response(db, schedule)
@@ -1584,6 +1606,11 @@ def job_create(
     def execute():
         schedule = svc.scoped(db, m.Schedule, sid, user.branch_id)
         draft_only(schedule, data.version)
+        from .owner_settings import schedule_window
+
+        schedule_window(
+            db, user.branch_id, db.get(m.Period, schedule.period_id).start_at
+        )
         running = db.scalar(
             select(func.count())
             .select_from(m.Job)
@@ -1639,6 +1666,11 @@ def job_apply(
         job = svc.scoped(db, m.Job, jid, user.branch_id)
         schedule = svc.scoped(db, m.Schedule, job.schedule_id, user.branch_id)
         draft_only(schedule, data.version)
+        from .owner_settings import schedule_window
+
+        schedule_window(
+            db, user.branch_id, db.get(m.Period, schedule.period_id).start_at
+        )
         if (
             job.status != "completed"
             or not job.result

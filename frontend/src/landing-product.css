@@ -1032,3 +1032,20 @@
 .hrm-landing[style] .public-button-primary:hover:not(:disabled) {
   filter: brightness(0.88);
 }
+
+/* Photographic crops keep faces and working gestures visible. */
+.hrm-landing img.wf-art {
+  object-fit: cover;
+  object-position: center 38%;
+  background: #e6eeeb;
+  aspect-ratio: 3 / 2;
+}
+.hrm-landing .wf-hero-visual > img.wf-art {
+  aspect-ratio: 3 / 2;
+}
+.wf-photo-disclosure {
+  display: block;
+  margin-top: 10px;
+  font-size: 11px;
+  color: #d6e2d7;
+}

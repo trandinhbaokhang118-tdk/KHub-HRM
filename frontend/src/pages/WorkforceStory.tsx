@@ -46,244 +46,24 @@ const chapters = [
   },
 ];
 
-/** Original editorial illustrations; symbolic workflow, never live product data. */
+/** AI-generated editorial photographs; illustrative scenes, never customer evidence. */
 export function WorkforceArt({ kind, label }: { kind: string; label: string }) {
-  const team = kind === "team" || kind === "strategy";
+  const scene = kind === "strategy" ? "team" : kind;
+  const eager = kind === "team";
   return (
-    <svg
+    <img
       className={`wf-art wf-art-${kind}`}
-      viewBox="0 0 560 340"
-      role="img"
-      aria-label={label}
-    >
-      <rect
-        width="560"
-        height="340"
-        rx="20"
-        fill={team ? "#eee9df" : kind === "payroll" ? "#e8eddf" : "#e6eeeb"}
-      />
-      <circle cx="470" cy="57" r="92" fill="#fff" opacity=".4" />
-      <path d="M0 285 Q160 245 300 286 T560 270V340H0Z" fill="#ccd9cd" />
-      {team ? (
-        <>
-          <rect x="58" y="55" width="272" height="190" rx="10" fill="#fffdf7" />
-          <path
-            d="M80 96H300M80 118H230"
-            stroke="#ced6cd"
-            strokeWidth="9"
-            strokeLinecap="round"
-          />
-          <path
-            d="M93 213L140 173L184 190L239 145L293 158"
-            fill="none"
-            stroke="#a3432b"
-            strokeWidth="7"
-            strokeLinecap="round"
-          />
-          <circle cx="239" cy="145" r="9" fill="#a3432b" />
-          <path
-            d="M362 260V139M362 177L294 155"
-            stroke="#254f45"
-            strokeWidth="30"
-            strokeLinecap="round"
-          />
-          <circle cx="362" cy="103" r="28" fill="#d5a47b" />
-          <path
-            d="M335 99Q333 57 371 72Q394 80 388 105L374 87Z"
-            fill="#293d36"
-          />
-          <path
-            d="M142 294V251Q142 222 171 222Q202 222 202 251V294"
-            fill="#a3432b"
-          />
-          <circle cx="173" cy="197" r="23" fill="#d5a47b" />
-          <path
-            d="M217 294V259Q217 230 248 230Q278 230 278 259V294"
-            fill="#65887c"
-          />
-          <circle cx="248" cy="206" r="22" fill="#bc835d" />
-          <rect x="311" y="277" width="111" height="13" rx="6" fill="#ad9474" />
-        </>
-      ) : (
-        <>
-          <rect
-            x="85"
-            y="42"
-            width="340"
-            height="246"
-            rx="14"
-            fill="#fffdf8"
-            stroke="#c8d4cb"
-          />
-          <rect x="85" y="42" width="340" height="43" rx="14" fill="#244e43" />
-          <rect x="85" y="67" width="340" height="18" fill="#244e43" />
-          <circle cx="109" cy="63" r="5" fill="#edc49c" />
-          <path
-            d="M128 63H229"
-            stroke="#d4e1d8"
-            strokeWidth="6"
-            strokeLinecap="round"
-          />
-          {kind === "availability" || kind === "schedule" ? (
-            <>
-              {[0, 1, 2, 3, 4].map((n) => (
-                <g key={n}>
-                  <path d={`M${145 + n * 53} 104V261`} stroke="#e3e7df" />
-                  <rect
-                    x={108 + n * 58}
-                    y="101"
-                    width="33"
-                    height="9"
-                    rx="4"
-                    fill="#bdcfc4"
-                  />
-                </g>
-              ))}
-              {[0, 1, 2].map((n) => (
-                <path key={n} d={`M103 ${137 + n * 45}H406`} stroke="#e3e7df" />
-              ))}
-              <rect
-                x="109"
-                y="147"
-                width="87"
-                height="29"
-                rx="6"
-                fill="#c8d9c8"
-              />
-              <rect
-                x="224"
-                y="192"
-                width="112"
-                height="29"
-                rx="6"
-                fill="#d69f78"
-              />
-              <rect
-                x="283"
-                y="147"
-                width="112"
-                height="29"
-                rx="6"
-                fill="#6e9484"
-              />
-              <rect
-                x="166"
-                y="237"
-                width="111"
-                height="29"
-                rx="6"
-                fill="#e5c7a4"
-              />
-              {kind === "availability" && (
-                <circle cx="361" cy="228" r="28" fill="#244e43" />
-              )}
-            </>
-          ) : kind === "tasks" ? (
-            <>
-              {[0, 1, 2, 3].map((n) => (
-                <g key={n}>
-                  <rect
-                    x="112"
-                    y={108 + n * 40}
-                    width="22"
-                    height="22"
-                    rx="5"
-                    fill={n < 3 ? "#d4e2d3" : "#eee9df"}
-                  />
-                  {n < 3 && (
-                    <path
-                      d={`M117 ${119 + n * 40}l5 5 8-10`}
-                      stroke="#345e49"
-                      strokeWidth="3"
-                      fill="none"
-                    />
-                  )}
-                  <path
-                    d={`M151 ${119 + n * 40}H${n % 2 ? 310 : 367}`}
-                    stroke="#c8d4cb"
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                  />
-                </g>
-              ))}
-            </>
-          ) : kind === "attendance" ? (
-            <>
-              <circle cx="196" cy="176" r="62" fill="#e4ede4" />
-              <circle
-                cx="196"
-                cy="176"
-                r="47"
-                stroke="#769783"
-                fill="none"
-                strokeWidth="3"
-              />
-              <path
-                d="M196 145V176L222 192"
-                stroke="#244e43"
-                strokeWidth="6"
-                strokeLinecap="round"
-                fill="none"
-              />
-              <path
-                d="M285 131H382M285 157H351M285 183H378"
-                stroke="#c8d4cb"
-                strokeWidth="8"
-                strokeLinecap="round"
-              />
-              <rect
-                x="283"
-                y="214"
-                width="106"
-                height="30"
-                rx="15"
-                fill="#d4e2d3"
-              />
-            </>
-          ) : (
-            <>
-              <rect
-                x="111"
-                y="105"
-                width="121"
-                height="142"
-                rx="7"
-                fill="#eef0e5"
-              />
-              <path
-                d="M130 130H210M130 152H191M130 222H211"
-                stroke="#acbdab"
-                strokeWidth="7"
-                strokeLinecap="round"
-              />
-              <path
-                d="M271 244V195M308 244V165M345 244V133M382 244V113"
-                stroke="#73927a"
-                strokeWidth="24"
-              />
-              <path d="M263 268H400" stroke="#ced6c5" strokeWidth="3" />
-            </>
-          )}
-          <circle cx="435" cy="252" r="43" fill="#b34e30" />
-          <path
-            d="M416 252L430 265L455 238"
-            stroke="#fff5e8"
-            strokeWidth="6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          />
-        </>
-      )}
-      <path
-        d="M40 291V251M29 266L40 277L52 254"
-        stroke="#6f8d69"
-        strokeWidth="6"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <rect x="25" y="288" width="32" height="25" rx="5" fill="#b68e65" />
-    </svg>
+      src={`/media/workforce/${scene}-photo-v1-1280.webp`}
+      srcSet={`/media/workforce/${scene}-photo-v1-640.webp 640w, /media/workforce/${scene}-photo-v1-1280.webp 1280w`}
+      sizes="(max-width: 600px) 90vw, (max-width: 900px) 75vw, 740px"
+      width={1280}
+      height={853}
+      alt={label}
+      loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : "auto"}
+      decoding="async"
+      draggable={false}
+    />
   );
 }
 
@@ -424,7 +204,8 @@ export function WorkforceStory() {
         ))}
       </div>
       <p className="wf-art-caption">
-        Hình minh họa quy trình KHub · Không phải dữ liệu vận hành
+        Ảnh minh họa tạo bằng AI · Không phải khách hàng hoặc dữ liệu vận hành
+        thực tế
       </p>
     </div>
   );

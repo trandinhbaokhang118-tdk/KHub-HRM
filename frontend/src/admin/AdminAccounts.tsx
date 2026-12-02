@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
+import {
+  History,
+  LockKeyhole,
+  LockKeyholeOpen,
+  Plus,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import { AdminPagination } from "./AdminPagination";
 import "./admin-accounts.css";
 import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
 
@@ -18,14 +27,17 @@ export function AdminAccounts() {
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(30);
   const [editing, setEditing] = useState<Account | null>(null);
   const [history, setHistory] = useState<Account | null>(null);
   const [notice, setNotice] = useState("");
+  const [accountForm, setAccountForm] = useState<Account | null | undefined>();
+  const [removing, setRemoving] = useState(false);
   const query = useQuery({
-    queryKey: ["admin-accounts", role, status, search, page],
+    queryKey: ["admin-accounts", role, status, search, page, pageSize],
     queryFn: () =>
       api<{ items: Account[]; total: number; page_size: number }>(
-        `/admin/accounts?${new URLSearchParams({ page: String(page), status, search, ...(role ? { role } : {}) })}`,
+        `/admin/accounts?${new URLSearchParams({ page: String(page), page_size: String(pageSize), status, search, ...(role ? { role } : {}) })}`,
       ),
   });
   return (
@@ -38,9 +50,16 @@ export function AdminAccounts() {
             hiện có.
           </p>
         </div>
+        <button
+          className="ac-button acs-primary"
+          onClick={() => setAccountForm(null)}
+        >
+          <Plus size={16} />
+          Thêm tài khoản nhân viên
+        </button>
       </div>
       <div className="ac-toolbar">
-        <label className="ac-search">
+        <label className="aca-search-field">
           Tìm tên
           <input
             aria-label="Tìm tài khoản"
@@ -111,16 +130,65 @@ export function AdminAccounts() {
                     <td>
                       <strong>{a.name}</strong>
                     </td>
-                    <td>{a.role === "owner" ? "Chủ cơ sở" : "Nhân viên"}</td>
-                    <td>{a.branch_name || "Chưa liên kết"}</td>
-                    <td>{a.active ? "Hoạt động" : "Đã khóa"}</td>
                     <td>
-                      <button
-                        className="ac-button"
-                        onClick={() => setEditing(a)}
+                      <span className={`aca-role ${a.role}`}>
+                        {a.role === "owner" ? "Chủ cơ sở" : "Nhân viên"}
+                      </span>
+                    </td>
+                    <td>{a.branch_name || "Chưa liên kết"}</td>
+                    <td>
+                      <span
+                        className={`aca-status ${a.active ? "active" : "locked"}`}
                       >
-                        {a.active ? "Khóa tài khoản" : "Mở tài khoản"}
-                      </button>
+                        {a.active ? "Hoạt động" : "Đã khóa"}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="aca-actions">
+                        {a.role === "employee" && (
+                          <button
+                            className="ac-button"
+                            onClick={() => setAccountForm(a)}
+                          >
+                            <Pencil size={16} />
+                            Sửa
+                          </button>
+                        )}
+                        <button
+                          className={`ac-button ${a.active ? "aca-danger" : "aca-success"}`}
+                          onClick={() => {
+                            setRemoving(false);
+                            setEditing(a);
+                          }}
+                        >
+                          {a.active ? (
+                            <LockKeyhole size={16} />
+                          ) : (
+                            <LockKeyholeOpen size={16} />
+                          )}
+                          {a.active ? "Khóa tài khoản" : "Mở tài khoản"}
+                        </button>
+                        <button
+                          className="ac-button"
+                          onClick={() => setHistory(a)}
+                          aria-label={`Lịch sử trạng thái ${a.name}`}
+                        >
+                          <History size={16} />
+                          Lịch sử
+                        </button>
+                        {a.role === "employee" && a.active && (
+                          <button
+                            className="ac-button aca-danger"
+                            onClick={() => {
+                              setRemoving(true);
+                              setEditing(a);
+                            }}
+                          >
+                            <Trash2 size={16} />
+                            Xóa quyền truy cập
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -130,28 +198,27 @@ export function AdminAccounts() {
           {!query.data?.items.length && (
             <p className="ac-empty">Không có tài khoản phù hợp.</p>
           )}
-          <div className="ac-table-footer">
-            <span>
-              {query.data?.total || 0} tài khoản · Trang {page}
-            </span>
-            <Button disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
-              Trước
-            </Button>
-            <Button
-              disabled={
-                page * (query.data?.page_size || 30) >= (query.data?.total || 0)
-              }
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Sau
-            </Button>
-          </div>
+          <AdminPagination
+            page={page}
+            pageSize={pageSize}
+            onPageSize={setPageSize}
+            total={query.data?.total || 0}
+            onPage={setPage}
+            label="tài khoản"
+          />
         </>
       )}
       {editing && (
         <Modal
           open
-          title={editing.active ? "Khóa tài khoản" : "Mở lại tài khoản"}
+          title={
+            removing
+              ? "Xóa quyền truy cập tài khoản"
+              : editing.active
+                ? "Khóa tài khoản"
+                : "Mở lại tài khoản"
+          }
+          className={`aca-status-modal ${editing.active ? "aca-lock-modal" : "aca-unlock-modal"}`}
           onClose={() => setEditing(null)}
         >
           <p>
@@ -160,8 +227,18 @@ export function AdminAccounts() {
               ? "Tài khoản sẽ không thể tiếp tục truy cập. Dữ liệu và lịch sử vẫn được giữ."
               : "Tài khoản có thể đăng nhập lại với quyền hiện tại."}
           </p>
+          {removing && (
+            <p>
+              Tài khoản sẽ ngừng truy cập. Hồ sơ, lịch, công và lịch sử liên
+              quan được giữ; có thể mở lại sau khi xem xét.
+            </p>
+          )}
           <Form
-            label="Xác nhận thay đổi"
+            label={
+              editing.active
+                ? "Xác nhận khóa tài khoản"
+                : "Xác nhận mở tài khoản"
+            }
             onSubmit={async (f) => {
               await api(`/admin/accounts/${editing.id}/status`, "PATCH", {
                 active: !editing.active,
@@ -200,10 +277,23 @@ export function AdminAccounts() {
           </Button>
         </Modal>
       )}
+      {accountForm !== undefined && (
+        <AccountEditor
+          initial={accountForm}
+          onClose={() => setAccountForm(undefined)}
+          onSaved={async () => {
+            setAccountForm(undefined);
+            setNotice("Đã lưu tài khoản nhân viên và ghi nhật ký.");
+            await client.invalidateQueries({ queryKey: ["admin-accounts"] });
+            await client.invalidateQueries({ queryKey: ["admin-overview"] });
+          }}
+        />
+      )}
       {history && (
         <Modal
           open
           title={`Lịch sử trạng thái · ${history.name}`}
+          className="aca-history-modal"
           onClose={() => setHistory(null)}
         >
           <AccountHistory id={history.id} />
@@ -213,9 +303,122 @@ export function AdminAccounts() {
   );
 }
 
+function AccountEditor({
+  initial,
+  onClose,
+  onSaved,
+}: {
+  initial: Account | null;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const branches = useQuery({
+    queryKey: ["branches"],
+    queryFn: () =>
+      api<{ id: string; name: string; active: boolean }[]>("/branches"),
+    enabled: !initial,
+  });
+  return (
+    <Modal
+      open
+      title={
+        initial ? "Cập nhật tài khoản nhân viên" : "Thêm tài khoản nhân viên"
+      }
+      onClose={onClose}
+    >
+      {!initial && branches.isLoading ? (
+        <Loading />
+      ) : !initial && branches.error ? (
+        <ErrorBox
+          error={branches.error}
+          retry={() => void branches.refetch()}
+        />
+      ) : (
+        <Form
+          label={initial ? "Lưu cập nhật" : "Tạo tài khoản"}
+          onSubmit={async (f) => {
+            await api(
+              initial ? `/admin/accounts/${initial.id}` : "/admin/accounts",
+              initial ? "PUT" : "POST",
+              {
+                name: f.get("name"),
+                reason: f.get("reason"),
+                ...(initial
+                  ? { version: initial.version }
+                  : {
+                      branch_id: f.get("branch_id"),
+                      login: f.get("login"),
+                      password: f.get("password"),
+                    }),
+              },
+            );
+            await onSaved();
+          }}
+        >
+          <Field label="Tên hiển thị tài khoản">
+            <input
+              name="name"
+              required
+              minLength={2}
+              maxLength={120}
+              defaultValue={initial?.name}
+            />
+          </Field>
+          {!initial && (
+            <>
+              <Field label="Cơ sở của nhân viên">
+                <select name="branch_id" required defaultValue="">
+                  <option value="" disabled>
+                    Chọn cơ sở
+                  </option>
+                  {branches.data
+                    ?.filter((b) => b.active)
+                    .map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                </select>
+              </Field>
+              <Field label="Tên đăng nhập">
+                <input
+                  name="login"
+                  autoComplete="off"
+                  required
+                  minLength={3}
+                  maxLength={120}
+                  pattern="[A-Za-z0-9._@+\-]+"
+                />
+              </Field>
+              <Field label="Mật khẩu ban đầu">
+                <input
+                  type="password"
+                  name="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={12}
+                  maxLength={128}
+                />
+              </Field>
+              <p>
+                Tài khoản được tạo với vai trò nhân viên, chưa có quyền quản lý.
+                Cấp quyền tại mục Cơ sở.
+              </p>
+            </>
+          )}
+          <Field label="Lý do cập nhật tài khoản">
+            <textarea name="reason" required minLength={5} maxLength={50} />
+          </Field>
+        </Form>
+      )}
+    </Modal>
+  );
+}
+
 function AccountHistory({ id }: { id: string }) {
+  const [page, setPage] = useState(1);
   const q = useQuery({
-    queryKey: ["admin-account-history", id],
+    queryKey: ["admin-account-history", id, page],
     queryFn: () =>
       api<{
         items: {
@@ -226,7 +429,7 @@ function AccountHistory({ id }: { id: string }) {
           created_at: string;
         }[];
         total: number;
-      }>(`/admin/accounts/${id}/history`),
+      }>(`/admin/accounts/${id}/history?page=${page}`),
   });
   return q.isLoading ? (
     <Loading />
@@ -251,6 +454,13 @@ function AccountHistory({ id }: { id: string }) {
         </article>
       ))}
       {!q.data?.items.length && <p>Chưa có thay đổi trạng thái.</p>}
+      <AdminPagination
+        page={page}
+        pageSize={30}
+        total={q.data?.total || 0}
+        onPage={setPage}
+        label="thay đổi"
+      />
     </>
   );
 }
@@ -336,7 +546,12 @@ export function AdminOperations() {
     queryFn: () =>
       api<{
         database: { status: string; schema_version: string | null };
-        backup: { status: string; last_verified_at: string | null };
+        backup: {
+          status: string;
+          last_verified_at: string | null;
+          last_archive_at?: string;
+          archive_checked?: boolean;
+        };
         generated_at: string;
       }>("/admin/operations"),
   });
@@ -374,11 +589,13 @@ export function AdminOperations() {
           <p>
             Sao lưu:{" "}
             <strong>
-              {query.data?.backup.last_verified_at
-                ? new Date(query.data.backup.last_verified_at).toLocaleString(
-                    "vi-VN",
-                  )
-                : "Chưa có bằng chứng sao lưu đã xác minh"}
+              {query.data?.backup.archive_checked
+                ? "Đã tạo archive mã hóa; chưa diễn tập khôi phục"
+                : query.data?.backup.last_verified_at
+                  ? new Date(query.data.backup.last_verified_at).toLocaleString(
+                      "vi-VN",
+                    )
+                  : "Chưa có bằng chứng sao lưu đã xác minh"}
             </strong>
           </p>
           <p>

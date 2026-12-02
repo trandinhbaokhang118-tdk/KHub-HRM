@@ -1532,3 +1532,11 @@ class StaffMessageRead(Base):
     message_id: Mapped[str] = mapped_column(
         ForeignKey("staff_messages.id"), primary_key=True
     )
+
+
+class OwnerHrmSettings(Base):
+    __tablename__ = "owner_hrm_settings"
+    branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), primary_key=True)
+    section: Mapped[str] = mapped_column(String(30), primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    values: Mapped[dict] = mapped_column(JSONB, default=dict)

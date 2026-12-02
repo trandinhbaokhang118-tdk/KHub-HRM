@@ -1,4 +1,5 @@
 import { AdminDataCharts } from "./AdminDataCharts";
+import { LazyAdminRegion, AnimatedNumber } from "./AdminAnalytics";
 import { BrandLogo } from "../Brand";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -8,7 +9,6 @@ import {
   Building2,
   Check,
   ChevronRight,
-  CircleHelp,
   FileBarChart2,
   LayoutDashboard,
   LockKeyhole,
@@ -23,7 +23,7 @@ import {
   Settings2,
   PanelsTopLeft,
   HardDriveDownload,
-  GitBranch,
+  WalletCards,
 } from "lucide-react";
 import "./admin.css";
 
@@ -57,9 +57,11 @@ type Section =
   | "data"
   | "backup"
   | "settings"
-  | "homepage";
+  | "homepage"
+  | "revenue";
 const navigation = [
   { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
+  { id: "revenue", label: "Thu nhập phí dịch vụ", icon: WalletCards },
   { id: "organizations", label: "Doanh nghiệp", icon: Building2 },
   { id: "branches", label: "Cơ sở", icon: Store },
   { id: "reports", label: "Báo cáo & phân tích", icon: FileBarChart2 },
@@ -170,6 +172,11 @@ export function AdminConsole({
   homepageContent,
   dataContent,
   overviewContent,
+  revenueContent,
+  revenueSummary,
+  metadataReady = true,
+  metadataStatus,
+  headerContent,
 }: {
   name: string;
   organizations: AdminOrganization[];
@@ -185,6 +192,11 @@ export function AdminConsole({
   homepageContent?: ReactNode;
   dataContent?: ReactNode;
   overviewContent?: ReactNode;
+  revenueContent?: ReactNode;
+  revenueSummary?: ReactNode;
+  metadataReady?: boolean;
+  metadataStatus?: ReactNode;
+  headerContent?: ReactNode;
 }) {
   const [section, setSection] = useState<Section>("overview");
   const [menu, setMenu] = useState(false),
@@ -378,7 +390,7 @@ export function AdminConsole({
     </div>
   );
   return (
-    <div className="ac-root">
+    <div className="ac-root" data-admin-section={section}>
       {menu && (
         <button
           className="ac-backdrop"
@@ -462,16 +474,7 @@ export function AdminConsole({
             <strong>{current.label}</strong>
           </div>
           <div className="ac-top-right">
-            <span className="ac-protected">
-              <ShieldCheck size={14} /> Phiên bảo mật
-            </span>
-            <button
-              className="ac-icon"
-              aria-label="Hướng dẫn phân quyền"
-              onClick={() => navigate("roles")}
-            >
-              <CircleHelp size={19} />
-            </button>
+            {headerContent}
             <span className="ac-avatar">{initials(name)}</span>
           </div>
         </header>
@@ -516,313 +519,279 @@ export function AdminConsole({
           )}
           {section === "overview" && (
             <>
-              <div className="ac-kpis">
-                {[
-                  {
-                    label: "Cần xem xét",
-                    value: branches.length - active,
-                    note: "Cơ sở đang tạm khóa",
-                    icon: LockKeyhole,
-                    color: "amber",
-                    next: "branches" as Section,
-                  },
-                  {
-                    label: "Doanh nghiệp",
-                    value: total,
-                    note: "Đã đăng ký trên nền tảng",
-                    icon: Building2,
-                    color: "blue",
-                    next: "organizations" as Section,
-                  },
-                  {
-                    label: "Tổng cơ sở",
-                    value: branches.length,
-                    note: "Trong danh mục hệ thống",
-                    icon: Store,
-                    color: "violet",
-                    next: "branches" as Section,
-                  },
-                  {
-                    label: "Cơ sở hoạt động",
-                    value: active,
-                    note: `${branches.length ? Math.round((active / branches.length) * 100) : 0}% tổng số cơ sở`,
-                    icon: Activity,
-                    color: "green",
-                    next: "branches" as Section,
-                  },
-                ].map((k) => (
-                  <button
-                    className="ac-kpi"
-                    key={k.label}
-                    onClick={() => {
-                      navigate(k.next);
-                      if (k.color === "amber") setStatus("paused");
-                    }}
-                  >
-                    <span className={`ac-kpi-icon ${k.color}`}>
-                      <k.icon size={20} />
-                    </span>
-                    <span className="ac-kpi-label">{k.label}</span>
-                    <strong>{number(k.value)}</strong>
-                    <span className="ac-kpi-note">
-                      {k.note}
-                      <ArrowRight size={14} />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <div className="ac-command-strip">
-                <div>
-                  <span className="ac-live-dot" />
-                  <strong>Trung tâm điều hành</strong>
-                  <span>Danh mục và trạng thái từ dữ liệu đã tải</span>
-                </div>
-                <button
-                  className="ac-text-button"
-                  onClick={() => navigate("backup")}
-                >
-                  Quy trình sao lưu <ArrowRight size={16} />
-                </button>
-              </div>
-              <AdminDataCharts
-                branches={branches}
-                organizations={organizations}
-              />
-              {overviewContent}
-              <div className="ac-chart-grid">
-                <section className="ac-panel">
-                  <div className="ac-panel-title">
-                    <div>
-                      <h2>Quy mô doanh nghiệp</h2>
-                      <p>Số cơ sở theo doanh nghiệp trong danh sách hiện tại</p>
-                    </div>
-                    <span className="ac-tag">
-                      {organizations.length} đơn vị
-                    </span>
+              {revenueSummary}
+              {!metadataReady ? (
+                metadataStatus
+              ) : (
+                <>
+                  <div className="ac-kpis">
+                    {[
+                      {
+                        label: "Cần xem xét",
+                        value: branches.length - active,
+                        note: "Cơ sở đang tạm khóa",
+                        icon: LockKeyhole,
+                        color: "amber",
+                        next: "branches" as Section,
+                      },
+                      {
+                        label: "Doanh nghiệp",
+                        value: total,
+                        note: "Đã đăng ký trên nền tảng",
+                        icon: Building2,
+                        color: "blue",
+                        next: "organizations" as Section,
+                      },
+                      {
+                        label: "Tổng cơ sở",
+                        value: branches.length,
+                        note: "Trong danh mục hệ thống",
+                        icon: Store,
+                        color: "violet",
+                        next: "branches" as Section,
+                      },
+                      {
+                        label: "Cơ sở hoạt động",
+                        value: active,
+                        note: `${branches.length ? Math.round((active / branches.length) * 100) : 0}% tổng số cơ sở`,
+                        icon: Activity,
+                        color: "green",
+                        next: "branches" as Section,
+                      },
+                    ].map((k) => (
+                      <button
+                        className="ac-kpi"
+                        key={k.label}
+                        onClick={() => {
+                          navigate(k.next);
+                          if (k.color === "amber") setStatus("paused");
+                        }}
+                      >
+                        <span className={`ac-kpi-icon ${k.color}`}>
+                          <k.icon size={20} />
+                        </span>
+                        <span className="ac-kpi-label">{k.label}</span>
+                        <strong>
+                          <AnimatedNumber value={k.value} />
+                        </strong>
+                        <span className="ac-kpi-note">
+                          {k.note}
+                          <ArrowRight size={14} />
+                        </span>
+                      </button>
+                    ))}
                   </div>
-                  <div
-                    className="ac-bars"
-                    role="img"
-                    aria-label="Biểu đồ số cơ sở theo doanh nghiệp"
-                  >
-                    {organizations
-                      .slice()
-                      .sort((a, b) => b.branch_count - a.branch_count)
-                      .slice(0, 6)
-                      .map((o, i) => (
-                        <button
-                          key={o.id}
-                          className="ac-bar-row"
-                          onClick={() => setDetail(o)}
+                  <div className="ac-command-strip">
+                    <div>
+                      <span className="ac-live-dot" />
+                      <strong>Trung tâm điều hành</strong>
+                      <span>Danh mục và trạng thái từ dữ liệu đã tải</span>
+                    </div>
+                    <button
+                      className="ac-text-button"
+                      onClick={() => navigate("backup")}
+                    >
+                      Quy trình sao lưu <ArrowRight size={16} />
+                    </button>
+                  </div>
+                  <LazyAdminRegion>
+                    <AdminDataCharts
+                      branches={branches}
+                      organizations={organizations}
+                    />
+                  </LazyAdminRegion>
+                  <LazyAdminRegion>{overviewContent}</LazyAdminRegion>
+                  <div className="ac-chart-grid">
+                    <section className="ac-panel">
+                      <div className="ac-panel-title">
+                        <div>
+                          <h2>Quy mô doanh nghiệp</h2>
+                          <p>
+                            Số cơ sở theo doanh nghiệp trong danh sách hiện tại
+                          </p>
+                        </div>
+                        <span className="ac-tag">
+                          {organizations.length} đơn vị
+                        </span>
+                      </div>
+                      <div
+                        className="ac-bars"
+                        role="img"
+                        aria-label="Biểu đồ số cơ sở theo doanh nghiệp"
+                      >
+                        {organizations
+                          .slice()
+                          .sort((a, b) => b.branch_count - a.branch_count)
+                          .slice(0, 6)
+                          .map((o, i) => (
+                            <button
+                              key={o.id}
+                              className="ac-bar-row"
+                              onClick={() => setDetail(o)}
+                            >
+                              <span>{o.name}</span>
+                              <div>
+                                <i
+                                  style={{
+                                    width: `${Math.max(2, (o.branch_count / Math.max(1, ...organizations.map((x) => x.branch_count))) * 100)}%`,
+                                    background:
+                                      i === 0
+                                        ? "var(--ac-accent)"
+                                        : "var(--ac-accent-soft)",
+                                  }}
+                                />
+                              </div>
+                              <b>{o.branch_count}</b>
+                            </button>
+                          ))}
+                        {!organizations.length && (
+                          <p className="ac-empty">
+                            Chưa có doanh nghiệp để hiển thị.
+                          </p>
+                        )}
+                      </div>
+                    </section>
+                    <section className="ac-panel">
+                      <div className="ac-panel-title">
+                        <div>
+                          <h2>Trạng thái cơ sở</h2>
+                          <p>Phân bổ trạng thái hiện tại</p>
+                        </div>
+                        <Activity size={19} />
+                      </div>
+                      <Distribution active={active} total={branches.length} />
+                    </section>
+                  </div>
+                  <div className="ac-insight-grid">
+                    <section className="ac-panel">
+                      <div className="ac-panel-title">
+                        <div>
+                          <h2>Trạng thái doanh nghiệp</h2>
+                          <p>
+                            Doanh nghiệp hoạt động và tạm khóa trong danh sách
+                            đã tải
+                          </p>
+                        </div>
+                        <Building2 size={19} />
+                      </div>
+                      <div className="ac-metric-chart">
+                        <strong>
+                          {number(activeOrganizations)}
+                          <small> / {number(organizations.length)}</small>
+                        </strong>
+                        <span>doanh nghiệp hoạt động</span>
+                        <div
+                          className="ac-stacked-track"
+                          role="img"
+                          aria-label={`${activeOrganizations} hoạt động, ${organizations.length - activeOrganizations} tạm khóa`}
                         >
-                          <span>{o.name}</span>
-                          <div>
-                            <i
-                              style={{
-                                width: `${Math.max(2, (o.branch_count / Math.max(1, ...organizations.map((x) => x.branch_count))) * 100)}%`,
-                                background:
-                                  i === 0
-                                    ? "var(--ac-accent)"
-                                    : "var(--ac-accent-soft)",
-                              }}
+                          <i
+                            style={{
+                              width: `${organizations.length ? (activeOrganizations / organizations.length) * 100 : 0}%`,
+                            }}
+                          />
+                        </div>
+                        <div className="ac-chart-labels">
+                          <span>Hoạt động · {activeOrganizations}</span>
+                          <span>
+                            Tạm khóa ·{" "}
+                            {organizations.length - activeOrganizations}
+                          </span>
+                        </div>
+                      </div>
+                    </section>
+                    <section className="ac-panel">
+                      <div className="ac-panel-title">
+                        <div>
+                          <h2>Tài khoản chủ doanh nghiệp</h2>
+                          <p>
+                            Trạng thái chủ sở hữu theo từng doanh nghiệp đã tải
+                          </p>
+                        </div>
+                        <Users size={19} />
+                      </div>
+                      <div className="ac-metric-chart">
+                        <strong>
+                          {number(activeOwners)}
+                          <small> / {number(organizations.length)}</small>
+                        </strong>
+                        <span>doanh nghiệp có chủ đang hoạt động</span>
+                        <div
+                          className="ac-segment-chart"
+                          role="img"
+                          aria-label={`${activeOwners} doanh nghiệp có chủ đang hoạt động trên ${organizations.length}`}
+                        >
+                          {organizations.map((o) => (
+                            <span
+                              key={o.id}
+                              title={`${o.name}: ${o.owner_active ? "chủ hoạt động" : "chủ tạm khóa"}`}
+                              className={o.owner_active ? "is-active" : ""}
                             />
-                          </div>
-                          <b>{o.branch_count}</b>
+                          ))}
+                        </div>
+                        <button
+                          className="ac-text-button"
+                          onClick={() => navigate("users")}
+                        >
+                          Quản lý tài khoản <ArrowRight size={14} />
                         </button>
-                      ))}
-                    {!organizations.length && (
-                      <p className="ac-empty">
-                        Chưa có doanh nghiệp để hiển thị.
-                      </p>
-                    )}
+                      </div>
+                    </section>
+                    <section className="ac-panel">
+                      <div className="ac-panel-title">
+                        <div>
+                          <h2>Thông tin danh mục cơ sở</h2>
+                          <p>Đủ tên, địa chỉ và tên chủ cơ sở</p>
+                        </div>
+                        <Database size={19} />
+                      </div>
+                      <div className="ac-metric-chart">
+                        <strong>
+                          {branches.length
+                            ? Math.round(
+                                (completeBranches / branches.length) * 100,
+                              )
+                            : 0}
+                          <small>%</small>
+                        </strong>
+                        <span>
+                          {completeBranches}/{branches.length} cơ sở có đủ thông
+                          tin
+                        </span>
+                        <div
+                          className="ac-stacked-track ac-track-violet"
+                          role="img"
+                          aria-label={`${completeBranches} trên ${branches.length} cơ sở đủ thông tin`}
+                        >
+                          <i
+                            style={{
+                              width: `${branches.length ? (completeBranches / branches.length) * 100 : 0}%`,
+                            }}
+                          />
+                        </div>
+                        <button
+                          className="ac-text-button"
+                          onClick={() => navigate("data")}
+                        >
+                          Kiểm tra dữ liệu <ArrowRight size={14} />
+                        </button>
+                      </div>
+                    </section>
                   </div>
-                </section>
-                <section className="ac-panel">
-                  <div className="ac-panel-title">
-                    <div>
-                      <h2>Trạng thái cơ sở</h2>
-                      <p>Phân bổ trạng thái hiện tại</p>
-                    </div>
-                    <Activity size={19} />
+                  {total > organizations.length && (
+                    <p className="ac-data-caption">
+                      Biểu đồ doanh nghiệp chỉ tổng hợp {organizations.length}{" "}
+                      bản ghi đã tải trên {number(total)} doanh nghiệp; không
+                      suy ra thống kê toàn hệ thống.
+                    </p>
+                  )}
+                  <div className="ac-bottom-note">
+                    <ShieldCheck size={15} />
+                    Báo cáo nền tảng sử dụng danh mục doanh nghiệp và cơ sở. Dữ
+                    liệu nghiệp vụ được phân quyền riêng.
                   </div>
-                  <Distribution active={active} total={branches.length} />
-                </section>
-              </div>
-              <div className="ac-insight-grid">
-                <section className="ac-panel">
-                  <div className="ac-panel-title">
-                    <div>
-                      <h2>Trạng thái doanh nghiệp</h2>
-                      <p>
-                        Doanh nghiệp hoạt động và tạm khóa trong danh sách đã
-                        tải
-                      </p>
-                    </div>
-                    <Building2 size={19} />
-                  </div>
-                  <div className="ac-metric-chart">
-                    <strong>
-                      {number(activeOrganizations)}
-                      <small> / {number(organizations.length)}</small>
-                    </strong>
-                    <span>doanh nghiệp hoạt động</span>
-                    <div
-                      className="ac-stacked-track"
-                      role="img"
-                      aria-label={`${activeOrganizations} hoạt động, ${organizations.length - activeOrganizations} tạm khóa`}
-                    >
-                      <i
-                        style={{
-                          width: `${organizations.length ? (activeOrganizations / organizations.length) * 100 : 0}%`,
-                        }}
-                      />
-                    </div>
-                    <div className="ac-chart-labels">
-                      <span>Hoạt động · {activeOrganizations}</span>
-                      <span>
-                        Tạm khóa · {organizations.length - activeOrganizations}
-                      </span>
-                    </div>
-                  </div>
-                </section>
-                <section className="ac-panel">
-                  <div className="ac-panel-title">
-                    <div>
-                      <h2>Tài khoản chủ doanh nghiệp</h2>
-                      <p>Trạng thái chủ sở hữu theo từng doanh nghiệp đã tải</p>
-                    </div>
-                    <Users size={19} />
-                  </div>
-                  <div className="ac-metric-chart">
-                    <strong>
-                      {number(activeOwners)}
-                      <small> / {number(organizations.length)}</small>
-                    </strong>
-                    <span>doanh nghiệp có chủ đang hoạt động</span>
-                    <div
-                      className="ac-segment-chart"
-                      role="img"
-                      aria-label={`${activeOwners} doanh nghiệp có chủ đang hoạt động trên ${organizations.length}`}
-                    >
-                      {organizations.map((o) => (
-                        <span
-                          key={o.id}
-                          title={`${o.name}: ${o.owner_active ? "chủ hoạt động" : "chủ tạm khóa"}`}
-                          className={o.owner_active ? "is-active" : ""}
-                        />
-                      ))}
-                    </div>
-                    <button
-                      className="ac-text-button"
-                      onClick={() => navigate("users")}
-                    >
-                      Quản lý tài khoản <ArrowRight size={14} />
-                    </button>
-                  </div>
-                </section>
-                <section className="ac-panel">
-                  <div className="ac-panel-title">
-                    <div>
-                      <h2>Thông tin danh mục cơ sở</h2>
-                      <p>Đủ tên, địa chỉ và tên chủ cơ sở</p>
-                    </div>
-                    <Database size={19} />
-                  </div>
-                  <div className="ac-metric-chart">
-                    <strong>
-                      {branches.length
-                        ? Math.round((completeBranches / branches.length) * 100)
-                        : 0}
-                      <small>%</small>
-                    </strong>
-                    <span>
-                      {completeBranches}/{branches.length} cơ sở có đủ thông tin
-                    </span>
-                    <div
-                      className="ac-stacked-track ac-track-violet"
-                      role="img"
-                      aria-label={`${completeBranches} trên ${branches.length} cơ sở đủ thông tin`}
-                    >
-                      <i
-                        style={{
-                          width: `${branches.length ? (completeBranches / branches.length) * 100 : 0}%`,
-                        }}
-                      />
-                    </div>
-                    <button
-                      className="ac-text-button"
-                      onClick={() => navigate("data")}
-                    >
-                      Kiểm tra dữ liệu <ArrowRight size={14} />
-                    </button>
-                  </div>
-                </section>
-              </div>
-              {total > organizations.length && (
-                <p className="ac-data-caption">
-                  Biểu đồ doanh nghiệp chỉ tổng hợp {organizations.length} bản
-                  ghi đã tải trên {number(total)} doanh nghiệp; không suy ra
-                  thống kê toàn hệ thống.
-                </p>
+                </>
               )}
-              <section className="ac-panel">
-                <div className="ac-panel-title">
-                  <div>
-                    <h2>Luồng quản trị nền tảng</h2>
-                    <p>Mỗi lớp có trách nhiệm và phạm vi riêng</p>
-                  </div>
-                  <GitBranch size={19} />
-                </div>
-                <div className="ac-role-flow">
-                  {[
-                    {
-                      title: "Admin",
-                      text: "Nền tảng · dữ liệu · bảo mật",
-                      next: "settings" as Section,
-                    },
-                    {
-                      title: "Chủ cơ sở",
-                      text: "Doanh nghiệp · phân quyền · vận hành",
-                      next: "organizations" as Section,
-                    },
-                    {
-                      title: "Nhân viên",
-                      text: "Lịch cá nhân · công · công việc",
-                      next: "roles" as Section,
-                    },
-                  ].map((item, i) => (
-                    <button
-                      key={item.title}
-                      onClick={() => navigate(item.next)}
-                    >
-                      <span>0{i + 1}</span>
-                      <strong>{item.title}</strong>
-                      <small>{item.text}</small>
-                      {i < 2 && <ArrowRight size={19} />}
-                    </button>
-                  ))}
-                </div>
-              </section>
-              <section className="ac-panel">
-                <div className="ac-panel-title">
-                  <div>
-                    <h2>Danh mục cơ sở</h2>
-                    <p>Kiểm tra trạng thái và đi sâu vào từng cơ sở</p>
-                  </div>
-                  <button
-                    className="ac-text-button"
-                    onClick={() => navigate("branches")}
-                  >
-                    Xem tất cả <ArrowRight size={15} />
-                  </button>
-                </div>
-                {table(branches.slice(0, 5), "branch")}
-              </section>
-              <div className="ac-bottom-note">
-                <ShieldCheck size={15} />
-                Báo cáo nền tảng sử dụng danh mục doanh nghiệp và cơ sở. Dữ liệu
-                nghiệp vụ được phân quyền riêng.
-              </div>
             </>
           )}
           {(section === "organizations" || section === "branches") && (
@@ -872,6 +841,15 @@ export function AdminConsole({
               )}
             </>
           )}
+          {section === "revenue" &&
+            (revenueContent || (
+              <section className="ac-panel ac-scope-note">
+                <p>
+                  Sổ thu phí dịch vụ chỉ có trong không gian quản trị đã kết nối
+                  API.
+                </p>
+              </section>
+            ))}
           {section === "reports" && (
             <>
               <div className="ac-report-intro">
@@ -1006,9 +984,10 @@ export function AdminConsole({
                   </h2>
                   <p>{role.description}</p>
                   <p>
-                    Quyền nghiệp vụ tùy chỉnh do chủ cơ sở cấp tại Danh mục →
-                    Vai trò & phân quyền. Cấp admin thực hiện theo quy trình
-                    quản trị riêng có MFA; không đổi role qua hồ sơ cá nhân.
+                    Admin cấp và thu hồi quyền nghiệp vụ tại Cơ sở → Phân quyền.
+                    Chủ cơ sở quản lý quyền trong cơ sở của mình. Cấp admin thực
+                    hiện theo quy trình quản trị riêng có MFA; không đổi role
+                    qua hồ sơ cá nhân.
                   </p>
                 </div>
               </section>

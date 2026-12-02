@@ -29,6 +29,7 @@ raise SystemExit(
             "backend/tests/test_admin_operations.py",
             "backend/tests/test_platform_settings.py",
             "backend/tests/test_admin_backup.py",
+            "backend/tests/test_admin_revenue.py",
             "-q",
             "--tb=short",
         ],

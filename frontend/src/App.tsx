@@ -557,6 +557,21 @@ function SidebarGroup({
 }
 
 function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
+  useEffect(() => {
+    let saved = "white";
+    try {
+      saved =
+        localStorage.getItem(`khub-mobile-appearance:${me.id}`) || "white";
+    } catch {
+      /* Keep the default when storage is unavailable. */
+    }
+    document.documentElement.dataset.hrmAppearance =
+      saved === "black" ? "black" : "white";
+    return () => {
+      delete document.documentElement.dataset.hrmAppearance;
+    };
+  }, [me.id]);
+
   const client = useQueryClient(),
     location = useLocation();
   const [menu, setMenu] = useState(false),

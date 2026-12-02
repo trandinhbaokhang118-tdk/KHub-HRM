@@ -1,0 +1,163 @@
+.admin-shared-pagination.list-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px 12px 10px;
+  background: #fff;
+  border-top: 1px solid #e4eaf1;
+}
+.admin-shared-pagination .page-size-summary {
+  height: 36px;
+}
+.admin-shared-pagination .page-size-summary select {
+  height: 34px;
+  min-height: 34px;
+  width: 145px;
+  font-size: 14px;
+}
+.admin-shared-pagination .page-size-summary > span {
+  font-size: 14px;
+}
+.admin-shared-pagination .page-navigation {
+  height: 36px;
+  overflow: hidden;
+  flex-wrap: nowrap;
+}
+.admin-shared-pagination .page-navigation > button {
+  min-height: 34px;
+  height: 34px;
+  min-width: 40px;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 14px;
+}
+.admin-shared-pagination .page-navigation > span {
+  min-height: 34px;
+  min-width: 70px;
+  font-size: 14px;
+}
+.admin-shared-pagination .page-navigation > * + * {
+  box-shadow: inset 1px 0 0 #d7e0eb;
+}
+@media (max-width: 540px) {
+  .admin-shared-pagination.list-pagination {
+    justify-content: center;
+    gap: 8px;
+  }
+  .admin-shared-pagination .page-size-summary select {
+    width: 116px;
+  }
+  .admin-shared-pagination .page-navigation > button {
+    min-width: 34px;
+  }
+  .admin-shared-pagination .page-navigation > span {
+    min-width: 62px;
+  }
+}
+
+/* Match both segmented groups and keep the pager at the end of short lists. */
+.ac-root .admin-shared-pagination.list-pagination {
+  gap: 12px;
+  padding: 12px 16px;
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+.ac-root .admin-shared-pagination .page-size-summary,
+.ac-root .admin-shared-pagination .page-navigation {
+  box-sizing: border-box;
+  height: 38px;
+  border: 1px solid #d7e0eb;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+.ac-root .admin-shared-pagination .page-size-summary select,
+.ac-root .admin-shared-pagination .page-size-summary > span,
+.ac-root .admin-shared-pagination .page-navigation > :is(button, span) {
+  box-sizing: border-box;
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
+  border: 0;
+  line-height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ac-root .admin-shared-pagination .page-navigation > button {
+  width: 40px;
+  min-width: 40px;
+  border-radius: 0;
+}
+.ac-root .admin-shared-pagination .page-navigation > span {
+  width: 70px;
+  min-width: 70px;
+}
+.ac-root:is(
+    [data-admin-section="organizations"],
+    [data-admin-section="branches"],
+    [data-admin-section="users"]
+  )
+  .ac-main {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 78px);
+  width: 100%;
+}
+.ac-root:is(
+    [data-admin-section="organizations"],
+    [data-admin-section="branches"],
+    [data-admin-section="users"]
+  )
+  .ac-main
+  > .ac-footer {
+  display: none;
+}
+.ac-root:is([data-admin-section="branches"], [data-admin-section="users"])
+  .ac-main
+  > .ac-panel:first-of-type {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  margin-bottom: 0;
+}
+.ac-root:is([data-admin-section="branches"], [data-admin-section="users"])
+  .ac-main
+  > .ac-panel:first-of-type
+  > .admin-shared-pagination {
+  margin-top: auto;
+}
+.ac-root[data-admin-section="organizations"]
+  .ac-main
+  > .admin-shared-pagination {
+  margin-top: auto;
+}
+@media (max-width: 700px) {
+  .ac-root:is(
+      [data-admin-section="organizations"],
+      [data-admin-section="branches"],
+      [data-admin-section="users"]
+    )
+    .ac-main {
+    min-height: calc(100dvh - 64px);
+  }
+  .ac-root .admin-shared-pagination.list-pagination {
+    justify-content: center;
+    padding: 10px 8px;
+    gap: 8px;
+  }
+  .ac-root .admin-shared-pagination .page-navigation > button {
+    width: 34px;
+    min-width: 34px;
+  }
+  .ac-root .admin-shared-pagination .page-navigation > span {
+    width: 62px;
+    min-width: 62px;
+  }
+}

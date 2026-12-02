@@ -77,7 +77,16 @@ export function AdminDataCharts({
         >
           {groups.map((g) => (
             <div key={g.label}>
-              <b>{g.value}</b>
+              <b>
+                {g.value}{" "}
+                <small>
+                  (
+                  {organizations.length
+                    ? Math.round((g.value / organizations.length) * 100)
+                    : 0}
+                  %)
+                </small>
+              </b>
               <div>
                 <i
                   style={{
@@ -90,7 +99,10 @@ export function AdminDataCharts({
           ))}
         </div>
         <p className="acd-caption">
-          {organizations.length} doanh nghiệp trong danh sách đã tải.
+          {organizations.length} doanh nghiệp trong danh sách đã tải.{" "}
+          {organizations.length
+            ? `Nhóm lớn nhất: ${groups.reduce((a, b) => (b.value > a.value ? b : a)).label}; phân bổ này phản ánh quy mô danh mục hiện tại, chưa chứng minh tăng trưởng theo thời gian.`
+            : "Chưa có dữ liệu để kết luận về quy mô."}
         </p>
       </section>
       <section className="ac-panel">
@@ -106,7 +118,11 @@ export function AdminDataCharts({
               <div>
                 <strong>{c.label}</strong>
                 <span>
-                  {c.value}/{branches.length} có dữ liệu
+                  {c.value}/{branches.length} có dữ liệu ·{" "}
+                  {branches.length
+                    ? Math.round((c.value / branches.length) * 100)
+                    : 0}
+                  %
                 </span>
               </div>
               <div
@@ -124,6 +140,11 @@ export function AdminDataCharts({
             </div>
           ))}
         </div>
+        <p className="acd-caption">
+          {branches.length
+            ? `${checks.reduce((a, b) => (b.value < a.value ? b : a)).label} là trường có mức hoàn thiện thấp nhất; ưu tiên rà soát các bản ghi còn thiếu.`
+            : "Chưa có cơ sở để đánh giá chất lượng dữ liệu."}
+        </p>
       </section>
       <section className="ac-panel">
         <div className="ac-panel-title">
@@ -135,13 +156,24 @@ export function AdminDataCharts({
         <div className="acd-matrix">
           {matrix.map((m) => (
             <div className={`acd-cell ${m.tone}`} key={m.label}>
-              <strong>{m.value}</strong>
+              <strong>
+                {m.value}{" "}
+                <small>
+                  (
+                  {organizations.length
+                    ? Math.round((m.value / organizations.length) * 100)
+                    : 0}
+                  %)
+                </small>
+              </strong>
               <span>{m.label}</span>
             </div>
           ))}
         </div>
         <p className="acd-caption">
-          Trạng thái là thông tin rà soát, không tự kết luận có lỗi.
+          {matrix[1].value + matrix[2].value} doanh nghiệp có trạng thái khác
+          chủ sở hữu; ưu tiên đối chiếu quyền truy cập. Đây là thông tin rà
+          soát, không tự kết luận có lỗi.
         </p>
       </section>
     </div>

@@ -1,0 +1,349 @@
+/* Mobile appearance preference: a complete pair of foreground/background tokens. */
+@media (max-width: 700px) {
+  html[data-hrm-appearance="black"] {
+    color-scheme: dark;
+    --night-bg: #111827;
+    --night-surface: #1f2937;
+    --night-raised: #273549;
+    --night-text: #f1f5f9;
+    --night-muted: #c0ccda;
+    --night-border: #435268;
+    --night-link: #8bc9ff;
+  }
+  html[data-hrm-appearance="black"] body {
+    background: var(--night-bg);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(
+      .app-shell,
+      .app-shell .main-content,
+      .hrm-page,
+      .mobile-account,
+      .owner-approvals-mobile,
+      .ma-basic-editor,
+      .task-rule-editor,
+      .owner-tasks,
+      .owner-branch-summary
+    ) {
+    background: var(--night-bg);
+    color: var(--night-text);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(
+      .modal,
+      .panel,
+      .hrm-card,
+      .ma-group,
+      .ma-row,
+      .ma-choice,
+      .ma-profile,
+      .ma-info-card,
+      .ma-profile-top,
+      .ma-work-profile .ma-info-card,
+      .ma-basic-editor .form-footer,
+      .hrm-clock-card,
+      .hrm-operation-entry,
+      .hrm-message-list,
+      .hrm-conversation,
+      .hrm-operation-item,
+      .oam-card,
+      .oam-group,
+      .oam-tabs,
+      .oam-toolbar,
+      .tre-section,
+      .tre-picker,
+      .tre-task-items,
+      .tre-field,
+      .tre-kinds label,
+      .account-security,
+      .security-content,
+      .security-layout > nav,
+      .ma-company-card,
+      .ma-switch-current,
+      .ma-language-options,
+      .ma-language-options label
+    ) {
+    background: var(--night-surface);
+    color: var(--night-text);
+    border-color: var(--night-border);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(
+      .ma-screen-header,
+      .ma-profile-top,
+      .hrm-task-header,
+      .hrm-messages-header,
+      .mobile-account-route-header,
+      .oam-header,
+      .tre-header,
+      .hrm-bottom-nav,
+      .owner-bottom-nav,
+      .employee-route-back,
+      .modal-heading,
+      .form-footer,
+      .ma-page-tabs,
+      .ma-account-tabs
+    ) {
+    background: var(--night-surface);
+    color: var(--night-text);
+    border-color: var(--night-border);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(
+      .mobile-account,
+      .ma-detail,
+      .ma-basic-editor,
+      .hrm-page,
+      .owner-approvals-mobile,
+      .task-rule-editor,
+      .modal,
+      .account-security
+    )
+    :is(h1, h2, h3, h4, strong, dt, dd, label, legend, p) {
+    color: var(--night-text);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(
+      .hrm-page,
+      .mobile-account,
+      .ma-detail,
+      .ma-basic-editor,
+      .modal,
+      .owner-approvals-mobile,
+      .task-rule-editor
+    )
+    :is(
+      small,
+      .ma-muted,
+      .ma-profile-fields dt,
+      .oam-name,
+      .tre-muted,
+      .hrm-empty p,
+      .hrm-operation-note
+    ) {
+    color: var(--night-muted);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(
+      .ma-row,
+      .ma-profile,
+      .ma-profile-top,
+      .ma-screen-header,
+      .hrm-task-header,
+      .hrm-messages-header,
+      .mobile-account-route-header,
+      .hrm-bottom-nav,
+      .owner-bottom-nav
+    )
+    :is(a, button, svg, span) {
+    color: inherit;
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(.hrm-bottom-nav, .owner-bottom-nav)
+    a {
+    color: var(--night-muted);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(.hrm-bottom-nav, .owner-bottom-nav)
+    a.active {
+    color: var(--night-link);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(.main-content, .modal)
+    :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+    background: var(--night-bg);
+    color: var(--night-text);
+    border-color: var(--night-border);
+    -webkit-text-fill-color: var(--night-text);
+  }
+  html[data-hrm-appearance="black"] body :is(input, textarea)::placeholder {
+    color: #aab8ca;
+    opacity: 1;
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(
+      .ma-basic-editor .form-fields label,
+      .ma-editor-picker,
+      .ma-editor-search,
+      .aaf-employee,
+      .approval-impact,
+      .tre-note,
+      .ma-page-tabs,
+      .ma-profile-fields > div,
+      .approval-request-details dl > div
+    ) {
+    background: var(--night-surface);
+    color: var(--night-text);
+    border-color: var(--night-border);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    .ma-basic-editor
+    .form-fields
+    label
+    :is(input, select) {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(
+      .ma-editor-picker strong,
+      .ma-editor-picker small,
+      .ma-profile strong,
+      .ma-profile-top-name strong,
+      .ma-info-card h3,
+      .ma-profile-top button.ma-profile-top-back,
+      .ma-profile-top button.ma-profile-top-back:hover
+    ) {
+    color: var(--night-text);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(
+      .hrm-message,
+      .hrm-message.is-mine,
+      .oam-views,
+      .oam-toolbar > button:not(.oam-filter),
+      .oam-toolbar > span,
+      .tre-kinds label.selected,
+      .ma-language-options label:has(input:checked),
+      .ma-language-option:has(input:checked)
+    ) {
+    background: var(--night-raised);
+    color: var(--night-text);
+    border-color: #6aaee4;
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(.ma-page-tabs, .ma-account-tabs)
+    button {
+    color: var(--night-muted);
+    background: transparent;
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(.ma-page-tabs, .ma-account-tabs)
+    button[aria-selected="true"],
+  html[data-hrm-appearance="black"]
+    body
+    .oam-views
+    button[aria-pressed="true"] {
+    color: var(--night-text);
+    background: var(--night-raised);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(.modal, .main-content)
+    a:not(.button):not(.ma-row):not(.ma-profile):not(.hrm-bottom-nav a):not(
+      .owner-bottom-nav a
+    ) {
+    color: var(--night-link);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(
+      .button.secondary,
+      .tre-page button,
+      .ma-editor-options-list button,
+      .tre-picker > button,
+      .tre-section-label button,
+      .tre-header button,
+      .tre-header a
+    ) {
+    color: var(--night-link);
+    background: var(--night-surface);
+    border-color: var(--night-border);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(.main-content, .modal)
+    .button:not(.secondary) {
+    background: #12649a;
+    border-color: #12649a;
+    color: white;
+  }
+  html[data-hrm-appearance="black"]
+    body
+    .approval-decision-modal.is-reject
+    .form-footer
+    .button:not(.secondary) {
+    background: #b42332;
+    border-color: #b42332;
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(.hrm-page, .modal, .mobile-account)
+    :is(button, a, input, textarea, select):focus-visible {
+    outline-color: #8bc9ff;
+  }
+  html[data-hrm-appearance="black"]
+    body
+    .ma-basic-editor
+    .form-fields
+    label:focus-within {
+    border-color: #8bc9ff;
+    box-shadow: 0 0 0 2px #8bc9ff33;
+  }
+  html[data-hrm-appearance="black"] body :is(.aaf-note, .employee-salary-note) {
+    background: #493523;
+    color: #ffe0bd;
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(
+      .hrm-empty,
+      .ma-theme-row,
+      .ma-detail-appearance,
+      .ma-detail-notifications,
+      .ma-detail-community,
+      .ma-detail-feedback
+    ) {
+    color: var(--night-text);
+  }
+}
+@media (max-width: 700px) {
+  html[data-hrm-appearance="black"]
+    body
+    .app-shell
+    .ma-basic-editor
+    .form-fields
+    label
+    :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  html[data-hrm-appearance="black"] body .mobile-account .ma-group.ma-logout,
+  html[data-hrm-appearance="black"]
+    body
+    .mobile-account
+    .ma-logout
+    :is(button, .ma-row) {
+    background: var(--night-surface);
+    color: #ffb4b4;
+    border-color: var(--night-border);
+  }
+  html[data-hrm-appearance="black"]
+    body
+    :is(.mobile-account, .ma-detail, .ma-basic-editor, .hrm-messages, .modal) {
+    font-family:
+      "SF Pro Display",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Arial,
+      sans-serif;
+  }
+}

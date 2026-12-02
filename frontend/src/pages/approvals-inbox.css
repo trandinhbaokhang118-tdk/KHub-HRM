@@ -871,3 +871,304 @@
 .approval-table-scroll td small.approval-date {
   margin-top: 2px;
 }
+.modal.attendance-approval-modal {
+  width: min(1000px, calc(100vw - 24px));
+  max-width: 1000px;
+  padding: 0;
+  overflow: hidden;
+  font-family:
+    "SF Pro Display",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+}
+.attendance-approval-modal > .modal-heading {
+  padding: 20px;
+  margin: 0;
+  border-bottom: 1px solid #e9edf3;
+}
+.attendance-approval-modal > .modal-heading p {
+  display: none;
+}
+.attendance-approval-modal .modal-heading h2 {
+  font-size: 22px;
+}
+.attendance-approval-modal > .form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: calc(100dvh - 145px);
+}
+.attendance-approval-modal .form-fields {
+  padding: 22px 20px;
+  overflow-y: auto;
+}
+.attendance-approval-fields {
+  display: grid;
+  gap: 20px;
+}
+.aaf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px;
+}
+.attendance-approval-fields .field label {
+  font-size: 14px;
+  color: #252a31;
+  font-weight: 600;
+}
+.attendance-approval-fields input,
+.attendance-approval-fields select,
+.attendance-approval-fields textarea {
+  min-width: 0;
+  font-family: inherit;
+  font-size: 15px;
+  border: 1px solid #d4dce5;
+  border-radius: 6px;
+  color: #3c4551;
+  background: white;
+}
+.attendance-approval-fields
+  :is(input[readonly], select:disabled, textarea[readonly]) {
+  background: #f8f9fa;
+  opacity: 1;
+  color: #5f6873;
+}
+.attendance-approval-fields textarea {
+  min-height: 74px;
+}
+.attendance-approval-fields textarea[name="reason"] {
+  min-height: 100px;
+}
+.aaf-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 12px 15px;
+  border-radius: 9px;
+  background: #fff2e8;
+  color: #a35127;
+  font-size: 14px;
+}
+.aaf-note svg {
+  flex-shrink: 0;
+}
+.aaf-employee {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #d4dce5;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+.aaf-employee span {
+  display: inline-block;
+  color: #12649a;
+  background: #e5f0f8;
+  border-radius: 6px;
+  padding: 3px 9px;
+}
+.aaf-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.aaf-toggle small,
+.aaf-muted,
+.aaf-images small {
+  font-size: 12px;
+  color: #6c7784;
+}
+.attendance-approval-fields .aaf-toggle input {
+  appearance: none;
+  width: 35px;
+  min-height: 20px;
+  height: 20px;
+  border-radius: 20px;
+  background: #e2e5eb;
+  position: relative;
+  margin: 0;
+}
+.aaf-toggle input:before {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  top: 2px;
+  left: 2px;
+}
+.aaf-images {
+  display: grid;
+  gap: 8px;
+}
+.aaf-images > div {
+  display: grid;
+  place-items: center;
+  width: 95px;
+  height: 95px;
+  border: 1px dashed #ccd5df;
+  border-radius: 6px;
+  background: #fafbfc;
+  color: #bdc5cf;
+}
+.attendance-approval-modal .form-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 18px 20px;
+  border-top: 1px solid #e9edf3;
+  background: #fff;
+  flex-shrink: 0;
+}
+.attendance-approval-modal .form-footer .button {
+  min-height: 44px;
+  background: #0869af;
+  color: #fff;
+  border-color: #0869af;
+}
+.attendance-approval-modal .form-footer .button.secondary {
+  background: #f0f1f3;
+  border-color: #f0f1f3;
+  color: #30343a;
+}
+.aaf-overnight {
+  margin: 0;
+  color: #596a7d;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .aaf-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .aaf-toggle {
+    flex-wrap: wrap;
+  }
+  .attendance-approval-modal .modal-heading h2 {
+    font-size: 18px;
+  }
+}
+.approval-decision-modal {
+  font-family:
+    "SF Pro Display",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+}
+.approval-decision-modal:not(.attendance-approval-modal) {
+  max-width: 760px;
+  padding: 0;
+  overflow: hidden;
+}
+.approval-decision-modal > .modal-heading {
+  padding: 20px 22px;
+  margin: 0;
+  border-bottom: 1px solid #e5eaf0;
+}
+.approval-decision-modal .modal-heading h2 {
+  font-size: 20px;
+  line-height: 1.4;
+}
+.approval-decision-modal > .form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: calc(100dvh - 150px);
+}
+.approval-decision-modal .form-fields {
+  padding: 20px 22px;
+  overflow-y: auto;
+}
+.approval-request-details dl {
+  margin: 0 0 20px;
+  display: grid;
+  gap: 0;
+}
+.approval-request-details dl > div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e9edf2;
+}
+.approval-request-details dt {
+  color: #687485;
+  font-size: 13px;
+}
+.approval-request-details dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #263547;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.approval-impact {
+  background: #f0f6fc;
+  color: #425a72;
+  padding: 12px 14px;
+  font-size: 13px;
+  border-radius: 8px;
+  line-height: 1.6;
+}
+.approval-decision-modal .field > label {
+  font-size: 14px;
+  color: #34455b;
+}
+.approval-decision-modal textarea {
+  font-family: inherit;
+  font-size: 15px;
+  min-height: 90px;
+}
+.approval-decision-modal .form-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 22px;
+  border-top: 1px solid #e5eaf0;
+  background: white;
+}
+.approval-decision-modal .form-footer .button {
+  min-height: 44px;
+  background: #0869af;
+  border-color: #0869af;
+  color: white;
+}
+.approval-decision-modal .form-footer .secondary {
+  background: #f0f2f5;
+  border-color: #dfe4ea;
+  color: #34455b;
+}
+.approval-decision-modal.is-reject .form-footer .button:not(.secondary) {
+  background: #b42332;
+  border-color: #b42332;
+}
+.approval-content .button.approval-approve:hover:not(:disabled),
+.approval-content .button.approval-approve:active:not(:disabled) {
+  background: #166534;
+  color: white;
+}
+.approval-content .button.approval-reject:hover:not(:disabled),
+.approval-content .button.approval-reject:active:not(:disabled) {
+  background: #b91c1c;
+  color: white;
+}
+@media (max-width: 600px) {
+  .approval-request-details dl > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .approval-decision-modal .modal-heading h2 {
+    font-size: 18px;
+  }
+  .approval-decision-modal .form-fields {
+    padding: 16px;
+  }
+}

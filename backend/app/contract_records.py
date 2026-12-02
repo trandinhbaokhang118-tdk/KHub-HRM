@@ -155,6 +155,8 @@ def convert(db, user, data):
 def save(db, user, data):
     payload = convert(db, user, data)
     if not payload.code:
+        from .owner_settings import contract_code
+
         prefix = "PL" if data.kind == "addendum" else "HD"
         number = (
             db.scalar(
@@ -167,11 +169,16 @@ def save(db, user, data):
         while db.scalar(
             select(m.EmploymentContract.id).where(
                 m.EmploymentContract.branch_id == user.branch_id,
-                m.EmploymentContract.code == f"{prefix}{number:06d}",
+                m.EmploymentContract.code
+                == contract_code(
+                    db, user.branch_id, number, data.start_day.year, prefix
+                ),
             )
         ):
             number += 1
-        payload.code = f"{prefix}{number:06d}"
+        payload.code = contract_code(
+            db, user.branch_id, number, data.start_day.year, prefix
+        )
     return core.create(payload, user, db)
 
 

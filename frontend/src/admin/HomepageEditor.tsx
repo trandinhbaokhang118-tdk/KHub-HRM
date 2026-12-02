@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { BrandLogo } from "../Brand";
@@ -12,6 +12,7 @@ import {
   type SectionId,
 } from "../pages/homepage-config";
 import "../landing-product.css";
+import "../public-experience.css";
 import "./homepage-editor.css";
 
 type Settings = {
@@ -21,17 +22,37 @@ type Settings = {
   updated_at: string | null;
 };
 export function HomepageEditor() {
-  const [published,setPublished]=useState("");
+  const [published, setPublished] = useState("");
   const q = useQuery({
     queryKey: ["admin", "settings"],
     queryFn: () => api<Settings>("/admin/settings"),
+    refetchOnWindowFocus: false,
   });
   if (q.isLoading) return <Loading />;
   if (q.error)
     return <ErrorBox error={q.error} retry={() => void q.refetch()} />;
-  return q.data ? <>{published&&<p role="status" className="ac-notice">{published}</p>}<Editor key={q.data.version} initial={q.data} onPublished={()=>setPublished("Đã lưu và công bố trang chủ.")}/></> : null;
+  return q.data ? (
+    <>
+      {published && (
+        <p role="status" className="ac-notice">
+          {published}
+        </p>
+      )}
+      <Editor
+        key={q.data.version}
+        initial={q.data}
+        onPublished={() => setPublished("Đã lưu và công bố trang chủ.")}
+      />
+    </>
+  ) : null;
 }
-function Editor({ initial, onPublished }: { initial: Settings; onPublished:()=>void }) {
+function Editor({
+  initial,
+  onPublished,
+}: {
+  initial: Settings;
+  onPublished: () => void;
+}) {
   const client = useQueryClient();
   const [home, setHome] = useState(() => normalizeHomepage(initial.homepage));
   const [past, setPast] = useState<Homepage[]>([]);
@@ -41,9 +62,41 @@ function Editor({ initial, onPublished }: { initial: Settings; onPublished:()=>v
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
   const [mobile, setMobile] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!expanded) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpanded(false);
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [expanded]);
   const changed =
     JSON.stringify(home) !==
     JSON.stringify(normalizeHomepage(initial.homepage));
+  useEffect(() => {
+    if (!changed) return;
+    const unload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const leave = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (
+        target.closest(".ac-sidebar nav button") &&
+        !window.confirm("Bạn có thay đổi chưa công bố. Rời trình biên tập?")
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", unload);
+    document.addEventListener("click", leave, true);
+    return () => {
+      window.removeEventListener("beforeunload", unload);
+      document.removeEventListener("click", leave, true);
+    };
+  }, [changed]);
   function replace(next: Homepage) {
     setPast((p) => [...p.slice(-19), home]);
     setHome(next);
@@ -82,9 +135,12 @@ function Editor({ initial, onPublished }: { initial: Settings; onPublished:()=>v
     }
   }
   return (
-    <section className="hpe">
+    <section className={`hpe${expanded ? " hpe-expanded" : ""}`}>
       <div className="hpe-toolbar">
         <div>
+          <button className="ac-button" onClick={() => setExpanded(!expanded)}>
+            {expanded ? "Thu gọn trình biên tập" : "Mở rộng trình biên tập"}
+          </button>
           <strong>Biên tập trang chủ trực quan</strong>
           <p>
             Rê chuột hoặc dùng Tab để hiện công cụ. Kéo tay nắm để đổi thứ tự.
@@ -119,7 +175,37 @@ function Editor({ initial, onPublished }: { initial: Settings; onPublished:()=>v
         </div>
       </div>
       {notice && <p role="status">{notice}</p>}
-      {!!error && <ErrorBox error={error} />}
+      {!!error && (
+        <>
+          <ErrorBox error={error} />
+          <button
+            className="ac-button"
+            disabled={busy}
+            onClick={async () => {
+              if (
+                !window.confirm(
+                  "Bỏ bản đang sửa và tải cài đặt mới từ máy chủ?",
+                )
+              )
+                return;
+              setBusy(true);
+              try {
+                const latest = await api<Settings>("/admin/settings");
+                client.setQueryData(["admin", "settings"], latest);
+                setHome(normalizeHomepage(latest.homepage));
+                setPast([]);
+                setError(null);
+              } catch (e) {
+                setError(e);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Bỏ bản đang sửa và tải lại
+          </button>
+        </>
+      )}
       <div className="hpe-layout">
         <div
           className={`hpe-preview ${mobile ? "is-phone" : ""}`}
@@ -134,7 +220,7 @@ function Editor({ initial, onPublished }: { initial: Settings; onPublished:()=>v
           <header className="hpe-public-header">
             <BrandLogo />
             <nav>Tính năng · Quy trình · Hỏi đáp</nav>
-            <span>Đăng nhập ↗</span>
+            <span className="hpe-login-preview">Đăng nhập ↗</span>
           </header>
           <LandingProduct
             homepageOverride={home}
@@ -166,6 +252,22 @@ function Editor({ initial, onPublished }: { initial: Settings; onPublished:()=>v
               ))}
             </select>
           </label>
+          {selected && selected !== "hero" && (
+            <label>
+              Tiêu đề vùng
+              <input
+                value={home.section_titles?.[selected] || ""}
+                maxLength={160}
+                placeholder="Để trống để dùng nội dung mặc định"
+                onChange={(e) => {
+                  const next = { ...home.section_titles };
+                  if (e.target.value) next[selected] = e.target.value;
+                  else delete next[selected];
+                  update("section_titles", next);
+                }}
+              />
+            </label>
+          )}
           {selected && selected !== "hero" && (
             <label className="hpe-check">
               <input
@@ -257,6 +359,7 @@ function Editor({ initial, onPublished }: { initial: Settings; onPublished:()=>v
             <label>
               Kiểu chữ
               <select
+                aria-label="Kiểu chữ"
                 value={home.font}
                 onChange={(e) =>
                   update("font", e.target.value as Homepage["font"])

@@ -35,7 +35,11 @@ export function LogoutControl({
     <>
       <button
         type="button"
-        className={admin ? "button secondary" : undefined}
+        className={admin ? "button secondary ac-logout" : undefined}
+        aria-label={
+          admin ? (pending ? "Đang đăng xuất…" : "Đăng xuất") : undefined
+        }
+        title={admin ? (pending ? "Đang đăng xuất…" : "Đăng xuất") : undefined}
         disabled={pending}
         aria-busy={pending}
         onClick={async () => {
@@ -61,15 +65,17 @@ export function LogoutControl({
           }
         }}
       >
+        {admin && <LogOut size={19} aria-hidden="true" />}
         {!admin &&
           (addAccount ? <UserRoundPlus size={19} /> : <LogOut size={19} />)}
-        {pending
-          ? addAccount
-            ? "Đang mở đăng nhập…"
-            : "Đang đăng xuất…"
-          : addAccount
-            ? "Thêm tài khoản"
-            : "Đăng xuất"}
+        {!admin &&
+          (pending
+            ? addAccount
+              ? "Đang mở đăng nhập…"
+              : "Đang đăng xuất…"
+            : addAccount
+              ? "Thêm tài khoản"
+              : "Đăng xuất")}
       </button>
       {!!error && <ErrorBox error={error} />}
     </>

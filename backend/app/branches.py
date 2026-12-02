@@ -12,6 +12,7 @@ from . import models as m, services as svc
 from .db import get_db
 from .security import actor, owner, require_live_session
 from .schemas import Schema
+from .admin_operations import platform_admin
 
 router = APIRouter(prefix="/api/v1")
 
@@ -320,7 +321,7 @@ def check_attendance_setup(bid: str, user=Depends(owner), db=Depends(get_db)):
 
 
 @router.patch("/branches/{bid}/status")
-def status(bid: str, data: BranchStatus, user=Depends(actor), db=Depends(get_db)):
+def status(bid: str, data: BranchStatus, user=Depends(platform_admin), db=Depends(get_db)):
     if user.role != "admin":
         raise HTTPException(403, "Chỉ quản trị viên được khóa hoặc mở lại cơ sở.")
     branch = db.scalar(select(m.Branch).where(m.Branch.id == bid).with_for_update())

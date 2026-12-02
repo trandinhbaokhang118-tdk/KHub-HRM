@@ -22,6 +22,9 @@ try {for(const width of [390,1440]) {
   else if(p==='/admin/accounts')body={items:[account],total:1,page_size:30};
   else if(p.endsWith('/employee/status')){const d=req.postDataJSON();account={...account,active:d.active,version:account.version+1};changes.push({id:'change',active:d.active,reason:d.reason,actor_name:'Quản trị kiểm thử',created_at:new Date().toISOString()});body=account;writes++;}
   else if(p.endsWith('/employee/history'))body={items:changes,total:changes.length};
+  else if(p==='/admin/backups')body={provider:{configured:false,reason:'local_provider_not_configured'},items:[]};
+  else if(p==='/admin/capabilities')body={mfa_required:true,resources:[]};
+  else if(p==='/admin/revenue')body={month:'2026-12',net_vnd:0,gross_vnd:0,reversed_vnd:0,total:0,items:[],page_size:30};
   else if(p==='/admin/settings/history')body={items:[]};
   else if(p==='/admin/settings'){if(req.method()==='PUT'){if(fail){status=409;body={message:'Cài đặt đã thay đổi. Tải lại trước khi lưu.'};}else{const d=req.postDataJSON();settings={...d,version:settings.version+1,updated_at:new Date().toISOString()};writes++;body=settings;}}else body=settings;}
   else if(p==='/admin/operations')body={database:{status:'ok',schema_version:'0055'},backup:{status:'unverified',last_verified_at:null},generated_at:new Date().toISOString()};
@@ -31,9 +34,9 @@ try {for(const width of [390,1440]) {
  await page.goto('http://localhost:5173/app');await expect(page.getByRole('heading',{name:'Toàn cảnh nền tảng'})).toBeVisible();
  const nav=async label=>{if(width<800)await page.getByRole('button',{name:'Mở điều hướng',exact:true}).click();await page.getByRole('navigation',{name:'Quản trị nền tảng'}).getByRole('button',{name:label,exact:true}).click();};
  await page.screenshot({path:`${dir}/overview-${width}.png`,fullPage:true});
- await nav('Tài khoản & người dùng');await page.getByRole('button',{name:'Khóa tài khoản',exact:true}).click();await page.getByLabel('Lý do thay đổi',{exact:true}).fill('Khóa theo yêu cầu kiểm thử');await page.getByRole('button',{name:'Xác nhận thay đổi'}).click();await expect(page.getByRole('button',{name:'Mở tài khoản',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Mở tài khoản',exact:true}).click();await page.getByRole('button',{name:'Xem lịch sử trạng thái'}).click();await expect(page.getByRole('dialog')).toContainText('Khóa theo yêu cầu kiểm thử');await page.keyboard.press('Escape');
- await nav('Giao diện trang chủ');await page.getByLabel('Tiêu đề chính').fill('Tiêu đề trang chủ đã cập nhật');await page.getByLabel('Lý do thay đổi',{exact:true}).fill('Điều chỉnh nội dung trang chủ');await page.getByRole('button',{name:'Lưu cài đặt'}).click();await expect(page.getByRole('status')).toContainText('Đã lưu phiên bản 1');
+ await nav('Tài khoản & người dùng');await page.getByRole('button',{name:'Khóa tài khoản',exact:true}).click();await page.getByLabel('Lý do thay đổi',{exact:true}).fill('Khóa theo yêu cầu kiểm thử');await page.getByRole('button',{name:'Xác nhận khóa tài khoản'}).click();await expect(page.getByRole('button',{name:'Mở tài khoản',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Lịch sử trạng thái Nhân viên kiểm thử',exact:true}).click();await expect(page.getByRole('dialog')).toContainText('Khóa theo yêu cầu kiểm thử');await page.keyboard.press('Escape');
+ await nav('Giao diện trang chủ');await page.getByLabel('Chọn vùng chỉnh sửa').selectOption('hero');await page.getByLabel('Tiêu đề banner',{exact:true}).fill('Tiêu đề trang chủ đã cập nhật');await page.getByLabel('Lý do công bố').fill('Điều chỉnh nội dung trang chủ');await page.getByRole('button',{name:'Lưu & công bố'}).click();await expect(page.getByRole('status')).toContainText('Đã lưu và công bố');
  await nav('Cài đặt hệ thống');await expect(page.getByLabel('Tiêu đề chính')).toHaveValue('Tiêu đề trang chủ đã cập nhật');
  await page.getByLabel('Tiêu đề chính').fill('Bản chỉnh sửa cần giữ khi lỗi');await page.getByLabel('Lý do thay đổi',{exact:true}).fill('Kiểm tra xung đột cấu hình');fail=true;await page.getByRole('button',{name:'Lưu cài đặt'}).click();await expect(page.getByRole('alert')).toContainText('Cài đặt đã thay đổi');await expect(page.getByLabel('Tiêu đề chính')).toHaveValue('Bản chỉnh sửa cần giữ khi lỗi');fail=false;
  await page.getByRole('button',{name:'Bỏ bản đang sửa và tải cài đặt mới'}).click();await expect(page.getByLabel('Tiêu đề chính')).toHaveValue('Tiêu đề trang chủ đã cập nhật');
