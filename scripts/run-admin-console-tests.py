@@ -28,6 +28,7 @@ raise SystemExit(
             "pytest",
             "backend/tests/test_admin_operations.py",
             "backend/tests/test_platform_settings.py",
+            "backend/tests/test_admin_backup.py",
             "-q",
             "--tb=short",
         ],
