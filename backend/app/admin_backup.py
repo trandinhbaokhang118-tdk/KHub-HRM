@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta
 from hashlib import sha256
 import os
+import json
 from pathlib import Path
 import subprocess
 from uuid import UUID
@@ -53,9 +54,11 @@ def provider():
     if ENV != "development":
         return None
     try:
-        value = os.environ.get("BACKUP_DATABASE_URL", "")
+        local = ROOT / ".run" / "admin-backup-provider.json"
+        config = json.loads(local.read_text(encoding="utf-8")) if local.is_file() else {}
+        value = os.environ.get("BACKUP_DATABASE_URL") or config.get("database_url", "")
         url = make_url(value)
-        cipher = Fernet(os.environ.get("BACKUP_ENCRYPTION_KEY", "").encode())
+        cipher = Fernet((os.environ.get("BACKUP_ENCRYPTION_KEY") or config.get("encryption_key", "")).encode())
         if (
             url.get_backend_name() != "postgresql"
             or url.host not in ("localhost", "127.0.0.1")
@@ -69,7 +72,7 @@ def provider():
         if not dump.is_file() or not restore.is_file():
             return None
         return url, cipher, dump, restore
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OSError):
         return None
 
 
@@ -224,7 +227,7 @@ def run_backup(job_id):
             if job:
                 job.status, job.error_code, job.finished_at = "failed", code, m.now()
                 db.add(BackupEvent(job_id=job.id, state="failed"))
-        if artifact and artifact.is_file():
+        if artifact and artifact.is_file() and artifact.parent.parent.resolve() == BACKUP_ROOT.resolve():
             artifact.unlink()
     finally:
         # Computed targets are fixed children of BACKUP_ROOT; never recursive deletion.
