@@ -1,0 +1,71 @@
+import { createRequire } from 'node:module';
+import fs from 'node:fs/promises';
+const require = createRequire(new URL('../frontend/package.json', import.meta.url));
+const { chromium, expect } = require('@playwright/test');
+const dir = 'docs/verification/subscription-payments-2026-12-03';
+await fs.mkdir(dir, { recursive: true });
+const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const results = [];
+try {
+  for (const width of [1440, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const branch = { id: 'branch-1', name: 'Chi nhánh thử nghiệm', active: true, employee_count: 7, version: 1 };
+    let ready = false, status = 'pending', orders = 0;
+    const order = () => ({ id: 'KHfixture', status, amount_vnd: 450000, environment: 'sandbox', expires_at: new Date(Date.now()+2*60*60*1000).toISOString(), service_expires_at: status === 'paid' ? '2030-04-01T00:00:00Z' : null });
+    await page.route('**/api/**', async route => {
+      const request = route.request();
+      const p = new URL(request.url()).pathname.replace('/api/v1', '');
+      let body = [];
+      if (p === '/auth/refresh') body = { access_token: 'fixture' };
+      else if (p === '/me') body = { id: 'owner', name: 'Owner', role: 'owner', can_manage_branch: true, mfa_enabled: true, mfa_verified: true, branch };
+      else if (p === '/branches') body = [branch];
+      else if (p === '/branches/branch-1/subscription') body = { ready, environment: 'sandbox', methods: ['BANK_TRANSFER', 'CARD'], current: status === 'paid' ? {plan_code: 'kh10', plan_name: 'KH10', expires_at: '2030-04-01T00:00:00Z'} : null };
+      else if (p === '/branches/branch-1/subscription/orders' && request.method() === 'POST') {
+        orders++;
+        expect(request.postDataJSON()).toEqual({ plan_code: 'kh10', months: 3, method: 'CARD' });
+        expect(request.headers()['idempotency-key']).toBeTruthy();
+        body = { order: order(), checkout_url: 'https://pay-sandbox.sepay.vn/v1/checkout/init', checkout_fields: { order_amount: '450000', merchant: 'fixture', signature: 'fixture' } };
+      } else if (p === '/branches/branch-1/subscription/orders/KHfixture') body = order();
+      return route.fulfill({ json: body });
+    });
+    await page.goto('http://127.0.0.1:5175/branches/branch-1/subscription');
+    await expect(page.getByRole('heading', { name: 'Gói thuê bao KHub', exact: true })).toBeVisible();
+    await expect(page.locator('.subscription-order-form')).toHaveCount(0);
+    await page.screenshot({path:`${dir}/plans-${width}.png`,fullPage:true});
+    await page.locator('.subscription-card').filter({hasText:'KH10'}).getByRole('button').click();
+    await expect(page.locator('.subscription-order-form')).toBeVisible();
+    await page.locator('.subscription-consent input').check();
+    await expect(page.getByRole('button',{name:'Thanh toán',exact:true})).toBeDisabled();
+    await page.getByRole('button',{name:'Quay lại',exact:true}).click();
+    ready=true; await page.reload();
+    await expect(page.locator('.subscription-card').filter({hasText:'KH4'}).getByRole('button')).toBeDisabled();
+    await page.locator('.subscription-card').filter({hasText:'KH10'}).getByRole('button').click();
+    await page.getByLabel('Thời hạn gói',{exact:true}).selectOption('3');
+    await page.getByLabel('Phương thức thanh toán',{exact:true}).selectOption('CARD');
+    await expect(page.locator('.subscription-invoice footer')).toContainText('450.000đ');
+    await expect(page.getByRole('button',{name:'Thanh toán',exact:true})).toBeDisabled();
+    await page.locator('.subscription-consent input').check();
+    await page.screenshot({path:`${dir}/order-${width}.png`,fullPage:true});
+    await page.evaluate(()=>{HTMLFormElement.prototype.submit=function(){window.__checkoutForm={action:this.action,method:this.method,fields:[...this.elements].map(x=>[x.name,x.value])};};});
+    await page.getByRole('button',{name:'Thanh toán',exact:true}).click();
+    await expect(page).toHaveURL(/payment=KHfixture/);
+    await expect(page.locator('.subscription-payment-panel')).toBeVisible();
+    await expect(page.getByText('Đang chờ thanh toán',{exact:true})).toBeVisible();
+    await page.screenshot({path:`${dir}/payment-${width}.png`,fullPage:true});
+    await page.getByRole('button',{name:'Tiếp tục qua SePay',exact:true}).click();
+    expect(await page.evaluate(()=>window.__checkoutForm.action)).toBe('https://pay-sandbox.sepay.vn/v1/checkout/init');
+    expect(orders).toBe(1);
+    await page.goto('http://127.0.0.1:5175/branches/branch-1/subscription?payment=KHfixture&checkout=returned');
+    await expect(page.getByText('Đang chờ thanh toán',{exact:true})).toBeVisible();
+    status='paid'; await page.getByRole('button',{name:'Kiểm tra trạng thái',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Thanh toán đã được xác nhận',exact:true})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    expect(errors).toEqual([]);
+    results.push({width, unconfiguredDisabled:true, amount:true, methods:true, formPost:true, returnCannotConfirm:true, serverConfirmed:true, overflow:false, errors});
+    await page.close();
+  }
+} finally { await browser.close(); }
+await fs.writeFile(`${dir}/browser-results.json`, JSON.stringify({scope:'API fixture and local Vite; no real SePay transaction',results},null,2));
+console.log(JSON.stringify(results));
