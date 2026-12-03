@@ -120,6 +120,7 @@ export function Modal({
   hideHeader = false,
   overlayClassName = "",
   focusContainerOnOpen = false,
+  dismissible = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -132,6 +133,7 @@ export function Modal({
   hideHeader?: boolean;
   overlayClassName?: string;
   focusContainerOnOpen?: boolean;
+  dismissible?: boolean;
 }) {
   const openingElement = useRef<HTMLElement | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -139,7 +141,7 @@ export function Modal({
     <Dialog.Root
       open={open}
       onOpenChange={(v) => {
-        if (!v) onClose();
+        if (!v && dismissible) onClose();
       }}
     >
       <Dialog.Portal>
@@ -151,7 +153,11 @@ export function Modal({
           {...(description === null ? { "aria-describedby": undefined } : {})}
           className={`modal ${wide ? "wide" : ""} ${className}`.trim()}
           onEscapeKeyDown={(event) => {
-            if (document.querySelector("select:open")) event.preventDefault();
+            if (!dismissible || document.querySelector("select:open"))
+              event.preventDefault();
+          }}
+          onInteractOutside={(event) => {
+            if (!dismissible) event.preventDefault();
           }}
           onOpenAutoFocus={(event) => {
             openingElement.current =
@@ -174,7 +180,7 @@ export function Modal({
             <Dialog.Title className="sr-only">{title}</Dialog.Title>
           ) : (
             <div className="modal-heading">
-              {backLabel && (
+              {backLabel && dismissible && (
                 <Dialog.Close asChild>
                   <button
                     type="button"
@@ -197,7 +203,7 @@ export function Modal({
                   </Dialog.Description>
                 )}
               </div>
-              {!backLabel && (
+              {!backLabel && dismissible && (
                 <Dialog.Close asChild>
                   <button className="icon-button" aria-label="Đóng">
                     <X size={20} />

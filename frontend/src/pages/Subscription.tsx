@@ -20,6 +20,7 @@ import {
   type SubscriptionPlan,
 } from "./subscription-plans";
 import "./subscription.css";
+import { SubscriptionReceipt } from "./SubscriptionReceipt";
 
 type Billing = {
   ready: boolean;
@@ -31,6 +32,10 @@ type PaymentOrder = {
   id: string;
   status: "pending" | "paid" | "review_required";
   amount_vnd: number;
+  plan_name: string;
+  months: number;
+  method: "BANK_TRANSFER" | "CARD";
+  paid_at: string | null;
   environment: "sandbox" | "production";
   service_expires_at: string | null;
   expires_at: string;
@@ -188,6 +193,18 @@ export function SubscriptionPage() {
     form.remove();
   }
   const order = payment.data || checkout?.order;
+  if (step === 3 && order?.status === "paid") {
+    return (
+      <SubscriptionReceipt
+        order={order}
+        branchName={branch.name}
+        onDone={() => {
+          setStep(0);
+          nav(`/branches/${branch.id}/subscription`, { replace: true });
+        }}
+      />
+    );
+  }
   const amount =
     order?.amount_vnd ?? (selected ? selected.monthlyPrice * months : 0);
   const seconds = order
@@ -525,18 +542,10 @@ export function SubscriptionPage() {
           </aside>
           <section className="subscription-payment-panel">
             <p className="subscription-overline">THANH TOÁN ĐƠN HÀNG</p>
-            <h1>
-              {order?.status === "paid"
-                ? "Thanh toán đã được xác nhận"
-                : "Chuyển khoản hoặc quét mã QR để thanh toán"}
-            </h1>
+            <h1>Chuyển khoản hoặc quét mã QR để thanh toán</h1>
             <div className="subscription-payment-content">
               <div className="subscription-bank-details">
-                <h2>
-                  {order?.status === "paid"
-                    ? "Gói dịch vụ đã cập nhật"
-                    : "Thanh toán an toàn qua SePay"}
-                </h2>
+                <h2>Thanh toán an toàn qua SePay</h2>
                 <dl>
                   <div>
                     <dt>Gói dịch vụ</dt>
@@ -555,13 +564,11 @@ export function SubscriptionPage() {
                     <dd aria-live="polite">
                       {payment.isLoading
                         ? "Đang kiểm tra…"
-                        : order?.status === "paid"
-                          ? "Đã thanh toán"
-                          : order?.status === "review_required"
-                            ? "Cần đối soát giao dịch"
-                            : seconds === 0 && order
-                              ? "Đơn hàng đã hết hạn"
-                              : "Đang chờ thanh toán"}
+                        : order?.status === "review_required"
+                          ? "Cần đối soát giao dịch"
+                          : seconds === 0 && order
+                            ? "Đơn hàng đã hết hạn"
+                            : "Đang chờ thanh toán"}
                     </dd>
                   </div>
                 </dl>

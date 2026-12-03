@@ -106,6 +106,47 @@ export function WifiAttendanceAction({
     </>
   );
 }
+// Keep setup above every owner route, including direct links and desktop login.
+export function OwnerWifiSetupGate() {
+  const { me } = useWorkspace();
+  const [configuring, setConfiguring] = useState(false);
+  const branches = useQuery({
+    queryKey: ["branches"],
+    queryFn: () =>
+      api<{ id: string; wifi_configured?: boolean | null }[]>("/branches"),
+    enabled: me.role === "owner",
+  });
+  const required =
+    me.role === "owner" &&
+    !me.branch.onboarding_pending &&
+    branches.data?.find((branch) => branch.id === me.branch.id)
+      ?.wifi_configured === false;
+  return (
+    <Modal
+      open={required}
+      onClose={() => {}}
+      dismissible={false}
+      title={
+        configuring ? "Cấu hình WiFi chấm công" : "Thiết lập WiFi chấm công"
+      }
+      description={null}
+      wide={configuring}
+      className="owner-wifi-setup-gate"
+    >
+      {configuring ? (
+        <AttendanceWifiPage />
+      ) : (
+        <>
+          <p>
+            Chi nhánh {me.branch.name} chưa được cấu hình WiFi. Hãy hoàn tất cấu
+            hình để tiếp tục sử dụng.
+          </p>
+          <Button onClick={() => setConfiguring(true)}>Cấu hình WiFi</Button>
+        </>
+      )}
+    </Modal>
+  );
+}
 export function WifiSettingsLink() {
   const { me } = useWorkspace();
   if (me.role !== "owner") return null;

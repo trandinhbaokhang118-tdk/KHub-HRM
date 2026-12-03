@@ -1,5 +1,5 @@
-// Proposed KHub catalog based on the supplied reference. No paid entitlement
-// is granted until a billing service and commercial policy are configured.
+// Monthly prices confirmed by the user on 2026-12-03.
+// The backend independently prices and snapshots every checkout order.
 export const subscriptionPlans = [
   { code: "kh4", name: "KH4", employeeLimit: 4, monthlyPrice: 80000 },
   { code: "kh10", name: "KH10", employeeLimit: 10, monthlyPrice: 150000 },

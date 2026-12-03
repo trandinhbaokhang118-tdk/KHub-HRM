@@ -62,3 +62,6 @@ Ghi task đang làm, file đã đổi, quyết định mới, checks đã chạy
 ## T14–T18: phạm vi mới
 
 Xem [plan nhiều cơ sở và QR](13-MULTI-BRANCH-AND-QR.md). T14 chờ ý nghĩa cấp và ánh xạ manager cũ; sau đó T15 cơ sở/quản lý, T16 lịch theo scope, T17 QR, T18 E2E/bàn giao. Không tự nâng tài khoản hiện tại thành chủ chuỗi.
+
+## Thanh toán nâng cấp gói —03/12/2026
+Theo yêu cầu trực tiếp, P01–P05 trong plan45 là lát cắt billing mới. P01–P04 có code local, PostgreSQL/browser fixture đạt; provider sandbox/LIVE và triển khai chưa nghiệm thu. Xem plans/45-SUBSCRIPTION-PAYMENTS.md và STATUS, không suy tích hợp thật từ fixtures.

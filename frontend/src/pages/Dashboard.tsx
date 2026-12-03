@@ -240,7 +240,7 @@ export function Dashboard() {
           <div className="omh-actions">
             <div>
               <Fingerprint />
-              <WifiAttendanceAction autoNotice />
+              <WifiAttendanceAction />
             </div>
             <Link to="/approvals">
               <Paintbrush /> Yêu cầu chờ duyệt

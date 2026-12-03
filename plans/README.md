@@ -102,4 +102,6 @@ Trong 05–09/10: xác minh yêu cầu với GVHD, khảo sát 1–2 cơ sở n�
 30/11 native attendance đượcngườidùngủyquyền: Android/iOS Capacitor8.6.3 dự ánfrontend/android vàfrontend/ios, đọcWiFi bằngnativeAPI. Scope ngoại lệbaseline39PWA đượcghi ADR025. Chưa tựdeploy/domain/signing hoặc coiAPKshell thànhappchạythật. Vậnhành: docs/operations/MOBILE-WIFI-ATTENDANCE.md.
 [Cài đặt chủ cơ sở theo ảnh](44-OWNER-SETTINGS.md): sáu nhóm, cấu hình và các enforcement đã nối; phần chưa hỗ trợ/policy chờ xác nhận, bằng chứng ở STATUS.
 
+[Thanh toán nâng cấp gói SePay](45-SUBSCRIPTION-PAYMENTS.md): yêu cầu ngân hàng/thẻ quốc tế 03/12; acceptance checkout/IPN/đơn hàng/quyền dịch vụ, đang xác định tích hợp SePay cũ và chốt giá/policy.
+
 [Duyệt lịch và cấu hình đăng ký theo ảnh](47-REGISTRATION-REVIEW-CONFIGURATION.md): ngày/tuần/tháng, giờ, ca và quyền; kết quả theo STATUS.

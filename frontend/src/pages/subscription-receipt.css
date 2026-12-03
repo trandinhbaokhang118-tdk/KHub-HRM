@@ -1,0 +1,135 @@
+.khub-receipt {
+  max-width: 680px;
+  margin: 24px auto;
+  overflow: hidden;
+  border: 1px solid #dce7e1;
+  border-radius: 20px;
+  background: var(--surface, #fff);
+  color: #233a31;
+  box-shadow: 0 12px 32px #1b3b2510;
+}
+.khub-receipt-hero {
+  position: relative;
+  isolation: isolate;
+  padding: 36px 20px 24px;
+  text-align: center;
+  background: linear-gradient(155deg, #e9f8ee, #f9fcfa);
+}
+.khub-receipt-hero h1 {
+  margin: 14px 0 8px;
+  font-size: clamp(24px, 4vw, 34px);
+}
+.khub-receipt-hero p {
+  margin: 0;
+  color: #456354;
+}
+.khub-receipt-check {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin: auto;
+  border-radius: 50%;
+  color: #fff;
+  background: #14824c;
+  box-shadow: 0 0 0 8px #ccefd9;
+}
+.khub-receipt-sparkles {
+  position: absolute;
+  left: 50%;
+  top: 70px;
+  pointer-events: none;
+  z-index: -1;
+}
+.khub-receipt-sparkles i {
+  position: absolute;
+  width: 6px;
+  height: 10px;
+  border-radius: 4px;
+  background: currentColor;
+  animation: khub-receipt-burst 1050ms ease-out both;
+}
+@keyframes khub-receipt-burst {
+  from {
+    transform: translateY(12px) scale(0.5);
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(clamp(82px, 20vw, 150px)) scale(0.35);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .khub-receipt-sparkles {
+    display: none;
+  }
+}
+.khub-receipt-body {
+  padding: clamp(16px, 4vw, 32px);
+}
+.khub-receipt-body h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+.khub-receipt-rows {
+  margin: 0;
+}
+.khub-receipt-rows > div,
+.khub-receipt-total {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 1.4fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #dce7e1;
+}
+.khub-receipt-rows dd,
+.khub-receipt-total strong {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.khub-receipt-total {
+  padding-block: 16px;
+  align-items: center;
+  font-weight: 600;
+}
+.khub-receipt-total strong {
+  color: #116a3e;
+  font-size: 25px;
+}
+.khub-receipt-note {
+  color: #52665b;
+  font-size: 13px;
+}
+.khub-receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.khub-receipt-print {
+  display: none;
+}
+@media print {
+  body:has(> .khub-receipt-print) > :not(.khub-receipt-print) {
+    display: none !important;
+  }
+  body:has(> .khub-receipt-print) {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+    color: black !important;
+  }
+  .khub-receipt-print {
+    display: block;
+    max-width: 170mm;
+    margin: 0 auto;
+  }
+  .khub-receipt-print dl > div {
+    break-inside: avoid;
+  }
+}

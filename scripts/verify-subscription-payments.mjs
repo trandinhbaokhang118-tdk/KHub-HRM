@@ -14,7 +14,7 @@ try {
     page.on('pageerror', e => errors.push(e.message));
     const branch = { id: 'branch-1', name: 'Chi nhánh thử nghiệm', active: true, employee_count: 7, version: 1 };
     let ready = false, status = 'pending', orders = 0;
-    const order = () => ({ id: 'KHfixture', status, amount_vnd: 450000, environment: 'sandbox', expires_at: new Date(Date.now()+2*60*60*1000).toISOString(), service_expires_at: status === 'paid' ? '2030-04-01T00:00:00Z' : null });
+    const order = () => ({ id: 'KHfixture', plan_name: 'KH10', months: 3, method: 'CARD', paid_at: '2030-01-01T00:00:00Z', status, amount_vnd: 450000, environment: 'sandbox', expires_at: new Date(Date.now()+2*60*60*1000).toISOString(), service_expires_at: status === 'paid' ? '2030-04-01T00:00:00Z' : null });
     await page.route('**/api/**', async route => {
       const request = route.request();
       const p = new URL(request.url()).pathname.replace('/api/v1', '');
@@ -31,7 +31,7 @@ try {
       } else if (p === '/branches/branch-1/subscription/orders/KHfixture') body = order();
       return route.fulfill({ json: body });
     });
-    await page.goto(`${origin}/branches/branch-1/subscription`);
+    await page.goto(`${origin}/branches/branch-1/subscription`, {waitUntil:"domcontentloaded",timeout:60000});
     await expect(page.getByRole('heading', { name: 'Bảng giá KHub', exact: true })).toBeVisible();
     await expect(page.locator('.subscription-order-form')).toHaveCount(0);
     await page.screenshot({path:`${dir}/plans-${width}.png`,fullPage:true});
@@ -63,10 +63,17 @@ try {
     await page.getByRole('button',{name:'Tiếp tục qua SePay',exact:true}).click();
     expect(await page.evaluate(()=>window.__checkoutForm.action)).toBe('https://pay-sandbox.sepay.vn/v1/checkout/init');
     expect(orders).toBe(1);
-    await page.goto(`${origin}/branches/branch-1/subscription?payment=KHfixture&checkout=returned`);
+    await page.goto(`${origin}/branches/branch-1/subscription?payment=KHfixture&checkout=returned`, {waitUntil:"domcontentloaded",timeout:60000});
     await expect(page.getByText('Đang chờ thanh toán',{exact:true})).toBeVisible();
     status='paid'; await page.getByRole('button',{name:'Kiểm tra trạng thái',exact:true}).click();
-    await expect(page.getByRole('heading',{name:'Thanh toán đã được xác nhận',exact:true})).toBeVisible();
+    await expect(page.getByRole('status').filter({hasText:'Thanh toán thử nghiệm thành công'})).toBeVisible();
+    await expect(page.locator('.khub-receipt-body')).toContainText('450.000');
+    await page.screenshot({path:`${dir}/receipt-${width}.png`,fullPage:true});
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.khub-receipt-print')).toBeVisible();
+    await expect(page.locator('.khub-receipt-print')).toContainText('KHfixture');
+    await expect(page.getByRole('button', {name:'In / lưu PDF'})).toHaveCount(0);
+    await page.emulateMedia({ media: 'screen' });
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     expect(errors).toEqual([]);
     results.push({width, unconfiguredDisabled:true, amount:true, methods:true, formPost:true, returnCannotConfirm:true, serverConfirmed:true, overflow:false, errors});

@@ -759,6 +759,43 @@ class PushDelivery(Identity, Base):
     __table_args__ = (UniqueConstraint("notification_id", "device_id"),)
 
 
+class SubscriptionOrder(Identity, Base):
+    __tablename__ = "subscription_orders"
+    branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    idempotency_key: Mapped[str] = mapped_column(String(100))
+    plan_code: Mapped[str] = mapped_column(String(10))
+    plan_name: Mapped[str] = mapped_column(String(30))
+    months: Mapped[int] = mapped_column(Integer)
+    amount_vnd: Mapped[int] = mapped_column(BigInteger)
+    method: Mapped[str] = mapped_column(String(30))
+    environment: Mapped[str] = mapped_column(String(12))
+    merchant_id: Mapped[str] = mapped_column(String(120))
+    status: Mapped[str] = mapped_column(String(20))
+    provider_transaction_id: Mapped[str | None] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    service_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        UniqueConstraint("branch_id", "idempotency_key"),
+        UniqueConstraint("environment", "provider_transaction_id"),
+        CheckConstraint("amount_vnd > 0 AND months IN (1,3,6,12)"),
+        CheckConstraint("status IN ('pending','paid','review_required')"),
+        CheckConstraint("environment IN ('sandbox','production')"),
+        CheckConstraint("method IN ('BANK_TRANSFER','CARD')"),
+    )
+
+
+class BranchSubscription(Base):
+    __tablename__ = "branch_subscriptions"
+    branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), primary_key=True)
+    environment: Mapped[str] = mapped_column(String(12), primary_key=True)
+    plan_code: Mapped[str] = mapped_column(String(10))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (CheckConstraint("environment IN ('sandbox','production')"),)
+
+
 class PayrollAccess(Base):
     __tablename__ = "payroll_access"
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), primary_key=True)

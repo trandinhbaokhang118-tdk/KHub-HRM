@@ -56,3 +56,17 @@ Nginx trusts forwarded client IP only from Docker host gateway172.30.0.1/32 (hos
 ## Google OAuth —03/12/2026
 Operator saved Google client HTTPSorigin/callback. Server GOOGLE_CLIENT_ID/SECRET provisioned from matching local client via SSH, root-only env backup retained; no credential output. API replicas/worker recreated; APIhealthy. Public status configured:true, redirect_uri=https://khub.io.vn/api/v1/auth/google/callback. Real provider authorization smoke: PKCE S256, scope openid email, flow cookie present; Google sign-in HTTP200 without redirect_uri_mismatch or OAuth error. This does not certify identity linking/token exchange/login completion. First password-login to KHub then link Google under account settings; unmatched Google identities cannot auto-create users or grant roles.
 
+
+## Chuyển dữ liệu local lên VPS —03/12/2026
+Theo yêu cầu trực tiếp người dùng, đã xuất local PostgreSQL bằng pg_dump custom/no-owner/no-acl, chuyển SSH, khôi phục database staging khub_import_20261203 bằng pg_restore --exit-on-error. Đối chiếu108bảng khớp số dòng, schema0062;9users/17employees/2branches. Không sửa database local. Source dump438351bytes ở .run/deploy/local-20261203.dump (Gitignored).
+
+VPS có1user trước chuyển; backup custom và kiểm tra pg_restore --list thành công: /opt/khub/backups/before-local-import-20261203.dump. Sau dừng api/worker tạo thêm final-before-cutover-20261203.dump. Database cũ được đổi tên khub_before_import_20261203, staging đổi thành khub; không drop database/volume. Website hiện dùng tài khoản và dữ liệu local; tài khoản chỉ có ở VPS cũ nằm trong DB dự phòng, không hợp nhất tự động.
+
+Giữ JWT/Google/provider secrets và MFAkey VPS. Kiểm staging xác nhận0user có MFAsecret/pending; kiểm tra key source chỉ nội bộ không in giá trị. Ba Googleflow local được đánh dấu hết hạn vì khác origin/JWT; không đổi identity/link Google. Khóa nguồn tạm được xóa sau hoàn tất. Giữ bản dump trong thư mục root700/file600.
+
+Sau cutover: runtime khub_app đọc108tables,9users/17employees/2branches; rolsuperfalse/schemaCREATEfalse.2APIhealthy/DBRedishealthy/workerup; public HTTPS /api/health200 statusok, /app200. Không dùng mật khẩu thật để nghiệmthu login, chưa xác nhận thao tác người dùng sau đăng nhập. Backup ngoài VPS và lịch tự động chưa thiết lập.
+
+Rollback nếu cần: dừng api/worker, lưu DB hiện tại, đổi tên khub sang tên dự phòng mới và khub_before_import_20261203 về khub qua kết nối postgres sau ngắt connection, khởi động api/worker và kiểm health. Không chạy drop/down-v; dữ liệu mới sau cutover cần xem xét trước rollback.
+
+## Subscription checkout deployment —03/12/2026
+Deployed scoped subscription module/migration0063/models/router, Subscription UI/catalog and two SePay form-action hosts. Backup /opt/khub/backups/subscription-20261203-220652/source.tar.gz + database.dump (464935bytes, restricted). Buildapiweb + migrationimage/run succeeded; schema0063/orders0; API replicas healthy; nginx-t/HTTPShealth200. Public POST /api/v1/payments/sepay/ipn with empty JSON returns503 unconfigured, not404. Credentials all absent; sandbox default/readyfalse, payments not enabled. User has only sandbox. LIVE merchant/key + matched IPN secret and actual provider verification pending. No paid order created. No LifeSync configuration changed.

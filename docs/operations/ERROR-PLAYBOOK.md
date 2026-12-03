@@ -1908,12 +1908,144 @@ ERR-123: SVG đã thay cho vi/zh/ko, giữ SVG en. Prettier, ESLint LanguageFlag
 
 03/12 xóacopyGoogle: localbrowser5sexpect dừngloading authrefresh, chưa chứngminhUIfail; chuyểnverifydeploy saubuild và đợiload. ESLintAuth exit0.
 
-03/12 ERR-017 hợp đồng: positional glob Windows lỗi123; tra cứu lại bằng file cụ thể thành công. ERR-092 tạo file sai cwd frontend được sửa bằng root. Vite port5175 có server, dùng server hiện hữu.
+## ERR-124 Preflight chuyển database thiếu python-dotenv —03/12/2026
+- Command: `.venv/Scripts/python.exe .run/deploy/db-preflight.py`; ModuleNotFoundError dotenv trước khi kết nối DB.
+- Nguyên nhân xác minh: venv không có module dotenv. Sửa script dùng parser dotenv của cấu hình dự án hoặc đọc key=value nội bộ không in giá trị; không cài thêm dependency.
+- Chưa chuyển/ghi đè database; VPS có 1 user, migration0062.
 
-## ERR-132 Callback ngừng dùng mẫu còn setter đã xóa —03/12/2026
-Browser fixture dialog không đóng do setActionError còn trong callback; xóa setter dư.
+## ERR-125 PostgreSQL local dừng trước chuyển VPS —03/12/2026
+- Preflight psycopg connect_timeout=8 trả ConnectionTimeout. Không có process postgres; postmaster.opts chỉ đúng data D:/KLTN/.run/pgdata, port55432 localhost. Log cuối ghi process bị exception0xC000013A và terminating other processes; chưa xác minh tác nhân dừng.
+- Khởi động lại cluster hiện có bằng pg_ctl, không reset/xóa dữ liệu. Chờ kiểm chứng.
+ERR-124 bổ sung: export đoán sai backend/.run/mfa.key; source mfa.py parents[2] trỏ root/.run/mfa.key. Đã sửa, dump438351bytes và transfer SSH thành công; không in khóa.
+ERR-125 cập nhật: pg_ctl chờ25s hết hạn trong khi recovery fsync tiếp tục; không restart lặp. pg_isready sau đó accepting, preflight schema0062/108tables/9users đạt.
+
+## ERR-126 Container kiểm chứng import không đọc được root-only backup —03/12/2026
+- docker compose run migrate với bind mount /transfer trả Permission denied vì image chạy nonroot và backupdir700.
+- Dùng one-off container user0 cho kiểm chứng quản trị, giữ thư mục700/file600; không nới quyền dữ liệu hoặc đổi user dịch vụ.
+ERR-124 xác nhận cuối: parser nội bộ/export dump/transfer thành công. ERR-125 xác nhận recovery xong, local schema0062 đọc được. ERR-126 xác nhận one-off user0 kiểm108tables khớp, không đổi user/quyền dịch vụ. Cutover thành công, publichealth200; hướng dẫn/evidence VPS-PREVIEW-2026-12-03.md.
+
+03/12 thanh toán nâng cấp gói — ERR-017 tái diễn: rg dùng positional glob plans/*SUBS* trên PowerShell trả os error123. Đã tra cứu thư mục plans và file cụ thể, tìm thấy phạm vi tại plan30/38 và Subscription.tsx. Không sửa sản phẩm từ lệnh lỗi; dùng rg --files hoặc -g cho các tra cứu tiếp theo.
+
+03/12 Googlecopy ảnhmới: trạngtháicallback?google=unlinked làcopykhác mặcđịnh, kiểmtratrướcchỉroutekhôngquery nênbỏsót. Bỏrenderunlinked, giữcancelled/error/MFA. Đangbuilddeploy/checkquery. ESLintchạyrootthiếuconfig(ERR092), chạylạifrontend.
+
+03/12 Googleloginquaylại: DBdeploy aggregate GoogleIdentitycount0, callback hiệnhữu trảunlinked đúngrule explicitlink ROLE-RULES. UIxóathôngbáođãche nguyênnhân; chưathaypolicytựlinkquaemail. Hướngdẫnpasswordlogin/settings/GoogleAccount/link/start. Remotecommandđầuthiếu1ngoặcSyntaxError, sửafilecountscript khôngPII vàchạycount0. rgpositionalglobERR017/chạySettings.tsx khôngtồntại, xácminhReports.tsx.
+
+## ERR-127 Kiểm tra ownership thanh toán dùng thuộc tính không có —03/12/2026
+- Phát hiện khi đối chiếu source trước chạy test: branch_scope dùng BranchOwnership.id nhưng model có primary key branch_id, không có id. Chưa chạy endpoint này trên runtime.
+- Trạng thái: đang sửa select sang branch_id; xác nhận bằng suite PostgreSQL thanh toán sau sửa. Tránh lặp: đối chiếu khóa/model trước dùng query cho quyền.
+
+03/12 ERR-017 bổ sung: LifeSync AGENTS tham chiếu .Codex/rules nhưng thư mục không có; rg --files --hidden tìm được .claude/rules/security.md và api-conventions.md. Chỉ đọc tham khảo source LifeSync, không sửa/push dự án đó.
+
+## ERR-128 Suite thanh toán PostgreSQL có test thất bại —03/12/2026
+- Command: .venv/Scripts/python.exe scripts/run-subscription-tests.py, database riêng khub_subscription_test. Output tiến trình cho thấy F. ở hai test đầu; đang chờ diagnostic cuối, chưa xác minh nguyên nhân. Không gọi suite pass.
+
+ERR-128 xác minh: test_checkout_authority_price_and_retry fixture thêm Employee dùng tên max_weekly_minutes không tồn tại; model thực dùng weekly_minutes. 4 test còn lại pass, test đầu dừng setup capacity. Sửa đúng fixture, không nới rule sản phẩm; đang chạy lại suite. ERR-017 tra cứu auth.tsx không tồn tại; không dùng file đoán để sửa sản phẩm.
+
+## ERR-119 Kiểm thử policy Google trực tiếp —03/12/2026
+PG suite7pass1fail: thay assertioncount0→1 quá rộng làm case revokedlinkmong1 sai. Sửa đúng case revoked vẫn0, giữ existingemailcase1. ADR021 bịtrùngnamespace, đổiADR030. Reports newline gâydiffwholefile, phục hồiLF. Đangrerun8tests.
+
+ERR-127 xác nhận sửa select BranchOwnership.branch_id; suite PostgreSQL cuối7passed95.20s gồm quyền ownership/khác cơ sở. ERR-128 resolved: đổi fixture sang weekly_minutes; runner cuối exit0,7passed/2dependencywarnings, test-results/subscription-payments.xml. Không sửa constraints để né lỗi. ESLint lúc đầu cảnh báo thiếu dependency billing trong useEffect, đã tách refetchBilling và lint/typecheck cuối exit0.
+
+ERR119 cậpnhật: rerunGoogle8passed68.59s2depwarnings, suiteDirectbổsung đangchạyriêng. Cókhởichạy nhầm suiteDBthứ2trước suite1kếtthúc; đãngắtngay, khôngdùnglượtbịngắt làm bằngchứng, chạyDirecttuầntự. Khôngchạysong songpytest dùngchungtruncateDB.
+
+03/12 thanh toán — build npm run build đãquaTypeScript, Vite transforming; tool wait bịaborted rồi phiên90083 Unknown process id nên không lấyđược exitcode. Khôngxácnhậnbuildpass; cầnchạylại build trướcdeploy. Không cóbằngchứng lỗi mãnguồn từ việcmấtphiên.
+
+
+## ERR-129 Bộ lọc chi nhánh và lớp bắt buộc WiFi —03/12/2026
+User báo bộ lọc hiện tên cá nhân và form WiFi không chặn sidebar trên web. Source bộ lọc hiện dùng me.branch.name/API branch.name, chưa xác minh dữ liệu tên trên runtime. Auto notice WiFi hiện chỉ bật mobile, có thể dismiss và chỉ mount ở Dashboard; modal z80/81 thấp hơn sidebar z100. Đang sửa gate toàn shell và lớp modal, kiểm browser fixture trước kết luận.
+03/12 ERR-017 tái diễn: tra cứu đường dẫn components/layouts/ui/scope/auth phỏng đoán và positional glob không tồn tại; dùng rg --files và tìm trong thư mục đã xác minh.
+ERR-129 kiểm browser lần đầu: overlay computed z-index auto (Number=0), assertion >100 thất bại. Focus/Escape đã qua trước đó, chưa kết luận lớp đã sửa. Đang tìm CSS thực áp trên overlay.
+
+ERR-129 browser diagnostic: fixture trả [] cho hr-reports/fund, OwnerHomeTotals đọc totals gây pageerror và unmount app; xác minh bằng pageerror và source. Sửa fixture trả object totals/rows/columns và payroll pagination. Lượt script sửa bằng read_text không chỉ encoding gây mojibake selector (ERR115 tái diễn), đã chuyển UTF8 rõ và selector ASCII. Overlay rerun computed fixed/z1000; lượt đầu CSS chưa ổn định, dùng expect CSS trước kiểm.
+
+ERR-129 xác nhận: typecheck/ESLint/scoped diff exit0; Edge fixture1440/390 pass mandatory gate, focus trap, Escape/outside blocked, save một PUT, đóng sau invalidation. Bộ lọc bảng lương đúng Branch fixture khác Personal fixture. Tên trên dữ liệu user chưa xác minh, không tự sửa DB. Evidence docs/verification/owner-wifi-gate-2026-12-03/results.json.
+
+## ERR-130 Landing liên hệ và màu CTA không đồng nhất —03/12/2026
+Source xác minh public-experience.css primary/login màu tối, landing override cam chỉ khi has landing. Contact chỉ tạo text local, chưa endpoint nhận; chờ nơi nhận từ user. Đang sửa màu/hero/layout. ERR092 tái diễn script root chạy tại frontend, FileNotFoundError trước mutation; chạy lại đúng root. ERR017 tra cứu tên đoán/glob sửa bằng inventory.
+
+ERR130 kiểm ESLint phát hiện import Check còn dư sau bỏ draft actions; đã bỏ import, chạy lại scoped checks. Không sửa các thay đổi task khác.
+
+ERR130 browser fixture đầu không thấy public-nav-login trong5s; đang đối chiếu auth refresh fixture và chờ public-header rõ. Fixture refresh trả{}200 không phải contract; sửa401 để public session anonymous. Chưa claim browserpass.
+
+ERR130 TypeScript phát hiện FileCheck2 còn dùng trong About; phục hồi import này, giữ bỏ Check unused. Browser About không render do ReferenceError cùng nguyên nhân; không coi timeout là lỗi mạng. Rerun sau sửa import.
+
+ERR130 browser cuối exit0: 3viewport1440/768/390 và4route, màu login/hero2dòng/removedCTA/clipboard/nooverflow/pageerrors[]pass. Ảnh đã xem desktop/mobile. Import FileCheck2 phục hồi, ESLint/Prettier pass; TypeScript đang đợi exit. Contact gửi thật chờ nơi nhận.
+
+03/12 ERR130 final: npm run typecheck exit0 sau phục hồi FileCheck2; Prettier/ESLint/scoped diffcheck/node syntax/browser3viewports đều exit0. Process probe sau completion không còn PID tsc (đã exit0), không phải lỗi sản phẩm. Chưa deploy/gửi liên hệ ngoài hệ thống.
+
+03/12 ERR130 tái kiểm sau yêu cầu tiếp tục: browser3viewport/4route exit0, typecheck và targeted ESLint exit0. Source hiện đã có các sửa UI; không tái áp patch. ERR017 tra cứu tên Landing.tsx/Contact.tsx/public.css không tồn tại, đã dùng Public.tsx/LandingProduct.tsx và CSS đúng theo tài liệu.
+
+03/12 thanh toán LIVE — ERR-017 SSH Python inline quote qua PowerShell lỗi SyntaxError trước đọc cấu hình; không mutation. Đổi script stdin để chỉ in boolean readiness, không in secret.
+
+03/12 ERR130 tái diễn trên public khub.io.vn: browser xác nhận heroLogin Đăng nhập KHub và title cũ. SSH source VPS cũng còn CTA cũ; nguyên nhân xác minh là source đã push nhưng chưa deploy. User yêu cầu cập nhật trực tiếp; đã backup4file tại /opt/khub/backups/landing-20261203/source-before.tar.gz, chuyển4file landing và đang build riêng web. Không đổi DB/API.
+
+03/12 ERR130 LIVE resolved: buildweb/up--no-depsweb/nginx-t exit0; browser HTTPS thật1440/390 xác nhận heroLoginRemoved/title2lines/loginOrange/errors[]. Evidence docs/verification/landing-contact-live-2026-12-03/results.json. Tránh lặp: phân biệt pushGit và deploy, chỉ báo website đã cập nhật sau publicbrowsercheck.
+
+03/12 SePayLIVE helper — ERR017: scp helper vào /opt/khub/scripts báo No such file or directory; VPS source chỉ có allowlist không cóscripts. Chưa nạpcredential. Tạo đúng thưmụcscriptsrồi uploadlại; syntaxPS/Ruffpass khôngthaythế scp thànhcông.
+
+03/12 ERR130 nội dung thẻ: user báo copy thiếu tự nhiên và hàng nội dung lệch. Xác minh justify giãn chữ và note chỉ ở2/6thẻ. Sửa copy/căntrái/subgrid/chuyển note chung; đang kiểm chứng. ERR092 tái diễn Python đườngdẫnroot chạyfrontend, FileNotFound trước mutation; đã chạy lại đúngroot.
+
+03/12 ERR130 thẻ browser lượtđầu align vẫnjustify: selector shared có specificity cao hơn override; tăng specificity theo đúng scope feature và rerun. Npmexecprefix Prettier sai truyềntham số ERR092; đã chạy nodeprettier tạifrontend exit0.
+
+03/12 ERR130 feature: selector cuối thêm :not(.hrm-kicker) thắng specificity shared; browser1440/768/390 exit0 hàngthẻ/leftalign/nooverflow. Typecheck/ESLint exit0. Prettier sauđổi selector wrap fail, đã write/check lại. Đang buildVPS riêngweb với backup2file.
+
+03/12 ERR130 feature LIVE: buildweb/up--no-deps/nginx-t exit0; public3viewport geometry/leftalign/nooverflow exit0. Ghi chú chung giữ giới hạn thật; không thêm filler cân thẻ. Evidence landing-feature-copy-live-2026-12-03.
+
+## ERR-131 Nhầm merchant secret và IPN secret khi cấu hình SePay —03/12/2026
+- User chạy lại configure-sepay-live.ps1, helper trả Expected LIVE merchant secret trước ghi env. Source xác minh validator yêu cầu spsk_live_; nguyên nhân giátrịcụthểchưaxácminh, khônginsecret. Lầnđầulưuthànhcông đãcóIPNsecret; hướngdẫnchạylạikhôngcầnthiết gây thêmnhầmlẫn.
+- Sửa: copy-sepay-ipn.ps1 chỉđọcIPNđãlưutrênserverquaSSH vàSetClipboard, khôngnhậplạimerchant/khôngrotate/khôngđổienv. Helperread-sepay-ipn.py chỉdùngtransportstdinstdoutgiữbímật, khôngchạydirectinoutputtools.
+- Đang xácnhận syntax/upload và cấu hìnhhiệndiệnboolean; khôngclaimIPNSePaykhớp trướcuserdán/lưu.
+
+03/12 pricingwizard: lintpháthiệnunusedLink/Building2 sauđổiUI, bỏimports. Commandchạytừfrontenddùngfrontend/srcsaidirERR092, khôngghiđượctệp, đãsửatừroot. Đangbrowser3steps.
+ERR-017: VPS khong co rg khi tra gia KH4; dung Python doc file cu the.
+
+03/12 ERR-017 tái diễn trang hợp đồng: rg positional glob Contracts* trả os error123. Đã đọc đúng Contracts.tsx và tìm bằng thư mục; không thay dữ liệu. Tra cứu tiếp dùng đường dẫn cụ thể hoặc -g.
+
+03/12 ERR-092 tái diễn hợp đồng: script tạo file dùng prefix frontend trong cwd frontend, FileNotFoundError; Prettier không tìm hai file. Đang sửa bằng cwd root, chạy lại checks; không đổi file ngoài task.
+
+03/12 ERR-017 Vite npm argument: npm run dev -- --port 5175 bị npm xử lý sai option, server lên5173. Dùng node frontend/node_modules/vite/bin/vite.js --host127.0.0.1 --port5175 trực tiếp; không đổi npm config.
+
+03/12 ERR-017 trang hợp đồng: port5175 đã có server, không khởi động thêm; dùng server hiện có để chạy fixture. Đã bỏ setActionError còn sót sau dọn state; xác nhận bằng typecheck/lint/browser bên dưới.
+
+## ERR-132 Trang mẫu hợp đồng: callback lưu trữ còn setter đã xóa —03/12/2026
+- Triệu chứng: browser fixture dừng ở xác nhận ngừng dùng, dialog không đóng.
+- Nguyên nhân: callback còn setActionError sau khi state đã bỏ. Đã xóa setter còn sót; đang chạy lại typecheck, lint và fixture. Không đổi API/DB.
 
 ERR-132 xác nhận: browser fixture1440/390 exit0, không pageerror; typecheck và ESLint targeted exit0. ERR-092 tạo file chạy lại từ workspace root thành công; Prettier đủ4file exit0. Tránh lặp: tìm toàn bộ callback tham chiếu state sau khi xóa state.
+Bien nhan thanh toan: ERR-013 verifier Vite 5186 page.goto cho load timeout 30s o route dau, chua den assertion. Thu lai voi domcontentloaded va locator cho trang.
+Bien nhan ERR-013: doi goto sang domcontentloaded, giu locator cho UI; rerun exit0 1440/390. Khong xac minh nguyen nhan tai nguyen load cham.
+
+03/12 overviewlive verifier bịthayđổibởitaskreceiptđồngthời, đòiUIreceiptchưa cóởdeploy nênfail ởbướcpaid; khôngphảilỗiluồngoverview. Tạoverifierchụpversionlive tại.run, khôngghiđèsourceReceiptđanglàm.
+
+03/12 ERR-129 user gửi ảnh Tổng quan dropdown hiện tên cá nhân. Source Dashboard và các bộ lọc đều dùng me.branch.name; đang đối chiếu dữ liệu runtime, đã hỏi tên chi nhánh đúng. ERR-017 đọc workspace.tsx/auth.py không tồn tại; chuyển tra cứu file inventory, không sửa code theo phỏng đoán.
+
+03/12 ERR-129 tên bộ lọc: user xác nhận tên đúng Khub. Đối chiếu PostgreSQL VPS thấy Branch.name lưu tên cá nhân; source Dashboard/Approvals/Schedule/Payroll và các bộ lọc dùng me.branch.name, API /me đọc Branch.name. Đã đổi đúng một branch sang Khub trong transaction/row lock, revision4→5, audit branch.rename.user_requested, backup tên cũ root-only trên server. Đọc lại session DB mới xác nhận committed name=Khub. Không đổi User.name, chi nhánh khác hoặc tên organization; không thay source/deploy. Người dùng tải lại trang để /me lấy tên mới. Chưa nghiệmthu phiên browser người dùng.
+
+03/12 sidebarverify inlineJSselectorquotingPowerShellSyntaxError(ERR094pattern), chuyểnfile.run/verify-sidebar-clean.cjs passpublic; khôngthaycodeproduction cho lỗi tool.
+
+ERR-129 bổ sung: một số bộ lọc Approvals/Payroll/RegistrationReview/OwnerApprovalsMobile render duy nhất current branch và disabled/no-op. Đổi sang BranchFilter lấy /branches (backend ownership), đổi context bằng X-Branch-ID hiện có và reload để xóa cache. Không đổi ô branch cố định của form đối tượng. Đang kiểm chứng.
+
+ERR-129 bộ lọc multi-branch xác nhận: typecheck/ESLint5file/diffcheck exit0; browser fixture1440/390 hiển thị2branch và chuyểncontext pass, no pageerror. ERR-017 đọc test_branches.py không tồn tại; không chạy test theo tên phỏng đoán, backend không thay.
+
+04/12 ERR-017 tra cứu shift_templates.py/templates.py không tồn tại: inventory và rg endpoint xác nhận nằm trong api.py; đọc code đúng trước triển khai.
+
+## ERR-133 Lưu cấu hình ca đăng ký trả409 khi tạo policy lần đầu —04/12/2026
+PostgreSQL suite 2pass1fail: PUT policy với shift_rules lần đầu trả409. Đang đối chiếu save: row mới add trước SELECT kiểm template khiến autoflush khi settings bắt buộc chưa gán. Sửa thứ tự validation trước add, chạy lại PostgreSQL để xác nhận.
+
+ERR-133 browser fixture409 trả detail trong khi api client đọc message, khiến thông báo generic; sửa fixture theo envelope thật {message}, không sửa API client. Lưu form vẫn giữ giá trị.
+
+ERR-133 lần2: PG worker daily không chốt vì query chỉ period.start_at>now; daily cuối tuần lúc start đã qua. Sửa chọn period.end_at>now. Visual screenshot thấy modal vẫn rộng1100 vì .modal.wide global đè width; tăng specificity scoped và kiểm computed width trước screenshot.
+
+04/12 ERR-084 lint test registration mới E702 nhiều statement/line; Ruff format tách dòng. Chạy lại lint sau format. PostgreSQL3tests đãpass sau sửa autoflush và worker.
+
+04/12 ERR-013 browser registration sau HMR: heading không có trong5s trước tương tác; chưa kết luận product. Tăng chờ boot30s và diagnostic pageerror/url nếu lặp; không đổi assertion chức năng.
+
+## ERR-134 Bảng chấm công còn phân trang trái ảnh tham chiếu —04/12/2026
+- Trạng thái: đang sửa. Ảnh người dùng yêu cầu danh sách không phân trang; AttendanceCalendar.tsx hiện có page state, thanh Trước/Sau và chỉ tải 20 nhân viên.
+- Nguyên nhân xác minh: UI dùng trực tiếp một trang API /attendance-calendar. Sửa UI tải lần lượt đủ trang API theo bộ lọc rồi hiển thị chung, giữ API/RBAC hiện có.
+- ERR-017 tái diễn cùng lượt: rg positional glob Attendance* trên PowerShell trả os error123; chuyển inventory rg --files và đọc đường dẫn cụ thể.
+
+04/12 ERR-017 thêm link mẫu ca: replacement không khớp JSX xuống dòng nên ESLint báo unused Link; thay đúng đoạn đã đọc, rerun lint. Không thay nguồn dữ liệu.
 
 ## ERR-133 Lưu policy mới và worker đăng ký hàng ngày —04/12/2026
 - PostgreSQL suite banđầu2pass1fail: policy mới add trước SELECT template gây autoflush settingsNULL→409. Dời kiểm tra template trước add; test ghi/đọc template pass.
@@ -1923,5 +2055,21 @@ ERR-132 xác nhận: browser fixture1440/390 exit0, không pageerror; typecheck 
 - Tránh lặp: validate foreign keys trước tạo row chưa đủ NOTNULL; test recurring daily khi period.start đã qua; cô lập CSS mới và so computed width/ảnh thật.
 
 04/12 registration final: npm run typecheck exit0; ESLint BranchFilter/RegistrationReview/RegistrationPolicyForm exit0; Ruff và scoped staged diffcheck exit0. Browser fullwidth1920/390 đãxem, PG6pass. Push scope gồm bộ lọc chi nhánh từtasktrước; không lấy subscription/payment/secret/env đangworktree.
+
+04/12 ERR-013 gitpush phiên15710 mất process trước lấy kết quả; ls-remote vẫn5accc46 khác local075a52d, chưa gọi push thành công. Chạy lại push và kiểm remote hash.
+
+## ERR-134 Bảng chấm công còn phân trang trái ảnh tham chiếu —04/12/2026
+- Nguyên nhân xác minh: AttendanceCalendar tải một trang 20 nhân viên và hiện Trước/Sau. Sửa frontend gom đủ các trang API (100 mỗi request), hiển thị bảng chung, STT liên tục, giữ bộ lọc và duyệt công.
+- Kiểm chứng đang chạy. Lượt browser đầu ERR_CONNECTION_REFUSED vì Vite5175 chưa chạy; khởi động đúng Vite trước rerun, không đổi cấu hình sản phẩm.
+- ERR-017 tái diễn: positional glob Attendance* PowerShell lỗi123 và tra đường dẫn docs từ cwd frontend lỗi3; dùng file cụ thể/cwd root.
+
+04/12 subscription: browser verifier local5175 ERR_HTTP_RESPONSE_CODE_FAILURE trước assertion; chưa xác minh nguyên nhân, chưa claim browser pass. Đang kiểm tra Vite và chạy lại.
+
+
+## ERR-134 Bảng chấm công còn phân trang trái ảnh tham chiếu —04/12/2026
+- Nguyên nhân: AttendanceCalendar chỉ tải một trang20nhân viên và hiện Trước/Sau. Đã bỏ pager UI, tải đủ từng trang API100 rồi hiển thị bảng chung/STT liên tục, giữ bộ lọc và duyệt công.
+- Xác nhận: TypeScript và ESLint targeted exit0; browser fixture1440/390 hiển thị125người, tải trang API2, lọc/reset, không pager/pageerror. Evidence: docs/verification/attendance-no-pagination-2026-12-04/results.json. Backend/RBAC không đổi.
+- Lượt kiểm đầu ERR_CONNECTION_REFUSED/HTTP_RESPONSE_CODE_FAILURE do server5175 không sẵn sàng/không phục vụ frontend; mở Vite tại frontend trên5188, rerun pass. ERR-017/092 tái diễn glob Attendance* và cwd khi đọc docs/ESLint; dùng đường dẫn cụ thể và cwd frontend, lint rerun pass.
+- Tránh lặp: bỏ pager phải tải đủ dữ liệu sau giới hạnAPI; kiểm dataset lớn hơn100 và server đúng trước fixture.
 
 04/12 subscription browser local5175: ERR_HTTP_RESPONSE_CODE_FAILURE rồi ERR_CONNECTION_REFUSED trước assertion. Khởiđộng lại Vite từ frontend bằng node node_modules/vite/bin/vite.js --host127.0.0.1 --port5175 (các option có khoảng trắng); rerun scripts/verify-subscription-payments.mjs exit0 desktop1440/mobile390. Nguyên nhân HTTPfailure banđầu chưa xácminh; refused xácnhận server không lắngnghe. Tránhlặp: giữ Vite chạy và đợi ready trước verifier.

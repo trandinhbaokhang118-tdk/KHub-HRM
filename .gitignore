@@ -60,3 +60,6 @@ playwright-report/
 
 /frontend/android/app/google-services.json
 *.jks
+
+# Local Vite dependency cache
+/.vite/
