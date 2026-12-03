@@ -10,9 +10,9 @@ const chapters = [
     kind: "team",
   },
   {
-    title: "Lắng nghe giờ rảnh",
+    title: "Đăng ký thời gian rảnh",
     actor: "02 · CHUẨN BỊ",
-    text: "Trước mỗi tuần, nhân viên gửi khoảng rảnh và nguyện vọng. Quản lý có căn cứ để cân đối nhu cầu của quán với thời gian của mỗi người.",
+    text: "Trước mỗi tuần, nhân viên đăng ký thời gian rảnh và nguyện vọng. Quản lý có căn cứ để cân đối nhu cầu của quán với thời gian của mỗi người.",
     result: "Sẵn sàng dữ liệu để phân công",
     kind: "availability",
   },
@@ -24,9 +24,9 @@ const chapters = [
     kind: "schedule",
   },
   {
-    title: "Cùng nhau vào nhịp",
+    title: "Giao việc và kiểm tra kết quả",
     actor: "04 · VẬN HÀNH",
-    text: "Từ mở quán đến cuối ca, mỗi checklist có người phụ trách. Nhân viên hoàn tất, quản lý kiểm tra; nghỉ và đổi ca đi qua luồng duyệt riêng.",
+    text: "Quản lý giao công việc và checklist theo ca cho từng nhân viên. Nhân viên cập nhật tiến độ, gửi kết quả; quản lý kiểm tra và xác nhận hoàn thành.",
     result: "Công việc được theo dõi đến bước kiểm tra",
     kind: "tasks",
   },
@@ -203,10 +203,6 @@ export function WorkforceStory() {
           </button>
         ))}
       </div>
-      <p className="wf-art-caption">
-        Ảnh minh họa tạo bằng AI · Không phải khách hàng hoặc dữ liệu vận hành
-        thực tế
-      </p>
     </div>
   );
 }

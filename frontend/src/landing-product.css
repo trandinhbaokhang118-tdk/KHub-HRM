@@ -750,7 +750,7 @@
 .wf-hero-visual {
   min-width: 0;
   position: relative;
-  padding-bottom: 48px;
+  padding-bottom: 0;
 }
 .wf-hero-visual > .wf-art {
   aspect-ratio: 1.25;

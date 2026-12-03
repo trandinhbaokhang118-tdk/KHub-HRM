@@ -28,7 +28,6 @@ import {
   ChevronDown,
   ClipboardCheck,
   Clock3,
-  ShieldCheck,
   UsersRound,
   WalletCards,
 } from "lucide-react";
@@ -220,13 +219,6 @@ export function LandingProduct({
             kind="team"
             label="Minh họa đội ngũ cùng chuẩn bị kế hoạch vận hành quán"
           />
-          <div className="wf-hero-caption">
-            <span>{home.banner_caption}</span>
-            <small className="wf-photo-disclosure">
-              Ảnh minh họa tạo bằng AI
-            </small>
-            <strong>{home.banner_title}</strong>
-          </div>
         </div>
       </section>
     ),
@@ -315,14 +307,6 @@ export function LandingProduct({
             </p>
           </div>
           <WorkforceStory />
-          <div className="hrm-workflow-note">
-            <ShieldCheck size={22} aria-hidden="true" />
-            <p>
-              <strong>Giờ phân ca không phải giờ tính lương.</strong> Chỉ công
-              thực tế đã được duyệt mới dùng để lập lương cơ bản. Sự cố và giải
-              trình được theo dõi riêng.
-            </p>
-          </div>
         </div>
       </section>
     ),
