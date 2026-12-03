@@ -1,0 +1,27 @@
+{
+  "scope": "Browser API fixture; no real database writes or publication",
+  "results": [
+    {
+      "width": 1440,
+      "filter": true,
+      "pagination": true,
+      "preview": true,
+      "copy": true,
+      "archive": true,
+      "library": true,
+      "noPageOverflow": true,
+      "errors": []
+    },
+    {
+      "width": 390,
+      "filter": true,
+      "pagination": true,
+      "preview": true,
+      "copy": true,
+      "archive": true,
+      "library": true,
+      "noPageOverflow": true,
+      "errors": []
+    }
+  ]
+}

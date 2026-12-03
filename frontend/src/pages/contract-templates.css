@@ -1,0 +1,149 @@
+.contract-templates-page {
+  min-width: 0;
+}
+.ct-toolbar,
+.ct-filters,
+.ct-create,
+.ct-pagination,
+.ct-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ct-toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+}
+.ct-filters {
+  padding: 7px;
+  background: #f4f5f7;
+  border-radius: 9px;
+  flex-wrap: wrap;
+}
+.ct-filters select,
+.ct-filters input {
+  width: auto;
+  min-width: 180px;
+  height: 42px;
+  background: white;
+  border: 1px solid #cdd5df;
+  border-radius: 6px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.ct-filters input {
+  min-width: 150px;
+  width: 175px;
+}
+.contract-templates-page .button {
+  min-height: 38px;
+  border-radius: 6px;
+}
+.contract-templates-page .record-table-wrap {
+  margin: 0;
+  border-radius: 9px;
+  border-color: #e9ebef;
+}
+.contract-templates-page .record-table {
+  min-width: 960px;
+}
+.contract-templates-page .record-table th {
+  background: #f7f8fa;
+  padding: 18px 16px;
+}
+.contract-templates-page .record-table td {
+  padding: 17px 16px;
+  vertical-align: middle;
+  height: 68px;
+  border-color: #f0f1f4;
+}
+.contract-templates-page .record-table tbody tr:nth-child(even) {
+  background: #fcfcfd;
+}
+.contract-templates-page .record-table th:first-child,
+.contract-templates-page .record-table td:first-child {
+  min-width: 48px;
+  width: 5%;
+}
+.contract-templates-page .record-table th:nth-child(2) {
+  width: 40%;
+}
+.ct-active {
+  color: #238528;
+  white-space: nowrap;
+}
+.ct-inactive {
+  color: #687180;
+  white-space: nowrap;
+}
+.ct-actions {
+  flex-wrap: nowrap;
+}
+.ct-actions .button {
+  min-width: 36px;
+  padding: 7px;
+  border: 1px solid #0874c9;
+  color: #0874c9;
+  background: #fff;
+}
+.ct-actions .ct-archive {
+  border-color: #da4444;
+  color: #c52e2e;
+}
+.ct-pagination {
+  justify-content: flex-end;
+  margin-top: 14px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.ct-pagination select {
+  width: auto;
+  padding: 6px;
+}
+.ct-library {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ct-library article {
+  border: 1px solid #e0e5eb;
+  padding: 16px;
+  border-radius: 8px;
+}
+.ct-library h3 {
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+.ct-library p,
+.ct-library a {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.ct-library article > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+@media (max-width: 700px) {
+  .ct-filters,
+  .ct-create {
+    width: 100%;
+  }
+  .ct-filters select,
+  .ct-filters input {
+    flex: 1;
+    min-width: 140px;
+  }
+  .ct-create .button {
+    flex: 1;
+  }
+  .ct-library {
+    grid-template-columns: 1fr;
+  }
+  .ct-actions .button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

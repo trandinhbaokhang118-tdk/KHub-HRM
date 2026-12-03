@@ -1907,3 +1907,10 @@ ERR-123: SVG đã thay cho vi/zh/ko, giữ SVG en. Prettier, ESLint LanguageFlag
 03/12 compact verifier: npmargumentforward sinh thêm positional127.0.0.1 làmViterootsai/HTTPfailure; dừng đúngprocess và chạy nodevite --host127.0.0.1. Fixture kiểm open bằngtruthiness lỗi vì emptyattribute; sửahasAttribute. PrettiercheckCSSfailformat đãwrite. Đangchốtchecks.
 
 03/12 xóacopyGoogle: localbrowser5sexpect dừngloading authrefresh, chưa chứngminhUIfail; chuyểnverifydeploy saubuild và đợiload. ESLintAuth exit0.
+
+03/12 ERR-017 hợp đồng: positional glob Windows lỗi123; tra cứu lại bằng file cụ thể thành công. ERR-092 tạo file sai cwd frontend được sửa bằng root. Vite port5175 có server, dùng server hiện hữu.
+
+## ERR-132 Callback ngừng dùng mẫu còn setter đã xóa —03/12/2026
+Browser fixture dialog không đóng do setActionError còn trong callback; xóa setter dư.
+
+ERR-132 xác nhận: browser fixture1440/390 exit0, không pageerror; typecheck và ESLint targeted exit0. ERR-092 tạo file chạy lại từ workspace root thành công; Prettier đủ4file exit0. Tránh lặp: tìm toàn bộ callback tham chiếu state sau khi xóa state.
