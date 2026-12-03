@@ -214,7 +214,7 @@ export function SubscriptionPage() {
                 setStep(1);
                 setAccepted(false);
               } else if (step === 3) {
-                setStep(1);
+                setStep(0);
                 setSelected(null);
                 setCheckout(null);
                 nav(`/branches/${branchId}/subscription`);
@@ -341,13 +341,16 @@ export function SubscriptionPage() {
           <h1>Gói thuê bao {selected.name}</h1>
           <div className="subscription-grid">
             {[1, 3, 6, 12].map((duration) => (
-              <article className="subscription-card" key={duration}>
+              <article
+                className={`subscription-card subscription-term-card${duration === 12 ? " is-featured" : ""}`}
+                key={duration}
+              >
                 <div className="subscription-package" aria-hidden="true">
                   <Package size={44} />
                   <span>KHub</span>
                 </div>
                 <h2>
-                  {duration} tháng sử dụng gói {selected.name}
+                  Gói {selected.name} · {duration} tháng sử dụng
                 </h2>
                 <div className="subscription-price">
                   {formatPrice(selected.monthlyPrice * duration)}

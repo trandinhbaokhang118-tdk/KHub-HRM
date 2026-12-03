@@ -1923,3 +1923,5 @@ ERR-132 xác nhận: browser fixture1440/390 exit0, không pageerror; typecheck 
 - Tránh lặp: validate foreign keys trước tạo row chưa đủ NOTNULL; test recurring daily khi period.start đã qua; cô lập CSS mới và so computed width/ảnh thật.
 
 04/12 registration final: npm run typecheck exit0; ESLint BranchFilter/RegistrationReview/RegistrationPolicyForm exit0; Ruff và scoped staged diffcheck exit0. Browser fullwidth1920/390 đãxem, PG6pass. Push scope gồm bộ lọc chi nhánh từtasktrước; không lấy subscription/payment/secret/env đangworktree.
+
+04/12 subscription browser local5175: ERR_HTTP_RESPONSE_CODE_FAILURE rồi ERR_CONNECTION_REFUSED trước assertion. Khởiđộng lại Vite từ frontend bằng node node_modules/vite/bin/vite.js --host127.0.0.1 --port5175 (các option có khoảng trắng); rerun scripts/verify-subscription-payments.mjs exit0 desktop1440/mobile390. Nguyên nhân HTTPfailure banđầu chưa xácminh; refused xácnhận server không lắngnghe. Tránhlặp: giữ Vite chạy và đợi ready trước verifier.

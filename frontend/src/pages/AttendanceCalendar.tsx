@@ -49,7 +49,6 @@ export function AttendanceCalendar() {
     [search, setSearch] = useState(""),
     [department, setDepartment] = useState(""),
     [filters, setFilters] = useState({ q: "", department_id: "" }),
-    [page, setPage] = useState(1),
     [view, setView] = useState("detail"),
     [legend, setLegend] = useState(false),
     [legacy, setLegacy] = useState(false),
@@ -61,11 +60,31 @@ export function AttendanceCalendar() {
     [record, setRecord] = useState<RecordItem | null>(null),
     [photo, setPhoto] = useState<{ mime: string; base64: string } | null>(null);
   const query = useQuery({
-    queryKey: ["attendance-calendar", me.branch.id, week, filters, page],
-    queryFn: () =>
-      api<Calendar>(
-        `/attendance-calendar?week=${week}&page=${page}&${new URLSearchParams(filters)}`,
-      ),
+    queryKey: ["attendance-calendar", me.branch.id, week, filters],
+    queryFn: async () => {
+      // Keep the bounded API, but show every matching employee in one table.
+      const params = new URLSearchParams({
+        ...filters,
+        week,
+        page_size: "100",
+      });
+      const result = await api<Calendar>(
+        `/attendance-calendar?${params}&page=1`,
+      );
+      const items = [...result.items];
+      for (let page = 2; items.length < result.total; page += 1) {
+        const next = await api<Calendar>(
+          `/attendance-calendar?${params}&page=${page}`,
+        );
+        if (!next.items.length) {
+          throw new Error(
+            "Danh sách nhân viên đã thay đổi. Vui lòng tải lại bảng chấm công.",
+          );
+        }
+        items.push(...next.items);
+      }
+      return { ...result, items };
+    },
     refetchInterval: 15000,
   });
   const branches = useQuery({
@@ -115,7 +134,6 @@ export function AttendanceCalendar() {
             e.preventDefault();
             setWeek(draftWeek);
             setFilters({ q: search.trim(), department_id: department });
-            setPage(1);
           }}
         >
           <WeeklyPicker value={draftWeek} onChange={setDraftWeek} />
@@ -220,7 +238,7 @@ export function AttendanceCalendar() {
             <tbody>
               {query.data?.items.map((person, index) => (
                 <tr key={person.id}>
-                  <td>{(page - 1) * 20 + index + 1}</td>
+                  <td>{index + 1}</td>
                   <td>
                     <span className="weekly-person">{person.name}</span>
                     <small>{person.code}</small>
@@ -274,24 +292,7 @@ export function AttendanceCalendar() {
           )}
         </div>
       )}
-      <div className="weekly-pagination list-pagination">
-        <Button
-          variant="secondary"
-          disabled={page === 1}
-          onClick={() => setPage(page - 1)}
-        >
-          Trước
-        </Button>
-        <span>
-          Trang {page} · Tổng {query.data?.total || 0}
-        </span>
-        <Button
-          variant="secondary"
-          disabled={page * 20 >= (query.data?.total || 0)}
-          onClick={() => setPage(page + 1)}
-        >
-          Sau
-        </Button>
+      <div className="weekly-attendance-actions">
         <Button variant="secondary" onClick={() => setLegacy(true)}>
           Duyệt công và lịch sử
         </Button>

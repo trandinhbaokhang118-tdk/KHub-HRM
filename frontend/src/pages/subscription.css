@@ -671,3 +671,13 @@
 .subscription-term-selection > .subscription-grid {
   margin-top: 32px;
 }
+
+.subscription-term-selection .subscription-term-card {
+  min-height: 360px;
+}
+.subscription-term-card .subscription-package {
+  margin-bottom: 22px;
+}
+.subscription-term-card.is-featured .subscription-price {
+  color: #425bff;
+}
