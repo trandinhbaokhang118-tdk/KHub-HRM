@@ -98,7 +98,7 @@ def login(data: s.Login, request: Request, response: Response, db=Depends(get_db
     if not user or not ok or not user.active:
         raise HTTPException(401, "Tài khoản hoặc mật khẩu không đúng.")
     verified = False
-    if user.mfa_secret and mfa_login_required():
+    if user.mfa_secret and mfa_login_required(user.role):
         from .mfa import consume
 
         if not data.otp:
@@ -197,34 +197,34 @@ def revoke_account_invitation(eid: str, user=Depends(manager), db=Depends(get_db
 def owner_register(
     data: s.OwnerRegister, request: Request, response: Response, db=Depends(get_db)
 ):
-    origin_check(request)
-    auth_limit(request, "register-owner-account", data.login)
-    if db.scalar(select(m.User.id).where(m.User.login == data.login)):
-        raise HTTPException(
-            409, "Email đã được sử dụng. Vui lòng đăng nhập hoặc chọn email khác."
-        )
+    from .owner_email_verification import start
+
+    return start(data, request, db)
+
+
+def provision_owner(db, login, password_hash, owner_name=None, company_name=None):
     # The transaction owns every new record; no caller-supplied role or branch.
     branch = m.Branch(name="Chi nhánh mới", onboarding_pending=True, demo=False)
     db.add(branch)
     db.flush()
     user = m.User(
         branch_id=branch.id,
-        login=data.login,
-        password_hash=hasher.hash(data.password),
+        login=login,
+        password_hash=password_hash,
         role="owner",
-        name=data.owner_name or data.login,
+        name=owner_name or login,
     )
     db.add(user)
     db.flush()
     organization = m.Organization(
-        owner_id=user.id, name=data.company_name or "Doanh nghiệp mới"
+        owner_id=user.id, name=company_name or "Doanh nghiệp mới"
     )
     db.add(organization)
     db.flush()
     branch.organization_id = organization.id
     db.add(m.BranchOwnership(branch_id=branch.id, user_id=user.id))
     svc.audit(db, user, "auth.owner.register", organization.id)
-    return tokens(db, user, response, request=request)
+    return user
 
 
 @router.post("/auth/register", status_code=201)
@@ -403,7 +403,7 @@ def me(user=Depends(actor), db=Depends(get_db)):
         },
         "legacy_management": bool(getattr(user, "_legacy_management", False)),
         "mfa_enabled": bool(user.mfa_secret),
-        "mfa_required": mfa_login_required(),
+        "mfa_required": mfa_login_required(user.role),
         "mfa_verified": bool(getattr(user, "_mfa_verified", False)),
         "employee_id": emp.id if emp else None,
         "branch": {

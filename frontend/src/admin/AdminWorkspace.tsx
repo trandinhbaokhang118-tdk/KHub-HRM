@@ -1,3 +1,5 @@
+import { AdminAttention } from "./AdminAttention";
+import { AdminBranchMetrics } from "./AdminBranchMetrics";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { api } from "../api";
@@ -91,11 +93,11 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
       security={
         <>
           {security}
-          <AccountSecurityPage />
           <AdminCapabilities />
         </>
       }
       usersContent={<AdminAccounts />}
+      attentionContent={<AdminAttention />}
       overviewContent={<AdminAccountOverview />}
       revenueSummary={<AdminAnalytics />}
       revenueContent={<AdminRevenue />}
@@ -103,7 +105,6 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
         <>
           <AdminBackup />
           <AdminOperations />
-          <AdminSettings mode="backup" />
         </>
       }
       settingsContent={<AdminSettings mode="settings" />}
@@ -116,12 +117,41 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
         </>
       }
       organizationContent={<OrganizationsPage admin />}
-      branchContent={
-        <>
-          <AdminBranches />
-          <AdminRegistrations branches={branches.data || []} />
-        </>
-      }
+      branchContent={<AdminBranches />}
+      extraSections={{
+        "branch-staff": (
+          <AdminBranchMetrics
+            key="staff"
+            branches={branches.data || []}
+            metric="staff"
+          />
+        ),
+        "branch-recruitment": (
+          <AdminBranchMetrics
+            key="recruitment"
+            branches={branches.data || []}
+            metric="recruitment"
+          />
+        ),
+        "branch-schedule": (
+          <AdminBranchMetrics
+            key="schedule"
+            branches={branches.data || []}
+            metric="schedule"
+          />
+        ),
+        "branch-tasks": (
+          <AdminBranchMetrics
+            key="tasks"
+            branches={branches.data || []}
+            metric="tasks"
+          />
+        ),
+        trends: <AdminAnalytics />,
+        registrations: <AdminRegistrations branches={branches.data || []} />,
+        sessions: <AccountSecurityPage />,
+        "backup-policy": <AdminSettings mode="backup" />,
+      }}
     />
   );
 }

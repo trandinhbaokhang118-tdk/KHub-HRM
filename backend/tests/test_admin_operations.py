@@ -174,3 +174,53 @@ def test_admin_crud_contract_rejects_coercion_role_fields_and_foreign_origin(fix
     )
     assert client.get("/api/v1/admin/accounts").json()["items"][0]["version"] == 1
     client.close()
+
+
+def test_branch_operations_reports_only_selected_branch(fixture):
+    client, _ = admin_client(fixture["branch"])
+    path = f"/api/v1/admin/branch-operations/{fixture['branch']}"
+    assert fixture["clients"]["manager"].get(path).status_code == 403
+    assert fixture["clients"]["alice"].get(path).status_code == 403
+    with SessionLocal.begin() as db:
+        other = m.Branch(name="Isolated reporting test")
+        db.add(other)
+        db.flush()
+        other_id = other.id
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.json()["staff"] == {"active": 3}
+    assert sum(response.json()["employment"].values()) == 3
+    assert sum(response.json()["departments"].values()) == 3
+    assert response.json()["schedule"] == {"open": 1}
+    assert client.get(f"/api/v1/admin/branch-operations/{other_id}").json() == {
+        "staff": {},
+        "employment": {},
+        "departments": {},
+        "recruitment": {},
+        "schedule": {},
+        "tasks": {},
+    }
+    assert client.get("/api/v1/admin/branch-operations/missing").status_code == 404
+    client.close()
+
+
+def test_admin_attention_scope_and_empty_counts(fixture):
+    client, _ = admin_client(fixture["branch"])
+    path = "/api/v1/admin/attention"
+    assert fixture["clients"]["manager"].get(path).status_code == 403
+    assert fixture["clients"]["alice"].get(path).status_code == 403
+    response = client.get(path)
+    assert response.status_code == 200
+    row = next(
+        item for item in response.json()["branches"] if item["id"] == fixture["branch"]
+    )
+    assert (row["shortages"], row["approvals"], row["contracts"]) == (0, 0, 0)
+    assert set(row) == {
+        "id",
+        "name",
+        "organization",
+        "shortages",
+        "approvals",
+        "contracts",
+    }
+    client.close()

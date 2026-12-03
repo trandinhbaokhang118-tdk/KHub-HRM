@@ -31,16 +31,12 @@
   min-width: 40px;
   padding: 0;
   border-radius: 0;
-  box-shadow: none;
   font-size: 14px;
 }
 .admin-shared-pagination .page-navigation > span {
   min-height: 34px;
   min-width: 70px;
   font-size: 14px;
-}
-.admin-shared-pagination .page-navigation > * + * {
-  box-shadow: inset 1px 0 0 #d7e0eb;
 }
 @media (max-width: 540px) {
   .admin-shared-pagination.list-pagination {
@@ -94,6 +90,24 @@
   width: 40px;
   min-width: 40px;
   border-radius: 0;
+  font-size: 20px;
+  font-weight: 650;
+  color: #294561;
+}
+.ac-root .admin-shared-pagination .page-navigation > button:disabled {
+  color: #667890;
+  opacity: 1;
+  background: #f7f9fc;
+}
+.ac-root
+  .admin-shared-pagination
+  .page-navigation
+  > button:hover:not(:disabled) {
+  background: #e9f1fa;
+}
+.ac-root .admin-shared-pagination .page-navigation > * + *,
+.ac-root .admin-shared-pagination .page-size-summary > span {
+  box-shadow: inset 1px 0 0 #d7e0eb;
 }
 .ac-root .admin-shared-pagination .page-navigation > span {
   width: 70px;

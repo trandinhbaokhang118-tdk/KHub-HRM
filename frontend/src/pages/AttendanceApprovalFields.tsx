@@ -10,6 +10,7 @@ import type { Approval } from "../types";
 export function AttendanceApprovalFields({ item }: { item: Approval }) {
   const { me } = useWorkspace();
   const [convert, setConvert] = useState(false);
+  const [overtime, setOvertime] = useState(false);
   const policy = useQuery({
     queryKey: ["attendance-device-policy", me.branch.id],
     queryFn: () =>
@@ -35,9 +36,61 @@ export function AttendanceApprovalFields({ item }: { item: Approval }) {
         </select>
       </Field>
       <label className="aaf-toggle">
-        <input type="checkbox" role="switch" disabled />
-        Tăng ca <small>Chưa phân loại trong đề nghị này</small>
+        <input
+          type="checkbox"
+          role="switch"
+          name="overtime"
+          checked={overtime}
+          onChange={(e) => setOvertime(e.target.checked)}
+          aria-controls="attendance-overtime-fields"
+          aria-expanded={overtime}
+        />
+        Tăng ca
       </label>
+      {overtime && (
+        <div id="attendance-overtime-fields" className="aaf-overtime">
+          <div className="aaf-grid">
+            <Field label="Chọn kiểu tính lương *">
+              <select
+                name="overtime_pay_type"
+                defaultValue="percentage"
+                required
+              >
+                <option value="percentage">Phần trăm lương</option>
+              </select>
+            </Field>
+            <Field label="Phần trăm lương *">
+              <div className="aaf-percent">
+                <input
+                  aria-label="Phần trăm lương"
+                  name="overtime_percent"
+                  type="number"
+                  min={1}
+                  max={1000}
+                  step={1}
+                  defaultValue={100}
+                  required
+                />
+                <span>%</span>
+              </div>
+            </Field>
+          </div>
+          <label className="aaf-toggle">
+            <input
+              type="checkbox"
+              name="overtime_taxable"
+              role="switch"
+              defaultChecked
+            />
+            Tính vào thu nhập chịu thuế TNCN
+          </label>
+          <small>
+            Áp dụng cho toàn bộ khoảng công được duyệt của đề nghị này. Hệ số
+            tăng ca thay hệ số lương chung cho khoảng công này; không cộng
+            chồng. Chỉ phân loại TNCN, chưa tự tính thuế.
+          </small>
+        </div>
+      )}
       <div className="aaf-grid">
         <Field label="Giờ bắt đầu *">
           <input type="time" readOnly value={clock(item.start_at)} />
@@ -53,8 +106,8 @@ export function AttendanceApprovalFields({ item }: { item: Approval }) {
       )}
       <p className="aaf-note">
         <AlertTriangle size={19} />
-        Giờ công được ghi nhận theo đề nghị sau khi hoàn tất duyệt. Muốn đổi
-        thời gian, cần gửi lại đề nghị đúng trước khi duyệt.
+        Giờ công được ghi nhận sau khi hoàn tất duyệt. Quy đổi giờ chỉ có hiệu
+        lực khi cơ sở cho phép, có giải trình và được duyệt ở bước cuối.
       </p>
       <Field label="Nhân viên cần bổ sung *">
         <div className="aaf-employee">

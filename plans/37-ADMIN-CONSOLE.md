@@ -32,3 +32,18 @@ Theo ảnh: thiết kế lại AdminRevenue ở overview và trang sổ thu; th�
 ## AC06 — Dashboard xu hướng ưu tiên biểu đồ —02/12/2026
 Theo yêu cầu trực tiếp: đặt biểu đồ gross/reversal/net lên đầu trước KPI; bộ chọn ngày/tháng/quý/năm theoHCM, polling60s có toggle/refresh/cậpnhật timestamp; số và% tănggiảm so kỳtrước, nhậnđịnh theo dữliệu, nền thẻ khácmàu và badgewhite. API /admin/analytics readonly tổnghợp SQL theohour/day/month, periodUTC+7[start,end), partial so cùngcalendarposition capmonthend, null% khi base<=0; future buckets đánhnhãn chưađến thay vì kếtluận0. Totalsusers employee+owner khôngadmin/currentactive vàshareowners; chưaaccountcreationhistory nên khôngfakegrowthuser. KHubinternal khôngđạidiệnthịtrường.
 AdminAnalytics/AdminConsole/AdminWorkspace/AdminDataCharts và admin_analytics.py/main cùngtests/verifier. Khôngmigration/schema/ghi dữliệu/nguồnngoài. Primarychartload independent metadata; secondaryIntersectionObserver, countuprAF850ms onlydata, reducedmotion immediate, screenshotfixture sốminhhọa. Acceptance PGboundary/leap/partial/auth, browser390/1440mode/delta/zero/future/keyboard/errorretry/nooverflow, types/lint/format. Thực tế STATUS.
+
+## AC07 — Điều hành liên doanh nghiệp
+
+Kiểm kê từ sidebar owner và plan32/44. Admin hiện có danh mục doanh nghiệp/cơ sở, tài khoản, quyền theo cơ sở, đăng ký ca, thu phí nền tảng, báo cáo, nhật ký, cấu hình và sao lưu. Lộ trình mở rộng theo từng nhóm:
+
+| Nhóm owner | Mục điều hành admin dự kiến | Nguồn và tiêu chí |
+|---|---|---|
+| Nhân viên, tuyển dụng, hợp đồng, danh mục | Quy mô đội ngũ, tuyển dụng, hạn hợp đồng, danh mục theo cơ sở | Đếm theo trạng thái; chi tiết theo tài nguyên và quyền riêng |
+| Lịch, chấm công, yêu cầu | Ca thiếu người, đăng ký, ngoại lệ, yêu cầu chờ | Phân biệt lịch phân công với công thực đã duyệt; giữ kiểm tra xung đột và audit |
+| Công việc, truyền thông | Tiến độ, quá hạn, phạm vi thông báo | Tổng hợp theo cơ sở và kỳ, giữ quy trình phê duyệt |
+| Lương, cấu hình lương, báo cáo | Kỳ lương, trạng thái chốt, chi phí lao động | Chỉ công đã duyệt dùng tính lương; truy cập tài chính cá nhân cần chính sách riêng |
+| Thiết lập doanh nghiệp | Chính sách, cấu hình theo doanh nghiệp/cơ sở | Version, lý do, audit và kiểm tra scope cho từng thao tác |
+| Nền tảng | Thu phí, tài khoản chủ, quyền, thương hiệu, backup | Sổ thu hiện có một nguồn phí dịch vụ; chỉ thêm nguồn và biểu đồ khi có ledger phân loại thật |
+
+Triển khai theo thứ tự: nhóm sidebar và tách màn hiện có → tổng hợp liên doanh nghiệp có chọn scope → quyền đọc và ghi từng tài nguyên → nghiệm thu PostgreSQL theo role, đối tượng, audit và giao dịch đồng thời. Admin dùng định danh riêng, không mượn phiên owner. Dữ liệu lương, hợp đồng, sinh trắc cần chốt phạm vi đọc/ghi riêng theo ROLE-RULES. Mỗi mục mới chỉ đưa vào sidebar khi có luồng thật. UI dùng SF Pro Display với fallback hệ thống, xanh biển cho mục đang chọn và màu nút theo ý nghĩa thao tác.

@@ -44,7 +44,7 @@ class AccountStatusChange(m.Identity, Base):
 
 def platform_admin(request: Request, user=Depends(actor)):
     if user.role != "admin" or (
-        mfa_login_required()
+        mfa_login_required("admin")
         and (not user.mfa_secret or not getattr(user, "_mfa_verified", False))
     ):
         raise HTTPException(403, "Cần quyền quản trị nền tảng và xác thực MFA.")
@@ -112,7 +112,7 @@ class AccountStatus(Schema):
 def capabilities(user=Depends(platform_admin)):
     return {
         "role": "admin",
-        "mfa_required": mfa_login_required(),
+        "mfa_required": mfa_login_required("admin"),
         "resources": [
             {
                 "id": "accounts",
@@ -245,7 +245,7 @@ def account_status(
         not operator
         or not operator.active
         or operator.role != "admin"
-        or (mfa_login_required() and not operator.mfa_secret)
+        or (mfa_login_required("admin") and not operator.mfa_secret)
     ):
         raise HTTPException(403, "Quyền quản trị đã thay đổi.")
     require_live_session(db, user)
@@ -360,3 +360,148 @@ def operations(user=Depends(platform_admin), db=Depends(get_db)):
         },
         "generated_at": m.now(),
     }
+
+
+@router.get("/branch-operations/{branch_id}")
+def branch_operations(branch_id: str, user=Depends(platform_admin), db=Depends(get_db)):
+    """Return operational aggregates for one explicitly selected branch."""
+    if not db.get(m.Branch, branch_id):
+        raise HTTPException(404, "Không tìm thấy cơ sở.")
+
+    def counts(model, column):
+        statement = (
+            select(column, func.count())
+            .where(model.branch_id == branch_id)
+            .group_by(column)
+        )
+        return dict(db.execute(statement).all())
+
+    return {
+        "staff": {
+            "active" if active else "inactive": count
+            for active, count in counts(m.Employee, m.Employee.active).items()
+        },
+        "recruitment": counts(m.RecruitmentPost, m.RecruitmentPost.status),
+        "employment": dict(
+            db.execute(
+                select(m.Employee.employment_status, func.count())
+                .where(m.Employee.branch_id == branch_id, m.Employee.active.is_(True))
+                .group_by(m.Employee.employment_status)
+            ).all()
+        ),
+        "departments": dict(
+            db.execute(
+                select(
+                    func.coalesce(m.Department.name, "Chưa phân bộ phận"), func.count()
+                )
+                .outerjoin(
+                    m.Department,
+                    (m.Department.id == m.Employee.department_id)
+                    & (m.Department.branch_id == branch_id),
+                )
+                .where(m.Employee.branch_id == branch_id, m.Employee.active.is_(True))
+                .group_by(func.coalesce(m.Department.name, "Chưa phân bộ phận"))
+            ).all()
+        ),
+        "schedule": {
+            "open" if opened else "closed": count
+            for opened, count in counts(m.Period, m.Period.registration_open).items()
+        },
+        "tasks": counts(m.StaffTask, m.StaffTask.status),
+    }
+
+
+@router.get("/attention")
+def attention(user=Depends(platform_admin), db=Depends(get_db)):
+    """Branch-level counts for the operations dashboard."""
+    from datetime import timedelta, timezone
+
+    now = m.now()
+    hcm = timezone(timedelta(hours=7))
+    today = now.astimezone(hcm).replace(hour=0, minute=0, second=0, microsecond=0)
+    week_end = today + timedelta(days=7)
+    contract_end = today + timedelta(days=30)
+    branches = db.execute(
+        select(m.Branch.id, m.Branch.name, m.Organization.name)
+        .outerjoin(m.Organization, m.Organization.id == m.Branch.organization_id)
+        .where(m.Branch.active.is_(True))
+    ).all()
+    rows = {
+        bid: {
+            "id": bid,
+            "name": name,
+            "organization": org,
+            "shortages": 0,
+            "approvals": 0,
+            "contracts": 0,
+        }
+        for bid, name, org in branches
+    }
+    if rows:
+        for bid, count in db.execute(
+            select(m.ApprovalCase.branch_id, func.count())
+            .where(
+                m.ApprovalCase.branch_id.in_(rows), m.ApprovalCase.status == "pending"
+            )
+            .group_by(m.ApprovalCase.branch_id)
+        ):
+            rows[bid]["approvals"] = count
+        contract, revision = m.EmploymentContract, m.ContractRevision
+        for bid, count in db.execute(
+            select(contract.branch_id, func.count())
+            .join(
+                revision,
+                (revision.contract_id == contract.id)
+                & (revision.revision == contract.active_revision),
+            )
+            .where(
+                contract.branch_id.in_(rows),
+                contract.kind == "main",
+                contract.ended.is_(False),
+                revision.end_at >= now,
+                revision.end_at < contract_end,
+            )
+            .group_by(contract.branch_id)
+        ):
+            rows[bid]["contracts"] = count
+        allocated = {
+            (sid, rid): count
+            for sid, rid, count in db.execute(
+                select(
+                    m.Assignment.schedule_id, m.Assignment.requirement_id, func.count()
+                )
+                .join(
+                    m.ActiveAssignment,
+                    m.ActiveAssignment.assignment_id == m.Assignment.id,
+                )
+                .where(
+                    m.ActiveAssignment.branch_id.in_(rows),
+                    m.ActiveAssignment.end_at > now,
+                    m.ActiveAssignment.start_at < week_end,
+                )
+                .group_by(m.Assignment.schedule_id, m.Assignment.requirement_id)
+            ).all()
+        }
+        schedules = db.execute(
+            select(m.Period.branch_id, m.Schedule.id, m.Schedule.publication_snapshot)
+            .join(m.Schedule, m.Schedule.period_id == m.Period.id)
+            .where(
+                m.Period.branch_id.in_(rows),
+                m.Schedule.state == "published",
+                m.Period.end_at > now,
+                m.Period.start_at < week_end,
+            )
+        )
+        for bid, sid, snapshot in schedules:
+            for shift in (snapshot or {}).get("shifts", []):
+                if (
+                    datetime.fromisoformat(shift["end_at"]) <= now
+                    or datetime.fromisoformat(shift["start_at"]) >= week_end
+                ):
+                    continue
+                if any(
+                    req["headcount"] > allocated.get((sid, req["id"]), 0)
+                    for req in shift["requirements"]
+                ):
+                    rows[bid]["shortages"] += 1
+    return {"branches": list(rows.values())}

@@ -100,3 +100,4 @@ Trong 05–09/10: xác minh yêu cầu với GVHD, khảo sát 1–2 cơ sở n�
 [Khub HRM mobile](43-KHUB-HRM-MOBILE.md): giao diện nhân viên/chấm công điện thoại theo13ảnhthamchiếu, màu vàbốcụcKHub; kếtquảtheoSTATUS.
 
 30/11 native attendance đượcngườidùngủyquyền: Android/iOS Capacitor8.6.3 dự ánfrontend/android vàfrontend/ios, đọcWiFi bằngnativeAPI. Scope ngoại lệbaseline39PWA đượcghi ADR025. Chưa tựdeploy/domain/signing hoặc coiAPKshell thànhappchạythật. Vậnhành: docs/operations/MOBILE-WIFI-ATTENDANCE.md.
+[Cài đặt chủ cơ sở theo ảnh](44-OWNER-SETTINGS.md): sáu nhóm, cấu hình và các enforcement đã nối; phần chưa hỗ trợ/policy chờ xác nhận, bằng chứng ở STATUS.

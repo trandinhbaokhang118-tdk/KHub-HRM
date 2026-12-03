@@ -1,3 +1,4 @@
+import { OwnerEmailCode, type EmailVerification } from "./OwnerEmailCode";
 import { AccessError } from "./AccessError";
 import { LanguageFlag } from "../LanguageFlag";
 import { BrandLogo } from "../Brand";
@@ -10,7 +11,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  CircleX,
   LogIn,
   KeyRound,
   ShieldCheck,
@@ -109,25 +109,14 @@ function LoginCredential({ password = false }: { password?: boolean }) {
       </label>
       {password && (
         <div className="portal-floating-actions">
-          {value && (
-            <button
-              type="button"
-              aria-label="Xóa mật khẩu"
-              onClick={() => {
-                setValue("");
-                input.current?.focus();
-              }}
-            >
-              <CircleX size={19} />
-            </button>
-          )}
           <button
             type="button"
             aria-label={`${t(visible ? "Ẩn" : "Hiện")} ${label.toLocaleLowerCase("vi")}`}
             aria-pressed={visible}
-            onClick={() => setVisible(!visible)}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => setVisible((current) => !current)}
           >
-            {visible ? <Eye size={20} /> : <EyeOff size={20} />}
+            {visible ? <EyeOff size={20} /> : <Eye size={20} />}
           </button>
         </div>
       )}
@@ -172,7 +161,8 @@ function PasswordField({
         type="button"
         aria-label={`${t(visible ? "Ẩn" : "Hiện")} ${label.toLocaleLowerCase("vi")}`}
         aria-pressed={visible}
-        onClick={() => setVisible(!visible)}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => setVisible((current) => !current)}
       >
         {visible ? <EyeOff size={19} /> : <Eye size={19} />}
       </button>
@@ -215,6 +205,8 @@ export function AuthPage({
   }, []);
   const [loginFailure, setLoginFailure] = useState<number | null>(null);
   const [recovered, setRecovered] = useState(false);
+  const [emailVerification, setEmailVerification] =
+    useState<EmailVerification | null>(null);
   const [googleNotice, setGoogleNotice] = useState(false);
   const googleResult = new URLSearchParams(window.location.search).get(
     "google",
@@ -262,7 +254,7 @@ export function AuthPage({
       setToken(result.access_token);
       setActiveBranch("");
       navigate(
-        path === "/auth/register-owner"
+        path === "/auth/register-owner/verify"
           ? "/branches"
           : context
             ? `/availability${hash}`
@@ -391,7 +383,9 @@ export function AuthPage({
             <h1 id="portal-title">
               {mode === "login" && mfaRequired
                 ? t("Xác thực hai bước")
-                : t(content.title as AuthMessage)}
+                : mode === "register" && emailVerification
+                  ? "Nhập mã xác thực"
+                  : t(content.title as AuthMessage)}
             </h1>
             {mode !== "login" && mode !== "register" && (
               <p>{t(content.description as AuthMessage)}</p>
@@ -464,28 +458,45 @@ export function AuthPage({
                 </Link>
               </AccountForm>
             ))}
-          {mode === "register" && (
+          {mode === "register" &&
+            emailVerification &&
+            !employeeRegistration && (
+              <OwnerEmailCode
+                pending={emailVerification}
+                onBack={() => setEmailVerification(null)}
+                onVerify={(body) =>
+                  authenticate("/auth/register-owner/verify", body)
+                }
+              />
+            )}
+          {mode === "register" && !emailVerification && (
             <AccountForm
               label={t("Đăng ký")}
               onSubmit={async (f) => {
                 requireMatchingPasswords(f);
-                await authenticate(
-                  employeeRegistration
-                    ? "/auth/register"
-                    : "/auth/register-owner",
-                  {
-                    ...(employeeRegistration
-                      ? { invitation: f.get("invitation") }
-                      : companyDraft?.companyFlow === true
+                if (employeeRegistration) {
+                  await authenticate("/auth/register", {
+                    invitation: f.get("invitation"),
+                    login: f.get("login"),
+                    password: f.get("password"),
+                  });
+                } else {
+                  const result = await api<EmailVerification>(
+                    "/auth/register-owner",
+                    "POST",
+                    {
+                      login: f.get("login"),
+                      password: f.get("password"),
+                      ...(companyDraft?.companyFlow === true
                         ? {
                             company_name: companyDraft.companyName,
                             owner_name: companyDraft.ownerName,
                           }
                         : {}),
-                    login: f.get("login"),
-                    password: f.get("password"),
-                  },
-                );
+                    },
+                  );
+                  setEmailVerification(result);
+                }
               }}
             >
               <Field label={t("Email")}>
@@ -525,7 +536,8 @@ export function AuthPage({
               )}
             </AccountForm>
           )}
-          {(mode === "register" || (mode === "login" && !mfaRequired)) && (
+          {((mode === "register" && !emailVerification) ||
+            (mode === "login" && !mfaRequired)) && (
             <div className="portal-google-section">
               <div className="portal-divider">
                 <span>{t("Hoặc")}</span>
@@ -589,15 +601,13 @@ export function AuthPage({
                 role="status"
               >
                 {googleError ||
-                  (googleAvailable
-                    ? locale === "en"
-                      ? "Use a Google account linked in Settings. New accounts must be registered first."
-                      : "Dùng Google đã liên kết trong Cài đặt. Tài khoản mới cần đăng ký trước."
-                    : t(
+                  (!googleAvailable
+                    ? t(
                         mode === "register"
                           ? "Đăng ký Google chưa được cấu hình."
                           : "Đăng nhập Google chưa được cấu hình.",
-                      ))}
+                      )
+                    : null)}
               </p>
             </div>
           )}

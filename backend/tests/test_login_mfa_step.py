@@ -7,6 +7,20 @@ from backend.app.main import app
 from conftest import post, PASSWORD, enroll_mfa
 
 
+def test_admin_operator_pause_is_scoped_and_reversible(monkeypatch):
+    from backend.app import config
+
+    monkeypatch.setattr(config, "ENV", "production")
+    monkeypatch.delenv("ADMIN_MFA_TEMPORARILY_DISABLED", raising=False)
+    assert config.mfa_login_required("admin") is True
+    monkeypatch.setenv("ADMIN_MFA_TEMPORARILY_DISABLED", "true")
+    assert config.mfa_login_required("admin") is False
+    assert config.mfa_login_required("owner") is True
+    assert config.mfa_login_required("employee") is True
+    monkeypatch.setenv("ADMIN_MFA_TEMPORARILY_DISABLED", "false")
+    assert config.mfa_login_required("admin") is True
+
+
 @pytest.mark.parametrize("role", ["owner", "admin"])
 def test_password_before_mfa_challenge_no_session(fixture, role):
     login = "manager"

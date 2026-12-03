@@ -240,7 +240,7 @@ def run_backup(job_id):
                 or session.revoked
                 or session.expires_at <= m.now()
                 or (
-                    mfa_login_required()
+                    mfa_login_required("admin")
                     and (not actor.mfa_secret or not session.mfa_verified)
                 )
             ):
@@ -313,7 +313,7 @@ def run_backup(job_id):
                 or session.revoked
                 or session.expires_at <= m.now()
                 or (
-                    mfa_login_required()
+                    mfa_login_required("admin")
                     and (not actor.mfa_secret or not session.mfa_verified)
                 )
             ):

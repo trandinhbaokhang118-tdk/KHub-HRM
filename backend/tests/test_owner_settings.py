@@ -256,3 +256,67 @@ def test_preferences_policy_and_delegate_window(fixture):
             employee,
             request,
         )
+
+
+def test_conversion_overlap_and_future_still_rejected(fixture):
+    owner = fixture["clients"]["manager"]
+    alice = fixture["clients"]["alice"]
+    assert (
+        put(owner, "attendance", {"allow_schedule_conversion": True}).status_code == 200
+    )
+    first = post(
+        alice,
+        "/attendance/corrections",
+        {
+            "start_at": "2025-02-01T08:00:00+07:00",
+            "end_at": "2025-02-01T09:00:00+07:00",
+            "reason": "Cần đối chiếu công thực tế",
+        },
+    ).json()
+    assert (
+        post(
+            owner,
+            f"/attendance/corrections/{first['id']}/approve",
+            {"version": 1, "reason": "Đã đối chiếu công thực tế"},
+        ).status_code
+        == 200
+    )
+    second = post(
+        alice,
+        "/attendance/corrections",
+        {
+            "start_at": "2025-02-01T10:00:00+07:00",
+            "end_at": "2025-02-01T11:00:00+07:00",
+            "reason": "Cần đối chiếu phiên thứ hai",
+        },
+    ).json()
+    path = f"/attendance/corrections/{second['id']}/approve"
+    overlap = {
+        "version": 1,
+        "reason": "Quy đổi có giải trình cụ thể",
+        "approved_start_at": "2025-02-01T08:30:00+07:00",
+        "approved_end_at": "2025-02-01T11:00:00+07:00",
+    }
+    assert post(owner, path, overlap).status_code == 409
+    assert (
+        post(
+            owner,
+            path,
+            {
+                **overlap,
+                "approved_start_at": "2099-02-01T08:30:00+07:00",
+                "approved_end_at": "2099-02-01T11:00:00+07:00",
+            },
+        ).status_code
+        == 422
+    )
+    with SessionLocal() as db:
+        assert db.get(m.WorkCorrection, second["id"]).status == "pending"
+        assert (
+            db.scalar(
+                select(m.ApprovedWork).where(
+                    m.ApprovedWork.correction_id == second["id"]
+                )
+            )
+            is None
+        )

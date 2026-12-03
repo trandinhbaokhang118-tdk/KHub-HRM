@@ -1018,6 +1018,9 @@ class ApprovedWork(Identity, Base):
     correction_id: Mapped[str] = mapped_column(
         ForeignKey("work_corrections.id"), unique=True
     )
+    overtime: Mapped[dict | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     end_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     break_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -1540,3 +1543,18 @@ class OwnerHrmSettings(Base):
     section: Mapped[str] = mapped_column(String(30), primary_key=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
     values: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+
+class OwnerEmailVerification(Identity, Base):
+    __tablename__ = "owner_email_verifications"
+    email: Mapped[str] = mapped_column(String(120), unique=True)
+    challenge_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    password_hash: Mapped[str] = mapped_column(Text)
+    profile: Mapped[dict] = mapped_column(JSONB, default=dict)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    sends: Mapped[int] = mapped_column(Integer, default=1)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

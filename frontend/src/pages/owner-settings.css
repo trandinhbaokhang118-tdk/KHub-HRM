@@ -20,8 +20,10 @@
   background: #fff;
 }
 .owner-settings > aside button {
-  min-height: 60px;
-  padding: 14px 18px;
+  height: 45px;
+  min-height: 45px;
+  flex-shrink: 0;
+  padding: 0 18px;
   text-align: left;
   background: transparent;
   color: #3d5069;
@@ -293,8 +295,8 @@
   }
   .owner-settings > aside button {
     white-space: nowrap;
-    min-height: 48px;
-    padding: 10px;
+    min-height: 45px;
+    padding: 0 10px;
   }
   .os-main > header {
     top: 48px;
@@ -332,26 +334,62 @@
   border-color: #0869af;
   color: #fff;
 }
+/* Desktop keeps the primary navigation, followed by the settings navigation. */
 @media (min-width: 701px) {
-  .owner-shell:has(.owner-settings) > .sidebar {
-    display: none;
+  .owner-settings {
+    grid-template-columns: clamp(220px, 16.3vw, 312px) minmax(0, 1fr);
   }
-  .owner-shell:has(.owner-settings) .app-body {
-    margin-left: 0;
-    width: 100%;
+  .owner-settings > aside {
+    position: sticky;
+    top: 62px;
+    align-self: start;
+    min-height: calc(100dvh - 62px);
   }
-  .owner-shell:has(.owner-settings)
-    .topbar
-    button[aria-label="Thu gọn sidebar"],
-  .owner-shell:has(.owner-settings)
-    .topbar
-    button[aria-label="Mở rộng sidebar"] {
+  .os-main > header {
+    min-height: 66px;
+    padding: 10px 20px;
+  }
+  .os-main > .os-body {
+    padding: 22px 20px;
+  }
+  .os-company {
+    grid-template-columns: minmax(220px, 40%) minmax(0, 60%);
+    gap: 0;
+  }
+  .os-company > div:last-child {
+    padding-left: 16px;
+  }
+  .os-logo {
+    width: 250px;
+    height: 250px;
+    margin-top: 18px;
+  }
+  .os-company .field {
+    margin-bottom: 22px;
+  }
+  .os-company .field input {
+    min-height: 45px;
+  }
+  .os-company .os-row {
+    padding: 16px 0;
+  }
+  .owner-settings .os-back {
     display: none;
   }
 }
-@media (min-width: 701px) {
-  .owner-shell:has(.owner-settings) .app-content {
-    margin-left: 0;
-    width: 100%;
+@media (min-width: 701px) and (max-width: 1250px) {
+  .owner-settings {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .os-company {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .os-company > div:last-child {
+    padding-left: 0;
+  }
+  .os-logo {
+    width: 200px;
+    height: 200px;
   }
 }

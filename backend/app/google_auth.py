@@ -275,7 +275,11 @@ def callback(
             or session.revoked
             or session.expires_at <= m.now()
             or session.user_id != user.id
-            or (mfa_login_required() and user.mfa_secret and not session.mfa_verified)
+            or (
+                mfa_login_required(user.role)
+                and user.mfa_secret
+                and not session.mfa_verified
+            )
         ):
             return redirect_result("/login?google=failed")
         # Serialize with logout and role/account changes before linking an identity.
@@ -311,7 +315,7 @@ def callback(
         )
     ):
         return redirect_result("/login?google=unlinked")
-    if user.mfa_secret and mfa_login_required():
+    if user.mfa_secret and mfa_login_required(user.role):
         flow.user_id = user.id
         flow.stage = "mfa"
         flow.subject_verified = claims["sub"]

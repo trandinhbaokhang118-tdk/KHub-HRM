@@ -10,7 +10,10 @@ ORIGIN = {"Origin": "http://localhost:5173"}
 BODY = {"login": "new.owner@example.test", "password": "Owner-Registration-2026!"}
 
 
-def test_owner_signup_isolated_scope_and_setup(fixture):
+def test_owner_signup_isolated_scope_and_setup(fixture, monkeypatch):
+    from backend.tests.test_owner_email_verification import setup, code
+
+    messages = setup(monkeypatch)
     with TestClient(app) as client:
         for extra in [
             {"role": "admin"},
@@ -28,6 +31,12 @@ def test_owner_signup_isolated_scope_and_setup(fixture):
         response = client.post(
             "/api/v1/auth/register-owner",
             json={**BODY, "login": BODY["login"].upper()},
+            headers=ORIGIN,
+        )
+        assert response.status_code == 201, response.text
+        response = client.post(
+            "/api/v1/auth/register-owner/verify",
+            json={"challenge": response.json()["challenge"], "code": code(messages)},
             headers=ORIGIN,
         )
         assert response.status_code == 201, response.text
@@ -71,17 +80,26 @@ def test_owner_signup_isolated_scope_and_setup(fixture):
         assert duplicate.status_code == 409
 
 
-def test_signup_race_one_tenant_no_orphans(fixture):
+def test_signup_race_one_tenant_no_orphans(fixture, monkeypatch):
+    from backend.tests.test_owner_email_verification import setup, code
+
+    messages = setup(monkeypatch)
+    with TestClient(app) as client:
+        receipt = client.post(
+            "/api/v1/auth/register-owner", json=BODY, headers=ORIGIN
+        ).json()
+    verification = {"challenge": receipt["challenge"], "code": code(messages)}
+
     def register(_):
         with TestClient(app) as client:
             return client.post(
-                "/api/v1/auth/register-owner", json=BODY, headers=ORIGIN
+                "/api/v1/auth/register-owner/verify", json=verification, headers=ORIGIN
             ).status_code
 
     with SessionLocal() as db:
         before = db.scalar(select(func.count()).select_from(m.Branch))
     with ThreadPoolExecutor(max_workers=2) as pool:
-        assert sorted(pool.map(register, range(2))) == [201, 409]
+        assert sorted(pool.map(register, range(2))) == [201, 422]
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(m.Branch)) == before + 1
         user = db.scalar(select(m.User).where(m.User.login == BODY["login"]))
@@ -95,7 +113,10 @@ def test_signup_race_one_tenant_no_orphans(fixture):
         )
 
 
-def test_signup_origin_email_and_rate_limit(fixture):
+def test_signup_origin_email_and_rate_limit(fixture, monkeypatch):
+    from backend.tests.test_owner_email_verification import setup
+
+    setup(monkeypatch)
     attempts.clear()
     with TestClient(app) as client:
         assert client.post("/api/v1/auth/register-owner", json=BODY).status_code == 403

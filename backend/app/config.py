@@ -99,6 +99,11 @@ if not (
 MFA_PAUSE_FILE = Path(__file__).resolve().parents[2] / ".run" / "mfa-login-paused"
 
 
-def mfa_login_required():
-    """Temporary workspace-local pause; production always enforces MFA."""
+def mfa_login_required(role=None):
+    """Reversible operator pause for admin preview; default remains enforced."""
+    if (
+        role == "admin"
+        and os.getenv("ADMIN_MFA_TEMPORARILY_DISABLED", "false") == "true"
+    ):
+        return False
     return ENV != "development" or not MFA_PAUSE_FILE.is_file()

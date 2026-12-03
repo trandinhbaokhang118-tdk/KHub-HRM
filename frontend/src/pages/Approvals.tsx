@@ -698,6 +698,20 @@ export function ApprovalsPage() {
                             version: item.version,
                             reason: note,
                             ...(item.kind === "attendance" &&
+                            decision.action === "approve" &&
+                            data.get("overtime") === "on"
+                              ? {
+                                  overtime: {
+                                    pay_type: "percentage",
+                                    percent: Number(
+                                      data.get("overtime_percent"),
+                                    ),
+                                    taxable:
+                                      data.get("overtime_taxable") === "on",
+                                  },
+                                }
+                              : {}),
+                            ...(item.kind === "attendance" &&
                             data.get("convert_hours") === "on"
                               ? {
                                   approved_start_at: toISO(

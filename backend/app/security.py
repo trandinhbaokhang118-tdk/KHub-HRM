@@ -79,7 +79,7 @@ def require_live_session(db, user):
         or getattr(user, "_token_exp", 0) <= now().timestamp()
     ):
         raise HTTPException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi.")
-    if mfa_login_required() and user.mfa_secret and not session.mfa_verified:
+    if mfa_login_required(user.role) and user.mfa_secret and not session.mfa_verified:
         raise HTTPException(403, "Cần xác thực MFA lại trước khi thao tác.")
 
 
@@ -118,7 +118,7 @@ def actor(
             if (
                 request.url.path != "/api/v1/me"
                 and not request.url.path.startswith("/api/v1/auth/")
-                and mfa_login_required()
+                and mfa_login_required(user.role)
                 and (not user.mfa_secret or not session.mfa_verified)
             ):
                 raise HTTPException(403, "Quản trị viên cần thiết lập và xác thực MFA.")
@@ -126,7 +126,12 @@ def actor(
                 "/api/v1/me",
                 "/api/v1/branches",
             } and not request.url.path.startswith(
-                ("/api/v1/auth/", "/api/v1/branches/", "/api/v1/organizations", "/api/v1/admin/")
+                (
+                    "/api/v1/auth/",
+                    "/api/v1/branches/",
+                    "/api/v1/organizations",
+                    "/api/v1/admin/",
+                )
             ):
                 raise HTTPException(
                     403, "Quản trị viên không có quyền thao tác nghiệp vụ cơ sở."
@@ -135,7 +140,7 @@ def actor(
         selected = x_branch_id or user.branch_id
         user._mfa_verified = session.mfa_verified
         if (
-            mfa_login_required()
+            mfa_login_required(user.role)
             and user.mfa_secret
             and not session.mfa_verified
             and request.url.path != "/api/v1/me"

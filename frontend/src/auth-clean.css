@@ -890,15 +890,24 @@
   color: #e3394c;
   font-size: inherit !important;
 }
-.auth-portal--login .portal-floating > label:focus-within .portal-floating-label,
-.auth-portal--login .portal-floating input:not(:placeholder-shown) + .portal-floating-label {
+.auth-portal--login
+  .portal-floating
+  > label:focus-within
+  .portal-floating-label,
+.auth-portal--login
+  .portal-floating
+  input:not(:placeholder-shown)
+  + .portal-floating-label {
   top: 8px;
   transform: none;
   font-size: 12px !important;
   line-height: 16px;
 }
 /* Keep vendor-specific autofill matching separate from focus. */
-.auth-portal--login .portal-floating input:-webkit-autofill + .portal-floating-label {
+.auth-portal--login
+  .portal-floating
+  input:-webkit-autofill
+  + .portal-floating-label {
   top: 8px;
   transform: none;
   font-size: 12px !important;
@@ -999,4 +1008,155 @@
     background: #0b5489;
     border-color: #0b5489;
   }
+}
+.portal-email-verification {
+  text-align: center;
+  color: #40546d;
+}
+.portal-email-verification > p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+.portal-email-verification strong {
+  color: #0869af;
+}
+.portal-verification-note {
+  background: #fff3e7;
+  color: #895023;
+  border: 1px solid #ffe1c2;
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 36px;
+}
+.portal-email-verification .form {
+  gap: 22px;
+}
+.portal-code-label {
+  display: block;
+  max-width: 305px;
+  width: 100%;
+  margin: 0 auto;
+}
+.portal-email-verification .portal-code-label input {
+  text-align: center;
+  min-height: 64px;
+  font-size: 23px;
+  letter-spacing: 6px;
+  background: #f7f8fa;
+  border: 1px solid #c8d5e3;
+  border-radius: 10px;
+  width: 100%;
+}
+.portal-email-verification .portal-code-label input::placeholder {
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.portal-resend {
+  background: transparent;
+  color: #62788d;
+  min-height: 44px;
+  padding: 8px;
+}
+.portal-resend:disabled {
+  opacity: 1;
+  color: #738399;
+}
+.portal-email-verification .form > .button {
+  background: #0869af;
+  border-color: #0869af;
+  color: white;
+  min-height: 46px;
+  border-radius: 7px;
+}
+.portal-verification-back {
+  color: #0869af;
+  background: transparent;
+  min-height: 44px;
+  margin-top: 14px;
+}
+
+/* OTP digits follow the reference while retaining the KHub auth typeface. */
+.auth-portal .portal-entry .portal-email-verification .portal-code-label input {
+  height: 70px;
+  min-height: 70px;
+  padding: 0 14px 0 24px;
+  font-family:
+    "SF Pro Display",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-size: 30px !important;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1;
+  letter-spacing: 10px;
+  color: #344254;
+  background: #f5f5f5;
+  box-shadow: none;
+}
+.auth-portal .portal-entry .portal-email-verification .form > .button {
+  background: #0869af;
+  border-color: #0869af;
+}
+.auth-portal
+  .portal-entry
+  .portal-email-verification
+  .portal-code-label
+  input:focus-visible {
+  outline: 2px solid #93c5e8;
+  outline-offset: 2px;
+}
+
+/* Use one application reveal control; suppress Edge's built-in duplicate. */
+.auth-portal input::-ms-reveal,
+.auth-portal input::-ms-clear {
+  display: none;
+}
+.auth-portal--login .portal-floating > label {
+  cursor: text;
+}
+.auth-portal--login
+  .portal-floating
+  input:is([name="login"], [name="password"]) {
+  box-sizing: border-box;
+  height: 70px;
+  min-height: 70px;
+  padding: 28px 16px 10px;
+  line-height: 24px;
+  caret-color: #252525;
+}
+.auth-portal--login .portal-floating--password input[name="password"] {
+  padding-right: 56px;
+}
+.auth-portal--login .portal-floating-actions {
+  top: 13px;
+  right: 8px;
+}
+.auth-portal--login .portal-floating-label {
+  left: 16px;
+}
+
+/* Compact credentials retain space for the floating label and caret. */
+.auth-portal--login
+  .portal-floating
+  input:is([name="login"], [name="password"]) {
+  height: 62px;
+  min-height: 62px;
+  padding-top: 25px;
+  padding-bottom: 7px;
+}
+.auth-portal--login .portal-floating-actions {
+  top: 9px;
+}
+.auth-portal .portal-locale .language-flag {
+  display: inline-block;
+  width: 24px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 2px;
 }

@@ -51,3 +51,7 @@ Nếu bổ sung khấu trừ lương, phải có quyết định hợp lệ và 
 
 ## Quỹ lương theo ảnh02/12/2026
 Chủ cơ sở cấu hình quỹbranch/company, chọn activeownedbranches cùngcompany, chu kỳ tuần/tháng/năm/thángcụthể, sốtiền/ghi chú. Branch amount áp dụng riêng từngbranch; company amount tổngchung cho nhóm. Một cấu hìnhhiệnhành/owner cóversion; khôngautopay/khôngbiến quỹtuần/năm thànhtháng. GET/PUT payroll-policies/fund/configuration, modelPayrollFundConfig/migration0052. Home hiểnthị số/chu kỳ/scopethật; reportbudgetlegacy chưaquyđổi chu kỳ mới. Acceptance quyền/validation/stale/persist/browser theo STATUS.
+
+## Quy đổi giờ ngoại lệ theo xác nhận02/12/2026
+Người dùng chọn cho phép quy đổi qua duyệt ngoại lệ; [ADR028](../docs/architecture/ADR-028-ATTENDANCE-EXCEPTION-CONVERSION.md). Giữ rawtimestamp và đề nghị gốc, khoảng AcceptedWork/ApprovedWork chỉ sau người duyệt độc lập bước cuối có giải trình, không tự lấy giờ ca. Cấu hình tắt từ chối payload conversion. Version/overlap/break/khóa lương vẫn áp dụng. Đây là mở rộng rõ ràng của quy tắc giờ công, không biến giờ phân công tự động thành lương.
+02/12 Tăngca theo ảnh: approvework lưu explicitpercentage1–1000/default100 và taxableclassification, cuốiworkflow; payrollsnapshot overtime_segments day/breaksplit, OT factor thay factorchung khôngstack, normal giữ cũ. Taxable không tựwithholding và percent người quản lý chọn không tựseedhệsốluật. Migration0061, tests/evidenceSTATUS.

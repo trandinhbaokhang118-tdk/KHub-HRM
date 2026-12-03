@@ -178,9 +178,15 @@ def calculate_base(db, employee_id, month, allow_empty=False):
     for row in work:
         for day, seconds in daily_segments(row):
             if first.date() <= day < following.date():
-                group = days.setdefault(day.isoformat(), dict(seconds=0, sources=[]))
+                group = days.setdefault(
+                    day.isoformat(), dict(seconds=0, sources=[], overtime_segments=[])
+                )
                 group["seconds"] += seconds
                 group["sources"].append(row.id)
+                if row.overtime:
+                    group["overtime_segments"].append(
+                        {"work_id": row.id, "seconds": seconds, **row.overtime}
+                    )
     result = []
     for day, group in sorted(days.items()):
         if group["seconds"] == 0:
@@ -226,11 +232,41 @@ def calculate_base(db, employee_id, month, allow_empty=False):
                 "version": factor.version,
                 "config": factor.config,
             }
+        overtime_seconds = sum(
+            segment["seconds"] for segment in group["overtime_segments"]
+        )
+        normal_amount = (
+            Decimal(group["seconds"] - overtime_seconds)
+            * unit
+            * multiplier
+            / Decimal(3600)
+        )
+        overtime_amount = sum(
+            (
+                Decimal(segment["seconds"])
+                * unit
+                * Decimal(segment["percent"])
+                / Decimal(100)
+                / Decimal(3600)
+                for segment in group["overtime_segments"]
+            ),
+            Decimal(0),
+        )
         amount = int(
-            (Decimal(group["seconds"]) * unit * multiplier / Decimal(3600)).quantize(
+            (normal_amount + overtime_amount).quantize(
                 Decimal(1), rounding=ROUND_HALF_UP
             )
         )
+        for segment in group["overtime_segments"]:
+            segment["amount_vnd"] = int(
+                (
+                    Decimal(segment["seconds"])
+                    * unit
+                    * Decimal(segment["percent"])
+                    / Decimal(100)
+                    / Decimal(3600)
+                ).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+            )
         result.append(
             dict(
                 day=day,
@@ -256,6 +292,14 @@ def calculate_base(db, employee_id, month, allow_empty=False):
             "daily approved_seconds * (hourly_vnd OR monthly_vnd/(standard_days*standard_hours)) * explicit_factor / 3600; ROUND_HALF_UP per day; no scheduled hours"
         )
         base["scope"] = "configured_actual_work_gross"
+    if any(row["overtime_segments"] for row in result):
+        base["formula"] = (
+            "normal approved seconds * rate * configured factor + overtime approved seconds * rate * explicit percent / 100; ROUND_HALF_UP per day; no factor stacking for overtime"
+        )
+        base["scope"] = "configured_actual_work_gross"
+        base["overtime_tax_classification"] = (
+            "explicit_review_metadata_only_not_tax_withholding"
+        )
     union = effective_policy(db, employee.branch_id, "union", first.date().isoformat())
     if (
         result
@@ -290,8 +334,10 @@ def calculate(db, employee_id, month):
 
 def dto(db, item):
     delivery = db.scalar(
-        select(m.PayrollDelivery).where(m.PayrollDelivery.payroll_id == item.id)
-        .order_by(m.PayrollDelivery.created_at.desc(), m.PayrollDelivery.id).limit(1)
+        select(m.PayrollDelivery)
+        .where(m.PayrollDelivery.payroll_id == item.id)
+        .order_by(m.PayrollDelivery.created_at.desc(), m.PayrollDelivery.id)
+        .limit(1)
     )
     employee = db.get(m.Employee, item.employee_id)
     department = (
@@ -301,7 +347,9 @@ def dto(db, item):
     paid = db.scalar(
         select(func.coalesce(func.sum(m.PayrollPayment.amount_vnd), 0)).where(
             m.PayrollPayment.payroll_id == item.id,
-            ~select(m.PayrollPaymentReversal.id).where(m.PayrollPaymentReversal.payment_id == m.PayrollPayment.id).exists(),
+            ~select(m.PayrollPaymentReversal.id)
+            .where(m.PayrollPaymentReversal.payment_id == m.PayrollPayment.id)
+            .exists(),
         )
     )
     return dict(
@@ -345,6 +393,7 @@ def preview(data: Generate, user=Depends(owner), db=Depends(get_db)):
     svc.lock_branch(db, user)
     owned_employee(db, user, data.employee_id)
     from .payroll_delivery import require_access
+
     require_access(db, user)
     snapshot = calculate(db, data.employee_id, data.month)
     return {"snapshot": snapshot, "fingerprint": fingerprint(data, snapshot)}
@@ -353,6 +402,7 @@ def preview(data: Generate, user=Depends(owner), db=Depends(get_db)):
 @router.post("/payroll/generate")
 def generate(data: Generate, user=Depends(owner), db=Depends(get_db)):
     from .payroll_delivery import require_access
+
     svc.lock_branch(db, user)
     require_access(db, user)
     owned_employee(db, user, data.employee_id)
@@ -507,7 +557,13 @@ def payments(pid: str, user=Depends(actor), db=Depends(get_db)):
             reason=x.reason,
             paid_at=x.paid_at,
             created_at=x.created_at,
-            cancelled=bool(db.scalar(select(m.PayrollPaymentReversal.id).where(m.PayrollPaymentReversal.payment_id == x.id))),
+            cancelled=bool(
+                db.scalar(
+                    select(m.PayrollPaymentReversal.id).where(
+                        m.PayrollPaymentReversal.payment_id == x.id
+                    )
+                )
+            ),
         )
         for x in db.scalars(
             select(m.PayrollPayment)

@@ -1,5 +1,32 @@
 # Chấm công WiFi bằng app điện thoại
 
+## Kiểm tra điều kiện chạy —03/12/2026
+
+Chạy từ workspace: `powershell -NoProfile -File scripts/check-mobile-attendance.ps1`.
+Thêm `-CheckDevices` để kiểm tra điện thoại Android qua ADB (có thể khởi động daemon ADB). Script không sync, cài app, sửa cấu hình, đọc database hoặc in ID thiết bị. Ready=False có thể là chưa kiểm chứng, không đồng nghĩa lỗi sản phẩm.
+
+Kết quả tại máy phát triển ngày03/12: có adb/Java/dependencies/APK debug. Android assets hiện dùng HTTP localhost cho emulator; chưa cấu hình HTTPS điện thoại thật. ADB ngoài sandbox chạy thành công nhưng không có thiết bị/emulator kết nối. Chưa kiểm tra Java version compatibility, độ mới APK hoặc chức năng trên điện thoại.
+
+### Đã có trong source
+
+- `frontend/src/native-wifi.ts`, plugin Java/Swift: đọc SSID và BSSID của điểm phát; website thường không đọc được qua native bridge.
+- `frontend/src/AttendanceDevice.tsx`: GPS, passkey và đọc lại WiFi trong luồng gửi công.
+- `backend/app/attendance_device.py`: so WiFi theo branch, GPS mới/accuracy/radius, challenge/passkey/server time; công vẫn cần quy trình duyệt.
+- Owner `/settings/wifi`: lưu SSID/BSSID; policy GPS có tọa độ/bán kính/accuracy riêng. Backend có test WiFi vào/ra trong `backend/tests/test_attendance_device.py`; lượt này chưa chạy lại PostgreSQL.
+
+### Thứ tự để sử dụng thật
+
+1. Chuẩn bị điện thoại Android hoặc iPhone, WiFi tại cơ sở và origin HTTPS do bạn kiểm soát. Android thử trước được trên Windows; iOS cần Mac/Xcode/signing.
+2. Xác định **SSID=tên mạng**, **BSSID=MAC radio điểm phát**, **GPS=tọa độ cơ sở**. Không lấy MAC riêng tư của điện thoại hoặc nhầm MAC WAN/LAN trên tem router. Nếu có nhiều điểm phát/băng tần, baseline hiện chỉ lưu một BSSID/branch; chọn đúng radio để thử, chưa nghiệm thu roaming.
+3. Chủ cơ sở lưu WiFi tại `/settings/wifi`, thiết lập policy vị trí trong chấm công thiết bị: tọa độ thật, bán kính và accuracy phù hợp; radius phải lớn hơn accuracy. Chuẩn bị nhân viên có ca published và đồng ý thông báo thu thập.
+4. Cấu hình HTTPS/APP_ORIGIN/passkey association theo mục bên dưới, sync và build app. APK emulator HTTP hiện có không chứng minh cấu hình này. Không tự public server hoặc điền domain/signing giả.
+5. Cài app lên điện thoại thật, kết nối WiFi cơ sở, cấp vị trí chính xác, bật Location Services và đăng ký passkey. Thử check-in/out rồi duyệt công bằng người có quyền.
+6. Nghiệm thu: đúng mạng/vị trí thành công; sai SSID/BSSID, tắt WiFi, từ chối quyền, GPS cũ/kém chính xác/ngoài bán kính, nonce replay bị từ chối; checkout không trùng; công chưa duyệt chưa vào lương. Ghi bằng chứng không chứa định danh cá nhân hoặc SSID/MAC thật vào Git.
+
+Acceptance của bước chuẩn bị này: script chạy được, chỉ ra cấu hình emulator và thiết bị kết nối, không thay dữ liệu. Acceptance chạy thật vẫn chờ HTTPS, cấu hình cơ sở và điện thoại; WiFi/GPS client không phải attestation chống giả mạo.
+
+Nguồn nền tảng: [Android WifiInfo](https://developer.android.com/reference/android/net/wifi/WifiInfo), [Apple WiFi API overview](https://developer.apple.com/documentation/technotes/tn3111-ios-wifi-api-overview), [WiFi entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.networking.wifi-info).
+
 Yêu cầu30/11: web owner cấu hìnhSSID/BSSID; app nhânviên đọcWiFi củađiệnthoại. Các project native nằm `frontend/android` và `frontend/ios`. Capacitor8 táidùng React từ HTTPS origin; không lưu credential ởconfig và không chấpnhận HTTP.
 
 ## Chuẩn bị URL và liên kết ứng dụng

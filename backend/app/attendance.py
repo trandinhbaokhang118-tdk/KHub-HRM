@@ -48,7 +48,14 @@ class Correction(Schema):
         return self
 
 
+class Overtime(Schema):
+    pay_type: Literal["percentage"] = "percentage"
+    percent: int = Field(ge=1, le=1000, strict=True)
+    taxable: bool = True
+
+
 class Decision(Schema):
+    overtime: Overtime | None = None
     approved_start_at: datetime | None = None
     approved_end_at: datetime | None = None
     version: int = Field(ge=1)
@@ -84,6 +91,9 @@ def correction_dict(db, item):
         .where(m.WorkDecision.correction_id == item.id)
         .order_by(m.WorkDecision.version)
     ).all()
+    approved = db.scalar(
+        select(m.ApprovedWork).where(m.ApprovedWork.correction_id == item.id)
+    )
     return dict(
         workflow=progress(db, "attendance", item),
         id=item.id,
@@ -99,6 +109,7 @@ def correction_dict(db, item):
         reason=item.reason,
         status=item.status,
         version=item.version,
+        overtime=approved.overtime if approved else None,
         source="device_session" if device_session else "manual_exception",
         created_at=item.created_at,
         history=[
@@ -217,6 +228,14 @@ def decide(
         raise HTTPException(
             409, "Yêu cầu đã được xử lý; công đã duyệt không sửa trực tiếp."
         )
+    if data.overtime:
+        if action != "approve":
+            raise HTTPException(422, "Chỉ phân loại tăng ca khi duyệt công.")
+        from .approval_workflows import progress
+
+        step = progress(db, "attendance", item)
+        if step and step["step"] != step["total"]:
+            raise HTTPException(422, "Phân loại tăng ca tại bước duyệt cuối.")
     approved_start, approved_end = item.start_at, item.end_at
     if data.approved_start_at is not None or data.approved_end_at is not None:
         from .owner_settings import values
@@ -289,6 +308,7 @@ def decide(
                 branch_id=item.branch_id,
                 employee_id=emp.id,
                 correction_id=item.id,
+                overtime=data.overtime.model_dump() if data.overtime else None,
                 start_at=approved_start,
                 end_at=approved_end,
                 break_start=item.break_start,

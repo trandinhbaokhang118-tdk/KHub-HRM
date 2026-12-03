@@ -1810,3 +1810,100 @@ ERR111 lint: react-refresh cảnh báo helper exports trong TSX; tách approval-
 - Employee code review phát hiện while còn NVhardcode, đã đổi while theo formatter mới trước nghiệmthu.
 ERR113 traceback xác minh: test assert .hour theoUTC nhưng PG session trả Asia/Bangkok; so astimezone(timezone.utc), không đổi stored timestamps. SQLAlchemy db.get(None) warning ở taskgatefixture đã guard assignment_id None. 7testđầu qua, chạy lại toàn suite sau sửa assertion.
 ERR113 visual: ảnhsettings sau ẩn sidebar còn gap288px vì wrapper thật .app-content, không phải .app-body. Đọc CSS/JSX xác minh và sửa selector .app-content, chạy lại browser/ảnh.
+ERR113 conversionbrowser: fixture cũ expect title Duyệt công ngày không match title mới đã chuẩn hóa Duyệt bổ sung công · tên · ngày, actualmodal hiển thị đầy đủ. Sửa expected fixture mới, giữ title nghiệp vụ. Note form cũ không còn đúng khi bật conversion, đã cập nhật.
+02/12 phân trang admin: verifier cũ timeout vì không tìm được nút Mở điều hướng ở fixture mobile. Dùng Edge kiểm trực tiếp vạch ngăn và kích thước CSS với markup phân trang tại 390/1440.
+Admin sidebar: PowerShell parse lỗi khi dùng brace expansion cho hai đường dẫn rg. Đổi sang tìm trong thư mục admin.
+AC07 ERR088: diff check mặc định báo CR ở cuối dòng tài liệu. Dùng core.whitespace=cr-at-eol cho kiểm tra có phạm vi, không đổi cấu hình repo.
+ERR113 bổ sung theo ảnh user: hiểu sai bố cục trước đã ẩn sidebarchính. Ảnh đầyđủ xác nhận3vùng sidebarchính/menu settings/content. Xóa overrideẩnsidebar và marginleft0, phục hồi wrapper shell gốc; settingsnav clamp220–312px, logo250px và form40/60%. Browser kiểm vịtrí3vùng1920/1440 đang chạy, không đổi logic càiđặt.
+## ERR-114 Kiểm chứng Tăng ca —02/12/2026
+- Thay đổi mở rộng form overtime, approvedwork metadata và payrollpercent; PG suite có failure đang thu traceback, chưa xác minh nguyên nhân.
+- Typecheck phát hiện AdminConsole.tsx329 Section→never ngoài file task, source đang có thay đổi task khác; đọc source để xác nhận, không suy pass toànrepo. Browser overtime390/1440 hiện exit0.
+ERR114 PG: overtime riêng pass nhưng approval thường409 sau addcheck. Xác minh JSONB mặc định serialize PythonNone thành JSONnull, không SQLNULL, check yêu cầu object nên chặn. Sửa mapped JSONB(none_as_null=True) để metadata không tăngca là SQLNULL; không bỏconstraint. Chạy lại payroll regressions.
+ERR114 kếtquả: sau none_as_null=True cả4test overtime/payrollpass40.35s,2dependencywarnings. ESLinttargetexit0; TypeScript toànrepo vẫnblocked bởi AdminConsole329, đã báo user.
+03/12 ERR017: tra cứu Auth* positionalglob PowerShell lỗi123; dùng fileAuth.tsx thực tế. Đang triển khai owner emailverification, chưa SMTP thật/khôngghiPII từ ảnh.
+
+## ERR-115 Kiểm chứng đăng ký OTP —03/12/2026
+Fixture concurrency thiếu Origin nên cả hai request trả403; bổ sung Origin localhost như fixture chuẩn. Browser locator Email không liên kết input qua Field, đổi sang name ổn định; đang kiểm chứng lại. Không sửa production để bỏ kiểm tra Origin.
+ERR-115 bổ sung: script sửa fixture đọc UTF-8 bằng cp1252 gây UnicodeDecodeError; chưa ghi file. Đã đặt encoding=utf-8 rõ ràng rồi chạy lại.
+
+ERR-115: rerun OTP PostgreSQL 3passed31.05s; browser1440/390 pass luồng start/verify lỗi/resend/back, không password ở bước mã. Bộ test signup cũ giả định tạo account ngay nên503 khi SMTP chưa cấu hình; đã cập nhật fixture mail và verify trước kiểm tra scope. Global diff-check có whitespace ở file Admin ngoài phạm vi, không sửa đè.
+
+## ERR-116 Chữ số OTP bị CSS chung ghi đè —03/12/2026
+Browser computedStyle nhận15px thay30px. Xác minh auth-clean.css quy tắc font-size15px!important áp cho input. Sửa rule riêng OTP đủ specificity và important, không đổi các input khác. Đang chạy lại browser kiểm computedfont/spacing và thao tác.
+
+ERR-116 xác nhận: browser1440/390 computed30px spacing10px pass, đã xem ảnhdesktop; targeted typecheck/lint pass. Không đổi font input toànứngdụng.
+
+03/12 attendance readiness — ERR-017 tái diễn: tra cứu AttendanceDevice.tsx không tồn tại; rg --files xác nhận Attendance.tsx. Không sửa sản phẩm từ tên file phỏng đoán; dùng inventory trước khi đọc tiếp.
+
+## ERR-117 Preflight thiết bị Android —03/12/2026
+Command: scripts/check-mobile-attendance.ps1 -CheckDevices. adb devices trả exit khác0 trong sandbox; chưa xác minh nguyên nhân, chưa kết luận không có điện thoại. Preflight cơ bản exit0, SDK/Java/dependencies/APK hiện có, native config còn emulator HTTP. Chạy lại kiểm tra thiết bị ngoài sandbox để phân biệt giới hạn môi trường.
+
+ERR-117 xác nhận03/12: cùng preflight -CheckDevices ngoài sandbox exit0, ADB báo0physical/0emulator/0unauthorized. Khác biệt môi trường thực thi đã xác nhận; chưa thu stderr gốc nên không khẳng định lỗi socket cụ thể. Không đổi SDK/USB hoặc reset ADB. Lần sau phân biệt lỗi command với danh sách rỗng, không kết luận mất thiết bị chỉ từ exit lỗi.
+
+## ERR-118 Kết nối triển khai VPS chưa có xác thực SSH —03/12/2026
+- Command: ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 root@VPS printf connected.
+- Sandbox trả Permission denied khi kết nối; cùng command ngoài sandbox tới được SSH nhưng trả Permission denied (publickey,password).
+- Trạng thái: chờ cài public key. Đã tạo key triển khai riêng tại .run/deploy (Git ignored); không ghi private key/password vào tài liệu. Chưa thay đổi VPS hoặc triển khai.
+- Hướng xử lý: người vận hành thêm public key qua phiên SSH đang mở, giữ nguyên authorized_keys hiện có; kiểm tra lại đăng nhập bằng key trước khi chuyển source.
+- Tránh lặp: phân biệt hạn chế mạng sandbox với lỗi xác thực SSH; không yêu cầu mật khẩu qua chat.
+ERR-118 cập nhật: server accepts key trong ssh -v xác nhận authorized_keys đúng; private key local có passphrase ngoài ý muốn do quoting PowerShell ssh-keygen. Đã sửa bằng subprocess argv với empty passphrase và xác nhận ssh-keygen -y, SSH hostname/compose/ss exit0. Không đổi SSH server hoặc yêu cầu mật khẩu. Nguyên nhân lỗi xác thực lượt sau thuộc key local, không phải authorized_keys.
+
+## ERR-119 Dependency audit trong build VPS —03/12/2026
+- Triệu chứng: npm ci trên VPS báo4 vulnerabilities (3high,1critical). npm audit --json local xác nhận cross-spawn critical, react-router/react-router-dom high, tar high; evidence .run/deploy/npm-audit.json (localignored).
+- Trạng thái: chưa sửa dependency; triển khai preview chỉ bind loopback, không coi image đã scan sạch hoặc đủ gate public. Các advisory gồm Windows batch spawn, SSR router và tar tooling; chưa khẳng định mức khai thác của app SPA từ severity chung.
+- Tiếp: đối chiếu dependency tree/advisory, cập nhật patch tương thích và kiểm regression trước public; không chạy npm audit fix --force tự động.
+
+## ERR-120 Clean-start migration cấp quyền trước khi tạo runtime role —03/12/2026
+- Command: docker compose up -d --no-build db redis migrate api worker trên VPS mới. migrate exit1, UndefinedObject role khub_app does not exist tại GRANT owner_hrm_settings.
+- Nguyên nhân xác minh: backend/app/migrate.py chạy alembic upgrade head trước CREATE/ALTER ROLE khub_app; migration mới có GRANT role này nên database sạch thất bại. PostgreSQL/Redis healthy, không phải Docker socket.
+- Đang sửa: commit provision role least-privilege trước Alembic, grant bảng sau migration; không drop/reset volume/database hoặc bỏ GRANT. Sẽ rerun PostgreSQL sạch hiện có và healthchecks.
+
+ERR-026 bổ sung03/12: remote Vite6.4.6 transforming hơn6phút, CPU node vẫn tăng/RSS khoảng2GB; chưa xác minh nguyên nhân hoặc gọi deadlock. Build đang tiếp tục, không lặp build thứhai.
+ERR-017 bổ sung03/12: tra cứu frontend/src/index.css không tồn tại; rg xác nhận styles.css, không sửa sản phẩm từ tên file đoán.
+ERR-120 đã xử lý trên VPS: provision role được commit trước Alembic; rebuild backend thành công, migrate exit0, schema0062, khub_app rolsuper/createdb/createrole đều false, 2APIhealthy/RedisDBhealthy/workerup. Ruffcheck/formatcheck migrate.py exit0. Không reset dữ liệu.
+ERR-026 chẩn đoán VPS: lấy CPU profile5s qua inspector nội bộ builder, top samples989 ở garbage collector, RSS~2GB. Đã dừng riêng install/build và tiến trình Vite của lượt này, tăng NODE_OPTIONS max-old-space-size4096 chỉ buildstage rồi rebuildweb. Chưa kết luận đã sửa dứt điểm trước kết quả cuối. Lần profile đầu nsenter chỉ network không chạy được binaryAlpine trên hostglibc; thêm mountnamespace rồi thu profile thành công. Không public inspector hoặc thay productionservice.
+ERR02603/12 xác nhận: inspector pausedframes chỉ rõ react-dom/cjs/react-dom-client.production.js trong chuỗi Rollup includeCallArguments. Bỏ thửTensorFlow không hiệuquả; posttransform scoped react-dom/cjs moduleSideEffects no-treeshake, giữ tree-shaking app. Remote webbuild exit0 282.6s (có chunk-size warning), webup/nginx-tpass/loginHTTP200/apihealthok. Không coi cảnhbáodependency đãsửa. NODE_OPTIONS4096 giữ buildstage.
+
+## ERR-117 Nút mật khẩu trùng và vùng nhập đăng nhập —03/12/2026
+Ảnh user có native Edge reveal + nút xóa CircleX + nút app. Bỏ CircleX, ẩn ::-ms-reveal/::-ms-clear trong auth, đồng bộ Eye khi ẩn/EyeOff khi hiện, mouseDown không lấy focus khỏi input. Ô floating tăng70px với box-sizing border-box/padding28/10 line24 đảm bảo text/caret nằm trong vùng; chưa tái hiện caret ngoài ô riêng biệt trên thiết bị user. Browser Edge1440/390 toggle2chiều/valuegiữ/focus/noX/nooverflow pass; computedclientheight68/padding28+10/line24 vừa ô. Ảnh password1440/390 trong evidence signup.
+03/12 MFA VPS ERR115 encoding tái diễn: helper read_text mặc định cp1252 báoUnicodeDecodeError trước mutation; sửa encodingUTF8 rõ rồi chạy lại. Không coi Ruffpass trước helper chạy thành công là check thay đổi. User đã yêu cầu admin-only pause VPS, đang kiểm tests/deploy.
+03/12 MFApause kiểm chứng: pytest local6errors do PostgreSQLtest connectiontimeout trước assertions, rerun-x xác nhận cùngtimeout; khôngclaimPGsuitepass. VPS smoke đầu400 vì TestClient mặcđịnhtestserver khôngnằmALLOWED_HOSTS; sửa fixturebaseURLhttpslocalhost, khôngnới hostproduction. Remote smoke pass adminpausefalse/owneremployeetrue/capabilities200 và restore403; override actor chỉ trong tiến trình smoke, khôngthayserverauth/DB. Lệnh remote inline đầuSyntaxError doPowerShell quoting, chuyển scriptfile tránhescape.
+
+## ERR-121 DNS khub.io.vn SERVFAIL —03/12/2026
+- Khi nối domain mới do user đăng ký, Resolve-DnsName A trảDNSserverfailure; VPS getent cũngkhôngresolve.
+- Kiểm tra độc lập DNS-over-HTTPS Google/Cloudflare đềuStatus2SERVFAIL. Googlecomment nameserversrefusedquery(lamedelegation?), CloudflareNoReachableAuthority/REFUSED. Xác nhận lỗi phân giải authoritative hiện tại; chưa xác minh vì domainchưaactivate/zonechưatạo/DNSSEC hoặc nguyênnhânkhác.
+- Chưa đổiAPP_ORIGIN hoặc publicHTTP/TLS; giữpreviewhoạtđộng. Tiếp: operator kiểm registrar/DNSzone, thêmA @180.93.61.231 và tùychọnCNAMEwww; xác nhậnNS/zoneactive, rerun2resolvers trước ACME. Không sửa nameserver ngẫu nhiên hoặc hứa thời gianpropagation.
+ERR-121 cập nhật03/12 sauuserlưuDNS: Google vàCloudflareDoH Status0 nhưngAkhub.io.vn=127.0.0.1, VPSgetent cùng127.0.0.1; AAAAkhôngcó. SERVFAIL đãhết, đíchA hiện sai vớiVPS180.93.61.231. Chưa xác minh vìbảngDNSlưu/default/kháczone; yêu cầuoperator kiểmA@ đúngIP. ChưaACME hoặc đổiorigin. API/DBRedishealthy.
+ERR121 resolved03/12: sauuserxóaA@127.0.0.1 vàđổiwww,Google+CloudflareAđềutrỏ180.93.61.231. VPS/Windowslocalresolver còncache127; remote curl--resolve đúngIP kiểmTLSthậtpasskhông-k. WindowscurlSchannelSEC_E_INTERNAL_ERROR (LSAcannotcontact) khôngphảichứngchỉwebsite; dùngLinuxcurl/browser đểxácminh. ClearDnsClientCache chưađủlàmlocalrecursivecachehếtngay. CaddyLetsEncryptcấp2certthànhcông,HTTPS200healthok,www301,http308. KhônghứaTTLhếtngay.
+03/12 domainauth smoke inlinecurl422doJSONquotingPowerShell; sửa gửiPythonfilejson.dumps, sauflushVPSDNScache testwrongpassword401đúng. Khôngđổiauthvalidationđểnéfixture. EdgeTLSdomain1440/390passkhôngignorecertificate,localresolveroverridevìcachedDNS.
+
+## ERR-122 Google chưa cấu hình trên VPS —03/12/2026
+GET https://khub.io.vn/api/v1/auth/google/status trả configured:false, redirect_uri HTTPS đúng. Console client KHub HRM chỉ có callback localhost, không có production. Local credential presence có cảID/secret (không in secret). Đang chuẩn bị thêm HTTPSorigin/callback; chưa lưu Google hoặc xác nhận provider thật. Browser connector không khả dụng; dùng Tabbit skill CLI với tab Google Cloud có sẵn. Không sửa auth/link/RBAC để né cấu hình.
+
+ERR-122 tiếp: nạp credentials server-only và recreate api/worker; HTTPstatus thử ngay startup trả502 khi health starting. Chưa kết luận provider lỗi; chờ health rồi kiểm lại, không sửa auth guard.
+
+ERR12203/12: statusconfiguredtrue sauAPIhealthy; GoogleauthorizationHTTP200/accounts.google.com/signin, khôngredirect_uri_mismatch hoặc oautherrorpage. BrowserTabbit mởdomainERR_CONNECTION_REFUSED (ERR121localDNS táidiễn); VPSHTTPSthật vẫnOK, chưaclaimbrowserloginendtoend. UserđãSaveGoogle. Khônginsecret/code/state/cookie.
+
+
+## ERR-118 Kiểm tra sai runtime giao diện —03/12/2026
+User8443/app vẫn bundlecũ cóCircleX; lượttrước chỉverify5173 source. Xác minh listener8443 làSSHforward tớiVPS /opt/khub Dockerweb. Remotewebuptime2hours trướcfix. Backup2fileauth tại/tmp remote rồi cậpnhật2file vàbuildweb/no-deps; đangverify8443. Dockerlocal thiếupipe(ERR001), không phải runtimeđangdùng, khôngreset. Tra cứu positionalglob lỗi123 táidiễnERR017, đổi directorysearch.
+
+## ERR-123 Cờ ngôn ngữ hiện thành VN/CN/KR —03/12/2026
+Ảnh user và LanguageFlag.tsx xác nhận vi/zh/ko dùng emoji regional indicators, en dùng SVG. Windows không render các emoji này thành lá cờ. Đang thay bằng SVG nội bộ cho đủ bốn ngôn ngữ, giữ locale contract; kiểm typecheck/lint và browser sau sửa.
+
+
+ERR-123 kiểm chứng: npm run dev -- --port bị npm truyền 5173 thành Vite root, browser /login trả HTTP failure. Dùng node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5174 để tránh npm forwarding.
+
+
+ERR-123: SVG đã thay cho vi/zh/ko, giữ SVG en. Prettier, ESLint LanguageFlag.tsx, npm run typecheck và scoped git diff --check exit0. Browser Edge local5174 timeout chờ page load30s; chưa xác nhận trực quan, chưa xác minh nguyên nhân tải chậm. Không coi static checks là visual pass.
+
+
+03/12 ERR118 xác nhận runtime: 8443 làSSHforward DockerVPS, đãbackupAuth/CSS vàcopy2file, dockercomposebuildweb thànhcông/up-d--no-depsweb exit0. Browser Edge thực https://localhost:8443/app noClear/toggle2chiều/focus pass; đãxem password-live-8443.png. Không reset DB hoặc thay API. Lượttrước5173 chưađại diện8443, lần này kiểmđúngURL.
+
+03/12 xác nhận deploy côngkhai https://khub.io.vn/app trả200 cùngassetindex-OnWYMyo8.js với8443; Edgefresh1440/390 noClear/toggle2chiều pass qua scripts/verify-public-password.cjs, ảnhpassword-public1440/390. SWv4 chỉcacheofflinestatic, navigationnetworkfirst khôngcacheauthbundle. Khôngxácminhcache phiênuser; khôngkếtluận cache lànguyênnhân đãchứngminh.
+
+03/12 compactlogin: local5173 không chạy nên verifierconnectionrefused; khôngsuy lỗi sảnphẩm, chờbuilddeploy vàcheckpublic. Tra cứu locale.tsx khôngtồn tại, xácminh locale.ts; positionalglobERR017 táidiễn, chuyển thưmụcrg. Deploy LanguageFlag đangdùngemoji khácsourceSVG, cậpnhậtSVGnguồn đểWindows hiểncờthật.
+
+03/12 compact verifier: npmargumentforward sinh thêm positional127.0.0.1 làmViterootsai/HTTPfailure; dừng đúngprocess và chạy nodevite --host127.0.0.1. Fixture kiểm open bằngtruthiness lỗi vì emptyattribute; sửahasAttribute. PrettiercheckCSSfailformat đãwrite. Đangchốtchecks.
+
+03/12 xóacopyGoogle: localbrowser5sexpect dừngloading authrefresh, chưa chứngminhUIfail; chuyểnverifydeploy saubuild và đợiload. ESLintAuth exit0.

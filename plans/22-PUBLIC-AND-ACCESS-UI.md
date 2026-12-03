@@ -48,3 +48,6 @@ Theo yêu cầu chuyển đổi Anh/Việt: toàn bộ AuthPage (login/MFA/regis
 ## Đăng ký chủ cơ sở tự phục vụ — 18/11/2026
 
 Người dùng xác nhận public signup không invitation là owner mới. `/register`→`/auth/register-owner` (email/password), role fixed owner + tenant riêng atomic. `/register-employee` giữ luồng mã mời/API cũ. Sau signup và đăng nhập lại nếu pending: `/branches`→khai báo cập nhật branch tạm→Wi-Fi/QR web hiện hữu theo plan30. ADR-015 thay phần giới hạn owner provisioning cũ; acceptance role injection/cross-tenant/duplicate race/origin/rate/setup version và desktop/mobile. Kết quả thực trong STATUS.
+
+## Đăng ký owner xác thực email —03/12/2026
+Yêu cầu trực tiếp thay luồng đăng ký chủ cơ sở: /register nhập email, mật khẩu, nhập lại; POST register-owner chỉ tạo phiên chờ, không tạo user/tenant/token. Mã 6 số qua SMTP, hiệu lực 5 phút, gửi lại sau 60 giây, tối đa 5 lượt gửi/5 lần nhập sai mỗi phiên giờ. Verify thành công mới provision owner và cơ sở onboarding. Giữ /register-employee qua invitation. Email dùng thương hiệu KHub; không trả mã hoặc mật khẩu qua API. Migration0062 lưu hash, hết phiên không xác thực được; SMTP chưa cấu hình trả503 trung thực. Bằng chứng tại docs/verification/owner-email-signup-2026-12-03.

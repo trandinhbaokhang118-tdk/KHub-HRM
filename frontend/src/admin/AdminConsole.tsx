@@ -9,6 +9,7 @@ import {
   Building2,
   Check,
   ChevronRight,
+  ChevronDown,
   FileBarChart2,
   LayoutDashboard,
   LockKeyhole,
@@ -58,9 +59,25 @@ type Section =
   | "backup"
   | "settings"
   | "homepage"
-  | "revenue";
+  | "revenue"
+  | "trends"
+  | "registrations"
+  | "sessions"
+  | "backup-policy"
+  | "branch-staff"
+  | "branch-recruitment"
+  | "branch-schedule"
+  | "branch-tasks";
 const navigation = [
+  { id: "branch-staff", label: "Nhân sự theo cơ sở", icon: Users },
+  { id: "branch-recruitment", label: "Tuyển dụng theo cơ sở", icon: Users },
+  { id: "branch-schedule", label: "Kỳ đăng ký lịch", icon: Store },
+  { id: "branch-tasks", label: "Tiến độ công việc", icon: Activity },
   { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
+  { id: "trends", label: "Xu hướng thu nhập và người dùng", icon: Activity },
+  { id: "registrations", label: "Đăng ký ca theo cơ sở", icon: Store },
+  { id: "sessions", label: "Phiên đăng nhập quản trị", icon: LockKeyhole },
+  { id: "backup-policy", label: "Chính sách sao lưu", icon: Settings2 },
   { id: "revenue", label: "Thu nhập phí dịch vụ", icon: WalletCards },
   { id: "organizations", label: "Doanh nghiệp", icon: Building2 },
   { id: "branches", label: "Cơ sở", icon: Store },
@@ -73,6 +90,40 @@ const navigation = [
   { id: "homepage", label: "Giao diện trang chủ", icon: PanelsTopLeft },
   { id: "settings", label: "Cài đặt hệ thống", icon: Settings2 },
 ] as const;
+const navigationGroups = [
+  {
+    label: "Vận hành cơ sở",
+    icon: Store,
+    items: [
+      "branch-staff",
+      "branch-recruitment",
+      "branch-schedule",
+      "branch-tasks",
+    ],
+  },
+  { label: "Điều hành", icon: LayoutDashboard, items: ["reports"] },
+  { label: "Thu nhập", icon: WalletCards, items: ["revenue", "trends"] },
+  {
+    label: "Thương hiệu & cơ sở",
+    icon: Building2,
+    items: ["organizations", "branches", "registrations"],
+  },
+  {
+    label: "Tài khoản & bảo mật",
+    icon: ShieldCheck,
+    items: ["users", "roles", "security", "sessions"],
+  },
+  {
+    label: "Dữ liệu & sao lưu",
+    icon: Database,
+    items: ["data", "backup", "backup-policy"],
+  },
+  {
+    label: "Giao diện & cài đặt",
+    icon: Settings2,
+    items: ["homepage", "settings"],
+  },
+] satisfies { label: string; icon: typeof LayoutDashboard; items: Section[] }[];
 const roles = [
   {
     id: "admin",
@@ -172,10 +223,12 @@ export function AdminConsole({
   homepageContent,
   dataContent,
   overviewContent,
+  attentionContent,
   revenueContent,
   revenueSummary,
   metadataReady = true,
   metadataStatus,
+  extraSections,
   headerContent,
 }: {
   name: string;
@@ -192,12 +245,15 @@ export function AdminConsole({
   homepageContent?: ReactNode;
   dataContent?: ReactNode;
   overviewContent?: ReactNode;
+  attentionContent?: ReactNode;
   revenueContent?: ReactNode;
   revenueSummary?: ReactNode;
   metadataReady?: boolean;
   metadataStatus?: ReactNode;
+  extraSections?: Partial<Record<Section, ReactNode>>;
   headerContent?: ReactNode;
 }) {
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [section, setSection] = useState<Section>("overview");
   const [menu, setMenu] = useState(false),
     [search, setSearch] = useState(""),
@@ -291,6 +347,13 @@ export function AdminConsole({
     visibleOrganizations = organizations.filter(match);
   const navigate = (next: Section) => {
     setSection(next);
+    const group = navigationGroups.find((item) =>
+      item.items.some((id) => id === next),
+    );
+    if (group)
+      setOpenGroups((previous) =>
+        previous.includes(group.label) ? previous : [...previous, group.label],
+      );
     setSearch("");
     setStatus("all");
     setMenu(false);
@@ -421,18 +484,67 @@ export function AdminConsole({
         </div>
         <p className="ac-nav-label">QUẢN LÝ NỀN TẢNG</p>
         <nav id="admin-navigation" aria-label="Quản trị nền tảng">
-          {navigation.map((n) => (
-            <button
-              key={n.id}
-              className={section === n.id ? "is-current" : ""}
-              aria-current={section === n.id ? "page" : undefined}
-              onClick={() => navigate(n.id)}
-            >
-              <n.icon size={19} />
-              <span>{n.label}</span>
-              {n.id === "organizations" && <em>{number(total)}</em>}
-            </button>
-          ))}
+          <button
+            type="button"
+            className={
+              section === "overview" ? "ac-nav-home is-current" : "ac-nav-home"
+            }
+            aria-current={section === "overview" ? "page" : undefined}
+            onClick={() => navigate("overview")}
+          >
+            <LayoutDashboard size={19} />
+            <span>Tổng quan</span>
+          </button>
+          {navigationGroups.map((group, index) => {
+            const expanded = openGroups.includes(group.label);
+            const groupId = `admin-nav-group-${index}`;
+            return (
+              <div className="ac-nav-group" key={group.label}>
+                <button
+                  type="button"
+                  className="ac-nav-toggle"
+                  aria-expanded={expanded}
+                  aria-controls={groupId}
+                  onClick={() =>
+                    setOpenGroups((previous) =>
+                      expanded
+                        ? previous.filter((label) => label !== group.label)
+                        : [...previous, group.label],
+                    )
+                  }
+                >
+                  <group.icon size={19} />
+                  <span title={group.label}>{group.label}</span>
+                  <ChevronDown
+                    size={15}
+                    className="ac-nav-chevron"
+                    aria-hidden="true"
+                  />
+                </button>
+                <div
+                  className="ac-nav-children"
+                  id={groupId}
+                  hidden={!expanded}
+                >
+                  {group.items.map((id) => {
+                    const item = navigation.find((entry) => entry.id === id)!;
+                    return (
+                      <button
+                        type="button"
+                        key={id}
+                        className={section === id ? "is-current" : ""}
+                        aria-current={section === id ? "page" : undefined}
+                        onClick={() => navigate(id)}
+                      >
+                        <span title={item.label}>{item.label}</span>
+                        {id === "organizations" && <em>{number(total)}</em>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </nav>
         <div className="ac-sidebar-footer">
           <div className="ac-safety">
@@ -519,6 +631,7 @@ export function AdminConsole({
           )}
           {section === "overview" && (
             <>
+              {attentionContent}
               {revenueSummary}
               {!metadataReady ? (
                 metadataStatus
@@ -1128,6 +1241,7 @@ export function AdminConsole({
                 </div>
               </section>
             ))}
+          {extraSections?.[section]}
           <footer className="ac-footer">
             <span>© KHub · Quản trị nền tảng</span>
             <span>

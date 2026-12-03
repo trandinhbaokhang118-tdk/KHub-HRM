@@ -86,3 +86,4 @@ Theo ADR028: admin MFA quản lý metadata và khóa/mở tài khoản owner/emp
 
 ## Admin CRUD và cấp quyền cơ sở —02/12/2026 (AC04)
 Theo yêu cầu người dùng, admin MFA được tạo/sửa tên hiển thị tài khoản employee, tạo/sửa metadata cơ sở thuộc doanh nghiệp hiện hữu; xóa quyền truy cập/cơ sở là ngừng truy cập/ngừng hoạt động, giữ dữ liệu lịch sử. Admin cấp/thu hồi vai trò nghiệp vụ whitelist theo toàn cơ sở cho employee hoạt động cùng doanh nghiệp, version/lý do/audit, thu hồi phiên target. Quyền theo bộ phận giữ luồng owner hiện hữu. Không đổi role chính, tự cấp admin/owner, chuyển ownership hoặc mở quyền đọc riêng lương/sinh trắc/hợp đồng. Ngoại lệ này thay hạn chế admin chỉ khóa/mở ở phần lịch sử trước; xem ADR028/plan37 và STATUS về kiểm chứng.
+AC07: admin qua gate quản trị được đọc số lượng tổng hợp theo trạng thái cho nhân sự, tin tuyển dụng, kỳ đăng ký lịch và công việc tại một cơ sở đã chọn. API trả số đếm, quyền nghiệp vụ chi tiết tiếp tục theo tài nguyên.

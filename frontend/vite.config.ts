@@ -9,6 +9,18 @@ export default defineConfig({
     react(),
     tailwindcss(),
     {
+      name: "khub-retain-react-dom-runtime",
+      apply: "build",
+      enforce: "post",
+      transform(code, id) {
+        // React DOM is already a production runtime. Avoid Rollup recursively
+        // analysing its reconciler; keep tree-shaking enabled for application code.
+        if (id.replaceAll("\\", "/").includes("/node_modules/react-dom/cjs/")) {
+          return { code, map: null, moduleSideEffects: "no-treeshake" };
+        }
+      },
+    },
+    {
       name: "khub-service-worker-release",
       apply: "build",
       generateBundle(_, bundle) {
