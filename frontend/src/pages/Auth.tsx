@@ -611,15 +611,15 @@ export function AuthPage({
               </p>
             </div>
           )}
-          {googleResult && googleResult !== "mfa" && (
-            <p className="portal-google-status" role="status">
-              {googleResult === "unlinked"
-                ? "Google này chưa được liên kết. Đăng nhập bằng mật khẩu rồi liên kết Google trong Cài đặt."
-                : googleResult === "cancelled"
+          {googleResult &&
+            googleResult !== "mfa" &&
+            googleResult !== "unlinked" && (
+              <p className="portal-google-status" role="status">
+                {googleResult === "cancelled"
                   ? "Đã hủy xác thực Google. Bạn có thể bắt đầu lại."
                   : "Không thể hoàn tất xác thực Google. Hãy bắt đầu lại và kiểm tra cấu hình."}
-            </p>
-          )}
+              </p>
+            )}
           {mode === "activate" && (
             <AccountForm
               label={t("Kích hoạt và đăng nhập")}
