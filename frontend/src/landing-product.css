@@ -1049,3 +1049,23 @@
   font-size: 11px;
   color: #d6e2d7;
 }
+
+/* Shared rows align the content of neighboring cards. */
+.hrm-feature {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+.hrm-feature ul {
+  align-content: start;
+}
+.public-site .hrm-section .hrm-feature > p:not(.hrm-kicker) {
+  text-align: left;
+}
+.hrm-features-note {
+  margin-top: 24px;
+  color: var(--public-muted);
+  font-size: 13px;
+  line-height: 1.75;
+}

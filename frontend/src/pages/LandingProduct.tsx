@@ -48,9 +48,9 @@ const features = [
     icon: CalendarDays,
     tag: "LỊCH LÀM VIỆC",
     title: "Đúng người, đúng ca",
-    text: "Kết nối giờ rảnh, nhu cầu từng vị trí và lịch làm việc trong tuần.",
+    text: "Xếp ca theo thời gian rảnh, kỹ năng và nhu cầu của từng cơ sở.",
     items: [
-      "Nhân viên đăng ký rảnh và nguyện vọng",
+      "Đăng ký thời gian rảnh và ca mong muốn",
       "Phân công thủ công hoặc tối ưu lịch",
       "Kiểm tra xung đột trước khi công bố",
     ],
@@ -59,46 +59,44 @@ const features = [
     icon: Clock3,
     tag: "CÔNG THỰC TẾ",
     title: "Rõ ràng từng giờ làm",
-    text: "Đối chiếu yêu cầu điều chỉnh công trước khi đưa vào kỳ lương.",
+    text: "Kiểm tra và duyệt thời gian làm thực tế trước khi tính lương.",
     items: [
       "Gửi yêu cầu và lý do điều chỉnh",
-      "Theo dõi chờ duyệt, đã duyệt, từ chối",
+      "Theo dõi kết quả duyệt từng yêu cầu",
       "Tách công đã duyệt khỏi giờ phân ca",
     ],
-    note: "Chấm công bằng camera, vị trí và thiết bị đang được hoàn thiện.",
   },
   {
     icon: ClipboardCheck,
     tag: "GIAO VIỆC",
-    title: "Vào ca là biết việc",
-    text: "Từ chuẩn bị mở quán đến kiểm tra cuối ngày, công việc có người phụ trách rõ ràng.",
+    title: "Rõ việc trong từng ca",
+    text: "Phân công rõ người, rõ việc từ lúc mở quán đến khi kết ca.",
     items: [
-      "Giao checklist kèm hạn hoàn thành",
-      "Nhân viên đánh dấu và gửi kiểm tra",
+      "Giao việc kèm danh sách cần làm",
+      "Cập nhật tiến độ và gửi kết quả",
       "Quản lý duyệt hoặc yêu cầu làm lại",
     ],
   },
   {
     icon: WalletCards,
     tag: "LƯƠNG CƠ BẢN",
-    title: "Chốt lương có căn cứ",
-    text: "Tổng hợp lương theo giờ từ công thực đã duyệt và đơn giá có ngày hiệu lực.",
+    title: "Tính lương từ công đã duyệt",
+    text: "Tính lương theo công đã duyệt và mức lương áp dụng cho từng nhân viên.",
     items: [
-      "Lập nháp, đối chiếu rồi chốt kỳ tháng",
+      "Kiểm tra bảng lương trước khi chốt",
       "Nhân viên xem phiếu lương của mình",
-      "Ghi nhận và đối soát khoản đã trả",
+      "Theo dõi các khoản lương đã trả",
     ],
-    note: "Ghi nhận thanh toán không thực hiện chuyển khoản. Các chính sách lương nâng cao đang được bổ sung.",
   },
   {
     icon: UsersRound,
     tag: "NGHỈ PHÉP & ĐỔI CA",
-    title: "Thay đổi vẫn có người duyệt",
-    text: "Xử lý yêu cầu phát sinh trong cùng quy trình, giữ đội ngũ nắm được lịch mới.",
+    title: "Duyệt nghỉ phép và đổi ca",
+    text: "Tiếp nhận yêu cầu nghỉ, đổi ca và cập nhật lịch sau khi được duyệt.",
     items: [
       "Theo dõi yêu cầu nghỉ và đổi ca",
       "Kiểm tra điều kiện trước khi phê duyệt",
-      "Ghi nhận sự cố và giải trình riêng",
+      "Theo dõi sự cố và phần giải trình",
     ],
   },
 ];
@@ -319,11 +317,11 @@ export function LandingProduct({
         aria-labelledby="hrm-features-title"
       >
         <div className="hrm-section-head">
-          <p className="hrm-kicker">CHƯƠNG 03 · CÔNG CỤ CHO TỪNG MẮT XÍCH</p>
+          <p className="hrm-kicker">CHƯƠNG 03 · TÍNH NĂNG CHÍNH</p>
           <h2 id="hrm-features-title">
-            Mỗi việc một chỗ rõ ràng.
+            Quản lý công việc hằng ngày.
             <br />
-            Cả đội ngũ cùng một nhịp.
+            Theo dõi trên cùng một hệ thống.
           </h2>
           <p>
             Những nhóm chức năng thiết yếu cho người quản lý và nhân viên trong
@@ -331,7 +329,7 @@ export function LandingProduct({
           </p>
         </div>
         <div className="hrm-feature-grid">
-          {features.map(({ icon: Icon, tag, title, text, items, note }) => (
+          {features.map(({ icon: Icon, tag, title, text, items }) => (
             <article className="hrm-feature" key={tag}>
               <WorkforceArt
                 kind={
@@ -362,10 +360,14 @@ export function LandingProduct({
                   </li>
                 ))}
               </ul>
-              {note && <p className="hrm-feature-note">{note}</p>}
             </article>
           ))}
         </div>
+        <p className="hrm-features-note">
+          Lưu ý: Chấm công bằng camera, vị trí và thiết bị đang được hoàn thiện.
+          Phần lương hỗ trợ ghi nhận khoản đã trả, chưa chuyển tiền qua ngân
+          hàng. Các chính sách lương nâng cao đang được bổ sung.
+        </p>
       </section>
     ),
     roles: (
