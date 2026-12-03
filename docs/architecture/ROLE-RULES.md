@@ -10,6 +10,8 @@
 
 [ADR018](ADR-018-ACTION-PERMISSIONS-DEPARTMENT-SCOPE.md) bổ sung vai trò nghiệp vụ do owner quản lý, giữ ba role chính. `/me` trả permissions và permission_scopes; mỗi quyền có toàn cơ sở hoặc tập bộ phận. Nhiều phân công hợp quyền; quyền đọc rộng không mở rộng quyền ghi hẹp. Chức vụ hồ sơ không tự cấp quyền. Legacy BranchManagement vẫn là toàn quyền nghiệp vụ cũ, phải xác nhận thay hoặc thu hồi khi cấp vai trò hạn chế.
 
+[ADR031](ADR-031-POSITION-PERMISSION-TEMPLATES.md) bổ sung mẫu quyền CMS gắn với danh mục chức vụ. Owner lưu cấu hình mẫu, rồi cấp riêng cho tài khoản tại Phân quyền. Thay đổi mẫu đã cấp có hiệu lực qua resolver hiện hữu; ngừng chức vụ qua form ngừng mẫu liên kết. Không tự gán grant từ position_id và không mở quyền tài chính/owner/admin.
+
 Owner cấp/thu hồi role/grant có version, lý do, lịch sử bất biến. Delegate không cấp quyền/tài chính/hợp đồng/ownership/admin. Backend lọc trước count/page và kiểm tra object; mutation đọc lại phiên, tài khoản và grant sau khóa. Worker kiểm tra quyền hiện tại và bộ phận người nhận. Quyền và dữ liệu cache giao diện được cập nhật khi `/me` đổi; API là nơi quyết định cuối cùng. Acceptance mới theo plan34, không suy ra từ ma trận lịch sử bên dưới.
 
 ## Bổ sung 07/10: quản lý được ủy quyền

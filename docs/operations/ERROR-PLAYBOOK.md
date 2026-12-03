@@ -2076,3 +2076,17 @@ ERR-133 lần2: PG worker daily không chốt vì query chỉ period.start_at>no
 
 
 04/12 departments ERR080 kết quả mới: PG đã phục hồi, runner5passed73.63s/2warnings, typecheck và lint exit0. Browser nhẹ singleprocess vẫn đóng khi goto, chưa fullflowpass; chỉ có templates1440 đã xem. Không reset dữ liệu hay đổi cấu hình OS. Tiếp theo rerun fixture khi bộ nhớ ổn định.
+
+04/12 ERR-017 tái diễn Chức vụ: positional glob Catalog*/catalog* và đườngdẫn hr_catalog.py khôngtồntại. Dùng rg --files tìm Catalog.tsx/catalog.py, đọcđúngsource; không mutation từlệnhlỗi.
+
+04/12 Chức vụ PG: 2pass1fail1error. Assertion permissions thiếu employees.read phụthuộc hiệncó; sửa kỳvọng test, khôngnới rule. ERR080 táidiễn Argon2 Memory allocation error ởsetup; lệnhPowerShell diagnostic cũng Fatal error Releasing double mapped memory failed khi checksđồngthời. Dừngkiểmtrađồngthời, reruntuầntự; chưaclaimpass.
+
+04/12 Chức vụ ERR001: sauPG recovery, dockerps thiếupipe dockerDesktopLinuxEngine; Get-Process khôngcònDocker Desktop/backend. MởlạiDocker Desktop hidden, khôngresetvolume/DB. ERR017 diagnosticPython printUnicode bịcp1252, đổiGet-Content; khôngthay dữliệu. BrowserfixtureEdgeđóngvớiSHMerror, chưaclaimpass.
+
+04/12 ERR001 Chức vụ: Docker đãphụchồi sau mởDesktop; dockerps xácnhận camoc-db healthy. GiữDBcũ, dùng database test mới khub_positions_v2_test để kiểm migration0064 bổsung web_access tronglátcắt chưa phát hành. Không sửa/xóa databasevậnhành.
+
+## ERR-136 Xóa chức vụ chưa dùng nhưng mẫu quyền bị guard immutable —04/12/2026
+
+PG positions3pass1fail: DELETE chức vụ córole nhưngchưa cấp trả409. Source migration0027 xácnhận access_identity chặnDELETE BranchAccessRole; khôngnớitrigger. Sửa xóacatalog chưa dùng và lưu trữ role bằng edit_role/auditevent trongcùngtransaction, đổitênrolearchived đểcho phép táitạotênchứcvụ; giữ nguyênlịchsử. Đangrerun. ERR080 bổsungPowerShell paging file too small khi kiểmtrađồngthời; chuyển cmd cho checknhẹ, khôngđổiOSconfig. ERR017 cmd quoting pattern khoảngtrắng lỗi; dùngpatternđơntừđãxácminh.
+
+04/12 Chức vụ xác nhận: PG4passed70.72s + race1passed17.91s + template regression1passed16.94s, 5testkhácnhau; browser1920/390 exit0 sau phục hồi Docker. ERR136 resolved bằng archive role không nới trigger; ERR080 tài nguyên đã đủ chạy tuần tự. ERR092 ESLint chạyroot thiếuconfig, chạy lại workdir frontend exit0; ERR017 cmd đườngdẫn .venv/ không nhận, dùng .venv\Scripts\python.exe chạy thành công. Unknown process61421 sau đổi runtime không dùng làm bằngchứng; browser rerun mới exit0. Không reset volume/DB hoặc đổiOSconfig.

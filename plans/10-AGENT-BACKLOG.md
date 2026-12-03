@@ -65,3 +65,6 @@ Xem [plan nhiều cơ sở và QR](13-MULTI-BRANCH-AND-QR.md). T14 chờ ý ngh�
 
 ## Thanh toán nâng cấp gói —03/12/2026
 Theo yêu cầu trực tiếp, P01–P05 trong plan45 là lát cắt billing mới. P01–P04 có code local, PostgreSQL/browser fixture đạt; provider sandbox/LIVE và triển khai chưa nghiệm thu. Xem plans/45-SUBSCRIPTION-PAYMENTS.md và STATUS, không suy tích hợp thật từ fixtures.
+
+## Chức vụ theo ảnh —04/12/2026
+Lát cắt A13 theo yêu cầu trực tiếp, plan48/ADR031: UI CRUD và mẫu quyền, PostgreSQL/browser kiểm chứng trong STATUS. Chưa deploy/migrate production.

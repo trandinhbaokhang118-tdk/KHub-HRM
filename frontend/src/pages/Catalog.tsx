@@ -1,3 +1,4 @@
+import { PositionsPage } from "./Positions";
 import { DepartmentsPage } from "./Departments";
 import { leaveTypeNames, leaveTypeLabel } from "../leave-label";
 import {
@@ -193,7 +194,13 @@ function Classification({
 }
 
 export function CatalogPage({ kind }: { kind: Kind }) {
-  return kind === "department" ? <DepartmentsPage /> : <OtherCatalogPage kind={kind} />;
+  return kind === "position" ? (
+    <PositionsPage />
+  ) : kind === "department" ? (
+    <DepartmentsPage />
+  ) : (
+    <OtherCatalogPage kind={kind} />
+  );
 }
 
 function OtherCatalogPage({ kind }: { kind: Kind }) {

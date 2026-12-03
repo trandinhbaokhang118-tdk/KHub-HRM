@@ -1,0 +1,349 @@
+.positions-page {
+  font-family: Arial, sans-serif;
+  color: #465264;
+  min-width: 0;
+}
+.positions-page .positions-list table th {
+  font-size: 16px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.positions-page .positions-pagination select {
+  width: auto;
+  flex: 0 0 auto;
+}
+.positions-page .positions-pagination > span {
+  white-space: nowrap;
+}
+.position-modal .form .position-fields {
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+}
+.position-modal .position-access label {
+  font-size: 17px;
+}
+.positions-page .positions-actions .button.secondary {
+  color: #0068b5;
+  border-color: #0068b5;
+  background: transparent;
+}
+.positions-page .positions-actions .button.secondary.position-delete {
+  color: #d9293d;
+  border-color: #d9293d;
+}
+.position-modal .form-footer .button.secondary {
+  background: #ededed;
+  color: #242a30;
+  border: 0;
+}
+.positions-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.positions-toolbar form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f4f4f5;
+  border-radius: 10px;
+  padding: 7px;
+}
+.positions-toolbar :is(input, select),
+.positions-pagination select {
+  border: 1px solid #cbd2df;
+  border-radius: 6px;
+  background: var(--panel, #fff);
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 16px;
+  color: inherit;
+  min-width: 0;
+}
+.positions-toolbar :is(input, select) {
+  width: 250px;
+}
+.positions-page .button,
+.position-modal .button {
+  border-radius: 7px;
+  min-height: 44px;
+  justify-content: center;
+}
+.positions-page .button:not(.secondary),
+.position-modal .form-footer .button[type="submit"] {
+  background: #0867a9;
+  color: #fff;
+  border-color: #0867a9;
+}
+.positions-list {
+  min-height: calc(100dvh - 265px);
+  border: 1px solid #e7e9ee;
+  background: var(--panel, #fff);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.positions-table-scroll {
+  overflow: auto;
+}
+.positions-list table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  min-width: 950px;
+}
+.positions-list th {
+  text-align: left;
+  color: #111;
+  background: #f7f8fa;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.positions-list :is(th, td) {
+  padding: 16px;
+  border-bottom: 1px solid #f0f1f4;
+  vertical-align: middle;
+}
+.positions-list tbody tr:nth-child(even) {
+  background: #fafbfc;
+}
+.positions-list td:nth-child(3) {
+  max-width: 400px;
+  overflow-wrap: anywhere;
+}
+.positions-list td:nth-child(2) {
+  min-width: 180px;
+  overflow-wrap: anywhere;
+}
+.positions-actions {
+  display: flex;
+  gap: 7px;
+}
+.positions-actions .button {
+  padding: 8px;
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid #0068b5;
+  color: #0068b5;
+  background: transparent;
+}
+.positions-actions .button.position-delete {
+  border-color: #d9293d;
+  color: #d9293d;
+}
+.position-active {
+  color: #29822b;
+  white-space: nowrap;
+}
+.position-inactive {
+  color: #d9293d;
+  white-space: nowrap;
+}
+.positions-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0;
+  margin-top: 14px;
+}
+.positions-pagination :is(span, .button, select) {
+  border: 1px solid #dbe1eb;
+  min-height: 36px;
+  border-radius: 0;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.positions-pagination span {
+  display: inline-flex;
+  align-items: center;
+}
+.position-modal.modal {
+  width: min(1000px, calc(100vw - 24px));
+  max-width: 1000px;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border-radius: 10px;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.position-modal .modal-heading {
+  padding: 22px 20px;
+  border-bottom: 1px solid #edf0f3;
+  flex-shrink: 0;
+  margin: 0;
+}
+.position-modal .modal-heading h2 {
+  font-size: 24px;
+}
+.position-modal .form {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  gap: 0;
+}
+.position-modal .form-fields {
+  overflow-y: auto;
+  padding: 24px 20px;
+  min-height: 0;
+}
+.position-fields {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.position-fields .field {
+  margin: 0;
+}
+.position-fields .field > label {
+  font-size: 18px;
+  color: #505860;
+}
+.position-fields :is(input:not([type="checkbox"]), textarea) {
+  width: 100%;
+  border: 1px solid #cbd2df;
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-size: 17px;
+  min-height: 45px;
+}
+.position-fields textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.position-fields input[type="checkbox"] {
+  appearance: auto;
+  width: 19px;
+  height: 19px;
+  min-height: 0;
+  accent-color: #0075c9;
+  flex-shrink: 0;
+}
+.position-switch,
+.position-access label,
+.position-permissions label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.position-switch input[type="checkbox"] {
+  appearance: none;
+  width: 35px;
+  height: 20px;
+  border: 0;
+  background: #8995a3;
+  border-radius: 20px;
+  position: relative;
+  cursor: pointer;
+}
+.position-switch input:checked {
+  background: #0075c9;
+}
+.position-switch input:before {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  top: 3px;
+  left: 3px;
+  background: white;
+  border-radius: 50%;
+}
+.position-switch input:checked:before {
+  left: 18px;
+}
+.position-access {
+  border: 1px solid #cbd2df;
+  border-radius: 5px;
+  padding: 22px 15px;
+  display: flex;
+  gap: 42px;
+}
+.position-access > div {
+  display: grid;
+  gap: 16px;
+}
+.position-access strong {
+  font-size: 16px;
+  color: #737c86;
+}
+.position-permissions h3 {
+  font-size: 18px;
+  font-weight: 600;
+  border-bottom: 1px solid #eceef2;
+  margin: 0;
+  padding-bottom: 18px;
+}
+.position-permissions details {
+  border-bottom: 1px solid #eceef2;
+}
+.position-permissions summary {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  justify-content: space-between;
+  cursor: pointer;
+  padding: 20px 0;
+  font-size: 18px;
+}
+.position-permissions summary > span {
+  flex: 1;
+}
+.position-permissions summary:after {
+  content: "⌄";
+}
+.position-permission-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 0 0 20px;
+}
+.position-note {
+  font-size: 13px;
+  color: #586777;
+  line-height: 1.6;
+  margin: 20px 0 0;
+}
+.position-modal .form-footer {
+  margin: 0;
+  padding: 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #edf0f3;
+  flex-shrink: 0;
+}
+@media (max-width: 850px) {
+  .positions-toolbar {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+  .positions-toolbar form {
+    flex: 1;
+    flex-wrap: wrap;
+  }
+  .positions-toolbar :is(input, select) {
+    flex: 1;
+    width: 180px;
+  }
+  .positions-pagination {
+    flex-wrap: wrap;
+  }
+  .position-permission-options {
+    grid-template-columns: 1fr;
+  }
+  .positions-list {
+    min-height: 400px;
+  }
+}
+[data-theme="dark"] .positions-list :is(th, tr) {
+  background: transparent;
+  color: inherit;
+}

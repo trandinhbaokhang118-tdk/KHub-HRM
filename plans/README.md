@@ -105,3 +105,5 @@ Trong 05–09/10: xác minh yêu cầu với GVHD, khảo sát 1–2 cơ sở n�
 [Thanh toán nâng cấp gói SePay](45-SUBSCRIPTION-PAYMENTS.md): yêu cầu ngân hàng/thẻ quốc tế 03/12; acceptance checkout/IPN/đơn hàng/quyền dịch vụ, đang xác định tích hợp SePay cũ và chốt giá/policy.
 
 [Duyệt lịch và cấu hình đăng ký theo ảnh](47-REGISTRATION-REVIEW-CONFIGURATION.md): ngày/tuần/tháng, giờ, ca và quyền; kết quả theo STATUS.
+
+[Danh mục Chức vụ theo ảnh](48-POSITIONS-CATALOG.md): bảng/form/mẫu quyền CMS, logic CRUD/lọc/phân trang và giữ quyền hồ sơ độc lập; kết quả trong STATUS.
