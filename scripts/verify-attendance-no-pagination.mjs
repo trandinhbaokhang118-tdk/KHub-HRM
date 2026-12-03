@@ -48,4 +48,3 @@ try {
 await fs.mkdir('docs/verification/attendance-no-pagination-2026-12-04', { recursive: true });
 await fs.writeFile('docs/verification/attendance-no-pagination-2026-12-04/results.json', JSON.stringify({ scope: 'Browser API fixture; backend unchanged', results }, null, 2));
 console.log(JSON.stringify(results));
-

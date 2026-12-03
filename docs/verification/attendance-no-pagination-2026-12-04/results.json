@@ -1,0 +1,21 @@
+{
+  "scope": "Browser API fixture; backend unchanged",
+  "results": [
+    {
+      "width": 1440,
+      "employees": 125,
+      "continuousNumbering": true,
+      "noPagination": true,
+      "filterAndReset": true,
+      "errors": []
+    },
+    {
+      "width": 390,
+      "employees": 125,
+      "continuousNumbering": true,
+      "noPagination": true,
+      "filterAndReset": true,
+      "errors": []
+    }
+  ]
+}
