@@ -2073,3 +2073,6 @@ ERR-133 lần2: PG worker daily không chốt vì query chỉ period.start_at>no
 - Tránh lặp: bỏ pager phải tải đủ dữ liệu sau giới hạnAPI; kiểm dataset lớn hơn100 và server đúng trước fixture.
 
 04/12 subscription browser local5175: ERR_HTTP_RESPONSE_CODE_FAILURE rồi ERR_CONNECTION_REFUSED trước assertion. Khởiđộng lại Vite từ frontend bằng node node_modules/vite/bin/vite.js --host127.0.0.1 --port5175 (các option có khoảng trắng); rerun scripts/verify-subscription-payments.mjs exit0 desktop1440/mobile390. Nguyên nhân HTTPfailure banđầu chưa xácminh; refused xácnhận server không lắngnghe. Tránhlặp: giữ Vite chạy và đợi ready trước verifier.
+
+
+04/12 departments ERR080 kết quả mới: PG đã phục hồi, runner5passed73.63s/2warnings, typecheck và lint exit0. Browser nhẹ singleprocess vẫn đóng khi goto, chưa fullflowpass; chỉ có templates1440 đã xem. Không reset dữ liệu hay đổi cấu hình OS. Tiếp theo rerun fixture khi bộ nhớ ổn định.

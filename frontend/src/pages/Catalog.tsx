@@ -1,3 +1,4 @@
+import { DepartmentsPage } from "./Departments";
 import { leaveTypeNames, leaveTypeLabel } from "../leave-label";
 import {
   Plus,
@@ -192,6 +193,10 @@ function Classification({
 }
 
 export function CatalogPage({ kind }: { kind: Kind }) {
+  return kind === "department" ? <DepartmentsPage /> : <OtherCatalogPage kind={kind} />;
+}
+
+function OtherCatalogPage({ kind }: { kind: Kind }) {
   const { me } = useWorkspace();
   const owner = me.role === "owner";
   const client = useQueryClient();

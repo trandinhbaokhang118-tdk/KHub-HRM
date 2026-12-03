@@ -68,3 +68,6 @@ Phiếutrừ chỉđềnghị thu hồi bồithường từincidentresolved nhâ
 
 ### S14 hợp đồng thực thi
 Càiđặt tíchhợpMFAowner/employee(existingsecureAPI), profile/password/policy/audit/QR giữscope. Policyform giữsnapshotrevision khimở/chỉnh, stale409 yêu cầutảilại, khônggánrevisionmớivàogiátrịcũ; periodformkeyngữcảnh. Sidebarowner đúng14nhóm ảnh, nghiệpvụcũ nằmsubmenu/linksettings, employee/delegate chỉquyềnthật. Lazy-load HRMpages trongSuspense cục bộ tránhindexphình; khônganimationmới. FinalbackendPG+frontendlint/typecheck/unit/build, browserregression nguồn/dev vàbundleproduction desktop/mobile; ghievidence/thờiđiểmsourcecuối,khôngdeploy/providerUATclaim.
+
+## Bộ phận theo ảnh tham chiếu —04/12/2026
+Phạm vi: bảng STT/tên/mô tả/trạng thái/thao tác, lọc tên và active/inactive, reset, phân trang20/50/100, bộ phận mẫu chọn nhiều và form thêm/sửa tên/mô tả/active. Giữ quyền owner ghi, organization scope và optimistic version hiện có. Migration0065 thêm mô tả. Acceptance: lọc/reset, chọn mẫu tránh tạo trùng, thêm/sửa/ngừng/kích hoạt và lỗi409 giữ form; kiểm browser desktop/mobile, PostgreSQL quyền/phạm vi/version/persistence. Trạng thái theo STATUS.

@@ -68,6 +68,8 @@ def own_profile(user=Depends(actor), db=Depends(get_db)):
 
 class DepartmentCreate(Schema):
     name: str = Field(min_length=2, max_length=80)
+    description: str = Field(default="", max_length=2000)
+    active: bool = True
 
 
 class DepartmentEdit(DepartmentCreate):
@@ -178,7 +180,13 @@ def record(db, user, emp, before, reason):
 
 
 def department_dict(item):
-    return dict(id=item.id, name=item.name, active=item.active, version=item.version)
+    return dict(
+        id=item.id,
+        name=item.name,
+        description=item.description,
+        active=item.active,
+        version=item.version,
+    )
 
 
 @router.get("/departments")
@@ -196,11 +204,50 @@ def departments(user=Depends(actor), db=Depends(get_db)):
 @router.post("/departments", status_code=201)
 def department_create(data: DepartmentCreate, user=Depends(owner), db=Depends(get_db)):
     svc.lock_branch(db, user)
-    item = m.Department(organization_id=organization(db, user), name=data.name)
+    item = m.Department(organization_id=organization(db, user), **data.model_dump())
     db.add(item)
     db.flush()
     svc.audit(db, user, "department.create", item.id)
     return department_dict(item)
+
+
+DEPARTMENT_TEMPLATES = (
+    "Bộ phận Kế toán",
+    "Bộ phận Phục vụ",
+    "Bộ phận Quản lý",
+    "Bộ phận Thu ngân",
+)
+
+
+class DepartmentTemplates(Schema):
+    names: list[str] = Field(min_length=1, max_length=4)
+
+
+@router.post("/departments/templates", status_code=201)
+def department_templates(
+    data: DepartmentTemplates, user=Depends(owner), db=Depends(get_db)
+):
+    if any(name not in DEPARTMENT_TEMPLATES for name in data.names):
+        raise HTTPException(422, "Bộ phận mẫu không hợp lệ.")
+    svc.lock_branch(db, user)
+    org_id = organization(db, user)
+    existing = set(
+        db.scalars(
+            select(m.Department.name).where(m.Department.organization_id == org_id)
+        ).all()
+    )
+    created = []
+    for name in dict.fromkeys(data.names):
+        if name in existing:
+            continue
+        item = m.Department(
+            organization_id=org_id, name=name, description="", active=True
+        )
+        db.add(item)
+        db.flush()
+        svc.audit(db, user, "department.create", item.id)
+        created.append(department_dict(item))
+    return {"items": created}
 
 
 @router.put("/departments/{did}")
@@ -215,6 +262,7 @@ def department_edit(
         raise HTTPException(404, "Không tìm thấy bộ phận.")
     svc.expected(item.version, data.version)
     item.name = data.name
+    item.description = data.description
     item.active = data.active
     item.version += 1
     svc.audit(db, user, "department.update", item.id)

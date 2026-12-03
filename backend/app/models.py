@@ -453,6 +453,7 @@ class Department(Identity, Base):
         ForeignKey("organizations.id"), index=True
     )
     name: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str] = mapped_column(Text, default="", server_default="")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
     __table_args__ = (UniqueConstraint("organization_id", "name"),)
@@ -466,6 +467,8 @@ class CatalogEntry(Identity, Base):
     description: Mapped[str] = mapped_column(String(1000), default="")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
+    access_role_id: Mapped[str | None] = mapped_column(ForeignKey("branch_access_roles.id"), unique=True)
+    web_access: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     __table_args__ = (
         UniqueConstraint("branch_id", "kind", "name"),
         CheckConstraint("kind in ('position','level','area')"),
