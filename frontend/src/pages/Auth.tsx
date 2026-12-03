@@ -1,8 +1,9 @@
+import { PasswordStrength } from "../PasswordStrength";
 import { OwnerEmailCode, type EmailVerification } from "./OwnerEmailCode";
 import { AccessError } from "./AccessError";
 import { LanguageFlag } from "../LanguageFlag";
 import { BrandLogo } from "../Brand";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -133,12 +134,16 @@ function PasswordField({
   label,
   name = "password",
   fresh = false,
+  registration = false,
 }: {
   label: string;
   name?: string;
   fresh?: boolean;
+  registration?: boolean;
 }) {
   const { t } = useAccountLanguage();
+  const strengthId = useId();
+  const [value, setValue] = useState("");
   const [visible, setVisible] = useState(false),
     [caps, setCaps] = useState(false);
   return (
@@ -148,8 +153,22 @@ function PasswordField({
           name={name}
           type={visible ? "text" : "password"}
           autoComplete={fresh ? "new-password" : "current-password"}
-          placeholder={t(fresh ? "Ít nhất 12 ký tự" : "Nhập mật khẩu của bạn")}
-          minLength={fresh ? 12 : undefined}
+          placeholder={
+            registration
+              ? t("Ít nhất 8 ký tự")
+              : t(fresh ? "Ít nhất 12 ký tự" : "Nhập mật khẩu của bạn")
+          }
+          aria-describedby={
+            registration && name !== "confirm" ? strengthId : undefined
+          }
+          minLength={registration ? 8 : fresh ? 12 : undefined}
+          pattern={
+            registration
+              ? "(?=.*\\p{L})(?=.*\\p{Nd})(?=.*[^\\p{L}\\p{N}\\s]).{8,128}"
+              : undefined
+          }
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
           maxLength={128}
           required
           onKeyUp={(e) => setCaps(e.getModifierState("CapsLock"))}
@@ -166,6 +185,11 @@ function PasswordField({
       >
         {visible ? <EyeOff size={19} /> : <Eye size={19} />}
       </button>
+      {registration && name !== "confirm" && (
+        <div id={strengthId}>
+          <PasswordStrength value={value} />
+        </div>
+      )}
       {caps && (
         <small className="portal-caps" role="status">
           {t("Caps Lock đang bật.")}
@@ -511,10 +535,11 @@ export function AuthPage({
                   required
                 />
               </Field>
-              <PasswordField label={t("Mật khẩu")} fresh />
+              <PasswordField label={t("Mật khẩu")} fresh registration />
               <PasswordField
                 label={t("Nhập lại mật khẩu")}
                 name="confirm"
+                registration
                 fresh
               />
               {employeeRegistration && (

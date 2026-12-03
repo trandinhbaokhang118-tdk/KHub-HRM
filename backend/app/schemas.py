@@ -50,18 +50,33 @@ class Password(Schema):
     new_password: str = Field(min_length=12, max_length=128)
 
 
-class AccountRegister(Schema):
+class RegistrationPassword(Schema):
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def password_composition(cls, value):
+        if not (
+            any(c.isalpha() for c in value)
+            and any(c.isdecimal() for c in value)
+            and any(not c.isalnum() and not c.isspace() for c in value)
+        ):
+            raise ValueError(
+                "Mật khẩu cần ít nhất 8 ký tự, có chữ, số và ký tự đặc biệt."
+            )
+        return value
+
+
+class AccountRegister(RegistrationPassword):
     invitation: str = Field(min_length=32, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
     login: str = Field(min_length=3, max_length=120, pattern=r"^[A-Za-z0-9._@+\-]+$")
-    password: str = Field(min_length=12, max_length=128)
 
 
-class OwnerRegister(Schema):
+class OwnerRegister(RegistrationPassword):
     company_name: Name | None = None
     owner_name: Name | None = None
 
     login: str = Field(min_length=3, max_length=120, pattern=r"^[A-Za-z0-9._@+\-]+$")
-    password: str = Field(min_length=12, max_length=128)
 
     @field_validator("login")
     @classmethod

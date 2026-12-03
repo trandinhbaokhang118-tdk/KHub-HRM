@@ -54,3 +54,6 @@ Yêu cầu trực tiếp thay luồng đăng ký chủ cơ sở: /register nhậ
 
 ## Google trực tiếp —03/12/2026
 Theo yêu cầu user thay explicit-link: ADR030 verifiedemail đăng nhập existingowner/employee, nhận một invitation hợp lệ đúngrecipient hoặc tạoowner riêng nếuemail hoàn toànmới. BỏGoogleAccount tạiCàiđặt; giữMFA/disabled/issuerpermission vàkhôngauto-admin. Kiểmchứng ghiSTATUS; khôngcoiproviderfixture làGooglethật.
+
+## Mật khẩu đăng ký —04/12/2026
+Theo yêu cầu trực tiếp: đăng ký owner/employee tối thiểu8, tốiđa128, bắtbuộc chữ/số/kýtựđặcbiệt (space khôngtính ký tựđặcbiệt). Checklist4điều kiện và meter đỏ/cam/vàng/xanh cậpnhật khi nhập. Xanh chỉ đạt composition, không chứngnhận entropy/rò rỉ. Backend AccountRegister/OwnerRegister dùngvalidatorchung. Đăngnhập/passwordcũ, activation/reset/admin giữpolicyhiệnhữu. Khôngghi mật khẩu vào log/provider. KhôngschemaDBmigration.

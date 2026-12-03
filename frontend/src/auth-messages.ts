@@ -23,6 +23,7 @@ export const authEnglish = {
   "Sẵn sàng vận hành.": "Activate your account",
   "Kích hoạt tài khoản chủ doanh nghiệp của bạn.":
     "Activate your business owner account.",
+  "Ít nhất 8 ký tự": "At least 8 characters",
   "Ít nhất 12 ký tự": "At least 12 characters",
   "Nhập mật khẩu của bạn": "Enter your password",
   "Caps Lock đang bật.": "Caps Lock is on.",
