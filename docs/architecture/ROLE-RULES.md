@@ -4,7 +4,7 @@
 
 [ADR019](ADR-019-VERSIONED-APPROVAL-STEPS.md) bổ sung 1–5 bước tuyến tính cho nghỉ phép/công/hồ sơ/công việc/đổi ca. Owner cấu hình phiên bản và đổi các bước còn lại có audit; không vượt quyền của người đang được giao bước. Mỗi quyết định kiểm tra quyền hiện tại, scope và người tham gia. Bước trung gian không tạo công tính lương hoặc công bố lịch. Yêu cầu cũ giữ snapshot quy trình.
 
-[ADR020](ADR-020-VERIFIED-ATTENDANCE-FORMULAS.md) bổ sung passkey/GPS/phiên thiết bị, camera có consent và duyệt mẫu độc lập. Owner cấu hình; nhân viên đăng ký và chấm công cho mình, không tự duyệt công/mẫu. Chỉ công duyệt cuối mới tính lương. Công thức lương/PDF ký số vẫn owner-only; Google dùng tài khoản/quyền hiện có, không tự tạo role hay liên kết bằng email. Các bước cloud, thiết bị thật và vận hành trong [file hướng dẫn thủ công](../operations/HUONG-DAN-CAC-BUOC-THU-CONG.md).
+[ADR020](ADR-020-VERIFIED-ATTENDANCE-FORMULAS.md) bổ sung passkey/GPS/phiên thiết bị, camera có consent và duyệt mẫu độc lập. Owner cấu hình; nhân viên đăng ký và chấm công cho mình, không tự duyệt công/mẫu. Chỉ công duyệt cuối mới tính lương. Công thức lương/PDF ký số vẫn owner-only; Google theo ADR-030 đăng nhập trực tiếp bằng email đã được Google xác minh; giữ quyền tài khoản hiện có, lời mời hợp lệ tạo employee và email mới tạo owner riêng. Các bước cloud, thiết bị thật và vận hành trong [file hướng dẫn thủ công](../operations/HUONG-DAN-CAC-BUOC-THU-CONG.md).
 
 ## Cập nhật18/11: quyền theo thao tác và bộ phận
 

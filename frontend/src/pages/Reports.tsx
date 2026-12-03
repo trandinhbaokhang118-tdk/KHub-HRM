@@ -21,7 +21,6 @@ import { Avatar } from "../components";
 import type { Report } from "../types";
 import { MfaSetup } from "./Mfa";
 import { SigningSettings } from "../ContractDocuments";
-import { GoogleAccount } from "../GoogleAccount";
 import {
   Badge,
   Button,
@@ -299,7 +298,6 @@ export function LegacySettingsPage() {
         />
       )}
       <MfaSetup enabled={me.mfa_enabled} onSaved={refresh} />
-      <GoogleAccount />
       {me.role === "owner" && <SigningSettings />}
       {me.role === "owner" && <AttendanceDeviceSettings />}
       {me.can_manage_branch && (

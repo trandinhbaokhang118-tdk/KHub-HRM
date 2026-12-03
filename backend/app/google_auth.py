@@ -1,4 +1,4 @@
-"""Google OIDC never grants a role or silently links an email to an account."""
+"""Google OIDC direct sign-in with verified email and server-owned roles."""
 
 import base64
 from datetime import timedelta
@@ -299,7 +299,12 @@ def callback(
         svc.audit(db, user, "google.link", user.id)
         return redirect_result("/settings?google=linked")
     if not identity:
-        return redirect_result("/login?google=unlinked")
+        from .google_signin import resolve_user
+
+        resolved = resolve_user(db, claims)
+        if not resolved:
+            return redirect_result("/login?google=failed")
+        identity = db.get(m.GoogleIdentity, claims["sub"])
     user = db.scalar(
         select(m.User)
         .where(m.User.id == identity.user_id)

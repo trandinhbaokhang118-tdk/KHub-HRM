@@ -91,10 +91,10 @@ def test_explicit_link_login_unlink_without_role_escalation(fixture, monkeypatch
     assert response.status_code == 200
     with TestClient(app, headers={"Origin": "http://localhost:5173"}) as public:
         state = begin(public, monkeypatch)
-        assert callback(public, state).headers["location"].endswith("google=unlinked")
+        assert callback(public, state).headers["location"].endswith("/app")
 
 
-def test_browser_binding_nonce_replay_and_no_auto_email_link(fixture, monkeypatch):
+def test_browser_binding_nonce_replay_and_verified_email_signin(fixture, monkeypatch):
     configured(monkeypatch)
     with SessionLocal.begin() as db:
         db.get(m.User, fixture["users"][1]).login = "alice@example.test"
@@ -105,13 +105,13 @@ def test_browser_binding_nonce_replay_and_no_auto_email_link(fixture, monkeypatc
         state = begin(public, monkeypatch)
         assert callback(other, state).status_code == 403
         assert callback(public, "wrong-state").status_code == 403
-        assert callback(public, state).headers["location"].endswith("google=unlinked")
+        assert callback(public, state).headers["location"].endswith("/app")
         assert callback(public, state).status_code == 403
         state = begin(public, monkeypatch, nonce_wrong=True)
         assert callback(public, state).headers["location"].endswith("google=failed")
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(m.User)) == 4
-        assert db.scalar(select(func.count()).select_from(m.GoogleIdentity)) == 0
+        assert db.scalar(select(func.count()).select_from(m.GoogleIdentity)) == 1
 
 
 def test_google_login_preserves_mfa_and_one_use_ticket(fixture, monkeypatch):

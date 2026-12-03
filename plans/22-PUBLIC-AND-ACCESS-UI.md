@@ -51,3 +51,6 @@ Người dùng xác nhận public signup không invitation là owner mới. `/re
 
 ## Đăng ký owner xác thực email —03/12/2026
 Yêu cầu trực tiếp thay luồng đăng ký chủ cơ sở: /register nhập email, mật khẩu, nhập lại; POST register-owner chỉ tạo phiên chờ, không tạo user/tenant/token. Mã 6 số qua SMTP, hiệu lực 5 phút, gửi lại sau 60 giây, tối đa 5 lượt gửi/5 lần nhập sai mỗi phiên giờ. Verify thành công mới provision owner và cơ sở onboarding. Giữ /register-employee qua invitation. Email dùng thương hiệu KHub; không trả mã hoặc mật khẩu qua API. Migration0062 lưu hash, hết phiên không xác thực được; SMTP chưa cấu hình trả503 trung thực. Bằng chứng tại docs/verification/owner-email-signup-2026-12-03.
+
+## Google trực tiếp —03/12/2026
+Theo yêu cầu user thay explicit-link: ADR030 verifiedemail đăng nhập existingowner/employee, nhận một invitation hợp lệ đúngrecipient hoặc tạoowner riêng nếuemail hoàn toànmới. BỏGoogleAccount tạiCàiđặt; giữMFA/disabled/issuerpermission vàkhôngauto-admin. Kiểmchứng ghiSTATUS; khôngcoiproviderfixture làGooglethật.
