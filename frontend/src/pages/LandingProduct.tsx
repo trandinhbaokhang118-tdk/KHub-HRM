@@ -179,12 +179,17 @@ export function LandingProduct({
             <span /> KHUB · NHÂN SỰ CHO F&B
           </p>
           <h1 id="hrm-title">
-            {home?.title || (
+            {[
+              "Quản lý nhân sự gọn hơn. Vận hành quán nhịp nhàng hơn.",
+              "Nhân sự gọn. Ca làm rõ ràng.",
+            ].includes(home.title) ? (
               <>
-                Quản lý nhân sự gọn hơn.
+                Nhân sự gọn.
                 <br />
-                <span>Vận hành quán nhịp nhàng hơn.</span>
+                Ca làm rõ ràng.
               </>
+            ) : (
+              home.title
             )}
           </h1>
           <p className="hrm-lead">
@@ -192,9 +197,6 @@ export function LandingProduct({
               "Từ xếp ca, giao việc đến duyệt công và chốt lương cơ bản. KHub giúp chủ cơ sở và nhân viên theo dõi công việc rõ ràng trong cùng một không gian."}
           </p>
           <div className="public-actions">
-            <Link className="public-button public-button-primary" to="/login">
-              Đăng nhập KHub <ArrowUpRight size={18} aria-hidden="true" />
-            </Link>
             <a className="hrm-secondary" href="#quy-trinh">
               Khám phá quy trình <ArrowRight size={18} aria-hidden="true" />
             </a>

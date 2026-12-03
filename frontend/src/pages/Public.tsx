@@ -14,10 +14,8 @@ import {
   ArrowUpRight,
   Building2,
   CalendarDays,
-  Check,
   ChevronDown,
   Copy,
-  Download,
   FileCheck2,
   LifeBuoy,
   Menu,
@@ -29,7 +27,6 @@ import {
 import { LandingProduct } from "./LandingProduct";
 import "../public-experience.css";
 import "../landing-product.css";
-
 
 type PublicKind = "landing" | "contact" | "about" | "help";
 
@@ -84,16 +81,28 @@ function PublicShell({
         >
           {page === "landing" && (
             <>
-              <a href="#tinh-nang" onClick={() => setOpen(false)}>Tính năng</a>
-              <a href="#quy-trinh" onClick={() => setOpen(false)}>Quy trình</a>
-              <a href="#hoi-dap" onClick={() => setOpen(false)}>Hỏi đáp</a>
+              <a href="#tinh-nang" onClick={() => setOpen(false)}>
+                Tính năng
+              </a>
+              <a href="#quy-trinh" onClick={() => setOpen(false)}>
+                Quy trình
+              </a>
+              <a href="#hoi-dap" onClick={() => setOpen(false)}>
+                Hỏi đáp
+              </a>
             </>
           )}
           {(
             [
-              ...(page !== "landing" ? [["landing", "/quan-ly-nhan-su-khub", "Khám phá"] as const] : []),
-              ...(page !== "landing" ? [["about", "/about", "Về KHub"] as const] : []),
-              ...(page !== "landing" ? [["help", "/help", "Hướng dẫn"] as const] : []),
+              ...(page !== "landing"
+                ? [["landing", "/quan-ly-nhan-su-khub", "Khám phá"] as const]
+                : []),
+              ...(page !== "landing"
+                ? [["about", "/about", "Về KHub"] as const]
+                : []),
+              ...(page !== "landing"
+                ? [["help", "/help", "Hướng dẫn"] as const]
+                : []),
               ["contact", "/contact", "Liên hệ"],
             ] as const
           ).map(([key, to, label]) => (
@@ -116,7 +125,11 @@ function PublicShell({
       </main>
       <footer className="public-footer">
         <div>
-          <Link className="public-footer-brand" aria-label="KHub — trang chủ" to="/quan-ly-nhan-su-khub">
+          <Link
+            className="public-footer-brand"
+            aria-label="KHub — trang chủ"
+            to="/quan-ly-nhan-su-khub"
+          >
             <BrandLogo compact />
           </Link>
           <p>
@@ -144,51 +157,27 @@ function PublicShell({
 function Contact() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [draft, setDraft] = useState("");
-  const [copied, setCopied] = useState(false);
-  function prepare(event: FormEvent<HTMLFormElement>) {
+  async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const name = String(data.get("name") || "").trim(),
-      email = String(data.get("email") || "").trim(),
-      content = String(data.get("content") || "").trim();
+    const name = String(data.get("name") || "").trim();
+    const email = String(data.get("email") || "").trim();
+    const content = String(data.get("content") || "").trim();
     if (!name || !email || !content) {
       setError("Vui lòng điền tên, email và nội dung cần trao đổi.");
       return;
     }
     setError("");
-    setCopied(false);
-    setDraft(
-      `YÊU CẦU TRAO ĐỔI — KHUB\n\nNgười liên hệ: ${name}\nEmail: ${email}\nCơ sở: ${String(data.get("business") || "").trim() || "Chưa cung cấp"}\nChủ đề: ${String(data.get("topic"))}\n\n${content}\n`,
-    );
-    setMessage("Bản nháp đã sẵn sàng. Chưa gửi đến đội ngũ hỗ trợ.");
-  }
-  function download() {
-    const url = URL.createObjectURL(
-      new Blob([draft], { type: "text/plain;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "khub-yeu-cau-lien-he.txt";
-    link.hidden = true;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMessage(
-      "Đã yêu cầu trình duyệt tải bản nháp. Yêu cầu liên hệ chưa được gửi.",
-    );
-  }
-  async function copy() {
+    setMessage("");
+    const text = `YÊU CẦU TRAO ĐỔI — KHUB\n\nNgười liên hệ: ${name}\nEmail: ${email}\nCơ sở: ${String(data.get("business") || "").trim() || "Chưa cung cấp"}\nChủ đề: ${String(data.get("topic"))}\n\n${content}`;
     try {
-      await navigator.clipboard.writeText(draft);
-      setCopied(true);
+      await navigator.clipboard.writeText(text);
       setMessage(
-        "Đã sao chép bản nháp. Bạn có thể gửi qua kênh liên hệ được cung cấp khi bàn giao.",
+        "Đã sao chép nội dung yêu cầu. Nội dung chưa được gửi đến KHub.",
       );
     } catch {
       setError(
-        "Trình duyệt không cho phép sao chép. Vui lòng tải bản nháp thay thế.",
+        "Chưa sao chép được nội dung. Vui lòng cho phép trình duyệt truy cập bộ nhớ tạm và thử lại.",
       );
     }
   }
@@ -197,9 +186,9 @@ function Contact() {
       <div className="public-contact-copy">
         <p className="public-eyebrow">CÙNG NHAU BẮT ĐẦU</p>
         <h1>
-          Chuyện của quán.
+          Kết nối cùng KHub.
           <br />
-          <em>Chúng tôi lắng nghe.</em>
+          <em>Trao đổi nhu cầu của bạn.</em>
         </h1>
         <p>
           Chuẩn bị nội dung về nhu cầu quản lý, triển khai cơ sở hoặc vấn đề bạn
@@ -210,9 +199,9 @@ function Contact() {
           <div>
             <h2>Trao đổi rõ từ bước đầu</h2>
             <p>
-              Form này tạo bản nháp trên thiết bị của bạn. Dịch vụ nhận liên hệ
-              chưa được cấu hình, vì vậy không có email hoặc yêu cầu nào được
-              gửi tự động.
+              Chọn chủ đề, mô tả nhu cầu và để lại email liên hệ. Bạn có thể sao
+              chép nội dung để gửi qua kênh hỗ trợ. Kênh nhận trực tiếp đang
+              được cập nhật.
             </p>
           </div>
         </div>
@@ -282,35 +271,12 @@ function Contact() {
           </p>
         )}
         <button className="public-button public-button-primary" type="submit">
-          Tạo bản nháp liên hệ <FileCheck2 size={18} aria-hidden="true" />
+          Sao chép yêu cầu <Copy size={18} aria-hidden="true" />
         </button>
         {message && (
           <p className="public-success" role="status">
             {message}
           </p>
-        )}
-        {draft && (
-          <div className="public-draft-actions">
-            <button
-              type="button"
-              className="public-button public-button-outline"
-              onClick={download}
-            >
-              <Download size={17} aria-hidden="true" /> Tải bản nháp
-            </button>
-            <button
-              type="button"
-              className="public-button public-button-outline"
-              onClick={copy}
-            >
-              {copied ? (
-                <Check size={17} aria-hidden="true" />
-              ) : (
-                <Copy size={17} aria-hidden="true" />
-              )}
-              {copied ? "Đã sao chép" : "Sao chép"}
-            </button>
-          </div>
         )}
       </form>
     </section>
@@ -449,7 +415,9 @@ function Help() {
         <article>
           <Building2 aria-hidden="true" />
           <h2>Tôi là chủ doanh nghiệp</h2>
-          <p>Đăng ký email và mật khẩu để tạo doanh nghiệp và chi nhánh riêng.</p>
+          <p>
+            Đăng ký email và mật khẩu để tạo doanh nghiệp và chi nhánh riêng.
+          </p>
           <Link className="public-text-link" to="/register">
             Đăng ký chủ cơ sở <ArrowRight size={17} aria-hidden="true" />
           </Link>
@@ -463,7 +431,9 @@ function Help() {
           </Link>
         </article>
       </section>
-      <div className="public-container"><MobileInstallCard /></div>
+      <div className="public-container">
+        <MobileInstallCard />
+      </div>
       <section className="public-faq public-container">
         <div>
           <p className="public-eyebrow">CÂU HỎI THƯỜNG GẶP</p>

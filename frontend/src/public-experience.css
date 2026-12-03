@@ -4,6 +4,8 @@
   --public-paper: #f5f1e8;
   --public-amber: #d8ac64;
   --public-line: #dedfd3;
+  --public-primary: #b63d1c;
+  --public-primary-hover: #923015;
   background: var(--public-paper);
   color: var(--public-ink);
   min-height: 100svh;
@@ -94,7 +96,7 @@
   color: #9c6023;
 }
 .public-nav .public-nav-login {
-  background: var(--public-ink);
+  background: var(--public-primary);
   color: #fff;
   padding: 0 20px;
   border-radius: 9px;
@@ -191,11 +193,13 @@
   text-align: center;
 }
 .public-button-primary {
-  background: var(--public-ink);
+  background: var(--public-primary);
+  border: 1px solid var(--public-primary);
   color: white;
 }
 .public-button-primary:hover:not(:disabled) {
-  background: #b63d1c;
+  background: var(--public-primary-hover);
+  border-color: var(--public-primary-hover);
   color: #fff;
   box-shadow: 0 5px 14px #392b2514;
 }
@@ -1404,5 +1408,65 @@
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Shared public typography and contact layout. */
+.public-site
+  :is(
+    .hrm-lead,
+    .hrm-section p:not(.hrm-kicker),
+    .public-contact-copy > p:not(.public-eyebrow),
+    .public-contact-note p,
+    .public-page-intro > p:last-child,
+    .public-principles p,
+    .public-scope-note > p
+  ) {
+  text-align: justify;
+  text-align-last: start;
+}
+.public-contact {
+  gap: clamp(32px, 6vw, 88px);
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+}
+.public-contact h1 {
+  font-size: clamp(36px, 4vw, 54px);
+  line-height: 1.18;
+}
+.public-contact h1 em {
+  font-style: normal;
+  font-weight: 650;
+}
+.public-contact-note {
+  background: #fff7f2;
+  border-color: #efd9ce;
+}
+.public-contact-note p {
+  color: #66534a;
+  font-size: 14px;
+}
+.public-contact-form {
+  background: #fff;
+  border-color: #e7ddd7;
+  box-shadow: 0 16px 48px #392b2508;
+  gap: 20px;
+}
+.public-contact-form :is(input, select, textarea) {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #ded7d1;
+  background: #fff;
+}
+.public-contact-form textarea {
+  min-height: 144px;
+  resize: vertical;
+}
+.public-contact-form .public-button-primary {
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .public-contact {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

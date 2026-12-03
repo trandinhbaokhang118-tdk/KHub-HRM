@@ -36,7 +36,7 @@ export type Homepage = {
   section_titles: Partial<Record<SectionId, string>>;
 };
 export const DEFAULT_HOMEPAGE: Homepage = {
-  title: "Quản lý nhân sự gọn hơn. Vận hành quán nhịp nhàng hơn.",
+  title: "Nhân sự gọn. Ca làm rõ ràng.",
   subtitle:
     "Từ xếp ca, giao việc đến duyệt công và chốt lương cơ bản. KHub giúp chủ cơ sở và nhân viên theo dõi công việc rõ ràng trong cùng một không gian.",
   accent: "coral",
