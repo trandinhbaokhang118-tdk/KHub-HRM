@@ -643,3 +643,31 @@
     color: #edf5ff;
   }
 }
+
+.subscription-overview-card {
+  min-height: 245px;
+}
+.subscription-overview-card h2 {
+  min-height: 0;
+  margin-bottom: 20px;
+  font-size: 29px;
+  font-weight: 700;
+}
+.subscription-overview-card > p {
+  margin: 0 0 18px;
+}
+.subscription-overview-card > p strong {
+  color: #4d64ff;
+}
+.subscription-overview-card .button {
+  background: #e1edf5;
+  border: 0;
+}
+.subscription-term-selection > h1 {
+  max-width: 1360px;
+  margin: 32px auto 0;
+  font-size: 20px;
+}
+.subscription-term-selection > .subscription-grid {
+  margin-top: 32px;
+}

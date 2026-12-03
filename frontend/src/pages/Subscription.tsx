@@ -52,7 +52,7 @@ export function SubscriptionPage() {
   });
   const [selected, setSelected] = useState<SubscriptionPlan | null>(null);
   const [months, setMonths] = useState(1);
-  const [step, setStep] = useState<1 | 2 | 3>(paymentId ? 3 : 1);
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(paymentId ? 3 : 0);
   const [accepted, setAccepted] = useState(false);
   const [checkout, setCheckout] = useState<CheckoutResult | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -203,52 +203,60 @@ export function SubscriptionPage() {
   ];
   return (
     <div className="subscription-page subscription-wizard">
-      <nav className="subscription-steps" aria-label="Các bước đăng ký gói">
-        <button
-          type="button"
-          className="subscription-back"
-          disabled={paying}
-          onClick={() => {
-            if (step === 2) {
-              setStep(1);
-              setAccepted(false);
-            } else if (step === 3) {
-              setStep(1);
-              setSelected(null);
-              setCheckout(null);
-              nav(`/branches/${branchId}/subscription`);
-            } else nav("/app");
-          }}
-        >
-          <ArrowLeft size={16} /> Quay lại
-        </button>
-        <ol>
-          {["Gói thuê bao", "Thông tin đơn hàng", "Thanh toán"].map(
-            (label, i) => (
-              <li
-                key={label}
-                aria-current={step === i + 1 ? "step" : undefined}
-                className={step === i + 1 ? "is-current" : ""}
-              >
-                <span className={step > i + 1 ? "is-done" : ""}>
-                  {step > i + 1 ? <Check size={18} /> : i + 1}
-                </span>
-                {label}
-                {i < 2 && (
-                  <ChevronRight className="subscription-step-arrow" size={18} />
-                )}
-              </li>
-            ),
-          )}
-        </ol>
-      </nav>
+      {step > 0 && (
+        <nav className="subscription-steps" aria-label="Các bước đăng ký gói">
+          <button
+            type="button"
+            className="subscription-back"
+            disabled={paying}
+            onClick={() => {
+              if (step === 2) {
+                setStep(1);
+                setAccepted(false);
+              } else if (step === 3) {
+                setStep(1);
+                setSelected(null);
+                setCheckout(null);
+                nav(`/branches/${branchId}/subscription`);
+              } else {
+                setStep(0);
+                setSelected(null);
+              }
+            }}
+          >
+            <ArrowLeft size={16} /> Quay lại
+          </button>
+          <ol>
+            {["Gói thuê bao", "Thông tin đơn hàng", "Thanh toán"].map(
+              (label, i) => (
+                <li
+                  key={label}
+                  aria-current={step === i + 1 ? "step" : undefined}
+                  className={step === i + 1 ? "is-current" : ""}
+                >
+                  <span className={step > i + 1 ? "is-done" : ""}>
+                    {step > i + 1 ? <Check size={18} /> : i + 1}
+                  </span>
+                  {label}
+                  {i < 2 && (
+                    <ChevronRight
+                      className="subscription-step-arrow"
+                      size={18}
+                    />
+                  )}
+                </li>
+              ),
+            )}
+          </ol>
+        </nav>
+      )}
       {billing.error && (
         <ErrorBox error={billing.error} retry={() => billing.refetch()} />
       )}
-      {step === 1 && (
+      {step === 0 && (
         <>
           <div className="subscription-context">
-            <h1>Gói thuê bao KHub</h1>
+            <h1>Bảng giá KHub</h1>
             <label>
               Chi nhánh{" "}
               <select
@@ -284,19 +292,19 @@ export function SubscriptionPage() {
                 (branch.employee_count ?? 0) > plan.employeeLimit;
               return (
                 <article
-                  className={`subscription-card ${plan.code === "khmax" ? "is-featured" : ""}`}
+                  className="subscription-card subscription-overview-card"
                   key={plan.code}
                 >
-                  <div className="subscription-package" aria-hidden="true">
-                    <Package size={44} />
-                    <span>KHub</span>
-                  </div>
-                  <h2>
-                    Gói {plan.name} dành cho{" "}
-                    {plan.employeeLimit === null
-                      ? "quy mô không giới hạn"
-                      : `tối đa ${plan.employeeLimit} nhân viên`}
-                  </h2>
+                  <h2>{plan.name}</h2>
+                  <p>
+                    {plan.employeeLimit === null ? (
+                      "Không giới hạn nhân viên"
+                    ) : (
+                      <>
+                        Tối đa <strong>{plan.employeeLimit} nhân viên</strong>
+                      </>
+                    )}
+                  </p>
                   <div className="subscription-price">
                     {formatPrice(plan.monthlyPrice)}
                     <small> / tháng</small>
@@ -309,10 +317,10 @@ export function SubscriptionPage() {
                       setMonths(1);
                       setAccepted(false);
                       setPaymentError(null);
-                      setStep(2);
+                      setStep(1);
                     }}
                   >
-                    Chọn
+                    Nâng cấp
                   </Button>
                   {tooSmall && (
                     <small className="subscription-unavailable">
@@ -324,6 +332,40 @@ export function SubscriptionPage() {
             })}
           </div>
         </>
+      )}
+      {step === 1 && selected && (
+        <section
+          className="subscription-term-selection"
+          aria-label="Gói thuê bao"
+        >
+          <h1>Gói thuê bao {selected.name}</h1>
+          <div className="subscription-grid">
+            {[1, 3, 6, 12].map((duration) => (
+              <article className="subscription-card" key={duration}>
+                <div className="subscription-package" aria-hidden="true">
+                  <Package size={44} />
+                  <span>KHub</span>
+                </div>
+                <h2>
+                  {duration} tháng sử dụng gói {selected.name}
+                </h2>
+                <div className="subscription-price">
+                  {formatPrice(selected.monthlyPrice * duration)}
+                </div>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setMonths(duration);
+                    setAccepted(false);
+                    setStep(2);
+                  }}
+                >
+                  Chọn
+                </Button>
+              </article>
+            ))}
+          </div>
+        </section>
       )}
       {step === 2 && selected && (
         <div className="subscription-order-layout">
