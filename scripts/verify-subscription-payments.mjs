@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs/promises';
 const require = createRequire(new URL('../frontend/package.json', import.meta.url));
 const { chromium, expect } = require('@playwright/test');
+const origin = process.env.KHUB_VERIFY_ORIGIN || 'http://127.0.0.1:5175';
 const dir = 'docs/verification/subscription-payments-2026-12-03';
 await fs.mkdir(dir, { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -30,7 +31,7 @@ try {
       } else if (p === '/branches/branch-1/subscription/orders/KHfixture') body = order();
       return route.fulfill({ json: body });
     });
-    await page.goto('http://127.0.0.1:5175/branches/branch-1/subscription');
+    await page.goto(`${origin}/branches/branch-1/subscription`);
     await expect(page.getByRole('heading', { name: 'Gói thuê bao KHub', exact: true })).toBeVisible();
     await expect(page.locator('.subscription-order-form')).toHaveCount(0);
     await page.screenshot({path:`${dir}/plans-${width}.png`,fullPage:true});
@@ -57,7 +58,7 @@ try {
     await page.getByRole('button',{name:'Tiếp tục qua SePay',exact:true}).click();
     expect(await page.evaluate(()=>window.__checkoutForm.action)).toBe('https://pay-sandbox.sepay.vn/v1/checkout/init');
     expect(orders).toBe(1);
-    await page.goto('http://127.0.0.1:5175/branches/branch-1/subscription?payment=KHfixture&checkout=returned');
+    await page.goto(`${origin}/branches/branch-1/subscription?payment=KHfixture&checkout=returned`);
     await expect(page.getByText('Đang chờ thanh toán',{exact:true})).toBeVisible();
     status='paid'; await page.getByRole('button',{name:'Kiểm tra trạng thái',exact:true}).click();
     await expect(page.getByRole('heading',{name:'Thanh toán đã được xác nhận',exact:true})).toBeVisible();
