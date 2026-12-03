@@ -650,7 +650,6 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
     ? ([
         ["/app", "Tổng quan", LayoutDashboard],
         ["/approvals", "Yêu cầu chờ duyệt", Clock3],
-        ["/employee/requests", "Nhân viên", ClipboardCheck],
         ["/employees", "Nhân viên", Users],
         ["/recruitment/posts", "Tuyển dụng", ContactRound],
         [
