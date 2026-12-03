@@ -1,3 +1,4 @@
+import { BranchFilter } from "../BranchFilter";
 import "./payroll-table.css";
 import { MoreHorizontal, RotateCcw, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -231,14 +232,7 @@ export function PayrollPage({
         <div className="payroll-toolbar">
           <div className="payroll-filters">
             <Field label="Chi nhánh">
-              <select
-                aria-label="Chi nhánh bảng lương"
-                title={me.branch.name}
-                value={me.branch.id}
-                disabled
-              >
-                <option value={me.branch.id}>{me.branch.name}</option>
-              </select>
+              <BranchFilter label="Chi nhánh bảng lương" />
             </Field>
             <Field label="Tháng lương">
               <input

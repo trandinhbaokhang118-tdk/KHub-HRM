@@ -1,35 +1,20 @@
+import {
+  RegistrationPolicyForm,
+  type RegistrationPolicy,
+} from "./RegistrationPolicyForm";
+import "./registration-review.css";
+import { BranchFilter } from "../BranchFilter";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Settings, CheckCheck, Info } from "lucide-react";
+import { Settings, CheckCheck, Info, CalendarPlus, Plus } from "lucide-react";
 import { api } from "../api";
-import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
+import { Button, ErrorBox, Form, Loading, Modal } from "../components";
 import { useWorkspace } from "../workspace";
 import { ScheduleWeekPicker } from "../ScheduleWeekPicker";
 import { dayKey, clock } from "../time";
 import { addDay } from "./weekly-dates";
 import "./weekly-operations.css";
-type Policy = {
-  enabled: boolean;
-  show_count: boolean;
-  show_names: boolean;
-  open_day: number;
-  open_time: string;
-  close_day: number;
-  close_time: string;
-  advance_weeks: number;
-  auto_review: boolean;
-  version: number;
-};
-const weekdays = [
-  "Thứ Hai",
-  "Thứ Ba",
-  "Thứ Tư",
-  "Thứ Năm",
-  "Thứ Sáu",
-  "Thứ Bảy",
-  "Chủ Nhật",
-];
 type Registration = {
   employee_id: string;
   employee_name: string;
@@ -46,7 +31,7 @@ export function RegistrationReview() {
     [error, setError] = useState<unknown>(null);
   const config = useQuery({
     queryKey: ["registration-policy", me.branch.id],
-    queryFn: () => api<Policy>("/registration-settings"),
+    queryFn: () => api<RegistrationPolicy>("/registration-settings"),
   });
   const rows = useQuery({
     queryKey: ["weekly-registrations", me.branch.id, period?.id],
@@ -78,23 +63,19 @@ export function RegistrationReview() {
   }
   return (
     <div className="registration-review">
-      <div className="registration-notice">
-        <Info size={19} />
-        <span>
-          Bạn chỉ có thể duyệt đăng ký lịch làm việc{" "}
-          <strong>1 lần mỗi tuần</strong>
-        </span>
-      </div>
+      {config.data?.version !== 0 && config.data?.enabled && (
+        <div className="registration-notice">
+          <Info size={19} />
+          <span>
+            Bạn chỉ có thể duyệt đăng ký lịch làm việc{" "}
+            <strong>1 lần mỗi tuần</strong>
+          </span>
+        </div>
+      )}
       <div className="weekly-toolbar">
         <div className="weekly-filter">
-          <select
-            aria-label="Cơ sở duyệt đăng ký"
-            disabled
-            value={me.branch.id}
-          >
-            <option value={me.branch.id}>{me.branch.name}</option>
-          </select>
-          {period && (
+          <BranchFilter label="Cơ sở duyệt đăng ký" />
+          {config.data?.version !== 0 && config.data?.enabled && period && (
             <ScheduleWeekPicker
               period={period}
               periods={periods || []}
@@ -103,91 +84,149 @@ export function RegistrationReview() {
           )}
           <Button
             onClick={() => {
-              void rows.refetch();
-              void review.refetch();
+              void config.refetch();
+              if (period) {
+                void rows.refetch();
+                void review.refetch();
+              }
             }}
           >
             Lọc
           </Button>
         </div>
-        <div className="weekly-review-actions">
-          <Button onClick={() => setSettings(true)}>
-            <Settings size={17} /> Cấu hình đăng ký lịch làm việc
-          </Button>
-          <Button
-            disabled={!period || review.data?.reviewed || !rows.data?.length}
-            onClick={() => {
-              setError(null);
-              setConfirm(true);
-            }}
-          >
-            <CheckCheck size={17} />{" "}
-            {review.data?.reviewed
-              ? "Đã duyệt tuần này"
-              : "Duyệt lịch làm việc"}
-          </Button>
-        </div>
+        {config.data?.version !== 0 && config.data?.enabled && (
+          <div className="weekly-review-actions">
+            <Button onClick={() => setSettings(true)}>
+              <Settings size={17} /> Cấu hình đăng ký lịch làm việc
+            </Button>
+            <Button
+              disabled={!period || review.data?.reviewed || !rows.data?.length}
+              onClick={() => {
+                setError(null);
+                setConfirm(true);
+              }}
+            >
+              <CheckCheck size={17} />{" "}
+              {review.data?.reviewed
+                ? "Đã duyệt tuần này"
+                : "Duyệt lịch làm việc"}
+            </Button>
+          </div>
+        )}
       </div>
       {!!error && <ErrorBox error={error} />}
-      {rows.error ? (
-        <ErrorBox error={rows.error} retry={() => rows.refetch()} />
-      ) : rows.isLoading ? (
+      {config.isLoading ? (
         <Loading />
-      ) : period ? (
-        <div className="weekly-table-wrap">
-          <table className="weekly-table registration-week-table">
-            <thead>
-              <tr>
-                {Array.from({ length: 7 }, (_, i) => (
-                  <th key={i}>
-                    {["T2", "T3", "T4", "T5", "T6", "T7", "CN"][i]} -{" "}
-                    {addDay(dayKey(period.start_at), i).slice(8)}/
-                    {addDay(dayKey(period.start_at), i).slice(5, 7)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                {Array.from({ length: 7 }, (_, i) => (
-                  <td key={i}>
-                    {rows.data
-                      ?.filter(
-                        (r) =>
-                          dayKey(r.start_at) ===
-                          addDay(dayKey(period.start_at), i),
-                      )
-                      .map((r) => (
-                        <article key={`${r.employee_id}:${r.shift_id}`}>
-                          <strong>{r.employee_name}</strong>
-                          <p>{r.label}</p>
-                          <small>
-                            {clock(r.start_at)} → {clock(r.end_at)}
-                          </small>
-                        </article>
-                      ))}
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-          {!rows.data?.length && (
-            <p className="weekly-empty">Chưa có dữ liệu đăng ký cho tuần này</p>
-          )}
-        </div>
+      ) : config.error ? (
+        <ErrorBox error={config.error} retry={() => config.refetch()} />
+      ) : !config.data?.enabled || config.data.version === 0 ? (
+        <section className="rr-onboarding">
+          <span className="rr-calendar">
+            <CalendarPlus size={32} />
+          </span>
+          <h1>Chi nhánh này chưa mở đăng ký lịch</h1>
+          <p>
+            Mở đăng ký để nhân viên tự chọn ca trên app, rồi bạn chỉ cần kiểm
+            tra và duyệt. Chỉ cần cài một lần, các kỳ sau
+            <br className="rr-desktop-break" /> hệ thống tự mở và đóng theo lịch
+            bạn đặt.
+          </p>
+          <div className="rr-steps">
+            {[
+              [
+                "Chọn ca mở đăng ký",
+                "Ca nào mở cho nhân viên chọn, mỗi ca cần bao nhiêu người.",
+              ],
+              [
+                "Đặt giờ mở và đóng",
+                "Ví dụ: mở thứ Hai, đóng 22:00 thứ Sáu cho lịch tuần sau.",
+              ],
+              [
+                "Bật đăng ký",
+                "Nhân viên bắt đầu chọn ca trên app theo thời gian được cấu hình.",
+              ],
+            ].map(([title, text], i) => (
+              <article key={title}>
+                <span>{i + 1}</span>
+                <h2>{title}</h2>
+                <p>{text}</p>
+              </article>
+            ))}
+          </div>
+          <Button onClick={() => setSettings(true)}>
+            <Plus size={18} /> Mở đăng ký lịch
+          </Button>
+        </section>
       ) : (
-        <p>Chưa có tuần làm việc. Tạo tuần ở mục Lịch làm việc.</p>
-      )}
-      {review.data?.reviewed && (
-        <p role="status">
-          Đã duyệt {review.data.count} lượt đăng ký tuần này.{" "}
-          <Link to="/schedule">Mở lịch phân công để kiểm tra và công bố</Link>.
-        </p>
+        <>
+          {rows.error ? (
+            <ErrorBox error={rows.error} retry={() => rows.refetch()} />
+          ) : rows.isLoading ? (
+            <Loading />
+          ) : period ? (
+            <div className="weekly-table-wrap">
+              <table className="weekly-table registration-week-table">
+                <thead>
+                  <tr>
+                    {Array.from({ length: 7 }, (_, i) => (
+                      <th key={i}>
+                        {["T2", "T3", "T4", "T5", "T6", "T7", "CN"][i]} -{" "}
+                        {addDay(dayKey(period.start_at), i).slice(8)}/
+                        {addDay(dayKey(period.start_at), i).slice(5, 7)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    {Array.from({ length: 7 }, (_, i) => (
+                      <td key={i}>
+                        {rows.data
+                          ?.filter(
+                            (r) =>
+                              dayKey(r.start_at) ===
+                              addDay(dayKey(period.start_at), i),
+                          )
+                          .map((r) => (
+                            <article key={`${r.employee_id}:${r.shift_id}`}>
+                              <strong>{r.employee_name}</strong>
+                              <p>{r.label}</p>
+                              <small>
+                                {clock(r.start_at)} → {clock(r.end_at)}
+                              </small>
+                            </article>
+                          ))}
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+              {!rows.data?.length && (
+                <p className="weekly-empty">
+                  Chưa có dữ liệu đăng ký cho tuần này
+                </p>
+              )}
+            </div>
+          ) : (
+            <p>Chưa có tuần làm việc. Tạo tuần ở mục Lịch làm việc.</p>
+          )}
+          {review.data?.reviewed && (
+            <p role="status">
+              Đã duyệt {review.data.count} lượt đăng ký tuần này.{" "}
+              <Link to="/schedule">
+                Mở lịch phân công để kiểm tra và công bố
+              </Link>
+              .
+            </p>
+          )}
+        </>
       )}
       <Modal
         open={settings}
         onClose={() => setSettings(false)}
-        title={`Cấu hình đăng ký lịch làm việc - ${me.branch.name}`}
+        title="Cấu hình đăng ký lịch làm việc"
+        description={me.branch.name}
+        className="rr-settings-modal"
         wide
       >
         {config.isLoading ? (
@@ -196,7 +235,7 @@ export function RegistrationReview() {
           <ErrorBox error={config.error} retry={() => config.refetch()} />
         ) : (
           config.data && (
-            <PolicyForm
+            <RegistrationPolicyForm
               key={config.data.version}
               initial={config.data}
               onClose={() => setSettings(false)}
@@ -231,127 +270,6 @@ export function RegistrationReview() {
           </p>
         </Form>
       </Modal>
-    </div>
-  );
-}
-function PolicyForm({
-  initial,
-  onClose,
-  onSaved,
-}: {
-  initial: Policy;
-  onClose: () => void;
-  onSaved: () => Promise<void>;
-}) {
-  const [data, setData] = useState(initial);
-  const update = (key: keyof Policy, value: boolean | string | number) =>
-    setData({ ...data, [key]: value });
-  return (
-    <div className="registration-policy">
-      <Form
-        label="Lưu cấu hình"
-        footer={
-          <Button variant="secondary" onClick={onClose}>
-            Quay lại
-          </Button>
-        }
-        onSubmit={async () => {
-          await api("/registration-settings", "PUT", data);
-          await onSaved();
-        }}
-      >
-        {(
-          [
-            ["enabled", "Cho phép nhân viên đăng ký lịch làm việc"],
-            ["show_count", "Cho phép nhân viên xem số lượng người đã đăng ký"],
-            ["show_names", "Cho phép nhân viên xem tên những người đã đăng ký"],
-          ] as const
-        ).map(([key, label]) => (
-          <label className="weekly-switch" key={key}>
-            <input
-              role="switch"
-              type="checkbox"
-              checked={data[key]}
-              onChange={(e) => update(key, e.target.checked)}
-            />
-            <span>{label}</span>
-          </label>
-        ))}
-        <div className="registration-policy-grid">
-          <Field label="Chọn kiểu đăng ký lịch *">
-            <select disabled>
-              <option>Hàng tuần</option>
-            </select>
-          </Field>
-          <Field label="Ngày mở đăng ký *">
-            <select
-              value={data.open_day}
-              onChange={(e) => update("open_day", Number(e.target.value))}
-            >
-              {weekdays.map((name, i) => (
-                <option key={i} value={i}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Giờ mở đăng ký *">
-            <input
-              type="time"
-              required
-              value={data.open_time}
-              onChange={(e) => update("open_time", e.target.value)}
-            />
-          </Field>
-          <Field label="Ngày đóng đăng ký *">
-            <select
-              value={data.close_day}
-              onChange={(e) => update("close_day", Number(e.target.value))}
-            >
-              {weekdays.map((name, i) => (
-                <option key={i} value={i}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Giờ đóng đăng ký *">
-            <input
-              type="time"
-              required
-              value={data.close_time}
-              onChange={(e) => update("close_time", e.target.value)}
-            />
-          </Field>
-        </div>
-        <p className="registration-notice">
-          Nhân viên đăng ký từ {data.open_time} {weekdays[data.open_day]} đến{" "}
-          {data.close_time} {weekdays[data.close_day]}, trước tuần làm việc{" "}
-          {data.advance_weeks} tuần. Giới hạn thêm bởi hạn đăng ký của tuần. Sau
-          khi đóng mới duyệt đăng ký.
-        </p>
-        <label className="weekly-switch">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={data.auto_review}
-            onChange={(e) => update("auto_review", e.target.checked)}
-          />
-          <span>
-            Tự động duyệt đăng ký sau giờ đóng (không tự công bố lịch)
-          </span>
-        </label>
-        <Field label="Cho phép đăng ký trước (tuần)">
-          <input
-            type="number"
-            min={1}
-            max={12}
-            required
-            value={data.advance_weeks}
-            onChange={(e) => update("advance_weeks", Number(e.target.value))}
-          />
-        </Field>
-      </Form>
     </div>
   );
 }

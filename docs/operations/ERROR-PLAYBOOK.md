@@ -1914,3 +1914,12 @@ ERR-123: SVG đã thay cho vi/zh/ko, giữ SVG en. Prettier, ESLint LanguageFlag
 Browser fixture dialog không đóng do setActionError còn trong callback; xóa setter dư.
 
 ERR-132 xác nhận: browser fixture1440/390 exit0, không pageerror; typecheck và ESLint targeted exit0. ERR-092 tạo file chạy lại từ workspace root thành công; Prettier đủ4file exit0. Tránh lặp: tìm toàn bộ callback tham chiếu state sau khi xóa state.
+
+## ERR-133 Lưu policy mới và worker đăng ký hàng ngày —04/12/2026
+- PostgreSQL suite banđầu2pass1fail: policy mới add trước SELECT template gây autoflush settingsNULL→409. Dời kiểm tra template trước add; test ghi/đọc template pass.
+- Lượt sau worker chưa chốt daily vì chỉ chọn period.start>now. Đổi sang period.end>now; bảo toàn review snapshot/branchlock và không phân công.
+- Xác nhận runner PostgreSQL riêng6passed55.19s, gồm optimistic race200/409 và regression weekly; Ruffpass. Browser fixture1920/390pass3mode/time/copy/save/reopen/conflict/noerrors.
+- Visual: CSSlegacy modal.wide/maxheight gây modal1100/footer hở; selector scoped và bỏ class legacy, screenshot mới modal fullwidth/footer sát đáy. Fixture409 sửa dùng message đúng envelope. ERR013 bootheading5s timeout sauHMR,30s rerunpass; ERR084 testsemicolon Ruffformat rồi lintpass. ERR017 link JSX replacement khôngkhớp xuốngdòng được sửa và lint lại.
+- Tránh lặp: validate foreign keys trước tạo row chưa đủ NOTNULL; test recurring daily khi period.start đã qua; cô lập CSS mới và so computed width/ảnh thật.
+
+04/12 registration final: npm run typecheck exit0; ESLint BranchFilter/RegistrationReview/RegistrationPolicyForm exit0; Ruff và scoped staged diffcheck exit0. Browser fullwidth1920/390 đãxem, PG6pass. Push scope gồm bộ lọc chi nhánh từtasktrước; không lấy subscription/payment/secret/env đangworktree.

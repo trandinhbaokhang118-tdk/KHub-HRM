@@ -1,0 +1,4 @@
+Dedicated database: khub_registration_test
+Command: .venv/Scripts/python.exe scripts/run-registration-tests.py
+Result: 6 passed, 2 dependency warnings in 55.19s
+Covers new configuration plus existing weekly operations; no production database writes.

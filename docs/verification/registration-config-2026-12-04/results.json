@@ -1,0 +1,25 @@
+{
+  "scope": "API fixtures, no real employee registrations",
+  "results": [
+    {
+      "width": 1920,
+      "modes": 3,
+      "timePicker": true,
+      "copy": true,
+      "saveReopen": true,
+      "conflictPreservesInput": true,
+      "saves": 2,
+      "errors": []
+    },
+    {
+      "width": 390,
+      "modes": 3,
+      "timePicker": true,
+      "copy": true,
+      "saveReopen": true,
+      "conflictPreservesInput": true,
+      "saves": 2,
+      "errors": []
+    }
+  ]
+}

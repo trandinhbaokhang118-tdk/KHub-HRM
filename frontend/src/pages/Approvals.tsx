@@ -1,3 +1,4 @@
+import { BranchFilter } from "../BranchFilter";
 import { ApprovalDetails as Details } from "./ApprovalDetails";
 import {
   approvalTitle,
@@ -175,9 +176,7 @@ export function ApprovalsPage() {
         >
           <label>
             <span className="sr-only">Chi nhánh hiện tại</span>
-            <select value={me.branch.id} onChange={() => {}}>
-              <option value={me.branch.id}>{me.branch.name}</option>
-            </select>
+            <BranchFilter label="Chi nhánh hiện tại" />
           </label>
           <select
             className="approval-status"

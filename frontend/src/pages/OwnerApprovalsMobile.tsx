@@ -1,3 +1,4 @@
+import { BranchFilter } from "../BranchFilter";
 import { useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
@@ -267,9 +268,7 @@ export function OwnerApprovalsMobile({
           }}
         >
           <Field label="Chi nhánh hiện tại">
-            <select value={me.branch.id} disabled>
-              <option value={me.branch.id}>{me.branch.name}</option>
-            </select>
+            <BranchFilter label="Chi nhánh hiện tại" />
           </Field>
           <Field label="Loại yêu cầu">
             <select

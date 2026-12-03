@@ -894,10 +894,10 @@ def shift_delete(sid: str, version: int, user=Depends(manager), db=Depends(get_d
     return {"ok": True}
 
 
-def registration_allowed(period, db):
+def registration_allowed(period, db, shift=None):
     from .registration_settings import allowed
 
-    allowed(db, period)
+    allowed(db, period, shift)
     if not period.registration_open or period.deadline <= m.now():
         raise HTTPException(409, "Đợt đăng ký đã đóng hoặc quá hạn.")
 
@@ -1047,7 +1047,10 @@ def register(sid: str, user=Depends(actor), db=Depends(get_db)):
     emp = own_employee(db, user)
     shift = svc.scoped(db, m.Shift, sid, user.branch_id)
     p = db.get(m.Period, shift.period_id)
-    registration_allowed(p, db)
+    registration_allowed(p, db, shift)
+    from .registration_settings import check_shift, policy
+
+    check_shift(db, shift, policy(db, user.branch_id), emp.id)
     if db.scalar(
         select(m.LeaveRequest.id).where(
             m.LeaveRequest.employee_id == emp.id,
@@ -1086,7 +1089,7 @@ def unregister(sid: str, user=Depends(actor), db=Depends(get_db)):
     branch = svc.lock_branch(db, user)
     emp = own_employee(db, user)
     shift = svc.scoped(db, m.Shift, sid, user.branch_id)
-    registration_allowed(db.get(m.Period, shift.period_id), db)
+    registration_allowed(db.get(m.Period, shift.period_id), db, shift)
     db.execute(
         delete(m.Registration).where(
             m.Registration.employee_id == emp.id, m.Registration.shift_id == sid
