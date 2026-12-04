@@ -45,6 +45,11 @@ def test_dual_provider_bounded_failover(monkeypatch, first, second, expected, ca
         body = json.loads(request.content)
         assert body["messages"][0]["content"] == ai.SYSTEM_PROMPT
         assert body["model"] == ("test-gemini" if is_gemini else "test-groq")
+        (candidate,) = json.loads(body["messages"][1]["content"])
+        assert candidate["employee_code"] == "NV-TEST"
+        assert candidate["employee_name"] == "Nhân viên mẫu"
+        assert "email" not in candidate
+        assert candidate["id"] == "C1"
         code = first if is_gemini else second
         if code == "timeout":
             raise httpx.ReadTimeout("synthetic timeout")
@@ -64,7 +69,19 @@ def test_dual_provider_bounded_failover(monkeypatch, first, second, expected, ca
         "Client",
         lambda **kwargs: original(transport=httpx.MockTransport(handle)),
     )
-    result = ai.recommend(simple_snapshot(), [], "r")
+    result = ai.recommend(
+        simple_snapshot(),
+        [],
+        "r",
+        employee_identity={
+            "e": {
+                "employee_code": "NV-TEST",
+                "employee_name": "Nhân viên mẫu",
+                "email": "test@example.test",
+            },
+            "ineligible": {"employee_code": "NV-OTHER"},
+        },
+    )
     assert len(seen) == calls
     assert result["provider"] == expected
     assert result["mode"] == ("online" if expected else "fallback")

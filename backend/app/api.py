@@ -1729,9 +1729,13 @@ def recommendations(
     snapshot = svc.snapshot(db, db.get(m.Period, schedule.period_id), branch)
     assignments = svc.schedule_assignments(db, schedule)
     requirement_id = req.id
-    names = {
-        e.id: e.name
-        for e in db.scalars(select(m.Employee).where(m.Employee.branch_id == branch.id))
+    employee_identity = {
+        employee_id: {"employee_code": code, "employee_name": name}
+        for employee_id, code, name in db.execute(
+            select(m.Employee.id, m.Employee.code, m.Employee.name).where(
+                m.Employee.branch_id == branch.id
+            )
+        )
     }
     usage = m.AIUsage(branch_id=branch.id, mode="reserved")
     db.add(usage)
@@ -1739,7 +1743,9 @@ def recommendations(
     usage_id = usage.id
     # Reserve quota atomically, then release branch lock before external I/O.
     db.commit()
-    result = recommend(snapshot, assignments, requirement_id)
+    result = recommend(
+        snapshot, assignments, requirement_id, employee_identity=employee_identity
+    )
     # External I/O runs without a database lock. Recheck live authority and facts
     # before releasing names or advice; normal assignment validation still applies.
     branch = svc.lock_branch(db, user)
@@ -1752,9 +1758,8 @@ def recommendations(
         raise HTTPException(
             409, "Dữ liệu lịch đã thay đổi trong lúc gợi ý; hãy thử lại."
         )
-    # Only names already authorized for this manager are attached after provider validation.
     for item in result["candidates"]:
-        item["name"] = names[item["candidate_id"]]
+        item["name"] = employee_identity[item["candidate_id"]]["employee_name"]
     db.get(m.AIUsage, usage_id).mode = result["mode"]
     return result
 

@@ -420,6 +420,8 @@ export type RecruitmentChannel = {
   version: number;
 };
 export type RecruitmentPost = {
+  deleted?: boolean;
+  candidate_count?: number;
   id: string;
   title: string;
   position: string;

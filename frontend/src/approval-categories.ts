@@ -5,7 +5,6 @@ import { routeAllowed, hasPermission } from "./access";
 import { useWorkspace } from "./workspace";
 
 export const approvalCategories = [
-  { id: "late", label: "Xin đi muộn", permission: "attendance.review" },
   { id: "early", label: "Xin về sớm", permission: "attendance.review" },
   {
     id: "leave_day",

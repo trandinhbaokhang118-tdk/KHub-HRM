@@ -53,7 +53,8 @@ export function ApprovalsPage() {
   const [params, setParams] = useSearchParams();
   const requestedCategory = params.get("category");
   const category =
-    requestedCategory && requestedCategory !== "all"
+    requestedCategory &&
+    categories.some((item) => item.id === requestedCategory)
       ? requestedCategory
       : categories.find((c) => "kind" in c)?.id || categories[0]?.id || "none";
   const selectedCategory = categories.find((c) => c.id === category);

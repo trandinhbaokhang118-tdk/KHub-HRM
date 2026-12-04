@@ -1,5 +1,35 @@
 # Triển khai và khôi phục
 
+## Bài học 05/12/2026 — Đã push icon nhưng website vẫn hiện bản cũ
+
+**Triệu chứng.** GitHub đã có thay đổi ở Danh sách nhân viên, nhưng tải lại `khub.io.vn/employees` vẫn thấy bộ icon cũ. Kiểm tra trên localhost không trả lời được người dùng đang nhìn thấy gì trên production.
+
+| Chặng | Điều đã xảy ra | Bài học |
+| --- | --- | --- |
+| GitHub → VPS | VPS có `khub-release.timer` kiểm tra `main` khoảng mỗi phút và chỉ deploy khi checks thành công. Lần đầu chỉ xem thư mục runtime `/opt/khub` không có `.git` nên kết luận nhầm rằng không có tự động triển khai. Checkout của quy trình release nằm ở `/opt/khub-github`. | Xem log dịch vụ release và đối chiếu SHA trước khi kết luận VPS chưa nhận commit hoặc đổ lỗi cho cache. |
+| GitHub Actions | Audit frontend phát hiện dependency có lỗ hổng. Database CI mới thiếu role `khub_app` khi migration cấp quyền. Sau khi qua khởi tạo, pytest phát hiện báo cáo admin còn dùng cột bộ phận đã bỏ, test đăng ký chủ cơ sở kỳ vọng lỗi trước OTP và test chấm công so sánh hai cách viết cùng một thời điểm UTC. | Đọc log của bước lỗi theo đúng SHA. Kiểm tra trên PostgreSQL sạch, sửa truy vấn thật và sửa test theo hợp đồng hiện hành. So sánh thời điểm đã parse thay vì chuỗi `Z` và `+00:00`. |
+| Docker trên VPS | Run #42 xanh nhưng migration lỗi `No module named backend.app.migrate` vì user `khub` không đọc được source được copy từ checkout giới hạn quyền. Sau khi sửa backend, migration và API chạy được, nhưng Nginx không đọc được `security-headers.conf` mode `0600`, khiến website trả HTTP 502. | Docker build thành công chưa chứng minh tiến trình chạy được. Đặt quyền đọc file cần thiết ngay trong Dockerfile và kiểm tra bằng user mặc định của image. Với Nginx, kiểm cả file được `include` và gửi request qua proxy công khai. |
+
+**Khắc phục đã xác nhận.** CI dùng bước migration của release để tạo role trước pytest. Backend image có quyền đọc source cho tiến trình `khub`. Hai Dockerfile frontend đặt quyền `0644` cho cấu hình Nginx. Khi website trả 502, chỉ dựng lại web từ image đã sửa quyền đọc để khôi phục phục vụ. Sau đó [GitHub Actions #44](https://github.com/trandinhbaokhang118-tdk/KHub-HRM/actions/runs/47381361818) xanh và VPS tự deploy commit `f0c8256`. `/api/health` trả `ok`, và file JavaScript của Danh sách nhân viên trên domain thật chứa thao tác mới cùng điều kiện ẩn dấu ba chấm theo role của dòng. Màn hình sau đăng nhập bằng tài khoản thật chưa được kiểm chứng trong lượt này.
+
+### Trình tự kiểm tra khi sự cố tái diễn
+
+1. **Chốt môi trường và commit.** Ghi URL người dùng đang mở, SHA trên `origin/main` và SHA đang phục vụ. Localhost chỉ dùng để tái hiện.
+2. **Mở run ứng với đúng SHA.** Đọc lỗi chi tiết ở job đỏ để phân biệt lỗi khởi tạo DB, lỗi nghiệp vụ và cảnh báo. Dấu đỏ của các run cũ là lịch sử. Cảnh báo Node.js 20 xuất hiện trong sự cố này nhưng bước thất bại là `pytest`.
+3. **Theo dõi release trên VPS.** Dùng các lệnh chỉ đọc dưới đây. `inactive` có thể là trạng thái bình thường của service chạy một lần. Kiểm tra log, kết quả và SHA trong cursor cùng nhau.
+
+   ```bash
+   systemctl list-timers khub-release.timer
+   systemctl show khub-release.service -p ActiveState -p Result
+   journalctl -u khub-release.service -n 40 --no-pager
+   cat /var/lib/khub-release/cursor
+   ```
+
+4. **Nếu CI xanh nhưng release hỏng, kiểm image và container thực tế.** Dùng `docker compose ps` và log của dịch vụ lỗi. Với `ModuleNotFoundError` hoặc `Permission denied`, thử đọc đúng file bằng user mặc định trong image. Với 502, xem log Nginx và kiểm tra API qua domain sau khi xác định tình trạng từng container.
+5. **Chốt bằng chứng trên domain thật.** Xác nhận cursor khớp SHA đã qua CI và `curl -fsS https://khub.io.vn/api/health` trả JSON trạng thái `ok`. Kiểm tra đúng trang tính năng. Với thay đổi theo role, kiểm tra sau đăng nhập bằng tài khoản được phép và báo rõ nếu mới chỉ kiểm được file JavaScript công khai.
+
+Chi tiết sự cố và lệnh tái hiện nằm trong [sổ lỗi vận hành](../operations/ERROR-PLAYBOOK.md), các mục ERR-119, ERR-120 và ERR-148 đến ERR-150.
+
 ## Cập nhật04/12/2026
 
 Vận hành Dockerlocal hiện hành theo [DOCKER-LOCAL.md](../operations/DOCKER-LOCAL.md): DB/roles/projectkhub và schema0065, có.env.dockerriêng. Các ghi chú05/10 và lệnh khởi tạo trong tài liệu này là baselinecho môi trườngmới, không dùng bootstrap/seed hoặc root.envnative để ghiđèDockerhiện hữu. Kết quảcleanstart/restorevàdomainVPS cóevidence trongSTATUS, không còn mặc định môi trườngDockerchưahoạtđộng. Lượt04/12chỉđồngbộlocal, khôngđổicấu hìnhVPS.

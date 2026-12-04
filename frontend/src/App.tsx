@@ -1265,7 +1265,13 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       />
                       <Route
                         path="/employee/requests"
-                        element={<EmployeeServiceRequests />}
+                        element={
+                          me.role === "owner" || me.can_manage_branch ? (
+                            <Navigate to="/approvals" replace />
+                          ) : (
+                            <EmployeeServiceRequests />
+                          )
+                        }
                       />
                       <Route
                         path="/employee/request-center"

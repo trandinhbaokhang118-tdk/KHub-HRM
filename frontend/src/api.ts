@@ -141,3 +141,65 @@ export function selectBranch(id: string) {
   setActiveBranch(id);
   window.location.assign("/app");
 }
+
+export async function guideEvents<T>(
+  question: string,
+  onStage: (stage: string, elapsed: number) => void,
+  signal?: AbortSignal,
+  retry = true,
+): Promise<T> {
+  const version = sessionVersion;
+  const response = await fetch("/api/v1/project-knowledge/stream", {
+    method: "POST",
+    credentials: "include",
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(30000)])
+      : AbortSignal.timeout(30000),
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(activeBranch ? { "X-Branch-ID": activeBranch } : {}),
+    },
+    body: JSON.stringify({ question }),
+  });
+  if (
+    response.status === 401 &&
+    retry &&
+    version === sessionVersion &&
+    (await refreshSession())
+  )
+    return guideEvents(question, onStage, signal, false);
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new ApiError(
+      error.message || "Chưa gửi được câu hỏi.",
+      response.status,
+    );
+  }
+  if (!response.body) throw new Error("Không nhận được phản hồi từ trợ lý.");
+  const reader = response.body.getReader(),
+    decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (true) {
+      const part = await reader.read();
+      buffer += decoder.decode(part.value, { stream: !part.done });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const event = JSON.parse(line);
+        if (version !== sessionVersion)
+          throw new Error("Phiên đăng nhập đã thay đổi.");
+        if (event.stage === "error") throw new Error(event.message);
+        if (event.stage === "complete") return event.result as T;
+        onStage(event.stage, event.elapsed_ms);
+      }
+      if (part.done) break;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+  throw new Error("Phản hồi bị gián đoạn. Bạn thử gửi lại nhé.");
+}

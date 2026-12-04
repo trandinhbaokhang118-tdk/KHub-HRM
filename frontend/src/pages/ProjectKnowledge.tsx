@@ -1,100 +1,196 @@
-import { useState, type FormEvent } from "react";
-import { api } from "../api";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Send } from "lucide-react";
+import { guideEvents } from "../api";
+import "../knowledge-chat.css";
 
 type Answer = {
   mode: string;
-  retrieval: string;
   answer: string;
   sources: { id: string; source: string; section: string; text: string }[];
 };
-
+type Message = {
+  id: number;
+  role: "user" | "assistant";
+  text: string;
+  sources?: Answer["sources"];
+  mode?: string;
+  error?: boolean;
+  question?: string;
+};
 export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
   const [question, setQuestion] = useState("");
-  const [result, setResult] = useState<Answer | null>(null);
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: 0,
+      role: "assistant",
+      text: "Chào bạn! Mình có thể hướng dẫn bạn sử dụng KHub. Bạn cần hỗ trợ gì?",
+    },
+  ]);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (pending || question.trim().length < 3) return;
+  const [stage, setStage] = useState("connecting");
+  const [elapsed, setElapsed] = useState(0);
+  const started = useRef(0);
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(
+      () => setElapsed((performance.now() - started.current) / 1000),
+      100,
+    );
+    return () => clearInterval(timer);
+  }, [pending]);
+  const busy = useRef(false),
+    sequence = useRef(0),
+    end = useRef<HTMLDivElement>(null),
+    input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [messages, pending]);
+  async function send(text: string, retry = false) {
+    if (busy.current || !text.trim()) return;
+    const value = text.trim();
+    busy.current = true;
     setPending(true);
-    setError("");
-    setResult(null);
+    setStage("connecting");
+    started.current = performance.now();
+    setElapsed(0);
+    controller.current = new AbortController();
+    if (!retry) {
+      setMessages((rows) => [
+        ...rows,
+        { id: ++sequence.current, role: "user", text: value },
+      ]);
+      setQuestion("");
+    }
     try {
-      setResult(
-        await api<Answer>("/project-knowledge/query", "POST", {
-          question: question.trim(),
-        }),
+      const result = await guideEvents<Answer>(
+        value,
+        setStage,
+        controller.current.signal,
       );
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Chưa thể tải câu trả lời.",
-      );
+      setMessages((rows) => [
+        ...rows,
+        {
+          id: ++sequence.current,
+          role: "assistant",
+          text: result.answer,
+          sources: result.sources,
+          mode: result.mode,
+        },
+      ]);
+    } catch (cause) {
+      setMessages((rows) => [
+        ...rows,
+        {
+          id: ++sequence.current,
+          role: "assistant",
+          text:
+            cause instanceof Error
+              ? cause.message
+              : "Chưa gửi được câu hỏi. Bạn thử lại nhé.",
+          error: true,
+          question: value,
+        },
+      ]);
     } finally {
+      busy.current = false;
       setPending(false);
+      input.current?.focus({ preventScroll: true });
     }
   }
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void send(question);
+  }
   return (
-    <section
-      className="card"
-      style={{
-        maxWidth: 900,
-        margin: "16px auto",
-        padding: 24,
-        overflowWrap: "anywhere",
-      }}
-    >
-      {compact ? <h2>Bạn cần hướng dẫn gì?</h2> : <h1>Hỏi đáp dự án KHub</h1>}
-      <p>
-        Chỉ giải thích chức năng, hướng dẫn sử dụng và chính sách đã công bố.
-        Không tra cứu dữ liệu cá nhân hoặc thông tin kỹ thuật nội bộ. Mỗi câu
-        trả lời kèm nguồn để kiểm tra.
-      </p>
-      <form onSubmit={submit}>
-        <label htmlFor="project-question">Câu hỏi của bạn</label>
+    <section className={`knowledge-chat ${compact ? "is-compact" : ""}`}>
+      {!compact && <h1>Hỏi đáp dự án KHub</h1>}
+      <div
+        className="knowledge-chat-log"
+        role="log"
+        aria-label="Cuộc trò chuyện với trợ lý KHub"
+        aria-live="polite"
+        aria-relevant="additions"
+      >
+        {messages.map((message) => (
+          <article
+            key={message.id}
+            className={`knowledge-bubble ${message.role === "user" ? "is-user" : "is-assistant"} ${message.error ? "is-error" : ""}`}
+            aria-label={message.role === "user" ? "Bạn" : "Trợ lý KHub"}
+          >
+            {message.mode === "general" && <small>Kiến thức chung</small>}
+            <p>{message.text}</p>
+            {message.error && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => void send(message.question!, true)}
+              >
+                Thử gửi lại
+              </button>
+            )}
+            {!!message.sources?.length && (
+              <details className="knowledge-sources">
+                <summary>
+                  📚 Nguồn tham khảo{" "}
+                  <span className="source-count">{message.sources.length}</span>
+                </summary>
+                <div className="source-book">
+                  <strong>Hướng dẫn sử dụng KHub</strong>
+                  {message.sources.map((source) => (
+                    <details className="source-chapter" key={source.id}>
+                      <summary>{source.section}</summary>
+                      <p>{source.text}</p>
+                    </details>
+                  ))}
+                </div>
+              </details>
+            )}
+          </article>
+        ))}
+        {pending && (
+          <div className="knowledge-typing" role="status">
+            {stage === "retrieving"
+              ? "Đang tra cứu tài liệu"
+              : stage === "drafting"
+                ? "Đang soạn câu trả lời"
+                : stage === "checking"
+                  ? "Đang đọc câu hỏi"
+                  : "Đang kết nối"}{" "}
+            · {elapsed.toFixed(1)} giây
+          </div>
+        )}
+        <div ref={end} />
+      </div>
+      <form className="knowledge-chat-compose" onSubmit={submit}>
         <textarea
-          id="project-question"
+          ref={input}
+          aria-label="Nhập tin nhắn cho trợ lý KHub"
+          placeholder="Nhập tin nhắn…"
+          rows={1}
+          maxLength={1000}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          minLength={3}
-          maxLength={1000}
-          required
-          rows={3}
-          style={{ width: "100%", boxSizing: "border-box", margin: "8px 0" }}
-          placeholder="Ví dụ: Đăng ký ca có nghĩa đã được phân công chưa?"
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing
+            ) {
+              e.preventDefault();
+              if (!busy.current) e.currentTarget.form?.requestSubmit();
+            }
+          }}
         />
         <button
           type="submit"
-          className="button button-primary"
-          disabled={pending || question.trim().length < 3}
+          aria-label="Gửi tin nhắn"
+          disabled={pending || !question.trim()}
         >
-          {pending ? "Đang tìm câu trả lời…" : "Gửi câu hỏi"}
+          <Send size={21} />
         </button>
       </form>
-      {error && <p role="alert">{error}</p>}
-      <div aria-live="polite" aria-busy={pending}>
-        {result && (
-          <>
-            <p>
-              <strong>
-                {result.mode === "local" || result.mode === "online"
-                  ? "AI KHub · Có nguồn"
-                  : result.mode === "no_evidence"
-                    ? "Chưa đủ chứng cứ"
-                    : "Kết quả tra cứu tài liệu"}
-              </strong>
-            </p>
-            <p style={{ whiteSpace: "pre-wrap" }}>{result.answer}</p>
-            {result.sources.map((source, i) => (
-              <details key={source.id} open={result.mode === "sources_only"}>
-                <summary>
-                  [{i + 1}] {source.section} · {source.source}
-                </summary>
-                <p style={{ whiteSpace: "pre-wrap" }}>{source.text}</p>
-              </details>
-            ))}
-          </>
-        )}
-      </div>
     </section>
   );
 }

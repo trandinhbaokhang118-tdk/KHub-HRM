@@ -11,7 +11,7 @@
   border-radius: 50%;
   width: 58px;
   height: 58px;
-  background: #d85825;
+  background: #fff;
   color: white;
   box-shadow: 0 5px 24px #82401a40;
   display: grid;
@@ -22,11 +22,16 @@
   font-size: 30px;
   font-weight: 800;
 }
-.khub-guide-trigger > svg {
-  position: absolute;
-  right: 5px;
-  bottom: 7px;
+.khub-guide-trigger > .khub-bot-icon {
+  width: 44px;
+  height: 44px;
+  position: static;
 }
+.khub-guide-mark > .khub-bot-icon {
+  width: 32px;
+  height: 32px;
+}
+
 .khub-guide-trigger:focus-visible {
   outline: 3px solid #197dc5;
   outline-offset: 3px;
@@ -57,7 +62,7 @@
 .khub-guide-mark {
   display: grid;
   place-items: center;
-  background: #d85825;
+  background: #fff;
   color: #fff;
   font-weight: 800;
   width: 36px;
@@ -120,4 +125,8 @@
 }
 body:has([role="dialog"][data-state="open"]) .khub-guide-widget {
   visibility: hidden;
+}
+
+.khub-guide-panel[hidden] {
+  display: none !important;
 }

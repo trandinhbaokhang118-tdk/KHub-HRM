@@ -1,4 +1,19 @@
 import "./staff-record-tables.css";
+import "./recruitment-posts.css";
+import { PageNavigation } from "../PageNavigation";
+import {
+  Plus,
+  RotateCw,
+  Ellipsis,
+  Eye,
+  Pencil,
+  Trash2,
+  CalendarDays,
+  Send,
+  UserRoundCheck,
+  UserRoundX,
+  ContactRound,
+} from "lucide-react";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -13,13 +28,11 @@ import type {
 import {
   Badge,
   Button,
-  Empty,
   ErrorBox,
   Field,
   Form,
   Loading,
   Modal,
-  PageHeading,
 } from "../components";
 import { clock, date } from "../time";
 import { useWorkspace } from "../workspace";
@@ -35,7 +48,42 @@ const candidateLabels: Record<CandidateStatus, string> = {
   rejected: "Từ chối",
 };
 
-function Pagination({
+function RecruitmentAction({
+  label,
+  name = label,
+  children,
+  tone = "outline",
+  ...action
+}: {
+  label: string;
+  name?: string;
+  children: React.ReactNode;
+  tone?: "outline" | "primary" | "danger";
+} & ({ onClick: () => void } | { to: string })) {
+  const className = `recruitment-icon recruitment-icon--${tone}`;
+  return (
+    <span className="recruitment-action">
+      {"to" in action ? (
+        <Link to={action.to} className={className} aria-label={name}>
+          {children}
+        </Link>
+      ) : (
+        <Button
+          className={className}
+          aria-label={name}
+          onClick={action.onClick}
+        >
+          {children}
+        </Button>
+      )}
+      <span className="recruitment-action-hint" aria-hidden="true">
+        {label}
+      </span>
+    </span>
+  );
+}
+
+function RecruitmentPagination({
   page,
   total,
   busy,
@@ -47,24 +95,107 @@ function Pagination({
   onChange: (value: number) => void;
 }) {
   return (
-    <div className="pagination list-pagination">
-      <span>
-        Trang {page} · {total} kết quả
-      </span>
-      <Button
-        variant="secondary"
-        disabled={busy || page === 1}
-        onClick={() => onChange(page - 1)}
+    <footer className="recruitment-pagination list-pagination">
+      <PageNavigation
+        page={page}
+        pages={Math.max(1, Math.ceil(total / 30))}
+        busy={busy}
+        onChange={onChange}
+      />
+    </footer>
+  );
+}
+
+function RecruitmentListToolbar({
+  searchLabel,
+  search,
+  onSearch,
+  statusLabel,
+  status,
+  onStatus,
+  onApply,
+  onReset,
+  onRefresh,
+  busy,
+  createLabel,
+  onCreate,
+  children,
+}: {
+  searchLabel: string;
+  search: string;
+  onSearch: (value: string) => void;
+  statusLabel: string;
+  status: string;
+  onStatus: (value: string) => void;
+  onApply: () => void;
+  onReset: () => void;
+  onRefresh: () => void;
+  busy: boolean;
+  createLabel: string;
+  onCreate?: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="recruitment-posts-toolbar">
+      <form
+        className="recruitment-posts-filters"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onApply();
+        }}
       >
-        Trước
-      </Button>
-      <Button
-        variant="secondary"
-        disabled={busy || page * 30 >= total}
-        onClick={() => onChange(page + 1)}
-      >
-        Sau
-      </Button>
+        <select
+          aria-label={statusLabel}
+          value={status}
+          onChange={(event) => onStatus(event.target.value)}
+        >
+          {children}
+        </select>
+        <input
+          aria-label={searchLabel}
+          placeholder={searchLabel}
+          value={search}
+          maxLength={120}
+          onChange={(event) => onSearch(event.target.value)}
+        />
+        <details className="recruitment-filter-more">
+          <summary aria-label="Tùy chọn bộ lọc" title="Tùy chọn bộ lọc">
+            <Ellipsis size={18} aria-hidden="true" />
+          </summary>
+          <div className="recruitment-list-filter-menu">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={(event) => {
+                onReset();
+                event.currentTarget.closest("details")?.removeAttribute("open");
+              }}
+            >
+              Đặt lại bộ lọc
+            </Button>
+          </div>
+        </details>
+        <Button type="submit" className="recruitment-filter-submit">
+          Lọc
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          className="recruitment-filter-refresh"
+          title="Tải lại danh sách"
+          aria-label="Tải lại danh sách"
+          disabled={busy}
+          onClick={onRefresh}
+        >
+          <RotateCw size={18} aria-hidden="true" />
+        </Button>
+      </form>
+      {onCreate && (
+        <Button className="recruitment-create-post" onClick={onCreate}>
+          <Plus size={20} aria-hidden="true" />
+          {createLabel}
+        </Button>
+      )}
     </div>
   );
 }
@@ -79,12 +210,15 @@ export function RecruitmentChannelsPage() {
   });
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
+  const [applied, setApplied] = useState({ search: "", status: "all" });
+  const [page, setPage] = useState(1);
   const channels = (query.data || []).filter(
     (item) =>
       item.name
         .toLocaleLowerCase("vi")
-        .includes(search.trim().toLocaleLowerCase("vi")) &&
-      (activeFilter === "all" || item.active === (activeFilter === "active")),
+        .includes(applied.search.toLocaleLowerCase("vi")) &&
+      (applied.status === "all" ||
+        item.active === (applied.status === "active")),
   );
   const [editing, setEditing] = useState<
     RecruitmentChannel | null | undefined
@@ -92,52 +226,39 @@ export function RecruitmentChannelsPage() {
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <PageHeading
-        eyebrow="TUYỂN DỤNG"
-        title="Kênh tuyển dụng"
-        description="Theo dõi nguồn giới thiệu ứng viên. Kênh ngừng dùng vẫn được giữ trong hồ sơ lịch sử."
-        action={
-          canWrite && (
-            <Button onClick={() => setEditing(null)}>Thêm kênh</Button>
-          )
-        }
-      />
-      <section className="panel padded record-filters">
-        <Field label="Tìm kênh tuyển dụng">
-          <input value={search} onChange={(e) => setSearch(e.target.value)} />
-        </Field>
-        <Field label="Trạng thái kênh">
-          <select
-            value={activeFilter}
-            onChange={(e) => setActiveFilter(e.target.value)}
-          >
-            <option value="all">Tất cả trạng thái</option>
-            <option value="active">Đang dùng</option>
-            <option value="inactive">Đã lưu trữ</option>
-          </select>
-        </Field>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            setSearch("");
-            setActiveFilter("all");
-          }}
-        >
-          Đặt lại bộ lọc
-        </Button>
-      </section>
+      <RecruitmentListToolbar
+        searchLabel="Tìm tên kênh tuyển dụng"
+        search={search}
+        onSearch={setSearch}
+        statusLabel="Trạng thái kênh"
+        status={activeFilter}
+        onStatus={setActiveFilter}
+        onApply={() => {
+          setApplied({ search: search.trim(), status: activeFilter });
+          setPage(1);
+        }}
+        onReset={() => {
+          setSearch("");
+          setActiveFilter("all");
+          setApplied({ search: "", status: "all" });
+          setPage(1);
+        }}
+        onRefresh={() => void query.refetch()}
+        busy={query.isFetching}
+        createLabel="Thêm kênh"
+        onCreate={canWrite ? () => setEditing(null) : undefined}
+      >
+        <option value="all">Tất cả trạng thái</option>
+        <option value="active">Đang dùng</option>
+        <option value="inactive">Đã lưu trữ</option>
+      </RecruitmentListToolbar>
       {query.isLoading ? (
         <Loading variant="list" label="Đang tải kênh tuyển dụng…" />
       ) : query.error ? (
         <ErrorBox error={query.error} retry={() => query.refetch()} />
-      ) : !channels.length ? (
-        <Empty
-          title="Chưa có kênh tuyển dụng"
-          description="Thêm kênh giới thiệu, website hoặc nguồn tuyển dụng của cơ sở."
-        />
       ) : (
         <div
-          className="record-table-wrap"
+          className="record-table-wrap recruitment-list recruitment-channel-list"
           tabIndex={0}
           role="region"
           aria-label="Danh sách kênh tuyển dụng"
@@ -145,30 +266,38 @@ export function RecruitmentChannelsPage() {
           <table className="record-table">
             <thead>
               <tr>
-                <th>Tên kênh</th>
+                <th scope="col">#</th>
+                <th scope="col">Tên kênh</th>
                 <th>Trạng thái</th>
-                <th>Phiên bản</th>
                 <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {channels.map((item) => (
+              {!channels.length && (
+                <tr>
+                  <td colSpan={4}>Không có kênh tuyển dụng phù hợp.</td>
+                </tr>
+              )}
+              {channels.slice((page - 1) * 30, page * 30).map((item, index) => (
                 <tr key={item.id}>
+                  <td>{(page - 1) * 30 + index + 1}</td>
                   <td>
                     <strong>{item.name}</strong>
                   </td>
                   <td>
                     <Badge>{item.active ? "Đang dùng" : "Đã lưu trữ"}</Badge>
                   </td>
-                  <td>v{item.version}</td>
                   <td>
                     {canWrite ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() => setEditing(item)}
-                      >
-                        Sửa kênh {item.name}
-                      </Button>
+                      <div className="recruitment-row-actions">
+                        <RecruitmentAction
+                          label="Sửa kênh"
+                          name={`Sửa kênh ${item.name}`}
+                          onClick={() => setEditing(item)}
+                        >
+                          <Pencil size={17} aria-hidden="true" />
+                        </RecruitmentAction>
+                      </div>
                     ) : (
                       "Chỉ xem"
                     )}
@@ -185,6 +314,7 @@ export function RecruitmentChannelsPage() {
           if (!busy) setEditing(undefined);
         }}
         title={editing ? "Sửa kênh tuyển dụng" : "Thêm kênh tuyển dụng"}
+        className="recruitment-dialog recruitment-editor"
       >
         {editing !== undefined && (
           <Form
@@ -241,13 +371,14 @@ export function RecruitmentChannelsPage() {
           </Form>
         )}
       </Modal>
-      <Button
-        variant="secondary"
-        disabled={query.isFetching}
-        onClick={() => query.refetch()}
-      >
-        Tải lại kênh
-      </Button>
+      {query.data && (
+        <RecruitmentPagination
+          page={page}
+          total={channels.length}
+          busy={query.isFetching}
+          onChange={setPage}
+        />
+      )}
     </>
   );
 }
@@ -258,88 +389,144 @@ export function RecruitmentPostsPage() {
   const client = useQueryClient();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
+  const [draftQ, setDraftQ] = useState("");
+  const [draftStatus, setDraftStatus] = useState("");
+  const [branch, setBranch] = useState("");
+  const [channel, setChannel] = useState("");
+  const [moreFilters, setMoreFilters] = useState(false);
+  const [recordState, setRecordState] = useState("active");
+  const [appliedRecordState, setAppliedRecordState] = useState("active");
+  const [deleting, setDeleting] = useState<RecruitmentPost | null>(null);
+  const [viewing, setViewing] = useState<RecruitmentPost | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<RecruitmentPost | null | undefined>();
   const [busy, setBusy] = useState(false);
   const query = useQuery({
-    queryKey: ["recruitment-posts", q, status, page],
+    queryKey: [
+      "recruitment-posts",
+      q,
+      status,
+      page,
+      appliedRecordState,
+      pageSize,
+    ],
     queryFn: () =>
       api<List<RecruitmentPost>>(
-        `/recruitment/posts?q=${encodeURIComponent(q)}&page=${page}${status ? `&status=${status}` : ""}`,
+        `/recruitment/posts?q=${encodeURIComponent(q)}&page=${page}&page_size=${pageSize}&deleted=${appliedRecordState === "deleted"}${status ? `&status=${status}` : ""}`,
       ),
   });
   return (
     <>
-      <PageHeading
-        eyebrow="TUYỂN DỤNG"
-        title="Tin tuyển dụng"
-        description="Chuẩn bị vị trí, nội dung và chỉ tiêu trước khi tiếp nhận ứng viên."
-        action={
-          canWrite && (
-            <Button onClick={() => setEditing(null)}>
-              Thêm tin tuyển dụng
-            </Button>
-          )
-        }
-      />
-      <section className="panel padded">
-        <div className="table-toolbar employee-filters">
-          <Field label="Tìm tin tuyển dụng">
-            <input
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setPage(1);
-              }}
-            />
-          </Field>
-          <Field label="Trạng thái tin">
-            <select
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Tất cả</option>
-              {Object.entries(postLabels).map(([value, label]) => (
-                <option value={value} key={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setQ("");
-              setStatus("");
-              setPage(1);
-            }}
+      <div className="recruitment-posts-toolbar">
+        <form
+          className="recruitment-posts-filters"
+          aria-label="Lọc tin tuyển dụng"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setQ(draftQ.trim());
+            setStatus(draftStatus);
+            setAppliedRecordState(recordState);
+            setPage(1);
+            setSelected([]);
+          }}
+        >
+          <select
+            aria-label="Chi nhánh"
+            value={branch}
+            onChange={(event) => setBranch(event.target.value)}
           >
-            Đặt lại bộ lọc
+            <option value="">Tất cả chi nhánh</option>
+            <option value={me.branch.id}>{me.branch.name}</option>
+          </select>
+          <select
+            aria-label="Trạng thái tin"
+            value={draftStatus}
+            onChange={(event) => setDraftStatus(event.target.value)}
+          >
+            <option value="">Tất cả trạng thái</option>
+            {Object.entries(postLabels).map(([value, label]) => (
+              <option value={value} key={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Kênh đăng"
+            value={channel}
+            onChange={(event) => setChannel(event.target.value)}
+          >
+            <option value="">Tất cả kênh đăng</option>
+            <option value="unset">Chưa thiết lập</option>
+          </select>
+          <input
+            aria-label="Tìm kiếm tin"
+            placeholder="Tìm kiếm tin"
+            value={draftQ}
+            maxLength={120}
+            onChange={(event) => setDraftQ(event.target.value)}
+          />
+          <Button
+            className="recruitment-filter-more"
+            aria-label="Bộ lọc bổ sung"
+            aria-expanded={moreFilters}
+            aria-controls="recruitment-record-filter"
+            onClick={() => setMoreFilters(!moreFilters)}
+          >
+            <Ellipsis size={18} aria-hidden="true" />
+            <span
+              className="recruitment-filter-count"
+              aria-label="1 bộ lọc bổ sung"
+            >
+              1
+            </span>
+          </Button>
+          <Button type="submit" className="recruitment-filter-submit">
+            Lọc
           </Button>
           <Button
-            variant="secondary"
+            className="recruitment-filter-refresh"
+            aria-label="Tải lại tin"
+            title="Tải lại tin"
             disabled={query.isFetching}
             onClick={() => query.refetch()}
           >
-            Tải lại tin
+            <RotateCw size={18} />
           </Button>
-        </div>
-      </section>
+          {moreFilters && (
+            <div
+              className="recruitment-extra-filters"
+              id="recruitment-record-filter"
+            >
+              <select
+                aria-label="Trạng thái tin tuyển dụng"
+                value={recordState}
+                onChange={(event) => setRecordState(event.target.value)}
+              >
+                <option value="active">Đang hoạt động</option>
+                <option value="deleted">Đã xóa</option>
+              </select>
+            </div>
+          )}
+        </form>
+        {canWrite && (
+          <Button
+            className="recruitment-create-post"
+            onClick={() => setEditing(null)}
+          >
+            <Plus size={20} aria-hidden="true" />
+            Tạo tin tuyển dụng
+          </Button>
+        )}
+      </div>
       {query.isLoading ? (
         <Loading variant="list" label="Đang tải tin tuyển dụng…" />
       ) : query.error ? (
         <ErrorBox error={query.error} retry={() => query.refetch()} />
-      ) : !query.data?.items.length ? (
-        <Empty
-          title="Chưa có tin tuyển dụng phù hợp"
-          description="Thêm tin mới hoặc thay đổi bộ lọc."
-        />
       ) : (
         <div
-          className="record-table-wrap"
+          className="record-table-wrap recruitment-list"
           tabIndex={0}
           role="region"
           aria-label="Danh sách tin tuyển dụng"
@@ -347,47 +534,122 @@ export function RecruitmentPostsPage() {
           <table className="record-table">
             <thead>
               <tr>
-                <th>Tin tuyển dụng</th>
-                <th>Vị trí</th>
-                <th>Trạng thái</th>
-                <th>Đã tuyển / chỉ tiêu</th>
-                <th>Ngày tạo</th>
+                <th scope="col" className="recruitment-selection-cell">
+                  <input
+                    type="checkbox"
+                    aria-label="Chọn tất cả tin trên trang"
+                    checked={
+                      !!query.data?.items.length &&
+                      query.data.items.some((item) =>
+                        selected.includes(item.id),
+                      )
+                    }
+                    disabled={!query.data?.items.length}
+                    onChange={(event) =>
+                      setSelected(
+                        event.target.checked
+                          ? query.data?.items.map((item) => item.id) || []
+                          : [],
+                      )
+                    }
+                  />
+                </th>
+                <th scope="col">#</th>
+                <th scope="col">Tin tuyển dụng</th>
+                <th scope="col">Chi nhánh</th>
+                <th scope="col">Kênh đăng</th>
+                <th scope="col">Ứng viên</th>
+                <th scope="col">Hạn nhận</th>
+                <th scope="col">Trạng thái</th>
                 <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {query.data.items.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <strong>{item.title}</strong>
-                    <details>
-                      <summary>Nội dung tuyển dụng</summary>
-                      <p className="record-content">
-                        {item.description || "Chưa nhập nội dung."}
-                      </p>
-                    </details>
+              {!query.data?.items.length && (
+                <tr>
+                  <td colSpan={9}>
+                    Chưa có tin tuyển dụng phù hợp. Thêm tin mới hoặc thay đổi
+                    bộ lọc.
                   </td>
-                  <td>{item.position}</td>
+                </tr>
+              )}
+              {query.data?.items.map((item, index) => (
+                <tr
+                  key={item.id}
+                  className={
+                    selected.includes(item.id) ? "is-selected" : undefined
+                  }
+                >
+                  <td className="recruitment-selection-cell">
+                    <input
+                      type="checkbox"
+                      aria-label={`Chọn tin ${item.title}`}
+                      checked={selected.includes(item.id)}
+                      onChange={(event) =>
+                        setSelected(
+                          event.target.checked
+                            ? [...selected, item.id]
+                            : selected.filter((id) => id !== item.id),
+                        )
+                      }
+                    />
+                  </td>
+                  <td>{(page - 1) * pageSize + index + 1}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="recruitment-title-link"
+                      onClick={() => setViewing(item)}
+                    >
+                      {item.title}
+                    </button>
+                    <small>{item.position}</small>
+                  </td>
+                  <td>{me.branch.name}</td>
+                  <td>
+                    <span className="muted">Chưa thiết lập</span>
+                  </td>
+                  <td>{item.candidate_count ?? "—"}</td>
+                  <td>
+                    <span className="muted">Chưa thiết lập</span>
+                  </td>
                   <td>
                     <Badge tone={item.status === "open" ? "green" : ""}>
                       {postLabels[item.status]}
                     </Badge>
                   </td>
                   <td>
-                    {item.hired} / {item.slots}
-                  </td>
-                  <td>{date(item.created_at)}</td>
-                  <td>
-                    {canWrite ? (
+                    <div className="recruitment-row-actions">
                       <Button
                         variant="secondary"
-                        onClick={() => setEditing(item)}
+                        title="Xem chi tiết"
+                        aria-label={`Xem tin ${item.title}`}
+                        onClick={() => setViewing(item)}
                       >
-                        Sửa tin {item.title}
+                        <Eye size={17} />
                       </Button>
-                    ) : (
-                      "Chỉ xem"
-                    )}
+                      {canWrite && !item.deleted && (
+                        <Button
+                          variant="secondary"
+                          title="Sửa tin tuyển dụng"
+                          aria-label={`Sửa tin ${item.title}`}
+                          onClick={() => setEditing(item)}
+                        >
+                          <Pencil size={16} />
+                        </Button>
+                      )}
+                      {canWrite && !item.deleted && (
+                        <Button
+                          variant="secondary"
+                          className="recruitment-delete-action"
+                          title="Xóa tin tuyển dụng"
+                          aria-label={`Xóa tin ${item.title}`}
+                          onClick={() => setDeleting(item)}
+                        >
+                          <Trash2 size={16} />
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -395,25 +657,199 @@ export function RecruitmentPostsPage() {
           </table>
         </div>
       )}
-      {query.data && (
-        <Pagination
-          page={page}
-          total={query.data.total}
-          busy={query.isFetching}
-          onChange={setPage}
-        />
+      {!!selected.length && appliedRecordState !== "deleted" && (
+        <div className="recruitment-selection-summary" role="status">
+          Đã chọn {selected.length} tin{" "}
+          <Button variant="secondary" onClick={() => setSelected([])}>
+            Bỏ chọn
+          </Button>
+        </div>
       )}
+      <Modal
+        open={!!viewing}
+        onClose={() => setViewing(null)}
+        title="Chi tiết tin tuyển dụng"
+        className="recruitment-dialog"
+        wide
+        description="Thông tin vị trí và nội dung tuyển dụng tại chi nhánh."
+      >
+        {viewing && (
+          <div className="recruitment-post-detail">
+            <header className="recruitment-article-heading">
+              <Badge
+                tone={
+                  viewing.deleted
+                    ? ""
+                    : viewing.status === "open"
+                      ? "green"
+                      : ""
+                }
+              >
+                {viewing.deleted ? "Đã xóa" : postLabels[viewing.status]}
+              </Badge>
+              <h2>{viewing.title}</h2>
+              <p>{me.branch.name}</p>
+            </header>
+            <dl className="recruitment-facts">
+              <div>
+                <dt>Vị trí tuyển dụng</dt>
+                <dd>{viewing.position}</dd>
+              </div>
+              <div>
+                <dt>Chỉ tiêu tuyển</dt>
+                <dd>{viewing.slots} người</dd>
+              </div>
+              <div>
+                <dt>Hồ sơ ứng viên</dt>
+                <dd>{viewing.candidate_count ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>Đã tuyển</dt>
+                <dd>
+                  {viewing.hired} / {viewing.slots}
+                </dd>
+              </div>
+            </dl>
+            <article className="recruitment-article">
+              <h3>Nội dung tuyển dụng</h3>
+              {viewing.description.trim() ? (
+                viewing.description
+                  .trim()
+                  .split(/\n\s*\n/)
+                  .map((paragraph, index) => <p key={index}>{paragraph}</p>)
+              ) : (
+                <p className="muted">Tin tuyển dụng chưa có nội dung mô tả.</p>
+              )}
+            </article>
+            <section
+              className="recruitment-publishing-info"
+              aria-label="Thông tin đăng tin"
+            >
+              <span>
+                Kênh đăng <strong>Chưa thiết lập</strong>
+              </span>
+              <span>
+                Hạn nhận hồ sơ <strong>Chưa thiết lập</strong>
+              </span>
+              <span>
+                Ngày tạo{" "}
+                <strong>
+                  {date(viewing.created_at, {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                  })}
+                </strong>
+              </span>
+            </section>
+            <footer className="recruitment-dialog-actions">
+              <Button variant="secondary" onClick={() => setViewing(null)}>
+                Đóng
+              </Button>
+              {canWrite && !viewing.deleted && (
+                <Button
+                  onClick={() => {
+                    setEditing(viewing);
+                    setViewing(null);
+                  }}
+                >
+                  <Pencil size={16} />
+                  Chỉnh sửa tin
+                </Button>
+              )}
+            </footer>
+          </div>
+        )}
+      </Modal>
+      {query.data && (
+        <footer className="recruitment-pagination list-pagination">
+          <select
+            aria-label="Số tin mỗi trang"
+            value={pageSize}
+            onChange={(event) => {
+              setPageSize(Number(event.target.value));
+              setPage(1);
+              setSelected([]);
+            }}
+          >
+            {[10, 20, 50, 100].map((size) => (
+              <option value={size} key={size}>
+                {size} / trang
+              </option>
+            ))}
+          </select>
+          <PageNavigation
+            page={page}
+            pages={Math.max(1, Math.ceil(query.data.total / pageSize))}
+            busy={query.isFetching}
+            onChange={(value) => {
+              setPage(value);
+              setSelected([]);
+            }}
+          />
+        </footer>
+      )}
+      <Modal
+        open={!!deleting}
+        onClose={() => {
+          if (!busy) setDeleting(null);
+        }}
+        title="Xóa tin tuyển dụng"
+      >
+        {deleting && (
+          <Form
+            key={deleting.id}
+            label="Xác nhận xóa"
+            onSubmit={async () => {
+              setBusy(true);
+              try {
+                await api(`/recruitment/posts/${deleting.id}/delete`, "POST", {
+                  version: deleting.version,
+                });
+                setDeleting(null);
+                setSelected([]);
+                setPage(1);
+                await client.invalidateQueries({
+                  queryKey: ["recruitment-posts"],
+                });
+                await client.invalidateQueries({
+                  queryKey: ["recruitment-open-posts"],
+                });
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <p>
+              Xóa tin “{deleting.title}”? Tin sẽ ngừng nhận hồ sơ và chuyển vào
+              mục Đã xóa. Hồ sơ ứng viên vẫn được giữ.
+            </p>
+          </Form>
+        )}
+      </Modal>
       <Modal
         open={editing !== undefined}
         onClose={() => {
           if (!busy) setEditing(undefined);
         }}
-        title={editing ? "Sửa tin tuyển dụng" : "Thêm tin tuyển dụng"}
+        title={editing ? "Sửa tin tuyển dụng" : "Tạo tin tuyển dụng"}
+        wide
+        className="recruitment-dialog recruitment-editor"
+        description="Hoàn thiện thông tin vị trí và bài đăng trước khi tiếp nhận hồ sơ."
       >
         {editing !== undefined && (
           <Form
             key={editing?.id || "new"}
             label="Lưu tin tuyển dụng"
+            footer={
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setEditing(undefined)}
+              >
+                Hủy thay đổi
+              </Button>
+            }
             onSubmit={async (data) => {
               setBusy(true);
               try {
@@ -438,49 +874,71 @@ export function RecruitmentPostsPage() {
               }
             }}
           >
-            <Field label="Tiêu đề tin">
-              <input
-                name="title"
-                required
-                minLength={2}
-                maxLength={120}
-                defaultValue={editing?.title}
-              />
-            </Field>
-            <Field label="Vị trí tuyển">
-              <input
-                name="position"
-                required
-                maxLength={80}
-                defaultValue={editing?.position || "Nhân viên"}
-              />
-            </Field>
-            <Field label="Chỉ tiêu tuyển">
-              <input
-                type="number"
-                name="slots"
-                required
-                min={Math.max(1, editing?.hired || 0)}
-                max={1000}
-                defaultValue={editing?.slots || 1}
-              />
-            </Field>
-            <Field label="Trạng thái tin">
-              <select name="status" defaultValue={editing?.status || "draft"}>
-                {Object.entries(postLabels).map(([value, label]) => (
-                  <option value={value} key={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Nội dung tuyển dụng">
-              <textarea
-                name="description"
-                maxLength={10000}
-                defaultValue={editing?.description}
-              />
-            </Field>
+            <section className="recruitment-form-section">
+              <h3>Thông tin tuyển dụng</h3>
+              <p>
+                Chi nhánh: <strong>{me.branch.name}</strong>
+              </p>
+              <div className="recruitment-form-grid">
+                <Field label="Tiêu đề tin">
+                  <input
+                    name="title"
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    defaultValue={editing?.title}
+                  />
+                </Field>
+                <Field label="Vị trí tuyển">
+                  <input
+                    name="position"
+                    required
+                    maxLength={80}
+                    defaultValue={editing?.position || "Nhân viên"}
+                  />
+                </Field>
+                <Field label="Chỉ tiêu tuyển">
+                  <input
+                    type="number"
+                    name="slots"
+                    required
+                    min={Math.max(1, editing?.hired || 0)}
+                    max={1000}
+                    defaultValue={editing?.slots || 1}
+                  />
+                </Field>
+                <Field label="Trạng thái tin">
+                  <select
+                    name="status"
+                    defaultValue={editing?.status || "draft"}
+                  >
+                    {Object.entries(postLabels).map(([value, label]) => (
+                      <option value={value} key={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+            </section>
+            <section className="recruitment-form-section">
+              <h3>Bài đăng tuyển dụng</h3>
+              <p>
+                Mô tả công việc, yêu cầu, quyền lợi và cách ứng tuyển. Xuống
+                dòng để chia nội dung thành từng phần.
+              </p>
+              <Field label="Nội dung tuyển dụng">
+                <textarea
+                  name="description"
+                  rows={10}
+                  placeholder={
+                    "MÔ TẢ CÔNG VIỆC\n\nYÊU CẦU ỨNG VIÊN\n\nQUYỀN LỢI\n\nCÁCH ỨNG TUYỂN"
+                  }
+                  maxLength={10000}
+                  defaultValue={editing?.description}
+                />
+              </Field>
+            </section>
             <p className="muted">
               Tin đang tuyển mới tiếp nhận ứng viên. Đóng tin giữ nguyên hồ sơ
               đã nhận.
@@ -547,7 +1005,7 @@ function PostPicker({
             </select>
           </Field>
           {query.data && query.data.total > 30 && (
-            <Pagination
+            <RecruitmentPagination
               page={page}
               total={query.data.total}
               busy={query.isFetching}
@@ -573,6 +1031,7 @@ export function CandidatesPage() {
   const client = useQueryClient();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
+  const [applied, setApplied] = useState({ q: "", status: "" });
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<
     RecruitmentCandidate | null | undefined
@@ -585,10 +1044,10 @@ export function CandidatesPage() {
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const query = useQuery({
-    queryKey: ["recruitment-candidates", q, status, page],
+    queryKey: ["recruitment-candidates", applied, page],
     queryFn: () =>
       api<List<RecruitmentCandidate>>(
-        `/recruitment/candidates?q=${encodeURIComponent(q)}&page=${page}${status ? `&status=${status}` : ""}`,
+        `/recruitment/candidates?q=${encodeURIComponent(applied.q)}&page=${page}${applied.status ? `&status=${applied.status}` : ""}`,
       ),
   });
   const channels = useQuery({
@@ -616,81 +1075,49 @@ export function CandidatesPage() {
     });
   return (
     <>
-      <PageHeading
-        eyebrow="TUYỂN DỤNG"
-        title="Ứng viên"
-        description="Theo dõi từ tiếp nhận đến nhận việc. Hồ sơ được tuyển chuyển thành nhân viên chưa có tài khoản để bạn tiếp tục thiết lập."
-        action={
-          canWrite && (
-            <Button
-              onClick={() => {
+      <RecruitmentListToolbar
+        searchLabel="Tìm theo tên hoặc email ứng viên"
+        search={q}
+        onSearch={setQ}
+        statusLabel="Trạng thái ứng viên"
+        status={status}
+        onStatus={setStatus}
+        onApply={() => {
+          setApplied({ q: q.trim(), status });
+          setPage(1);
+        }}
+        onReset={() => {
+          setQ("");
+          setStatus("");
+          setApplied({ q: "", status: "" });
+          setPage(1);
+        }}
+        onRefresh={() => void query.refetch()}
+        busy={query.isFetching}
+        createLabel="Thêm ứng viên"
+        onCreate={
+          canWrite
+            ? () => {
                 setPost(null);
                 setEditing(null);
-              }}
-            >
-              Thêm ứng viên
-            </Button>
-          )
+              }
+            : undefined
         }
-      />
-      <section className="panel padded">
-        <div className="table-toolbar employee-filters">
-          <Field label="Tìm ứng viên">
-            <input
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setPage(1);
-              }}
-            />
-          </Field>
-          <Field label="Trạng thái ứng viên">
-            <select
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Tất cả</option>
-              {Object.entries(candidateLabels).map(([value, label]) => (
-                <option value={value} key={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setQ("");
-              setStatus("");
-              setPage(1);
-            }}
-          >
-            Đặt lại bộ lọc
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={query.isFetching}
-            onClick={() => query.refetch()}
-          >
-            Tải lại ứng viên
-          </Button>
-        </div>
-      </section>
+      >
+        <option value="">Tất cả trạng thái</option>
+        {Object.entries(candidateLabels).map(([value, label]) => (
+          <option value={value} key={value}>
+            {label}
+          </option>
+        ))}
+      </RecruitmentListToolbar>
       {query.isLoading ? (
         <Loading variant="list" label="Đang tải ứng viên…" />
       ) : query.error ? (
         <ErrorBox error={query.error} retry={() => query.refetch()} />
-      ) : !query.data?.items.length ? (
-        <Empty
-          title="Chưa có ứng viên phù hợp"
-          description="Tiếp nhận hồ sơ mới hoặc thay đổi bộ lọc."
-        />
       ) : (
         <div
-          className="record-table-wrap"
+          className="record-table-wrap recruitment-list recruitment-candidate-list"
           tabIndex={0}
           role="region"
           aria-label="Danh sách ứng viên"
@@ -698,7 +1125,8 @@ export function CandidatesPage() {
           <table className="record-table">
             <thead>
               <tr>
-                <th>Ứng viên</th>
+                <th scope="col">#</th>
+                <th scope="col">Ứng viên</th>
                 <th>Tin tuyển dụng</th>
                 <th>Kênh</th>
                 <th>Trạng thái</th>
@@ -707,11 +1135,17 @@ export function CandidatesPage() {
               </tr>
             </thead>
             <tbody>
-              {query.data.items.map((item) => (
+              {!query.data?.items.length && (
+                <tr>
+                  <td colSpan={7}>Không có ứng viên phù hợp.</td>
+                </tr>
+              )}
+              {query.data?.items.map((item, index) => (
                 <tr key={item.id}>
+                  <td>{(page - 1) * 30 + index + 1}</td>
                   <td>
                     <strong>{item.name}</strong>
-                    <p>{item.email || "Chưa có email"}</p>
+                    <small>{item.email || "Chưa có email"}</small>
                   </td>
                   <td>{item.post_title}</td>
                   <td>{item.channel_name || "Chưa ghi nhận kênh"}</td>
@@ -724,64 +1158,75 @@ export function CandidatesPage() {
                     <p className="record-content">{item.notes || "—"}</p>
                   </td>
                   <td>
-                    {" "}
-                    <div className="branch-card-actions">
+                    <div className="recruitment-row-actions">
+                      <RecruitmentAction
+                        label="Xem lịch sử"
+                        name={`Lịch sử ứng viên ${item.name}`}
+                        onClick={() => setHistoryId(item.id)}
+                      >
+                        <Eye size={17} aria-hidden="true" />
+                      </RecruitmentAction>
                       {canWrite &&
                         !["hired", "rejected"].includes(item.status) && (
-                          <Button
-                            variant="secondary"
+                          <RecruitmentAction
+                            label="Sửa ứng viên"
+                            name={`Sửa ứng viên ${item.name}`}
                             onClick={() => setEditing(item)}
                           >
-                            Sửa ứng viên
-                          </Button>
+                            <Pencil size={17} aria-hidden="true" />
+                          </RecruitmentAction>
                         )}
                       {canWrite && item.status === "applied" && (
-                        <Button
+                        <RecruitmentAction
+                          label="Mời phỏng vấn"
+                          tone="primary"
                           onClick={() =>
                             setDecision({ item, action: "interview" })
                           }
                         >
-                          Mời phỏng vấn
-                        </Button>
+                          <CalendarDays size={17} aria-hidden="true" />
+                        </RecruitmentAction>
                       )}
                       {canWrite && item.status === "interview" && (
-                        <Button
+                        <RecruitmentAction
+                          label="Đề nghị nhận việc"
+                          tone="primary"
                           onClick={() =>
                             setDecision({ item, action: "offered" })
                           }
                         >
-                          Đề nghị nhận việc
-                        </Button>
+                          <Send size={17} aria-hidden="true" />
+                        </RecruitmentAction>
                       )}
                       {canHire && item.status === "offered" && (
-                        <Button
+                        <RecruitmentAction
+                          label="Tuyển vào đội ngũ"
+                          tone="primary"
                           onClick={() => setDecision({ item, action: "hired" })}
                         >
-                          Tuyển vào đội ngũ
-                        </Button>
+                          <UserRoundCheck size={17} aria-hidden="true" />
+                        </RecruitmentAction>
                       )}
                       {canWrite &&
                         !["hired", "rejected"].includes(item.status) && (
-                          <Button
-                            variant="secondary"
+                          <RecruitmentAction
+                            label="Từ chối ứng viên"
+                            tone="danger"
                             onClick={() =>
                               setDecision({ item, action: "rejected" })
                             }
                           >
-                            Từ chối ứng viên
-                          </Button>
+                            <UserRoundX size={17} aria-hidden="true" />
+                          </RecruitmentAction>
                         )}
-                      <Button
-                        variant="secondary"
-                        onClick={() => setHistoryId(item.id)}
-                      >
-                        Lịch sử ứng viên
-                      </Button>
                       {item.employee_id &&
                         hasPermission(me, "employees.read") && (
-                          <Link className="text-button" to="/employees">
-                            Xem danh sách nhân viên
-                          </Link>
+                          <RecruitmentAction
+                            label="Danh sách nhân viên"
+                            to="/employees"
+                          >
+                            <ContactRound size={17} aria-hidden="true" />
+                          </RecruitmentAction>
                         )}
                     </div>
                   </td>
@@ -792,7 +1237,7 @@ export function CandidatesPage() {
         </div>
       )}
       {query.data && (
-        <Pagination
+        <RecruitmentPagination
           page={page}
           total={query.data.total}
           busy={query.isFetching}
@@ -805,6 +1250,7 @@ export function CandidatesPage() {
           if (!busy) setEditing(undefined);
         }}
         title={editing ? "Sửa ứng viên" : "Thêm ứng viên"}
+        className="recruitment-dialog recruitment-editor"
       >
         {editing !== undefined && (
           <Form

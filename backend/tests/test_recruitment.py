@@ -237,3 +237,61 @@ def test_competing_hires_cannot_exceed_slots(fixture):
             )
             == 1
         )
+
+
+def test_post_soft_delete_scope_version_and_candidate_history(fixture):
+    owner = fixture["clients"]["manager"]
+    channel, job = setup_post(fixture)
+    candidate = applicant(owner, job, channel)
+    url = f"/recruitment/posts/{job['id']}/delete"
+    assert post(fixture["clients"]["alice"], url, {"version": 1}).status_code == 403
+    assert post(owner, url, {"version": 2}).status_code == 409
+    result = post(owner, url, {"version": 1})
+    assert result.status_code == 200, result.text
+    assert result.json()["deleted"] is True
+    assert owner.get("/api/v1/recruitment/posts").json()["total"] == 0
+    deleted = owner.get("/api/v1/recruitment/posts?deleted=true").json()
+    assert deleted["total"] == 1 and deleted["items"][0]["id"] == job["id"]
+    assert deleted["items"][0]["candidate_count"] == 1
+    assert (
+        owner.get(f"/api/v1/recruitment/candidates/{candidate['id']}").status_code
+        == 200
+    )
+    assert (
+        post(
+            owner,
+            "/recruitment/candidates",
+            {"name": "Another candidate", "post_id": job["id"]},
+        ).status_code
+        == 409
+    )
+    assert post(owner, url, {"version": 1}).status_code == 409
+    assert (
+        owner.put(
+            f"/api/v1/recruitment/posts/{job['id']}",
+            json={
+                "title": job["title"],
+                "position": job["position"],
+                "slots": 2,
+                "status": "open",
+                "version": 2,
+            },
+        ).status_code
+        == 409
+    )
+    with SessionLocal.begin() as db:
+        branch = m.Branch(name="Other branch")
+        db.add(branch)
+        db.flush()
+        foreign = m.RecruitmentPost(
+            branch_id=branch.id, title="Private post", position="Staff"
+        )
+        db.add(foreign)
+        db.flush()
+        foreign_id = foreign.id
+    assert (
+        post(
+            owner, f"/recruitment/posts/{foreign_id}/delete", {"version": 1}
+        ).status_code
+        == 404
+    )

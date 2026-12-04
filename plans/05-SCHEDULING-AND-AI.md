@@ -52,7 +52,7 @@ Chẩn đoán bắt đầu bằng số ứng viên của từng requirement, loc
 
 ## AI API gợi ý ứng viên cho một ca
 
-Luồng: backend lấy ca → lọc hard constraints theo draft hiện tại → chấm điểm quy tắc → gửi top ứng viên có mã giả danh cho provider → yêu cầu JSON → kiểm tra response → gắn tên ở backend → UI xem → quản lý gán thủ công.
+Luồng: backend lấy ca → lọc hard constraints theo draft hiện tại → chấm điểm quy tắc → gửi danh sách ứng viên đứng đầu cho provider với ID tạm, mã nhân viên và tên theo yêu cầu người dùng ngày 04/12 → yêu cầu JSON → kiểm tra response → gắn tên từ dữ liệu KHub ở backend → UI xem → quản lý gán thủ công.
 
 Rule score có cấu hình version: match preference, tải so với target, số lần nhận ca khó và độ ổn định lịch. Không dùng giới tính, tuổi, số điện thoại hay thông tin nhạy cảm làm feature. Rule score là baseline; LLM có thể gợi ý thứ tự trong shortlist nhưng không được thêm người bị loại. Nếu LLM thêm ID lạ, lý do không có dữ liệu hoặc schema lỗi thì fallback toàn bộ phần không hợp lệ.
 

@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 
 from . import models as m, services as svc
 from .db import get_db
-from .schemas import Schema
+from .schemas import Schema, Version
 from .security import manager
 
 router = APIRouter(prefix="/api/v1/recruitment")
@@ -105,9 +105,18 @@ def post_dict(db, row):
                 "status",
                 "version",
                 "created_at",
+                "deleted",
             )
         },
         "hired": hired_count(db, row.id),
+        "candidate_count": db.scalar(
+            select(func.count())
+            .select_from(m.Candidate)
+            .where(
+                m.Candidate.post_id == row.id,
+                m.Candidate.branch_id == row.branch_id,
+            )
+        ),
     }
 
 
@@ -194,13 +203,15 @@ def edit_channel(
 def posts(
     q: str = Query("", max_length=120),
     status: PostStatus | None = None,
+    deleted: bool = False,
     page: int = Query(1, ge=1),
     page_size: int = Query(30, ge=1, le=100),
     user=Depends(manager),
     db=Depends(get_db),
 ):
     query = select(m.RecruitmentPost).where(
-        m.RecruitmentPost.branch_id == user.branch_id
+        m.RecruitmentPost.branch_id == user.branch_id,
+        m.RecruitmentPost.deleted == deleted,
     )
     if status:
         query = query.where(m.RecruitmentPost.status == status)
@@ -230,12 +241,28 @@ def edit_post(pid: str, data: PostEdit, user=Depends(manager), db=Depends(get_db
     svc.lock_branch(db, user)
     row = svc.scoped(db, m.RecruitmentPost, pid, user.branch_id)
     svc.expected(row.version, data.version)
+    if row.deleted:
+        raise HTTPException(409, "Tin tuyển dụng đã xóa; không thể sửa.")
     if data.slots < hired_count(db, row.id):
         raise HTTPException(409, "Không giảm chỉ tiêu dưới số ứng viên đã tuyển.")
     for key, value in data.model_dump(exclude={"version"}).items():
         setattr(row, key, value)
     row.version += 1
     svc.audit(db, user, "recruitment.post.update", row.id)
+    return post_dict(db, row)
+
+
+@router.post("/posts/{pid}/delete")
+def delete_post(pid: str, data: Version, user=Depends(manager), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    row = svc.scoped(db, m.RecruitmentPost, pid, user.branch_id)
+    svc.expected(row.version, data.version)
+    if row.deleted:
+        raise HTTPException(409, "Tin tuyển dụng đã xóa.")
+    row.deleted = True
+    row.status = "closed"
+    row.version += 1
+    svc.audit(db, user, "recruitment.post.delete", row.id)
     return post_dict(db, row)
 
 
@@ -293,7 +320,7 @@ def candidate_detail(cid: str, user=Depends(manager), db=Depends(get_db)):
 def create_candidate(data: CandidateCreate, user=Depends(manager), db=Depends(get_db)):
     svc.lock_branch(db, user)
     post = svc.scoped(db, m.RecruitmentPost, data.post_id, user.branch_id)
-    if post.status != "open":
+    if post.deleted or post.status != "open":
         raise HTTPException(409, "Tin tuyển dụng chưa mở hoặc đã đóng.")
     validate_channel(db, user, data.channel_id)
     row = m.Candidate(branch_id=user.branch_id, **data.model_dump())

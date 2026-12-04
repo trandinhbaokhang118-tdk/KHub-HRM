@@ -9,6 +9,14 @@ Nhân viên xem các mục cá nhân được cấp quyền, đăng ký ca và g
 ## Đăng ký ca và thời gian rảnh
 Mở mục đăng ký ca, chọn cơ sở và thời gian phù hợp, kiểm tra đợt đăng ký còn mở rồi chọn ca mong muốn và xác nhận. Đăng ký thể hiện mong muốn, chưa có nghĩa đã được phân công. Chỉ coi lịch đã công bố là lịch làm việc chính thức. Kiểm tra thông báo trên giao diện nếu ca trùng nghỉ phép đã duyệt hoặc thời hạn đã kết thúc. Hủy đăng ký không tự xóa khoảng rảnh đã khai báo.
 
+## Quy trình tạo lịch cho nhân viên
+Trong KHub, quy trình tạo và công bố lịch cho nhân viên gồm 5 bước:
+1. Mở Lịch làm việc và chọn tuần cần xếp.
+2. Tạo ca và khai báo vị trí, kỹ năng, số người cần cho từng ca.
+3. Tạo bản nháp, phân công thủ công hoặc chạy Tối ưu lịch, xem kết quả rồi áp dụng vào bản nháp.
+4. Bấm Kiểm tra, xử lý ca thiếu người và các cảnh báo trong bản nháp.
+5. Bấm Công bố lịch để nhân viên xem lịch chính thức.
+
 ## Phân công và công bố lịch
 Người quản lý lập lịch nháp, kiểm tra nhu cầu và các cảnh báo trước khi công bố. Nhân viên cần rảnh toàn ca, có kỹ năng phù hợp, không trùng lịch và đủ thời gian nghỉ. Lịch nháp chưa phải lịch chính thức; lịch thiếu người cần được hoàn thiện trước khi công bố. Khi được báo dữ liệu đã thay đổi, hãy tải lại và kiểm tra trước khi thao tác tiếp.
 
@@ -26,3 +34,9 @@ Lịch hiển thị theo giờ Việt Nam. Với ca qua đêm, hãy kiểm tra c
 
 ## Chính sách sử dụng trợ lý
 Trợ lý chỉ trả lời về công dụng, thao tác và quy trình KHub trong tài liệu hướng dẫn đã duyệt. Không cung cấp thông tin cá nhân, khách hàng, bí mật hoặc chi tiết kỹ thuật nội bộ. Không thay người quản lý phê duyệt hoặc thay đổi dữ liệu. Khi tài liệu chưa có quy định, trợ lý phải nói chưa tìm thấy; không tự đặt chính sách, mức tiền, điều khoản hoặc cam kết mới.
+
+## Quản lý nhân viên
+Người quản lý có quyền có thể thêm, cập nhật hồ sơ và ngừng hoạt động nhân viên trong cơ sở được phép quản lý. Thao tác thường gọi là xóa nhân viên thực hiện ngừng hoạt động hồ sơ và khóa tài khoản nhân viên liên kết, không xóa sạch lịch sử. Mở Nhân viên, chọn nhân viên, kiểm tra thông tin rồi chọn thao tác nghỉ việc hoặc ngừng hoạt động và xác nhận. Không dùng thao tác này để khóa tài khoản chủ cơ sở hoặc quản trị viên.
+
+## Nhân viên sử dụng KHub
+Trong KHub, nhân viên dùng tài khoản để xem lịch đã công bố, đăng ký ca, gửi yêu cầu đổi ca, chấm công theo hướng dẫn và theo dõi yêu cầu cá nhân. Đây là quyền sử dụng ứng dụng; công việc cụ thể như phục vụ hay pha chế do cơ sở và vị trí phân công quy định, trợ lý không biết nhiệm vụ thực tế của từng người.

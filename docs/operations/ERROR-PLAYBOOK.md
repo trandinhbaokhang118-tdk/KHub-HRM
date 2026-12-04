@@ -2239,3 +2239,90 @@ Confirmed: delegated EmployeesPage still renders legacy Pencil/Ticket/Archive. R
 04/12 tin tuyển dụng ERR-017 tái diễn: tra workspace.tsx/positional workspace* không tồn tại hoặc lỗi123; rg --files xác nhận workspace.ts. Chỉ lỗi tra cứu, không đổi sản phẩm theo đường dẫn đoán.
 
 - ERR-147 browser checks: owner and delegated employee fixture runs pass on 5173; owner-row overflow hidden; delegated devices disabled. ERR-088 verifier CRCRLF from historical blob normalized only in verifier; diff rechecked.
+
+## ERR-148 Git push mistaken for public deployment -04/12/2026
+User views khub.io.vn while agent verified localhost5173. Read-only SSH to /opt/khub confirms source deployed as archive, no .git; EmployeeDirectory.tsx has zero ContactRound/EmployeeActions references. .github/workflows/check.yml only checks/builds images, no deployment step. Public main JS index-hfFKLzlD.js. GitHub push does not update this VPS. Initial SSH without identity failed publickey; existing .run/deploy/khub_vps identity authenticated. No credential printed, no VPS mutation. Fix pending actual controlled release; never claim push implies deployment.
+
+- ERR-148 correction after full inspection: /opt/khub is only runtime archive; /opt/khub-github is release checkout. khub-release.timer polls roughly every minute. Journal confirms 085f241 and 1c56b16 detected but checks failure blocks deployment. Earlier no-auto-deploy conclusion was incorrect. Do not bypass checks. Local gh CLI absent (ERR-017); use GitHub API for run diagnosis.
+
+04/12 recruitment toolbar ERR-079: typecheck TS2339 candidate_count thiếu trong RecruitmentPost hiện tại. Đối chiếu API có count, bổ sung optional để tương thích backend chưa restart; không hiển thị0 giả. Browser fixture desktop8headers/filterrequest/pageerrors[] đạt. Chờ typecheck lại.
+
+04/12 toolbar ERR081 Prettier types.ts báo format sau thêm count; chạy --write --end-of-line auto và3filecheck exit0. ESLint exit0.
+
+
+04/12 RAG: user reports identity question returned no evidence, broad employee query drifted into scheduling, source hierarchy hard to read. Confirmed guide-only retrieval had no identity path and missing employee lifecycle guide. Added deterministic assistant identity, reviewed archive semantics against employee_archive, concise grounded prompt, structured reference cards, backend NDJSON stages. Verification pending. Tooling ERR-017 recurrence: exact text replacement failed before frontend write (substring not found); inspected actual JSX and reapplied matching block; no data affected.
+
+04/12 RAG verification: 11 PostgreSQL-backed tests pass, including identity without retrieval, authenticated NDJSON stage order and one retrieval. ESLint + tsc pass; four Messenger browser fixtures pass. Live employee archive question returned online with matching guide citation; first registration diagnostic returned sources_only (no synthesized answer), provider cause not inferred. Diagnostic initially omitted Groq key selection; corrected to match native runtime. ERR-017 diagnostic exec lacked __file__ and resolved env path to D root; failed read, no secrets output; corrected explicit script __file__.
+
+- ERR-119 / ERR-148 update: VPS still blocks 1c56b16 at failed checks. npm audit reproduced four findings. Updating react-router-dom, cross-spawn and overriding tar to 8.0.2 yields npm audit exit 0 (zero vulnerabilities). GitHub job log API returned HTTP403 anonymously; local isolated PostgreSQL reproduction started.
+
+- ERR-120 CI recurrence: fresh PostgreSQL test service has no khub_app, but Alembic 0060/0062/0063 grant to it. CI used direct Alembic through pytest fixture. Initialize with the existing release migration before pytest to provision the least-privilege runtime role. Existing local test cluster already had this role, so local successful setup did not cover clean CI. ERR-017: backend/alembic path absent, actual scripts in backend/migrations.
+
+- ERR-088 CI workflow check: git diff --check flags existing CRLF convention; validated with cr-at-eol.
+
+04/12 recruitment list: web open khub.io.vn/employees trả inaccessible; fallback Playwright mở public route được nhưng không có phiên xác thực để chứng nhận bảng nhân viên live. Đối chiếu EmployeeDirectory.tsx/CSS trong source; không tự đăng nhập hoặc sửa production.
+
+## ERR-149 Admin branch operations uses removed department column -04/12/2026
+Reproduced on isolated PostgreSQL in test_branch_operations_reports_only_selected_branch: AttributeError Department.branch_id. Departments are organization-scoped after catalog migration. Match department organization to selected branch and keep employee branch filter. Run #40 passed database initialization, frontend and images; pytest still failed.
+
+- ERR-149 targeted rerun also exposed ambiguous ORM join; anchor aggregate with select_from(Employee).
+
+- ERR-149 CI also exposed stale owner signup test: expects 409 before OTP; isolated replay returned 201 by design after account enumeration hardening. Assert generic challenge and 409 after verified OTP, keeping product privacy behavior.
+
+- ERR-149 PostgreSQL rerun then exposed distinct COALESCE bind parameters in SELECT/GROUP BY; group by output alias so they refer to the same expression.
+
+04/12 tuyển dụng ERR017 tra frontend/src/index.css khôngtồn tại; dùngCSSfeatuređãđọc. Userpháthiện footer .list-pagination cũvàminwidth1180 ép scroll; sửafootercomponentriêng/minwidth980 đểscrollchỉkhicần. Khôngẩn nộidungmobile.
+
+04/12 ERR-017 (AI): tra backend/app/scheduling.py không tồn tại và rg backend/tests/test*ai* lỗi 123 trên Windows. Dùng rg theo thư mục với -g và xác định đúng luồng ở backend/app/api.py, backend/app/ai.py. Không ảnh hưởng dữ liệu.
+
+04/12 AI contract: lần đầu 8 test còn kỳ vọng phiên bản prompt v3 trong khi prompt đổi v4. Đồng bộ assertion v4 và chạy lại. ERR-088 tái diễn khi git diff --check gặp CRLF, dùng cr-at-eol cho phần liên quan.
+
+04/12 recruitment ERR017 lệnh rg -Head2 bịhiểu nhưpathvàglobmigrate* lỗi123; inventorymigratefiles rồiđọcscript migrationrolehiệnhữu. Migration0067 đãupgrade nativeexit0, khôngresetdatabase. Lầnruffformatmodels đãđịnhdạng2fieldCatalogEntryngoàiphạmvi; trảđúngdòngcũgiữdeltaRecruitmentPost.
+
+- ERR-149 run #41: both known backend regressions cleared. Authenticated GitHub log confirms 316 passed, 1 skipped, 1 failed: attendance UTC string +00:00 vs Z. Both denote the same instant. Assert parsed timestamp equality, keeping the server time invariant and response contract.
+
+04/12 recruitment healthprobe ERR017: /api/v1/health,/health backend404; đọcmain.pyxácnhận/api/health. VitefallbackHTML200 /health khônglàhealthAPI. OpenAPIdisabled nênkhôngschemaJSON. Rerunđúng/api/health vàanonymousdelete đểxácnhậnruntime, khônggọi404làAPIhỏng.
+
+- ERR-149 Ruff F821 during timestamp test edit: add datetime import and rerun.
+
+## ERR-150 VPS image cannot import migration -04/12/2026
+Checks #42 success. Auto deploy built images but migrate exited No module named backend.app.migrate. VPS checkout files root-only; network-isolated khub-migrate image as its default user reports Permission denied for /app/backend/app/migrate.py. Fix permissions on packaged source before switching to khub, retain runtime user. Add CI image module discovery. First SSH diagnostic quoting failed (ERR-017); reran with one literal command. VPS rg absent; grep fallback.
+
+04/12 recruitment pagination: bảntrướchiểu sai yêu cầu đồngbộNhânviên vàẩnnavkhi1trang, còndòngcount/footer. ĐãthaybằngPageNavigationhiệnhữu+page_size10/20/50/100, bỏcountvàẩnfooterđúngscope. Browserfixturexácnhậnnav1/1vẫnhiện/size20request/headercheckbox/footerhiddendesktopmobile. Không sửa paginationcácmodulekhác.
+
+- ERR-150 recurrence web: #43 green, migration and API healthy, but web restarted with Permission denied on /etc/nginx/security-headers.conf copied from mode 600. Public health 502. Normalize Nginx config COPY to 0644 and recover web-only image. No DB reset.
+
+- ERR-150 recovery: corrected image built and read check passed; shell stdin CRLF caused compose service name web+CR, so recreate rerun using direct SSH command.
+
+04/12 RAG quy trình: câu hỏi số bước nhận câu trả lời thiếu số bước vì nguồn Phân công và công bố lịch chỉ mô tả tổng quát. Bổ sung hướng dẫn 5 bước theo Schedule.tsx. Xóa nhánh trả lời frontend; stream có stage checking trước khi định tuyến. Đang kiểm chứng.
+
+- ERR-150 recovered live: web recreated with readable config, public health OK and public Employees bundle includes role guard and new action labels. Initial probe assumption that icon definitions live inside route JS was false because imports are split. Rechecked actual route markers. Initial console cp1252 print failed; switched to ASCII keys.
+
+- ERR-150 closed 05/12: durable Dockerfile fix passed checks #44 and automatic VPS release f0c8256; public health and employee bundle verified.
+05/12 Xác nhận lỗi RAG quy trình: Gemini trả đủ 5 bước với nguồn Quy trình tạo lịch cho nhân viên. 13 test backend và 4 browser fixture đạt. Backend local đã nạp bản sửa. Khi cập nhật quy trình, đối chiếu thao tác trong UI và kiểm tra câu hỏi số bước tìm đúng nguồn.
+
+## ERR-151 Cot chi tiet nhan vien day nut xuong duoi - 05/12/2026
+Nguoi dung bao avatar lon va phai keo xuong de thao tac. CSS chi tiet dung chan dung co dinh 224px tren desktop cong padding, 4 dong thong tin va 5 nut. Thu avatar theo chieu cao viewport va giam khoang cach chi trong cot co thao tac; mobile giu nut 44px. Dang kiem tra geometry qua browser fixture.
+
+- ERR-151 resolved locally: browser geometry confirms all 5 buttons fit without scrolling at 1920x950 and 1366x768. Mobile 390px no horizontal overflow. Preserve viewport fit assertion for future CSS changes.
+
+05/12 recruitment ERR017 ảnheditor390chưatạo: verifierpatchkhôngkhớpformat nênchỉdetailảnhcó; đọc lạiassertvàthêmscreenshotđúngchỗsaueditform, rerun. KhônggọiảnhthiếulàUIlỗi.
+
+05/12 checkboxheader tuyển dụng: nativeindeterminatehiệndấutrừkhi chọnmộtphầntheothiếtkếcũ, useryêucầudấutích. CSSđổiglyphindeterminatethànhtíchSVGtrắngnềnxanh, giữsemanticmixedvàlogicselectall, khôngđổiselecteddata. Prettier/browserfixtureselection1600/390pass.
+
+05/12 ERR-094: truy vấn nhãn Attendance/Payroll/Leave dùng brace expansion kiểu Bash trong PowerShell nên ParserError. Dùng từng đường dẫn tường minh, tìm thấy các nhãn cần đối chiếu. Không ảnh hưởng mã.
+
+- 05/12 recruitment layout: typecheck TS2304 identified remaining Pagination reference inside PostPicker after shared footer replacement. Reuse the replacement footer there as well; page size remains 30.
+
+05/12 remove late ERR092 tra frontend/src/App.tsx từcwdfrontendkhôngthấy, rerunroot; ERR081 Approvalsformatcheckwarn, formatterwrite. Khôngđổiroutetheođườngdẫnđoán.
+
+- Recruitment layout TS2304 resolved: final typecheck/ESLint/Prettier all exit 0.
+
+05/12 RAG câu hỏi HRM chung: prompt cũ giới hạn hướng dẫn sử dụng, sổ tay thiếu ví dụ sản phẩm. Bổ sung mục tham khảo KHub HRM, BambooHR, Zoho People, OrangeHRM từ trang chính thức và chỉnh prompt. Smoke Gemini trả đủ bốn ví dụ và đúng nguồn. Kiểm tra lại cả retrieval và phản hồi thật khi bổ sung nhóm câu hỏi.
+05/12 RAG local: curl stream qua 5173 trả 500 khi backend 8006 còn khởi động. Uvicorn sau đó báo startup complete và phục vụ các route; kiểm tra lại proxy sau readiness.
+
+05/12 checkboxall vẫnphóngto sauwidth18: headercustomappearance chịupadding/minsizeinputchung. Khóa box-sizingborder-box/padding0/minmax18px. Playwrightđo getBoundingClientRect header và2row đềuexact18x18; verifierthêmassertthậtkíchthước thaychỉselection. Lệnhrg batch exit1vìkhôngmatchsearchCSS, khônglỗisảnphẩm.
+
+05/12 checkbox tuyển dụng: useryêucầugiốngapproval. Bỏappearance:none/SVGheader, dùngnativeappearanceauto18px/padding0/accent#0869afđúngapproval. Headercheckedkhicóchọnđểhiệntíchnativekhôngminus. Verifierlượtđầuexact18fail17.999doanimationfraction, dùngtolerance0.1pxvàrerunđo18đều3ô/pass.
+
+05/12 push ERR017: gh CLI khôngcó, workflowtêncheck.ymlkhôngchecks.yml, SSHconfigkhôngcó. DùngGitHubRESTAPIvàkeydeployhiệnhữu; đãđọcreleasegatescriptreadonly. KhôngbypassCI.

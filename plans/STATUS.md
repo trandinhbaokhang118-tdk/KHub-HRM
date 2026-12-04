@@ -1692,3 +1692,89 @@ Kiem tra staged secret: khong phat hien credential local/provider key/private ke
 
 ## Sua icon thao tac con cu sau refresh -04/12/2026
 ERR-147: legacy list cho delegated employee van Pencil/Ticket/Archive; thay ContactRound/Smartphone/shared overflow, giu permission scopes. Serializer them account_role de an overflow owner/admin, khong suy tu position. Device button delegated disabled vi API owner-only. Browser fixture owner va employee tren5173 deu pass menu/Escape/focus/owner-row-hidden; TypeScript exit0, ESLint/Ruff pass, PG CRUD regression 1passed11deselected29.09s/2depwarnings. Evidence core-acceptance-2026-12-04/pytest.xml. API native8001 khong --reload: can khoi dong lai foreground de nap account_role; khong tu kill process. Chi push file scope nay; RAG thay doi song song khong gom.
+
+## Tin tuyển dụng: tám cột theo ảnh —04/12/2026
+Recruitment.tsx đổi thứ tự tiêu đề #/Tin tuyển dụng/Chi nhánh/Kênh đăng/Ứng viên/Hạn nhận/Trạng thái/Thao tác; header cả khi rỗng, STT theo trang30. API post_dict thêm candidate_count theo post+branch; types đồng bộ. Kênh đăng/hạn nhận chưa có trường lưu, ghi Chưa thiết lập; vị trí/chỉ tiêu trong details. Nút Tạo tin tuyển dụng giữ quyền cũ. PostgreSQL runner recruitment:3passed37.22s/2dependencywarnings, evidence docs/verification/core-acceptance-2026-12-04/pytest.xml. Ruff/ESLint/Prettier/scopeddiffcheck exit0. Typecheck đang chờ. ERR017 ghi lỗi tra cứu đường dẫn; chưa browser visual review. Tiếp: đối chiếu trực quan và bổ sung dữ liệu kênh đăng/hạn nhận nếu có yêu cầu nghiệp vụ.
+
+04/12 RAGcomposer: bỏlabelCâuhỏicủabạn,giữaria-label;EnterrequestSubmit/ShiftEnternewline/IMEguard. Greetlocalhi/hello/chào khônggọiAPI,shortnon-greetinghiệnlỗirõthaydisabledimlặng; backendmin3giữnguyên. Browserwidgetfixture4caseowneremployee360390gửiEntervànhậnanswerpass,khôngsuyrarealusersessionpass. ESLint/Prettierpass.
+Typecheck cuối lượt: npm run typecheck exit0. Chưa kiểm chứng trực quan browser; không claim giống ảnh tuyệt đối.
+
+04/12 ERR-148: public khub.io.vn read-only diagnosis confirms old VPS archive (/opt/khub no .git, EmployeeDirectory lacks ContactRound/EmployeeActions), not current GitHub main. CI only checks/builds, no auto deploy. Agent earlier localhost instruction did not address user public site. Actual VPS release remains pending; no server mutation in diagnostic.
+
+04/12 RAGMessenger: thayform1answerbằngtranscriptbubbleuserphải/bottrái,cleardraftngaysend,Enter/ShiftEnter,typing,busyrefchốngdouble,statuserror+retrygiữquestion,sourcecollapsible. Greetinghi xửlýlocalkhôngfakeprovider; câuhỏihướngdẫnvẫngọiAPI. Panelgiữmountkhiđóngđểmấthistorykhông xảyra,resetkhiaccount/branchkeyđổi; khôngpersistPIIlênstorage/providerhistory. Browserfixture4caseowneremployee360390gửihi→gửiquestionbằngEnter,2userbubbles/inputcleared/answer/noerrorspass;ESLint/Prettierpass. Khôngbackendmutation/VPS.
+
+04/12 kiểm tra user chưa thấy bảng: HTTP localhost5173 trả Vite/sourceRecruitment mới no-cache; node .run/check-recruitment-local.cjs browserEdge route /recruitment/posts với APIfixture rỗng trả đúng8header và pageerrors[]. Không chứng nhận phiên đăng nhập user/APIthật. khub.io.vn trả productionHTML, chưa deploy patch local. Không restart/đổi datasource/deploy trong lượt này.
+
+04/12 ERR-148 corrected: auto-deploy DOES exist via khub-release.timer/service and /usr/local/sbin/khub-release; /opt/khub-github is separate checkout. Latest commits detected in journal but checks failure stops release. Earlier inspection of runtime directory alone was incomplete; public site stale because release gate failed, not missing automation.
+
+## Thanh lọc Tin tuyển dụng theo ảnh —04/12/2026
+Recruitment.tsx + recruitment-posts.css: thanh gọn3select/search/menu reset/Lọc/reload, nút Tạo bên phải; bỏ heading lớn. Search/status draft tới khi submit/Enter, page reset1. Scope branch hiện hành; kênh đăng chưa lưu chỉ có Chưa thiết lập. Browser fixture localhost1920/390:8headers, filterrequest q/status chính xác, pageerrors[], không document overflow390. Ảnh .run/recruitment-toolbar-desktop.png/mobile.png. Prettier/ESLint pass. ERR079 type thiếu candidate_count được bổ sung optional tương thích server cũ, typecheck đang rerun. Chưa deploy khub.io.vn; không restart hoặc đổi datasource.
+04/12 cuối lượt toolbar: Prettier3files --end-of-line auto/ESLint/diffcheck exit0. TypeScript rerun còn đang chạy, chưa ghi pass; lỗi TS2339 đã sửa khai báo optional. Browser1920/390 đã xác nhận toolbar/search submit. Không deploy public.
+TypeScript cuối cùng npm run typecheck exit0; toolbar checks hoàn tất. ERR079 khai báo count và ERR081 format đã xác nhận sửa.
+
+
+04/12 RAG assistant: identity path, concise grounded prompt, employee lifecycle/role guide, hierarchical source cards, authenticated backend NDJSON stages + elapsed request timer. Native backend on8002 and Vite5173 proxy8002; native DB preserved. 11 tests pass via scripts/run-core-acceptance.py backend/tests/test_project_knowledge.py (docs/verification/core-acceptance-2026-12-04/pytest.xml). Targeted ESLint and tsc -b pass; browser owner/employee360390 message send/clear/close pass (.run/rag-widget-results.json). Live archive answer modeonline; registration first run sources_only, no universal provider-success claim. No VPS deploy/Git push in this change.
+04/12 follow-up: corrected full-provider smoke returned mode online / provider gemini for registration question, concise two-sentence answer with one matching citation. Four browser cases additionally verify parent guide heading and expanded child excerpt; screenshots .run/rag-owner-390.png and corresponding role/width files. Endpoint remains native8002.
+
+04/12 ERR-119/ERR-148: npm audit exit0 (0 findings) after dependency updates, pushed c587450 to main. VPS latest read showed 1c56b16 blocked and checkout 96f929c. New CI and isolated PostgreSQL backend run pending. Public icon release unverified.
+
+## Thanh lọc nhỏ và trạng thái bổ sung —04/12/2026
+Recruitment toolbar ô/nút desktop38px/font13px; mobilebutton44px. Dấu... huy hiệu1 biểu thị1filterbổsung, aria-expanded mở dòngselect Đang hoạt động/Đã xóa. SubmitLọc áp dụng trạng thái; không đổi closed thànhdeleted. Modelchưacósoftdelete: deleted hiệndanh sáchtrống/thôngbáochưahỗtrợ, khônggiảrecord. Browserfixture1920/390: mởselect/chuyểndeleted/active/height38/nooverflow/noerrors pass, ảnh .run/recruitment-toolbar-compact.png. ESLint/Prettierpass; typecheck đangchạy. Khôngdeploy/schema/APIchange.
+Compact toolbar cuối: typecheck exit0, Prettiercheck exit0, browserrerun1920/390pass. Bổ sung min-height38 cho select vượt global44 và hover... xám theoảnh. Khônggiả badgeunread:1là bộlọcbổsung.
+
+04/12 ERR-120 CI: pushed ec74d8e (release migration provisions khub_app before pytest on fresh CI DB). GitHub Actions run 47375025790 pending final result. Local full suite observed failures before final report; isolated admin analytics 1 passed. VPS deploy unverified.
+
+## Danh sách Tin tuyển dụng theo mẫu bảng chung —04/12/2026
+Recruitment.tsx/recruitment-posts.css: checkboxchọntrang/dòng+count/bỏchọn, resetselection khiLọc/đổitrang; hàngcompactheaderxám/chữxanh/titlelink; bỏdetailsexpandertrongrow, thêmmodalchitiết; iconEye/Pencil36pxdesktop44pxmobile, cộtThao tácstickyright. Dùngpalette/border/fontEmployeeDirectory hiệncó, giữpermission/versionedit. Publicroutekhub.io.vn/employees mởđược bằngPlaywright nhưngkhôngxácnhậnbảnglivevớiphiênuser, khôngclaimđãđốichiếunộidungtenant. scripts/verify-recruitment-list.mjs: fixture1600/390pass selection/indeterminate/clear/view/edit/sticky/nooverflow/noerrors; ảnh .run/recruitment-list-1600.png/390.png. ESLint/Prettierpass; typecheckđangchờ. KhôngAPI/schema/deploychange.
+Danhsáchtin cuối lượt: npm run typecheck exit0; Prettier3files/node--checkverifier/diffcheck exit0. Browserfixture đãpass. Tiếp nghiệmthu phiênthật/local vàrelease theoủyquyền; chưadeploykhub.io.vn.
+
+04/12 ERR-149 checks #40: migration, frontend and images passed; backend pytest failed. Fixed admin branch report organization-scoped Department join and GROUP BY, isolated branch regression 1 passed. Aligned duplicate owner signup test to verified OTP conflict, isolated signup/email suites 6 passed. Ruff passed. New CI and VPS release pending.
+
+04/12 full PostgreSQL baseline completed 317 passed, 1 skipped (isolated Redis not configured), exactly 2 failures just fixed and verified separately. Pushed d2589f2. GitHub checks #41 run 47376684725 contains both fixes; production awaits successful CI and timer deployment.
+04/12 AI gợi ý ca: API chỉ truyền mã và tên của ứng viên đã lọc, vẫn kiểm tra phản hồi theo ID tạm. Prompt v4, 22 test qua core acceptance (dual provider, contract, domain/solver), Ruff và scoped diff check đạt. Test provider giả lập, chưa nạp bản sửa vào backend đang chạy. ERR-017 và ERR-088 đã ghi trong playbook.
+
+## Xóa tin tuyển dụng, footer và scroll —04/12/2026
+Migration0067 additive deleted, APIsoftdelete version/branchlock/scope/audit, listdeletedflag, đóngtinđểchặnnhậnhồsơ/hire, giữcandidates. FrontendTrash2confirm/version/errorform, Đãxóalistthật, ẩnedit/deletechotinđãxóa. FooterbỏPaginationchung/list-pagination: countngaybảng,navigationchỉ>30. Minwidth980giúpfitdesktop, mobilevẫncuộnđủcột. PG recruitment4passed21.38s/2depwarnings; evidence docs/verification/core-acceptance-2026-12-04/pytest.xml. Verifier1600/390pass:selection/view/edit/deleteconfirm/deletedfilter/nohorizontaloverflowdesktop/nooldnav/noerrors. ESLint/Prettier/Ruff/Typecheck/diffcheckexit0. Migrationnativeupgrade0067exit0; APInew8003 chạyqua run-rag-local -Port8003, Vite5173proxy8003 giữDB/secretnguồncũ, /api/healthdirectvàproxy200, anonymousdelete401. KhôngkillAPI8001/8002hoặcdeployVPS; chưaxóadữliệuuserthật/chưacórestore. Lỗitrahealthpath/shellsearchghiERR017.
+
+04/12 ERR-149 checks #41: frontend/images pass; backend 316 pass/1 skip/1 fail timestamp representation. Replaced string match with parsed UTC instant equality, Ruff pass, pushed cb0b5df. Waiting CI and deployment.
+
+04/12 ERR-150: checks #42 all success. VPS auto-build succeeded but runtime user khub could not read root-only backend checkout copied into image, migration stopped with module not found. Network-isolated image reproduction confirmed permission denied. Pushed e08339c to normalize image source read/traverse permissions and verify module resolution as default runtime user in CI. Checked deployment cursor still 96f929c; VPS release pending.
+
+## Phân trang tuyển dụng dùng chung Nhân viên —04/12/2026
+Sửa lại theo user: luônhiện PageNavigation giốngEmployeeDirectory vàselect10/20/50/100(default10), page_sizeAPI/querykey/STTđồngbộ/resetpage+selection. Bỏcountx tin tuyển dụng, ẩnapp-footerbrand/timezone chỉtrangrecruitment/posts cảdesktop/mobile. Checkboxheader21pxviềnvuông/chọntrang/indeterminate. Browserfixture1600/390pass navigation1/1disabled/page_sizerequest20/headercheckbox/footerhidden/delete/edit/nooverflow/noerrors. ESLint/Prettierpass, typecheckđangchờ. KhôngAPI/schema/runtime/deploychange.
+Phântrangcuốilượt: npm run typecheck exit0, diffcheckexit0. Đãxemảnh1600x900: select20/trang vànav1/1hiệnởfooter, khôngcount/brand/timezone; checkboxheaderhiện. Khôngclaimdeploypublic.
+
+04/12 production recovery: #42 and #43 all green. e08339c migration/API healthy; web initially HTTP502 from nginx config mode 600. Recreated web only with corrected image. Public health OK and /employees bundle Employees-CwUSLIis.js includes role guard and new detail/device/menu actions. Durable Dockerfile fix pushed f0c8256, #44 pending automatic release. Authenticated production UI not inspected.
+
+05/12 ERR-150 verified complete: checks #44 success, VPS release cursor f0c8256, service Result=success, public health OK and /employees public bundle contains detail/device/overflow plus row-role guard. Authenticated screen not inspected.
+05/12 RAG: bổ sung quy trình tạo lịch 5 bước đối chiếu Schedule.tsx. Mọi tin nhắn qua stream với checking; truy vấn tài liệu thêm retrieving/drafting khi thực hiện. Core acceptance 13 pass, Ruff pass, browser fixture 4 pass. Gemini smoke trả đúng 5 bước và nguồn. Backend local 8004 qua 5173 hoạt động, stream chưa xác thực trả 401.
+
+05/12 ERR-151: compact employee detail sidebar only. Playwright .run/verify-profile-fit.mjs passed 1920x950 and 1366x768 (all 5 actions inside initial viewport), and 390px mobile without horizontal overflow. Directory -> employee detail and identity dialog fixture pass. CSS Prettier/diff check pass. Local only.
+
+## Form và bài đăng tuyển dụng —05/12/2026
+Recruitment.tsx/recruitment-posts.css: dialog820px/header/subtitle; chi tiếtbadge/title/branch/facts4ô, articlechiađoạntheodòngtrống/renderplaintextsafe, thôngtinđăng/ngàytạođủnăm, footerĐóng/Chỉnhsửaxanh. Editor2sectionThôngtin/Bàiđăng/grid2cộtdesktop1mobile, textarea10rowsplaceholdergợiýkhônglưunộidunggiả, Hủy/Lưufootersticky,busygiữguard. Khôngđổicontract/API/RBAC. Browserverifier1600/390pass detail/edit/selection/delete/filter/pagination/nooverflow/noerrors, ảnh .run/recruitment-detail-1600.png/390.png vàrecruitment-editor-1600.png/390.png. Typecheck/ESLint/Prettierpass. Chưađổikhub.io.vn.
+
+05/12 checkboxheader: đổi dấu trừ nativeindeterminate sang tích trắng/nền xanh theoảnhuser. Giữaria/nativepartialstate vàlogicchọn/bỏchọn; CSSonlyrecruitment. Prettiercheck/browserverifier1600/390selection/edit/delete/paginationpass, diffcheckexit0. LocalchưaVPS.
+
+05/12 RAG handbook: 33 mục trong backend/knowledge/khub-handbook.md, đối chiếu các route App và thao tác các module chính. Bổ sung allowlist, giữ project.md. Ruff và scoped diff check đạt. Còn đối chiếu toàn bộ nút theo role/trạng thái và trang quản trị. Local launcher chuyển Vite 5173 sang native 8005.
+05/12 kiểm chứng handbook: core acceptance cho test_project_knowledge.py đạt 14 test, gồm tìm đúng mục nghỉ phép, thanh toán, tin tuyển dụng và bổ sung công. Qua 5173, stream chưa xác thực trả 401. Chưa thử Gemini với sổ tay mới.
+
+05/12: Recruitment.tsx va recruitment-posts.css dong bo Ung vien/Kenh tuyen dung theo Tin tuyen dung. Edge fixtures .run/verify-recruitment-lists.mjs 1440 va 390 pass: loc, empty state, sua kenh, lich su ung vien, nut moi phong van, khong overflow/pageerror. Khong doi API/DB. Local, chua push.
+
+## Gỡ mục Xin đi muộn và trang quản lý cũ —05/12/2026
+Theo2ảnhuser: bỏcategorylatekhỏimenuapprovals, URLcategorykhônghợplệfallbackcategorythật thaycardplaceholder. Routeemployee/requestsowner/managerredirectapprovals, khônghiệnXửlýyêucầunhânviêncũ; giữEmployeeServiceRequestschoemployee vàdữliệu/APIđãlưu. Browser .run/verify-remove-late.cjs pass ownerredirect/khôngmenuLate/khôngoldpagetitle/lateURLfallback. ESLintpass; typecheckđangchờ. Khôngxóadữliệu hoặcdeploy.
+
+05/12 checkboxallTin tuyểndụng: giảm21→18px bằngcheckboxrowvàapproval-select-cell18px; glyphpartialcheck15px, giữtíchkhôngminus. Prettiercheck/browserfixtureselection1600/390pass. CSSonly/local.
+
+05/12 recruitment lists final: npm run typecheck, ESLint Recruitment.tsx and Prettier both files exit 0 after PostPicker pagination reference fix.
+
+05/12 checkboxall sửa sauảnhuser: khóa padding0/box-sizingborder-box/minmax18 choheader. Browserđo header18x18, row118x18,row218x18; scriptverify-recruitment-list thêmassertkíchthướcbằngnhau. CSSonly, khôngđổiselection hoặcdeploy.
+05/12 RAG HRM chung: chỉnh prompt và thêm nguồn ví dụ phần mềm HRM. Gemini smoke câu hỏi người dùng trả KHub HRM, BambooHR, Zoho People và OrangeHRM, dẫn đúng mục. Ruff pass; native 8006 sau readiness, proxy 5173 stream trả 401 khi chưa xác thực. Core acceptance 15 test pass.
+
+05/12 đồngbộcheckboxvớiYêucầuduyệt: bỏheadercustomSVG/appearance:none, nativeCSS18pxgiốngapproval-select-cellchoheader+rows. Chọnmộtphầnhiệntíchnative, clickheaderbỏchọn. Browserđo3ô18x18/selection/view/edit/delete/pagination1600/390pass, ESLintpass; Typecheckđangchạy. Khôngdeploy.
+
+05/12 refinement: screenshot of KHub posts informed toolbar/filter order and spacing for candidates/channels; reset inside ellipsis, match outline icon colors, blue primary and red rejection, match modal styling, 72px table row target. Edge fixture 1440/390 passed after change; no API/schema change, local only.
+
+05/12 recruitment action icons: scoped shared icon control for candidate/channel actions, short hover/focus hints, hover and pressed colors, 44px mobile. Existing capability/status handlers preserved. Edge .run/verify-recruitment-icons.mjs passed 1440/390 for hover label/color, interview/reject/history/channel edit dialogs and filters. No API/DB change. Local only.
+
+05/12 push toàn bộ theo user:35files sản phẩm/docs/tests, stagedsecretpatternscan0/keyfilename0. npm run typecheck exit0; Ruffbackendexit0; compileallbackend/app/scriptsexit0; stageddiffcheckCRLFawareexit0. Pushmain vàtheodõiCI/CD; khôngbypasschecks. Kếtquảreleaseghiởlượtverifytiếp.

@@ -1,0 +1,189 @@
+.knowledge-chat {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  max-width: 800px;
+  margin: 16px auto;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid #eee;
+}
+.knowledge-chat > h1 {
+  padding: 14px 18px;
+  margin: 0;
+  font-size: 22px;
+}
+.knowledge-chat.is-compact {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  height: min(470px, calc(100dvh - 300px));
+  min-height: 210px;
+}
+.knowledge-chat-log {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 150px;
+  max-height: 65dvh;
+  background: #fff;
+}
+.knowledge-bubble {
+  max-width: 88%;
+  border-radius: 18px;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+}
+.knowledge-bubble p {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.knowledge-bubble.is-assistant {
+  align-self: flex-start;
+  background: #f0f2f5;
+  color: #24272b;
+  border-bottom-left-radius: 5px;
+}
+.knowledge-bubble.is-user {
+  align-self: flex-end;
+  background: #1677ff;
+  color: #fff;
+  border-bottom-right-radius: 5px;
+}
+.knowledge-bubble.is-error {
+  background: #fff0ec;
+  color: #a63822;
+}
+.knowledge-bubble button {
+  margin-top: 8px;
+  border: 0;
+  background: white;
+  color: #156ac3;
+  border-radius: 10px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+.knowledge-typing {
+  font-size: 12px;
+  color: #777;
+  padding: 5px 10px;
+}
+.knowledge-sources {
+  font-size: 11px;
+  margin-top: 8px;
+  border-top: 1px solid #ddd;
+  padding-top: 6px;
+}
+.knowledge-sources summary {
+  cursor: pointer;
+}
+.knowledge-sources details {
+  margin-top: 6px;
+}
+.knowledge-sources p {
+  font-size: 12px;
+}
+.knowledge-chat-compose {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #eee;
+  background: white;
+}
+.knowledge-chat-compose textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  max-height: 100px;
+  resize: vertical;
+  border: 0 !important;
+  outline: none;
+  border-radius: 22px;
+  background: #f0f2f5 !important;
+  padding: 11px 15px !important;
+  margin: 0 !important;
+  font: inherit;
+  font-size: 14px;
+  box-shadow: none;
+}
+.knowledge-chat-compose textarea:focus-visible {
+  outline: 2px solid #7bb4ff;
+  outline-offset: 1px;
+}
+.knowledge-chat-compose button {
+  flex: 0 0 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: #1677ff;
+  color: white;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.knowledge-chat-compose button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.khub-guide-body {
+  overflow: hidden !important;
+}
+.khub-guide-body .knowledge-chat p {
+  font-size: 14px;
+}
+.khub-guide-panel {
+  max-height: calc(100dvh - 125px);
+}
+@media (max-width: 700px) {
+  .knowledge-chat.is-compact {
+    height: min(430px, calc(100dvh - 270px));
+  }
+}
+
+.knowledge-sources > summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: #46607c;
+}
+.source-count {
+  background: #dfe7f1;
+  border-radius: 10px;
+  padding: 0 6px;
+}
+.source-book {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid #dbe4ee;
+  border-radius: 12px;
+  background: #fff;
+}
+.source-book > strong {
+  font-size: 11px;
+  color: #728095;
+  display: block;
+  margin-bottom: 8px;
+}
+.source-chapter {
+  border-left: 2px solid #8fb5e6;
+  padding-left: 10px;
+}
+.source-chapter summary {
+  font-size: 12px;
+  color: #1f63a7;
+  font-weight: 500;
+}
+.source-chapter p {
+  margin-top: 8px !important;
+  color: #556272;
+  font-size: 12px !important;
+}
+.knowledge-typing {
+  font-variant-numeric: tabular-nums;
+}

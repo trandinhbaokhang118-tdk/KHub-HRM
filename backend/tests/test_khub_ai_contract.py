@@ -61,6 +61,6 @@ def test_khub_prompt_minimal_context_and_strict_output(monkeypatch, output, expe
     )
     result = ai.recommend(snap, [], "r")
     assert result["mode"] == expected
-    assert result["prompt_version"] == "khub-candidate-order-v3"
+    assert result["prompt_version"] == "khub-candidate-order-v4"
     assert result["candidates"][0]["candidate_id"] == "e"
     assert result["candidates"][0]["explanation"].startswith("Rảnh toàn ca")

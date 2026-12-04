@@ -71,3 +71,20 @@ Càiđặt tíchhợpMFAowner/employee(existingsecureAPI), profile/password/poli
 
 ## Bộ phận theo ảnh tham chiếu —04/12/2026
 Phạm vi: bảng STT/tên/mô tả/trạng thái/thao tác, lọc tên và active/inactive, reset, phân trang20/50/100, bộ phận mẫu chọn nhiều và form thêm/sửa tên/mô tả/active. Giữ quyền owner ghi, organization scope và optimistic version hiện có. Migration0065 thêm mô tả. Acceptance: lọc/reset, chọn mẫu tránh tạo trùng, thêm/sửa/ngừng/kích hoạt và lỗi409 giữ form; kiểm browser desktop/mobile, PostgreSQL quyền/phạm vi/version/persistence. Trạng thái theo STATUS.
+
+## Tin tuyển dụng: tiêu đề bảng theo ảnh —04/12/2026
+Acceptance: tám cột #/Tin tuyển dụng/Chi nhánh/Kênh đăng/Ứng viên/Hạn nhận/Trạng thái/Thao tác, giữ header khi rỗng, STT theo trang. Hiển thị branch hiện tại và tổng ứng viên thật; chưa có model kênh đăng/hạn nhận nên ghi Chưa thiết lập, không suy kênh đăng từ nguồn ứng viên. Giữ vị trí/chỉ tiêu trong nội dung mở rộng, quyền sửa cũ. Không mở rộng schema trong yêu cầu tiêu đề bảng này.
+
+04/12 thanh lọc theo ảnh: bỏ PageHeading lớn tại trang tin; hàng select Chi nhánh/Trạng thái/Kênh đăng/search, menu reset, Lọc submit, reload, Tạo tin bên phải. Branch giới hạn branch hiện hành theo API; channel chỉ unset vì chưa có model post channel, không dùng nguồn ứng viên thay thế. Responsive wrap, không tràn document390px. Không schema/quyền mới.
+
+04/12 yêu cầu tiếp: compact38px desktop, ... badge1 mở dòng recordstateactive/deleted. Chưa cósoftdelete model nên deletedempty thôngbáothật, khôngmappingclosed. Acceptance browseropen/select/submit/mobile và staticchecks; kết quả STATUS.
+
+04/12 danh sách tin theo patternNhânviên/ảnh: checkboxtrang/từngdòng/STT, compactrows/titlelink/chitiếtmodal, iconXem/Sửa, stickyactionsright. Khôngnútduyệt/từchốivìkhácnghiệpvụ. GiữRBACsửa/APIversion. Browserselection/indeterminate/view/edit/scrollmobile vàstaticchecks, kếtquảSTATUS.
+
+04/12 bổsungtheoyêucầuxóa: migration0067 deletedboolean, POSTposts/{id}/delete versioned/branchlock/audit/recruitment.write, chuyểnclosedgiữcandidatehistory. Listdeletedquery, sửa/nhậncandidatevàhiringkhôngđượcquatinđãxóa. UIxácnhậnthùngrácđỏ, danh sáchĐãxóathật. Footerriêngkhôngstickyoldpagination;1trangchỉcount,>30mớinavigation. Tablemin980thay1180giữscrollmobile. Chưacórestore.
+
+05/12 polishform/chitiếtpost: chiaheader/facts/article/publishing/actions, plaintextsafeparagraph, editsections/gridresponsive/textarea/hủy+lưu. Acceptancebrowser1600/390vàstaticchecks, giữnguyênAPI/persistence.
+
+05/12: Ung vien va Kenh tuyen dung dung thanh loc, bang va PageNavigation nhu Tin tuyen dung. Ung vien giu loc server theo ten/email va trang thai, lich su va chuyen trang thai theo quyen. Kenh loc va phan trang client, them/sua/trang thai theo API hien co. Tieu chi: co header khi rong, khong tran ngang desktop/mobile, khong mo rong schema.
+
+05/12: cot thao tac Ung vien/Kenh tuyen dung dung icon co nhan ngan khi hover/focus, cung kich thuoc/khoang cach, nut buoc tiep xanh va tu choi do. Giu handler, hop thoai va quyen theo trang thai hien huu.

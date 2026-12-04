@@ -37,3 +37,9 @@ Chỉ corpus hướng dẫn chức năng/công dụng/thao tác/quy trình/chín
 
 ## Sinh câu trả lời qua Gemini/Groq (được user chấp thuận)
 RAG_GENERATION_MODE=providers bật sinh từ nguồn hướng dẫn allowlist qua cấu hình AI Gemini/Groq. Không đổi corpus/không DBtools; mặc định local giữ nguyên cho test và offline. Nút Hỏi AI KHub ởHeaderTools dẫn /project-knowledge; modeonline đượcghiAIKHubcónguồn, khôngghiAIlocal. Chạy scripts/run-rag-local.ps1 ởterminal sau khi dừng backendnative8000cũ bằngCtrl+C; helper chỉnạpDBnative.env và5biếnAIđượclọctừ.env.docker vào process,khôngcopyfile/khônginsecret. Scriptforeground,khôngtựkillprocess.
+
+
+04/12: Messenger widget now uses authenticated /project-knowledge/stream (NDJSON). Backend emits retrieving before retrieval, drafting before generation, complete with result; UI shows stage and elapsed request time, not fabricated progress percentages. Assistant identity uses a deterministic answer without retrieval/provider. Provider prompt defaults to 1–3 sentences, at most 90 words (instruction, not a correctness guarantee). References group guide > section > excerpt. Employee archive and employee app role sections reviewed against implementation.
+
+## Hỏi đáp kiến thức chung
+Khi bật RAG_GENERATION_MODE=providers, cùng khung chat có thể chuyển sang prompt kiến thức chung khi nguồn không đủ cho câu hỏi. Nhánh này chỉ gửi câu hỏi, trả mode general và không kèm nguồn KHub. Câu hỏi nêu KHub hoặc yêu cầu dữ liệu nội bộ vẫn theo giới hạn hướng dẫn. Các tài liệu được tra cứu trên máy chủ, còn phần sinh câu trả lời qua API sử dụng dữ liệu gửi ra nhà cung cấp. Nhánh kiến thức chung không tra web thời gian thực.
