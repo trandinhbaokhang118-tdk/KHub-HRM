@@ -490,12 +490,24 @@ def revoke(cid: str, data: Password, user=Depends(actor), db=Depends(get_db)):
 
 @router.get("/managed-devices")
 def managed_devices(
-    page: int = Query(1, ge=1), user=Depends(owner), db=Depends(get_db)
+    page: int = Query(1, ge=1),
+    employee_id: str | None = None,
+    user=Depends(owner),
+    db=Depends(get_db),
 ):
     query = select(m.AttendanceCredential).where(
         m.AttendanceCredential.branch_id == user.branch_id,
         m.AttendanceCredential.revoked_at.is_(None),
     )
+    if employee_id:
+        target = db.scalar(
+            select(m.Employee).where(
+                m.Employee.id == employee_id, m.Employee.branch_id == user.branch_id
+            )
+        )
+        if target is None:
+            raise HTTPException(404, "Không tìm thấy nhân viên")
+        query = query.where(m.AttendanceCredential.user_id == target.user_id)
     rows = db.scalars(
         query.order_by(
             m.AttendanceCredential.created_at.desc(), m.AttendanceCredential.id

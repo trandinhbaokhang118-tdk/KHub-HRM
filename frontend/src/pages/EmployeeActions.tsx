@@ -1,0 +1,264 @@
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import { useQuery } from "@tanstack/react-query";
+import {
+  BriefcaseBusiness,
+  Building2,
+  Calculator,
+  MoreHorizontal,
+  Ticket,
+  UserRoundX,
+  WalletCards,
+} from "lucide-react";
+import { api } from "../api";
+import { Button, ErrorBox, Loading, Modal } from "../components";
+import type { Employee } from "../types";
+import { EmployeeRecordForm } from "./EmployeeRecordForm";
+import "./employee-actions.css";
+
+export function EmployeeActions({
+  employee,
+  onArchive,
+  onSaved,
+  invitationsOnly,
+  onInvite,
+}: {
+  employee: Employee;
+  onArchive: () => void;
+  onSaved: () => Promise<void>;
+  invitationsOnly: boolean;
+  onInvite: () => Promise<void>;
+}) {
+  const [anchor, setAnchor] = useState<{
+    top: number;
+    right: number;
+    trigger: HTMLButtonElement;
+  } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  function close() {
+    anchor?.trigger.focus();
+    setAnchor(null);
+  }
+  function edit() {
+    close();
+    setEditing(true);
+  }
+  return (
+    <>
+      <Button
+        variant="secondary"
+        title="Thao tác khác"
+        aria-label={`Thao tác khác với ${employee.name}`}
+        aria-expanded={!!anchor}
+        onClick={(event) => {
+          const trigger = event.currentTarget;
+          const rect = trigger.getBoundingClientRect();
+          setAnchor(
+            anchor
+              ? null
+              : {
+                  top: Math.max(
+                    8,
+                    Math.min(rect.bottom + 6, window.innerHeight - 370),
+                  ),
+                  right: Math.max(8, window.innerWidth - rect.right),
+                  trigger,
+                },
+          );
+        }}
+      >
+        <MoreHorizontal size={16} />
+      </Button>
+      {anchor &&
+        createPortal(
+          <div
+            className="employee-actions-layer"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                close();
+              }
+            }}
+          >
+            <div className="employee-actions-dismiss" onPointerDown={close} />
+            <div
+              className="employee-actions-popup"
+              style={{ top: anchor.top, right: anchor.right }}
+              aria-label={`Thao tác với ${employee.name}`}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) close();
+              }}
+              ref={(node) => {
+                node?.querySelector<HTMLButtonElement>("button")?.focus();
+              }}
+            >
+              <button type="button" onClick={edit}>
+                <WalletCards size={18} />
+                Thay đổi lương, loại nhân viên
+              </button>
+              <button type="button" onClick={edit}>
+                <BriefcaseBusiness size={18} />
+                Thay đổi chức vụ
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  setNotice(true);
+                }}
+              >
+                <Building2 size={18} />
+                Đổi chi nhánh làm việc
+              </button>
+              <button type="button" onClick={edit}>
+                <Calculator size={18} />
+                Đổi kiểu hạch toán lương
+              </button>
+              {!employee.has_account && employee.active && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    close();
+                    if (!invitationsOnly) {
+                      window.location.assign("/employees/invitations");
+                      return;
+                    }
+                    try {
+                      await onInvite();
+                    } catch (error) {
+                      setError(error);
+                    }
+                  }}
+                >
+                  <Ticket size={18} />
+                  {invitationsOnly ? "Cấp mã mời" : "Mời đăng ký tài khoản"}
+                </button>
+              )}
+              <button
+                type="button"
+                className="employee-actions-terminate"
+                disabled={!employee.active}
+                onClick={() => {
+                  close();
+                  onArchive();
+                }}
+              >
+                <UserRoundX size={18} />
+                {employee.active ? "Cho nghỉ việc" : "Đã nghỉ việc"}
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
+      {editing && (
+        <EmployeeRecordForm
+          employeeId={employee.id}
+          employment={
+            employee.employment_status === "probation"
+              ? "probation"
+              : "permanent"
+          }
+          onClose={() => setEditing(false)}
+          onSaved={onSaved}
+        />
+      )}
+      {notice && (
+        <Modal
+          open
+          title="Đổi chi nhánh làm việc"
+          onClose={() => setNotice(false)}
+        >
+          <p>
+            Chức năng chuyển hồ sơ nhân viên giữa các chi nhánh chưa được hỗ
+            trợ. Chọn chi nhánh trong bộ lọc chỉ thay đổi danh sách đang xem.
+          </p>
+        </Modal>
+      )}
+      {!!error && (
+        <Modal
+          open
+          title="Không cấp được mã mời"
+          onClose={() => setError(null)}
+        >
+          <ErrorBox error={error} />
+        </Modal>
+      )}
+    </>
+  );
+}
+
+export function EmployeeDevices({
+  employee,
+  onClose,
+}: {
+  employee: Employee;
+  onClose: () => void;
+}) {
+  const [page, setPage] = useState(1);
+  const devices = useQuery({
+    queryKey: [
+      "employee-attendance-devices",
+      employee.branch_id,
+      employee.id,
+      page,
+    ],
+    queryFn: () =>
+      api<{
+        items: { id: string; label: string; backed_up: boolean }[];
+        total: number;
+      }>(
+        `/attendance-device/managed-devices?employee_id=${encodeURIComponent(employee.id)}&page=${page}`,
+      ),
+  });
+  return (
+    <Modal
+      open
+      title={`Thiết bị chấm công · ${employee.name}`}
+      onClose={onClose}
+    >
+      {devices.isLoading ? (
+        <Loading label="Đang tải thiết bị chấm công…" />
+      ) : devices.error ? (
+        <ErrorBox error={devices.error} retry={() => devices.refetch()} />
+      ) : (
+        <>
+          {!devices.data?.items.length ? (
+            <p>Nhân viên chưa có thiết bị chấm công đang hoạt động.</p>
+          ) : (
+            <ul>
+              {devices.data.items.map((device) => (
+                <li key={device.id}>
+                  {device.label} ·{" "}
+                  {device.backed_up
+                    ? "Passkey có thể đồng bộ"
+                    : "Passkey gắn với thiết bị"}
+                </li>
+              ))}
+            </ul>
+          )}
+          {(devices.data?.total || 0) > 30 && (
+            <div className="row-actions">
+              <Button
+                variant="secondary"
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Trước
+              </Button>
+              <span>Trang {page}</span>
+              <Button
+                variant="secondary"
+                disabled={page * 30 >= (devices.data?.total || 0)}
+                onClick={() => setPage(page + 1)}
+              >
+                Sau
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </Modal>
+  );
+}

@@ -1,0 +1,43 @@
+.employee-actions-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+.employee-actions-dismiss {
+  position: absolute;
+  inset: 0;
+}
+.employee-actions-popup {
+  position: absolute;
+  width: min(290px, calc(100vw - 16px));
+  background: var(--surface, white);
+  color: var(--text, #262626);
+  padding: 8px 0;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px #0002;
+}
+.employee-actions-popup button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 18px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-size: 14px;
+}
+.employee-actions-popup button:hover:not(:disabled),
+.employee-actions-popup button:focus-visible {
+  background: #eef5fb;
+  color: #07518b;
+}
+.employee-actions-popup .employee-actions-terminate {
+  color: #dc2626;
+  border-top: 1px solid #e8edf3;
+  margin-top: 6px;
+}
+.employee-actions-popup button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -618,3 +618,51 @@ def test_company_wifi_required_on_in_and_out(fixture, monkeypatch):
     assert post(c, "/attendance-device/proof", body).status_code == 201
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(m.ApprovedWork)) == 0
+
+
+def test_managed_devices_employee_scope(fixture):
+    f = fixture
+    owner = f["clients"]["manager"]
+    with SessionLocal() as db:
+        targets = [db.get(m.Employee, key) for key in f["employees"][:2]]
+        for index, target in enumerate(targets):
+            db.add(
+                m.AttendanceCredential(
+                    id=f"scope-credential-{index}",
+                    branch_id=target.branch_id,
+                    user_id=target.user_id,
+                    public_key=b"unused",
+                    backed_up=False,
+                    sign_count=0,
+                    label=f"Device {index}",
+                )
+            )
+        db.commit()
+    first = owner.get(
+        f"/api/v1/attendance-device/managed-devices?employee_id={f['employees'][0]}"
+    )
+    assert first.status_code == 200, first.text
+    assert [item["label"] for item in first.json()["items"]] == ["Device 0"]
+    assert first.json()["total"] == 1
+    assert (
+        owner.get(
+            "/api/v1/attendance-device/managed-devices?employee_id=missing"
+        ).status_code
+        == 404
+    )
+    assert (
+        f["clients"]["alice"]
+        .get(
+            f"/api/v1/attendance-device/managed-devices?employee_id={f['employees'][1]}"
+        )
+        .status_code
+        == 403
+    )
+    assert (
+        f["clients"]["eve"]
+        .get(
+            f"/api/v1/attendance-device/managed-devices?employee_id={f['employees'][0]}"
+        )
+        .status_code
+        == 403
+    )

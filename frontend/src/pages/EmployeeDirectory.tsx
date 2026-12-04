@@ -2,16 +2,15 @@ import { PageNavigation } from "../PageNavigation";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Archive,
   ChevronDown,
   FileSpreadsheet,
   MoreHorizontal,
-  Pencil,
+  ContactRound,
+  Smartphone,
   Plus,
   RefreshCw,
-  Ticket,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { EmployeeActions, EmployeeDevices } from "./EmployeeActions";
 import { api, setActiveBranch } from "../api";
 import { Avatar, Button, ErrorBox, Form, Loading, Modal } from "../components";
 import { useWorkspace } from "../workspace";
@@ -66,6 +65,7 @@ export function EmployeeDirectory({
     invitation: string;
     expires_at: string;
   } | null>(null);
+  const [deviceEmployee, setDeviceEmployee] = useState<Employee | null>(null);
   const [archiving, setArchiving] = useState<Employee | null>(null);
   const [error, setError] = useState<unknown>(null);
   const departments = useQuery({
@@ -406,7 +406,8 @@ export function EmployeeDirectory({
                       <div className="row-actions">
                         <Button
                           variant="secondary"
-                          aria-label={`Sửa ${e.name}`}
+                          title="Thông tin chi tiết nhân viên"
+                          aria-label={`Thông tin chi tiết ${e.name}`}
                           onClick={() =>
                             setEditor({
                               id: e.id,
@@ -417,55 +418,33 @@ export function EmployeeDirectory({
                             })
                           }
                         >
-                          <Pencil size={16} />
+                          <ContactRound size={16} />
                         </Button>
-                        {!e.has_account &&
-                          e.active &&
-                          (invitationsOnly ? (
-                            <Button
-                              variant="secondary"
-                              title="Cấp lại mã thay thế lời mời cũ nếu có"
-                              onClick={async () => {
-                                setError(null);
-                                try {
-                                  const token = await api<{
-                                    invitation: string;
-                                    expires_at: string;
-                                  }>(
-                                    `/employees/${e.id}/account-invitation`,
-                                    "POST",
-                                  );
-                                  setIssued({
-                                    name: e.name,
-                                    email: e.email,
-                                    ...token,
-                                  });
-                                } catch (error) {
-                                  setError(error);
-                                }
-                              }}
-                            >
-                              <Ticket size={16} />
-                              Cấp mã mời
-                            </Button>
-                          ) : (
-                            <Link
-                              className="button secondary"
-                              to="/employees/invitations"
-                              title="Mời nhân viên đăng ký"
-                            >
-                              <Ticket size={16} />
-                            </Link>
-                          ))}
-                        {e.active && (
-                          <Button
-                            variant="secondary"
-                            aria-label={`Lưu trữ ${e.name}`}
-                            onClick={() => setArchiving(e)}
-                          >
-                            <Archive size={16} />
-                          </Button>
-                        )}
+                        <Button
+                          variant="secondary"
+                          title="Thiết bị chấm công"
+                          aria-label={`Thiết bị chấm công ${e.name}`}
+                          onClick={() => setDeviceEmployee(e)}
+                        >
+                          <Smartphone size={16} />
+                        </Button>
+                        <EmployeeActions
+                          employee={e}
+                          onArchive={() => setArchiving(e)}
+                          onSaved={refresh}
+                          invitationsOnly={invitationsOnly}
+                          onInvite={async () => {
+                            const token = await api<{
+                              invitation: string;
+                              expires_at: string;
+                            }>(`/employees/${e.id}/account-invitation`, "POST");
+                            setIssued({
+                              name: e.name,
+                              email: e.email,
+                              ...token,
+                            });
+                          }}
+                        />
                       </div>
                     </td>
                   </tr>
@@ -521,6 +500,12 @@ export function EmployeeDirectory({
         <Modal open title="Mã mời đăng ký" onClose={() => setIssued(null)}>
           <InvitationResult invitations={[issued]} />
         </Modal>
+      )}
+      {deviceEmployee && (
+        <EmployeeDevices
+          employee={deviceEmployee}
+          onClose={() => setDeviceEmployee(null)}
+        />
       )}
       {archiving && (
         <Modal

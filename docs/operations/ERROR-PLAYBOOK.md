@@ -2097,3 +2097,9 @@ PG positions3pass1fail: DELETE chức vụ córole nhưngchưa cấp trả409. S
 
 ## ERR-148 Retry bình chọn sau vote trả409 —04/12/2026
 PGchat suite đầu10pass1fail: retryclient_key sau vote bị409 vì chỉloạivoteschỉởpayloadexisting, vẫnso với votes{}củapayloadrequest. Sửa so definition ởcả2bên bỏvotes, giữidempotency cho nội dung khác. Rerun chat+mobile11passed90.04s; chat+attendance gồmPDF/singlegroup11passed87.35s. Khôngnớiquyềnscope. Browser fixture group/text/attachment/poll/reminder1440/390pass. Tránh so state cóthểthayđổivớipayload tạo banđầu.
+
+04/12/2026 ERR-017 tái diễn trong task ba thao tác nhân viên: rg với đường dẫn Employees* lỗi123; ghi EmployeeActions/CSS dùng prefix frontend trong cwd frontend không tìm thấy đường dẫn. Chưa ghi được file ở lần lỗi; đã dùng đường dẫn tuyệt đối và apply_patch đúng root, các file tạo thành công. Tránh lặp: inventory bằng rg --files và xác nhận cwd trước ghi.
+
+## ERR-146 Escape lịch đóng luôn form hồ sơ —04/12/2026
+Browserprofile-reference chọn leapday thànhcông nhưngEscape lịch làm Radix đóngparentmodal do handlerdocument chạytrướcReact. SửaModal chặnparentdismiss khi cóDateInput data-date-open, DateInput vẫn xửlýEscape đónglịch/trảfocus. Đangrerun fixture; khôngbỏassert giữform.
+04/12/2026 ERR-017 task thao tác nhân viên: apply patch chọn lọc vào index riêng lỗi context ERROR-PLAYBOOK do HEAD đã có commit chat trong lúc workspace chứa thay đổi khác. Đã dựng phần bổ sung task trên nội dung HEAD cho docs, giữ delta source riêng; diff --cached --check exit0. Không reset hoặc đưa thay đổi ngoài task vào commit.
