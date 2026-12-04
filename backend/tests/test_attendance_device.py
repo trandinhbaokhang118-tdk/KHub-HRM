@@ -3,7 +3,7 @@ import json
 import hashlib
 import secrets
 import struct
-from datetime import timedelta
+from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor
 import cbor2
 import pytest
@@ -201,7 +201,7 @@ def test_real_webauthn_server_session_checkout_review_and_replay(fixture, monkey
         )
     assert sorted(x.status_code for x in r) == [201, 409]
     record = next(x.json() for x in r if x.status_code == 201)
-    assert record["start_at"] == clock[0].isoformat().replace("+00:00", "Z")
+    assert datetime.fromisoformat(record["start_at"]) == clock[0]
     assert (
         post(
             c, "/attendance-device/challenge", {"action": "in", "assignment_id": aid}
