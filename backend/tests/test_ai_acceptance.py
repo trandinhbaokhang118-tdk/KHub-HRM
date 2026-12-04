@@ -10,8 +10,8 @@ from backend.app.worker import run_once
 def test_recommendation_rechecks_facts_after_provider(fixture, monkeypatch):
     original = ai.recommend
 
-    def changed(*args):
-        result = original(*args)
+    def changed(*args, **kwargs):
+        result = original(*args, **kwargs)
         with SessionLocal.begin() as db:
             employee = db.get(m.Employee, fixture["employees"][0])
             employee.active = False
@@ -33,8 +33,8 @@ def test_recommendation_rechecks_facts_after_provider(fixture, monkeypatch):
 def test_recommendation_rechecks_revoked_session(fixture, monkeypatch):
     original = ai.recommend
 
-    def revoked(*args):
-        result = original(*args)
+    def revoked(*args, **kwargs):
+        result = original(*args, **kwargs)
         with SessionLocal.begin() as db:
             sessions = db.scalars(
                 select(m.AuthSession).where(

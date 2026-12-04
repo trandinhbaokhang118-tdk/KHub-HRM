@@ -2326,3 +2326,7 @@ Nguoi dung bao avatar lon va phai keo xuong de thao tac. CSS chi tiet dung chan 
 05/12 checkbox tuyển dụng: useryêucầugiốngapproval. Bỏappearance:none/SVGheader, dùngnativeappearanceauto18px/padding0/accent#0869afđúngapproval. Headercheckedkhicóchọnđểhiệntíchnativekhôngminus. Verifierlượtđầuexact18fail17.999doanimationfraction, dùngtolerance0.1pxvàrerunđo18đều3ô/pass.
 
 05/12 push ERR017: gh CLI khôngcó, workflowtêncheck.ymlkhôngchecks.yml, SSHconfigkhôngcó. DùngGitHubRESTAPIvàkeydeployhiệnhữu; đãđọcreleasegatescriptreadonly. KhôngbypassCI.
+
+05/12 CI checks commit3cde07c backendfail2test_ai_acceptance: wrappers changed/revoked chỉ*args nhưngrecommendmới truyềnemployee_identitykeyword. Productioncontractđúng, testdoublechưatheo. Sửa wrappers*args,**kwargsvàforward; giữassert409facts/401revoked. Frontend/imagespass; khôngbypassCI. GitHublogredirectcached401giảiquyếtfreshURLcachebuster+redirectkhôngforwardAuthorization.
+
+05/12 rerunAIlocal bị3setup428vìworkspaceđangthêmprivacygatechưađượccommit. KhôngphảilỗifixCIkwargs. DùnggitarchiveHEADtrong.run/ci-ai-isolated + chỉtestdelta, envlocalignored, PGtestmới đểverifyđúngsnapshotrelease; khôngresetthayđổikhác.

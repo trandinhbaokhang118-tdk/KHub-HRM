@@ -1779,3 +1779,5 @@ Theo2ảnhuser: bỏcategorylatekhỏimenuapprovals, URLcategorykhônghợplệf
 
 05/12 push toàn bộ theo user:35files sản phẩm/docs/tests, stagedsecretpatternscan0/keyfilename0. npm run typecheck exit0; Ruffbackendexit0; compileallbackend/app/scriptsexit0; stageddiffcheckCRLFawareexit0. Pushmain vàtheodõiCI/CD; khôngbypasschecks. Kếtquảreleaseghiởlượtverifytiếp.
 05/12 bot hybrid: local RAG cho hướng dẫn và Gemini/Groq general khi đủ điều kiện. Backend 16 test, typecheck/ESLint/Ruff đạt. Gemini smoke Sao Hỏa mode general. 4 browser fixture xác nhận nhãn Kiến thức chung và nguồn. Native 8007 qua 5173, chưa deploy VPS.
+
+05/12 GitHubpush c8e2e9b+3cde07c: workflow47412596563frontend/imagespass, backend323pass1skip2fail vìtestwrapperskhôngnhậnemployee_identitykwargs. Fix testchanged/revokedforwardkwargs; gitarchiveHEAD+testdelta PG3passed23.32s/2warnings, evidence .run/ci-ai-isolated/docs/verification/core-acceptance-2026-12-04/pytest.xml. Workspaceprivacyđangtriểnkhaikháckhônggomvàofix. TiếppushCIrồiđợiCD; VPSvẫnf0c8256trướcchecksđạt.
