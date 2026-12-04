@@ -107,3 +107,5 @@ Trong 05–09/10: xác minh yêu cầu với GVHD, khảo sát 1–2 cơ sở n�
 [Duyệt lịch và cấu hình đăng ký theo ảnh](47-REGISTRATION-REVIEW-CONFIGURATION.md): ngày/tuần/tháng, giờ, ca và quyền; kết quả theo STATUS.
 
 [Danh mục Chức vụ theo ảnh](48-POSITIONS-CATALOG.md): bảng/form/mẫu quyền CMS, logic CRUD/lọc/phân trang và giữ quyền hồ sơ độc lập; kết quả trong STATUS.
+
+[Nhóm chat, tác vụ và kết quả chấm công](50-CHAT-ACTIONS-ATTENDANCE-RECEIPT.md): ba ảnh tham chiếu04/12, migration0066, quyền tệp/bình chọn/nhắc hẹn và kiểm chứng responsive.

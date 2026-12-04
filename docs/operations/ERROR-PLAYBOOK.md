@@ -2094,3 +2094,6 @@ PG positions3pass1fail: DELETE chức vụ córole nhưngchưa cấp trả409. S
 04/12 ERR017 mật khẩu: đọc locale.tsx không có và glob locale* positional gây123; đọc locale.ts theo inventory. Không đổi sản phẩm theo đườngdẫnđoán.
 04/12 ERR092 kiểm schemas từ.run thiếu workspace sys.path, ModuleNotFoundError backend trước kiểm tra. Bổsung root vào sys.path trong helper local rồi chạy lại.
 04/12 mật khẩu ERR081 định dạng: Prettier sau patch accessible/helper báo2fileAuth/PasswordStrength; chạywrite/check lại. ProbePIDtsc saukhi kếtthúc khôngcònPID, khôngphảilỗisảnphẩm. Typecheck/ESLint đãqua trước bướcformat; khôngclaimformatpasstrướcrerun.
+
+## ERR-148 Retry bình chọn sau vote trả409 —04/12/2026
+PGchat suite đầu10pass1fail: retryclient_key sau vote bị409 vì chỉloạivoteschỉởpayloadexisting, vẫnso với votes{}củapayloadrequest. Sửa so definition ởcả2bên bỏvotes, giữidempotency cho nội dung khác. Rerun chat+mobile11passed90.04s; chat+attendance gồmPDF/singlegroup11passed87.35s. Khôngnớiquyềnscope. Browser fixture group/text/attachment/poll/reminder1440/390pass. Tránh so state cóthểthayđổivớipayload tạo banđầu.

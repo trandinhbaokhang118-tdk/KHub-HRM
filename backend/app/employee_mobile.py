@@ -4,11 +4,13 @@ from base64 import b64decode, b64encode
 from binascii import Error as Base64Error
 from io import BytesIO
 from typing import Literal
+from datetime import datetime, timedelta
+from hashlib import sha256
 
 from PIL import Image, UnidentifiedImageError
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
-from sqlalchemy import select
+from sqlalchemy import select, cast, DateTime
 from . import models as m, services as svc
 from .db import get_db
 from .schemas import Schema
@@ -273,6 +275,8 @@ def conversation_dto(db, row):
         avatar_url=row.avatar_url,
         last_message=latest.body if latest else None,
         updated_at=latest.created_at if latest else row.created_at,
+        created_at=row.created_at,
+        creator_name=db.get(m.User, row.created_by).name,
     )
 
 
@@ -300,7 +304,7 @@ def conversations(page: int = Query(1, ge=1), user=Depends(actor), db=Depends(ge
 
 class ConversationCreate(Schema):
     text_limits = {"avatar_url": 100_000}
-    members: list[str] = Field(min_length=1, max_length=49)
+    members: list[str] = Field(default_factory=list, max_length=49)
     title: str = Field(default="", max_length=120)
     group: bool = False
     privacy: Literal["private", "public"] = "private"
@@ -368,7 +372,7 @@ def create_conversation(
     eligible(db, user)
     members = sorted(set(data.members) | {user.id})
     allowed = {u.id: u.name for u in peers(db, user)}
-    if len(members) < 2 or any(uid not in allowed for uid in members):
+    if any(uid not in allowed for uid in members):
         raise HTTPException(422, "Chọn người đang hoạt động trong cùng chi nhánh.")
     if not data.group and len(members) != 2:
         raise HTTPException(422, "Tin nhắn cá nhân cần đúng một người nhận.")
@@ -425,6 +429,8 @@ def messages(
             sender_id=x.sender_id,
             sender_name=db.get(m.User, x.sender_id).name,
             body=x.body,
+            kind=x.kind,
+            payload=x.payload,
             created_at=x.created_at,
         )
         for x in reversed(rows)
@@ -432,6 +438,14 @@ def messages(
 
 
 class MessageCreate(Schema):
+    text_limits = {"content_base64": 940000}
+    kind: Literal["text", "image", "document", "poll", "reminder"] = "text"
+    content_base64: str | None = Field(default=None, max_length=940000)
+    filename: str | None = Field(
+        default=None, max_length=160, pattern=r"^[^/\\\x00-\x1f]+$"
+    )
+    options: list[str] = Field(default_factory=list, max_length=10)
+    due_at: datetime | None = None
     body: str = Field(min_length=1, max_length=2000)
     client_key: str = Field(min_length=8, max_length=80)
 
@@ -444,6 +458,52 @@ def send_message(
     row = conversation(db, user, cid)
     if not data.body.strip():
         raise HTTPException(422, "Tin nhắn không được để trống.")
+    if (
+        (data.kind in {"image", "document"} and (data.options or data.due_at))
+        or (
+            data.kind == "poll"
+            and (data.content_base64 or data.filename or data.due_at)
+        )
+        or (
+            data.kind == "reminder"
+            and (data.content_base64 or data.filename or data.options)
+        )
+    ):
+        raise HTTPException(422, "Dữ liệu không phù hợp loại tin nhắn.")
+    payload, raw = {}, None
+    if data.kind in {"image", "document"}:
+        from .private_files import decode
+
+        if not data.filename or not data.content_base64:
+            raise HTTPException(422, "Chọn tệp đính kèm.")
+        raw, mime = decode(data.content_base64, images_only=data.kind == "image")
+        payload = {
+            "filename": data.filename,
+            "mime": mime,
+            "size": len(raw),
+            "sha256": sha256(raw).hexdigest(),
+        }
+    elif data.kind == "poll":
+        options = [x.strip() for x in data.options]
+        if (
+            not 2 <= len(options) <= 10
+            or any(not x or len(x) > 120 for x in options)
+            or len(set(options)) != len(options)
+        ):
+            raise HTTPException(422, "Nhập 2–10 lựa chọn khác nhau, tối đa120 ký tự.")
+        payload = {"options": options, "votes": {}}
+    elif data.kind == "reminder":
+        if (
+            not data.due_at
+            or not data.due_at.tzinfo
+            or not m.now() < data.due_at <= m.now() + timedelta(days=366)
+        ):
+            raise HTTPException(
+                422, "Chọn giờ nhắc tương lai trong vòng một năm, có múi giờ."
+            )
+        payload = {"due_at": data.due_at.isoformat()}
+    elif data.content_base64 or data.options or data.due_at:
+        raise HTTPException(422, "Nội dung không phù hợp loại tin nhắn.")
     existing = db.scalar(
         select(m.StaffMessage).where(
             m.StaffMessage.sender_id == user.id,
@@ -451,13 +511,22 @@ def send_message(
         )
     )
     if existing:
-        if existing.conversation_id != cid or existing.body != data.body.strip():
+        if (
+            existing.conversation_id != cid
+            or existing.body != data.body.strip()
+            or existing.kind != data.kind
+            or {k: v for k, v in existing.payload.items() if k != "votes"}
+            != {k: v for k, v in payload.items() if k != "votes"}
+        ):
             raise HTTPException(409, "Mã chống trùng đã dùng cho nội dung khác.")
         return dict(id=existing.id)
     item = m.StaffMessage(
         conversation_id=cid,
         sender_id=user.id,
         body=data.body.strip(),
+        kind=data.kind,
+        payload=payload,
+        file_data=raw,
         client_key=data.client_key,
     )
     db.add(item)
@@ -889,3 +958,77 @@ def read_messages(
         .values(read=True)
     )
     return {"ok": True}
+
+
+@router.get("/conversations/{cid}/messages/{mid}/file")
+def message_file(cid: str, mid: str, user=Depends(actor), db=Depends(get_db)):
+    conversation(db, user, cid)
+    row = db.get(m.StaffMessage, mid)
+    if not row or row.conversation_id != cid or row.file_data is None:
+        raise HTTPException(404, "Không tìm thấy tệp.")
+    return {"content_base64": b64encode(row.file_data).decode(), **row.payload}
+
+
+class Vote(Schema):
+    option: int = Field(ge=0, le=9)
+
+
+@router.put("/conversations/{cid}/messages/{mid}/vote")
+def vote(cid: str, mid: str, data: Vote, user=Depends(actor), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    conversation(db, user, cid)
+    row = db.scalar(
+        select(m.StaffMessage).where(m.StaffMessage.id == mid).with_for_update()
+    )
+    if not row or row.conversation_id != cid or row.kind != "poll":
+        raise HTTPException(404, "Không tìm thấy bình chọn.")
+    if data.option >= len(row.payload["options"]):
+        raise HTTPException(422, "Lựa chọn không hợp lệ.")
+    row.payload = {
+        **row.payload,
+        "votes": {**row.payload.get("votes", {}), user.id: data.option},
+    }
+    return {"id": row.id, "payload": row.payload}
+
+
+def run_chat_reminders():
+    from .db import SessionLocal
+
+    with SessionLocal.begin() as db:
+        rows = db.scalars(
+            select(m.StaffMessage)
+            .where(
+                m.StaffMessage.kind == "reminder",
+                m.StaffMessage.reminder_sent.is_(False),
+                cast(m.StaffMessage.payload["due_at"].astext, DateTime(timezone=True))
+                <= m.now(),
+            )
+            .with_for_update(skip_locked=True)
+            .limit(100)
+        ).all()
+        for row in rows:
+            if datetime.fromisoformat(row.payload["due_at"]) > m.now():
+                continue
+            group = db.get(m.StaffConversation, row.conversation_id)
+            accounts = db.scalars(
+                select(m.User).where(
+                    m.User.id.in_(group.members), m.User.active.is_(True)
+                )
+            ).all()
+            allowed_ids = {
+                u.id
+                for u in peers(db, type("Scope", (), {"branch_id": group.branch_id})())
+            }
+            for account in accounts:
+                if account.id in allowed_ids:
+                    db.add(
+                        m.Notification(
+                            user_id=account.id,
+                            source_message_id=row.id,
+                            event_key="chat-reminder:" + row.id + ":" + account.id,
+                            message=("Nhắc hẹn · " + group.title + ": " + row.body)[
+                                :300
+                            ],
+                        )
+                    )
+            row.reminder_sent = True

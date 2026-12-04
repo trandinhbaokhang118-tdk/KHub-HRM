@@ -1520,10 +1520,22 @@ class StaffMessage(Identity, Base):
         ForeignKey("staff_conversations.id"), index=True
     )
     sender_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    kind: Mapped[str] = mapped_column(String(16), default="text", server_default="text")
+    payload: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    file_data: Mapped[bytes | None] = mapped_column(LargeBinary)
+    reminder_sent: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
     body: Mapped[str] = mapped_column(String(2000))
     client_key: Mapped[str] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
-    __table_args__ = (UniqueConstraint("sender_id", "client_key"),)
+    __table_args__ = (
+        UniqueConstraint("sender_id", "client_key"),
+        CheckConstraint(
+            "kind in ('text','image','document','poll','reminder')",
+            name="ck_staff_message_kind",
+        ),
+    )
 
 
 class StaffServiceRequest(Identity, Base):

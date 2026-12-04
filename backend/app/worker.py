@@ -1,3 +1,4 @@
+from .employee_mobile import run_chat_reminders
 import logging
 import time
 from datetime import timedelta
@@ -77,6 +78,7 @@ def main():
             mail_work = run_mail_once()
             push_work = run_push_once()
             if time.monotonic() - last_purge >= 60:
+                run_chat_reminders()
                 run_reminders()
                 run_shift_reminders()
                 run_registration_reviews()

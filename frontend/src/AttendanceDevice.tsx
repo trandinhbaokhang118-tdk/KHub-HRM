@@ -1,5 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Wifi, Hash, MapPin, ChevronDown, Check } from "lucide-react";
+import {
+  Wifi,
+  Hash,
+  MapPin,
+  ChevronDown,
+  Check,
+  PartyPopper,
+  Share2,
+  Headphones,
+  Home,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
@@ -31,6 +41,7 @@ type Session = {
   version: number;
   status: string;
   correction_id: string | null;
+  assignment_id?: string | null;
   events: {
     kind: string;
     server_time: string;
@@ -228,6 +239,7 @@ export function AttendanceCapture({
       live = false;
     };
   }, [homeSheetOpen, previewAttempt]);
+  const [receiptShare, setReceiptShare] = useState("");
   const [receipt, setReceipt] = useState<Session | null>(null);
   const { me } = useWorkspace(),
     client = useQueryClient();
@@ -765,6 +777,7 @@ export function AttendanceCapture({
       <Modal
         open={!!receipt}
         title={receipt?.end_at ? "Kết quả chấm công" : "Đã ghi nhận vào ca"}
+        description={null}
         onClose={() => setReceipt(null)}
       >
         {receipt && (
@@ -772,12 +785,64 @@ export function AttendanceCapture({
             className={`hrm-session-detail ${receipt.end_at ? "hrm-checkout-result" : ""}`}
           >
             {receipt.end_at && (
+              <nav
+                className="checkout-toolbar"
+                aria-label="Tác vụ kết quả chấm công"
+              >
+                <button
+                  type="button"
+                  aria-label="Chia sẻ kết quả chấm công"
+                  onClick={async () => {
+                    const text = `KHub · ${me.name} · ${date(receipt.start_at)} · ${clock(receipt.start_at)}–${receipt.end_at ? clock(receipt.end_at) : ""} · ${labels[receipt.status] || receipt.status}`;
+                    try {
+                      if (navigator.share)
+                        await navigator.share({
+                          title: "Kết quả chấm công",
+                          text,
+                        });
+                      else {
+                        await navigator.clipboard.writeText(text);
+                        setReceiptShare("Đã sao chép kết quả.");
+                      }
+                    } catch (cause) {
+                      if (
+                        !(
+                          cause instanceof DOMException &&
+                          cause.name === "AbortError"
+                        )
+                      )
+                        setReceiptShare("Chưa chia sẻ được. Vui lòng thử lại.");
+                    }
+                  }}
+                >
+                  <Share2 size={21} />
+                </button>
+                <Link to="/employee/messages?feedback=idea" aria-label="Hỗ trợ">
+                  <Headphones size={21} />
+                </Link>
+                <Link to="/app" aria-label="Về trang chủ">
+                  <Home size={21} />
+                </Link>
+              </nav>
+            )}
+            {receiptShare && <p role="status">{receiptShare}</p>}
+            {receipt.end_at && (
               <section className="hrm-result-congratulations">
-                <h2>Chúc mừng bạn đã hoàn thành ca làm việc</h2>
+                <h2>
+                  <span className="checkout-celebration">
+                    <PartyPopper size={29} />
+                  </span>
+                  Chúc mừng bạn đã hoàn thành ca làm việc
+                </h2>
                 <div>
-                  <strong>{me.name}</strong>
+                  <strong className="checkout-person">
+                    <span className="checkout-avatar">
+                      {me.name.slice(0, 1)}
+                    </span>
+                    {me.name}
+                  </strong>
                   <span>
-                    Thời gian phiên
+                    Số giờ ghi nhận
                     <strong>
                       {(
                         (Date.parse(receipt.end_at) -
@@ -792,24 +857,36 @@ export function AttendanceCapture({
                 </div>
               </section>
             )}
-            <div className="hrm-session-result">
+            <div
+              className={`hrm-session-result ${receipt.end_at ? "checkout-hide" : ""}`}
+            >
               <h2>{me.name}</h2>
               <p>{me.branch.name}</p>
               <strong>{labels[receipt.status] || receipt.status}</strong>
             </div>
-            <dl>
+            <dl className="checkout-times">
               <div>
-                <dt>Vào ca</dt>
+                <dt>Check-in</dt>
                 <dd>
-                  {date(receipt.start_at)} · {clock(receipt.start_at)}
+                  {clock(receipt.start_at)}
+                  <small className="checkout-distance">
+                    {receipt.events.find((e) => e.kind === "in")?.proof
+                      .distance_bucket_m !== undefined
+                      ? `Trong khoảng ${String(receipt.events.find((e) => e.kind === "in")?.proof.distance_bucket_m)} m`
+                      : "Chưa có khoảng cách"}
+                  </small>
                 </dd>
               </div>
               <div>
-                <dt>Ra ca</dt>
+                <dt>Check-out</dt>
                 <dd>
-                  {receipt.end_at
-                    ? `${date(receipt.end_at)} · ${clock(receipt.end_at)}`
-                    : "Đang mở"}
+                  {receipt.end_at ? clock(receipt.end_at) : "Đang mở"}
+                  <small className="checkout-distance">
+                    {receipt.events.find((e) => e.kind === "out")?.proof
+                      .distance_bucket_m !== undefined
+                      ? `Trong khoảng ${String(receipt.events.find((e) => e.kind === "out")?.proof.distance_bucket_m)} m`
+                      : "Chưa có khoảng cách"}
+                  </small>
                 </dd>
               </div>
             </dl>
@@ -825,8 +902,10 @@ export function AttendanceCapture({
                 </dd>
               </div>
               <div>
-                <dt>Chi nhánh</dt>
-                <dd>{me.branch.name}</dd>
+                <dt>Ca làm việc</dt>
+                <dd>
+                  {receipt.assignment_id ? "Ca được phân công" : "Ca phát sinh"}
+                </dd>
               </div>
               <div>
                 <dt>Trạng thái</dt>
@@ -839,7 +918,7 @@ export function AttendanceCapture({
                     to="/attendance?tab=requests"
                     onClick={() => setReceipt(null)}
                   >
-                    Gửi yêu cầu bổ sung
+                    Thêm ghi chú
                   </Link>
                 </dd>
               </div>
@@ -852,6 +931,11 @@ export function AttendanceCapture({
               Xem nhật ký và chi tiết ca
             </Link>
             <Button onClick={() => setReceipt(null)}>Hoàn tất</Button>
+            {receipt.end_at && (
+              <footer className="checkout-brand">
+                Powered by <strong>KHub HRM</strong>
+              </footer>
+            )}
           </div>
         )}
       </Modal>

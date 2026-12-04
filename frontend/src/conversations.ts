@@ -5,6 +5,8 @@ export type Conversation = {
   group: boolean;
   last_message: string | null;
   updated_at: string;
+  created_at?: string;
+  creator_name?: string;
   branch_id?: string;
   created_by?: string;
   privacy?: "private" | "public";

@@ -1,3 +1,8 @@
+import {
+  ChatComposer,
+  ChatMessageExtra,
+  type ChatPayload,
+} from "../ChatActions";
 import type { Conversation, MessageEntry } from "../conversations";
 import { NoticeDetail } from "./NoticeDetail";
 import { EmployeeBackButton } from "../EmployeeBackButton";
@@ -11,6 +16,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  MoreVertical,
   MessageCircle,
   Plus,
   UserRoundPlus,
@@ -49,6 +55,8 @@ type Message = {
   sender_name: string;
   body: string;
   created_at: string;
+  kind?: string;
+  payload?: ChatPayload;
 };
 type ChatPeer = {
   id: string;
@@ -174,7 +182,7 @@ export function EmployeeMessages() {
       setMarkAllBusy(false);
     }
   };
-  const [composerVersion, setComposerVersion] = useState(0);
+
   const [selected, setSelected] = useState<Conversation | null>(() =>
       entry?.conversationId
         ? (queryClient
@@ -195,7 +203,7 @@ export function EmployeeMessages() {
     [listBranch, setListBranch] = useState(me.branch.id),
     [page, setPage] = useState(1),
     [messagePage, setMessagePage] = useState(1);
-  const pendingMessage = useRef<{ body: string; key: string } | null>(null);
+
   const conversations = useQuery({
     queryKey: ["mobile-conversations", listBranch, page],
     queryFn: () =>
@@ -318,7 +326,7 @@ export function EmployeeMessages() {
 
   return (
     <div
-      className={`hrm-page hrm-messages ${subpage || operationsOpen ? "hrm-messages-detail" : "hrm-messages-index"}`}
+      className={`hrm-page hrm-messages ${selected ? "chat-is-open" : ""} ${subpage || operationsOpen ? "hrm-messages-detail" : "hrm-messages-index"}`}
     >
       <header
         className={`hrm-task-header hrm-messages-header${operationsOpen || subpage || selected ? " is-operations" : ""}`}
@@ -341,6 +349,15 @@ export function EmployeeMessages() {
             }}
           />
         )}
+        {selected && (
+          <span className="chat-avatar chat-header-avatar">
+            {selected.avatar_url ? (
+              <img src={selected.avatar_url} alt="" />
+            ) : (
+              selected.title.slice(0, 2).toUpperCase()
+            )}
+          </span>
+        )}
         <h1 className={openedNotice ? "hrm-notice-heading" : undefined}>
           {openedNotice
             ? openedNotice.title
@@ -350,11 +367,23 @@ export function EmployeeMessages() {
                 ? "Kênh thông báo"
                 : operationsOpen
                   ? "Tin nhắn vận hành"
-                  : "Tin nhắn"}
+                  : selected
+                    ? selected.title
+                    : "Tin nhắn"}
         </h1>
         {!openedNotice && (
           <div>
-            {subpage ? null : operationsOpen ? (
+            {selected ? (
+              selected.group && selected.created_by === me.id ? (
+                <button
+                  type="button"
+                  aria-label="Cài đặt nhóm"
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  <MoreVertical size={22} />
+                </button>
+              ) : null
+            ) : subpage ? null : operationsOpen ? (
               <button
                 type="button"
                 aria-label="Đánh dấu tất cả đã đọc"
@@ -638,8 +667,13 @@ export function EmployeeMessages() {
           </section>
         </>
       ) : (
-        <section className="hrm-card">
-          <div className="hrm-section-title">
+        <section className="hrm-card chat-room">
+          <div className="hrm-section-title chat-room-heading">
+            {!selected.avatar_url && (
+              <span className="chat-avatar">
+                {selected.title.slice(0, 2).toUpperCase()}
+              </span>
+            )}
             {selected.avatar_url && (
               <img
                 className="hrm-group-avatar"
@@ -654,6 +688,7 @@ export function EmployeeMessages() {
             </h2>
             {selected.group && (
               <small>
+                {selected.members.length} thành viên ·
                 {selected.privacy === "public" ? "Công khai" : "Riêng tư"}
               </small>
             )}
@@ -668,6 +703,22 @@ export function EmployeeMessages() {
             <p>{selected.members.map((m) => m.name).join(", ")}</p>
           </details>
           <div className="hrm-message-feed" aria-label="Nội dung trò chuyện">
+            {selected.group && (
+              <div className="chat-created">
+                {selected.created_at && (
+                  <span>{date(selected.created_at)}</span>
+                )}
+                <span>
+                  <strong>
+                    {selected.creator_name ??
+                      selected.members.find((x) => x.id === selected.created_by)
+                        ?.name ??
+                      "Thành viên"}
+                  </strong>{" "}
+                  đã tạo nhóm {selected.title}
+                </span>
+              </div>
+            )}
             {messages.isLoading ? (
               <Loading />
             ) : messages.error ? (
@@ -685,6 +736,14 @@ export function EmployeeMessages() {
                 >
                   <small>{m.sender_name}</small>
                   <p>{m.body}</p>
+                  <ChatMessageExtra
+                    cid={selected.id}
+                    mid={m.id}
+                    kind={m.kind}
+                    payload={m.payload}
+                    branch={selectedBranch}
+                    refresh={() => messages.refetch()}
+                  />
                   <small>
                     {date(m.created_at)} · {clock(m.created_at)}
                   </small>
@@ -692,58 +751,34 @@ export function EmployeeMessages() {
               ))
             )}
           </div>
-          <div className="hrm-service-pagination list-pagination">
-            <Button
-              variant="secondary"
-              disabled={(messages.data?.length || 0) < 50}
-              onClick={() => setMessagePage(messagePage + 1)}
-            >
-              Tin cũ hơn
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={messagePage === 1}
-              onClick={() => setMessagePage(messagePage - 1)}
-            >
-              Tin mới hơn
-            </Button>
-          </div>
-          <Form
-            key={`${selected.id}:${composerVersion}`}
-            label="Gửi tin nhắn"
-            onSubmit={async (f) => {
-              const body = String(f.get("body")).trim();
-              if (
-                !pendingMessage.current ||
-                pendingMessage.current.body !== body
-              )
-                pendingMessage.current = { body, key: crypto.randomUUID() };
-              await api(
-                `/mobile/conversations/${selected.id}/messages`,
-                "POST",
-                { body, client_key: pendingMessage.current.key },
-                true,
-                undefined,
-                selectedBranch,
-              );
-              pendingMessage.current = null;
-              setComposerVersion((v) => v + 1);
+          {(messagePage > 1 || (messages.data?.length ?? 0) >= 50) && (
+            <div className="hrm-service-pagination list-pagination">
+              <Button
+                variant="secondary"
+                disabled={(messages.data?.length || 0) < 50}
+                onClick={() => setMessagePage(messagePage + 1)}
+              >
+                Tin cũ hơn
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={messagePage === 1}
+                onClick={() => setMessagePage(messagePage - 1)}
+              >
+                Tin mới hơn
+              </Button>
+            </div>
+          )}
+          <ChatComposer
+            key={selected.id}
+            cid={selected.id}
+            branch={selectedBranch}
+            onSent={async () => {
               setMessagePage(1);
               await messages.refetch();
               await conversations.refetch();
             }}
-          >
-            <Field label="Nội dung tin nhắn">
-              <textarea
-                name="body"
-                required
-                minLength={1}
-                maxLength={2000}
-                rows={3}
-              />
-            </Field>
-            <small>Tin nhắn được lưu trong hệ thống KHub.</small>
-          </Form>
+          />
         </section>
       )}
       <Modal
@@ -754,7 +789,11 @@ export function EmployeeMessages() {
         {create && (
           <Form
             label={create === "group" ? "Tạo nhóm" : "Bắt đầu trò chuyện"}
-            disabled={!members.length || peers.isPending || !!peers.error}
+            disabled={
+              (create !== "group" && !members.length) ||
+              peers.isPending ||
+              !!peers.error
+            }
             onSubmit={async (form) => {
               const conversation = await api<Conversation>(
                 "/mobile/conversations",
