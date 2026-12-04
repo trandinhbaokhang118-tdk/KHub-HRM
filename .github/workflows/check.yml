@@ -20,6 +20,12 @@ jobs:
         with: {python-version: '3.12'}
       - run: pip install -r backend/requirements.lock -r backend/requirements-dev.txt pip-audit
       - run: ruff check backend
+      - name: Initialize database using the release migration
+        run: python -m backend.app.migrate
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          DB_APP_PASSWORD: ci-only-runtime-password-2026
+          JWT_SECRET: ci-only-migration-secret-not-for-production
       - run: pytest backend/tests -q
       - run: pip-audit -r backend/requirements.lock
   frontend:
