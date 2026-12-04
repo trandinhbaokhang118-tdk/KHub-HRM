@@ -31,6 +31,8 @@ Task dưới đây chưa được thực hiện; thời lượng là ước lư�
 
 ## Hợp đồng giao task
 
+04/12: tiếp T07/T10/T11 và X01 được yêu cầu trực tiếp cho hỏi đáp tài liệu dự án bằng model local theo plan49. Bộ30case gợi ý,40case retrieval/security và runner PostgreSQL/Compose tách biệt; kết quả thật theo STATUS, không đánh dấu model hoặc Docker pass khi chỉ có source/fallback.
+
 Trước làm: đọc `AGENTS.md`, plan liên quan, mã hiện hữu, trạng thái task. Xác định giả định, file dự kiến đổi, test chứng minh hành vi. Khi làm: triển khai lát cắt UI→API→DB nhỏ, sửa đúng scope, update migration/types theo contract. Sau làm: ghi command và kết quả thật, lỗi còn tồn tại, ảnh/trace UI nếu có, cập nhật STATUS và ma trận R. Không chỉ ghi “đã xong”.
 
 Definition of Ready: có ID yêu cầu, actor, rule, input/output, dependency và dữ liệu kiểm thử. Definition of Done: chạy được use case, có xử lý lỗi/quyền, check phù hợp đã pass, docs bị ảnh hưởng cập nhật, không có placeholder/mock che phần bắt buộc. Không viết tests chỉ so chữ tài liệu hoặc lặp logic implementation.
@@ -68,3 +70,6 @@ Theo yêu cầu trực tiếp, P01–P05 trong plan45 là lát cắt billing m�
 
 ## Chức vụ theo ảnh —04/12/2026
 Lát cắt A13 theo yêu cầu trực tiếp, plan48/ADR031: UI CRUD và mẫu quyền, PostgreSQL/browser kiểm chứng trong STATUS. Chưa deploy/migrate production.
+
+## Hồ sơ cá nhân/nhân viên theo ảnh —04/12/2026
+Theo yêu cầu trực tiếp, lát cắt hồ sơ plan51: trang chi tiết dùng chung, private identity và DateInput. Không triển khai chuyển hồ sơ khác chi nhánh khi chưa có workflow; không thay luật lương/lịch/RBAC. Kết quả và evidence tại STATUS.

@@ -22,12 +22,14 @@ export function EmployeeActions({
   onSaved,
   invitationsOnly,
   onInvite,
+  onEdit,
 }: {
   employee: Employee;
   onArchive: () => void;
   onSaved: () => Promise<void>;
   invitationsOnly: boolean;
   onInvite: () => Promise<void>;
+  onEdit?: () => void;
 }) {
   const [anchor, setAnchor] = useState<{
     top: number;
@@ -43,7 +45,8 @@ export function EmployeeActions({
   }
   function edit() {
     close();
-    setEditing(true);
+    if (onEdit) onEdit();
+    else setEditing(true);
   }
   return (
     <>

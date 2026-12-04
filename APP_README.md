@@ -1,5 +1,9 @@
 # KHub — quản lý nhân viên và lịch làm việc F&B
 
+## Trạng thái và Docker local —04/12/2026
+
+Runtime Docker local đã đồng bộ project/database/roles KHub, schema0065. Mở http://localhost:8080. Dùng `./scripts/docker-local.ps1 ps` hoặc `up -d --no-build`; wrapper chọn `.env.docker` riêng và `compose.local.yaml`, giữ `.env` PostgreSQLnative. Hướng dẫn mới ở [Dockerlocal](docs/operations/DOCKER-LOCAL.md), trạng thái kiểm chứng ở plans/STATUS.md. Những mục checkpoint05–07/10 bên dưới là lịch sử, không phải phiên bản/schema hiện hành; moduleHRM hiện tại xem STATUS.
+
 
 
 ## HRM nhiều cơ sở — cập nhật 07/10

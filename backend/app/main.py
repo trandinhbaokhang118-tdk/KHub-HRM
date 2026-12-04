@@ -1,3 +1,4 @@
+from .project_knowledge import router as project_knowledge_router
 from .subscription_payments import router as subscription_payments_router
 from .owner_email_verification import router as owner_email_router
 from .owner_settings import router as owner_settings_router
@@ -96,6 +97,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Branch-ID"],
 )
 app.include_router(router)
+app.include_router(project_knowledge_router)
 app.include_router(subscription_payments_router)
 app.include_router(owner_settings_router)
 app.include_router(owner_email_router)

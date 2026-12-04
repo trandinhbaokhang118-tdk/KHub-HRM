@@ -2074,32 +2074,159 @@ ERR-133 lần2: PG worker daily không chốt vì query chỉ period.start_at>no
 
 04/12 subscription browser local5175: ERR_HTTP_RESPONSE_CODE_FAILURE rồi ERR_CONNECTION_REFUSED trước assertion. Khởiđộng lại Vite từ frontend bằng node node_modules/vite/bin/vite.js --host127.0.0.1 --port5175 (các option có khoảng trắng); rerun scripts/verify-subscription-payments.mjs exit0 desktop1440/mobile390. Nguyên nhân HTTPfailure banđầu chưa xácminh; refused xácnhận server không lắngnghe. Tránhlặp: giữ Vite chạy và đợi ready trước verifier.
 
-
-04/12 departments ERR080 kết quả mới: PG đã phục hồi, runner5passed73.63s/2warnings, typecheck và lint exit0. Browser nhẹ singleprocess vẫn đóng khi goto, chưa fullflowpass; chỉ có templates1440 đã xem. Không reset dữ liệu hay đổi cấu hình OS. Tiếp theo rerun fixture khi bộ nhớ ổn định.
-
 04/12 ERR-017 tái diễn Chức vụ: positional glob Catalog*/catalog* và đườngdẫn hr_catalog.py khôngtồntại. Dùng rg --files tìm Catalog.tsx/catalog.py, đọcđúngsource; không mutation từlệnhlỗi.
 
+04/12 ERR-017 mục bộ phận: rg positional glob Catalog* lỗi123; đã chuyển rg --files và đọc Catalog.tsx. Không mutation do lệnh lỗi.
+
 04/12 Chức vụ PG: 2pass1fail1error. Assertion permissions thiếu employees.read phụthuộc hiệncó; sửa kỳvọng test, khôngnới rule. ERR080 táidiễn Argon2 Memory allocation error ởsetup; lệnhPowerShell diagnostic cũng Fatal error Releasing double mapped memory failed khi checksđồngthời. Dừngkiểmtrađồngthời, reruntuầntự; chưaclaimpass.
+04/12 ERR-080 tái diễn: PostgreSQL departments fixture Argon2 Memory allocation error; sau đó PG đóng kết nối/recovery mode,5setup errors. PowerShell mới lỗi0x800705AF paging file too small. Browser chưa thấy bảng trong5s. Chưa claimpass; không reset DB/volume. CMD inlinePython quoting lỗi, chuyển PowerShell khi runtime mở lại được.
 
 04/12 Chức vụ ERR001: sauPG recovery, dockerps thiếupipe dockerDesktopLinuxEngine; Get-Process khôngcònDocker Desktop/backend. MởlạiDocker Desktop hidden, khôngresetvolume/DB. ERR017 diagnosticPython printUnicode bịcp1252, đổiGet-Content; khôngthay dữliệu. BrowserfixtureEdgeđóngvớiSHMerror, chưaclaimpass.
 
 04/12 ERR001 Chức vụ: Docker đãphụchồi sau mởDesktop; dockerps xácnhận camoc-db healthy. GiữDBcũ, dùng database test mới khub_positions_v2_test để kiểm migration0064 bổsung web_access tronglátcắt chưa phát hành. Không sửa/xóa databasevậnhành.
 
-## ERR-136 Xóa chức vụ chưa dùng nhưng mẫu quyền bị guard immutable —04/12/2026
+04/12 departments: rerun PG vẫn recovery/not yet accepting connections, không reset. Browser process bị mất trong lượt đổi runtime; rerun thấy Vite5188 refused, mở lại frontend5191. Fixture dùng expect.configure sau expect.setTimeout không tồn tại; chưa coi các lượt lỗi là pass.
+04/12 ERR-080 browser departments rerun: browser.newPage Target crashed trước kiểm chứng1440/390, môi trường thiếu bộ nhớ; chưa có browser fullflow pass. Đã xem templates1440 screenshot trước đó; không coi screenshot là fullflowpass.
 
+## ERR-136 Xóa chức vụ chưa dùng nhưng mẫu quyền bị guard immutable —04/12/2026
 PG positions3pass1fail: DELETE chức vụ córole nhưngchưa cấp trả409. Source migration0027 xácnhận access_identity chặnDELETE BranchAccessRole; khôngnớitrigger. Sửa xóacatalog chưa dùng và lưu trữ role bằng edit_role/auditevent trongcùngtransaction, đổitênrolearchived đểcho phép táitạotênchứcvụ; giữ nguyênlịchsử. Đangrerun. ERR080 bổsungPowerShell paging file too small khi kiểmtrađồngthời; chuyển cmd cho checknhẹ, khôngđổiOSconfig. ERR017 cmd quoting pattern khoảngtrắng lỗi; dùngpatternđơntừđãxácminh.
 
+04/12 departments ERR080 kết quả mới: PG đã phục hồi, runner5passed73.63s/2warnings, typecheck và lint exit0. Browser nhẹ singleprocess vẫn đóng khi goto, chưa fullflowpass; chỉ có templates1440 đã xem. Không reset dữ liệu hay đổi cấu hình OS. Tiếp theo rerun fixture khi bộ nhớ ổn định.
+
 04/12 Chức vụ xác nhận: PG4passed70.72s + race1passed17.91s + template regression1passed16.94s, 5testkhácnhau; browser1920/390 exit0 sau phục hồi Docker. ERR136 resolved bằng archive role không nới trigger; ERR080 tài nguyên đã đủ chạy tuần tự. ERR092 ESLint chạyroot thiếuconfig, chạy lại workdir frontend exit0; ERR017 cmd đườngdẫn .venv/ không nhận, dùng .venv\Scripts\python.exe chạy thành công. Unknown process61421 sau đổi runtime không dùng làm bằngchứng; browser rerun mới exit0. Không reset volume/DB hoặc đổiOSconfig.
+04/12 T07/T10/T11: ERR-017 tái diễn khi rg positional backend/app/auth*.py trên PowerShell báo os error123. Chuyển tìm đúng file security.py hoặc rg --files, không thay dữ liệu. AI local chưa cấu hình, đây là dependency nghiệm thu online chưa phải lỗi provider.
+
+
+04/12 security audit: ERR-017 tái diễn khi đọc request_security.py không tồn tại và rg positional frontend/src/api* lỗi123. Đã dùng request_guard.py và frontend/src/api.ts từ inventory; không thay source sản phẩm.
+04/12 security audit ERR-017: payroll_formulas.py không tồn tại; tra inventory để tìm module formula thực tế. Không sửa sản phẩm theo tên phỏng đoán.
+
+## ERR-137 Password hashing đăng ký chưa có ngân sách đồng thời —04/12/2026
+Trạng thái: mở, audit source. owner_email_verification.py:110 và các hasher.hash trực tiếp không qua password_slots; verify_password có semaphore4. Rủi ro memory pressure nhiều IP/email; chưa loadtest/chưa xác nhận outage. Sửa đề xuất: budget hashing chung, không hạ Argon2. Evidence: ../verification/SECURITY-AUDIT-2026-12-04.md.
+
+## ERR-138 Literal search wildcard không nhất quán —04/12/2026
+Trạng thái: mở. PostgreSQL parameterized SELECT :value ILIKE :pattern xác nhận q=% khớp Alice và escape thiếu backslash làm backslash+% còn wildcard. payroll/payroll_finance chưa escape; api/catalog chưa escape backslash. Không phải SQL execution/vượt scope. Sửa đề xuất: escape backslash trước %/_, ESCAPE tường minh và regression. Evidence: ../verification/SECURITY-AUDIT-2026-12-04.md.
+## ERR-139 Kiểm chứng lõi còn kỳ vọng đăng ký ca cũ —04/12/2026
+
+Runner scripts/run-core-acceptance.py trên PostgreSQL mới:29passed/1failed, test_availability_deadline_registration_and_revision mong422 nhưng nhận200. Đã đối chiếu api.register và STATUS T04: yêu cầu chọn ca tự khai báo Availability đã triển khai, test cũ chưa cập nhật. Sửa kỳ vọng200 và kiểm tra availability; giữ deadline/leave/scope/assignment validation. Đang chạy xác nhận; không sửa rule để chiều test. Evidence docs/verification/core-acceptance-2026-12-04.
+
+04/12 AI/RAG: Ruff phát hiện E741 biến l và F401 import text dư trong code mới; đã đổi score/xóa import, chạy lại lint trước nghiệm thu. Không ảnh hưởng dữ liệu.
+
+## ERR-140 Trợ lý tài liệu thiếu policy cho nhân viên —04/12/2026
+
+Test mới employee query không đạt; authorization.py mặc định owner-only cho endpoint chưa khai báo. Thêm policy personal đúng POST /project-knowledge/query, chỉ corpus hướng dẫn đã duyệt, không truy cập dữ liệu tenant. Giữ default deny cho mọi endpoint khác. Chờ runner PostgreSQL xác nhận. Lệnh diagnostic print tiếng Việt gặp cp1252 (ERR-017), đổi json.dumps ASCII; không thay source dữ liệu.
+
 
 04/12 ERR017 mật khẩu: đọc locale.tsx không có và glob locale* positional gây123; đọc locale.ts theo inventory. Không đổi sản phẩm theo đườngdẫnđoán.
+
 04/12 ERR092 kiểm schemas từ.run thiếu workspace sys.path, ModuleNotFoundError backend trước kiểm tra. Bổsung root vào sys.path trong helper local rồi chạy lại.
+04/12 ERR-140 xác nhận: rerun riêng project_knowledge + ai_acceptance trên PGmới7passed53.41s/2dependency warnings. Full lượt trước33pass1fail policy đã xử lý. apply_patch timeout ban đầu không khớp dòng đã Ruff wrap; patch atomic bị từ chối, đọc lại source rồi sửa đúng, không mutation nửa chừng.
+
+
 04/12 mật khẩu ERR081 định dạng: Prettier sau patch accessible/helper báo2fileAuth/PasswordStrength; chạywrite/check lại. ProbePIDtsc saukhi kếtthúc khôngcònPID, khôngphảilỗisảnphẩm. Typecheck/ESLint đãqua trước bướcformat; khôngclaimformatpasstrướcrerun.
+04/12 ERR-080: release backend build/export và Ollama image pull đồng thời gặp memory pressure; PowerShell CoreCLR HRESULT0x8007000E, docker pull unexpected EOF, backend build exit lỗi ở unpack. Không reset Docker/volume hoặc lặp tải model song song. Chuyển cmd đọc log, lệnh Python inline ghi log lỗi quote (ERR-017), dùng apply_patch trực tiếp. Chờ bộ nhớ phục hồi rồi build lại từ cache riêng; chưa claim Docker/model pass. Evidence docs/verification/khub-accept-4c65eed6/result.json.
+
+04/12 ERR-026/080: retry riêng backend build thành công; frontend tsc qua, Vite transforming thì BuildKit rpc EOF, DockerVM khởi động lại lúc18:31:38UTC và container hiện hữu tự restart. Host có memorypressure trước lỗi nhưng chưa có kernelOOM proof. Không reset/đổi WSL/OS. Thêm Dockerfile buildarg NODE_HEAP_MB giữ default4096, runner local riêng2048 để giới hạn peak; thử lại từ cache sau engine sẵn sàng, không đồng thời model/test. npmci vẫn báo4vulnerabilities theo ERR119, chưa coi image sạch security scan. Patch đầu không khớp line đãformat nên atomic reject, đãđọc lại source trước sửa.
+
+04/12 ERR-026: local heap2048 vẫn BuildKit rpcEOF khi Vite transforming, không chứng minh giới hạnheap sửa được VMrestart. Không lặp Docker frontendcompile lần nữa cùng điều kiện. Chuyển compile frontend bằng Nodehost, sau đó đóng gói nginx từ dist có manifest/checksum và kiểm cleanruntime riêng; sẽ ghi rõ hostcompile so với containercompile. Không thay giới hạn hệ điều hành hay dừng container hiện hữu.
+
+
+04/12 ERR-017 security fix: Python read_text thiếu encoding trên Windows gây UnicodeDecodeError trước mutation; dùng UTF-8 tường minh. Ruff exit0 sau lệnh lỗi không chứng nhận patch đã áp dụng.
+
+04/12 ERR-137 đang xác nhận bản sửa: hash_password dùng chung semaphore4 với verify_password; tất cả runtime HTTP call sites chuyển sang wrapper, giữ Argon2 và bootstrap/seed độc lập.
+04/12 ERR-138 đang xác nhận: nhân viên/catalog/management/organizations/payroll/KPI/voucher chuyển icontains(autoescape=True), query vẫn bound và scope cũ.
+
+## ERR-141 Đăng ký owner tiết lộ email tồn tại trước xác minh —04/12/2026
+Trạng thái: đang kiểm chứng sửa. Source start trả409 trước gửi mã cho email đã tồn tại. Bỏ check sớm, mọi email hợp lệ đi cùng flow cooldown/hash/gửi mã thật; check tài khoản vẫn giữ sau OTP đúng trong verify, không tự login/reset/thay account. Không gửi email thật trong test. Regression xác nhận cùng201/envelope và409 chỉ sau mã đúng.
+04/12 ERR-080 hostcompile: PowerShell mới OutOfMemoryException trong Newtonsoft.Json khi khởi động; không phải security policy sản phẩm. Đã hỏi người dùng giải phóng RAM, dừng riêng NodeVitePID31376 do task khởi tạo để tránh thêm pressure; không đóng ứng dụng/container/DB khác, không đổi paging/OSconfig. Không ghi buildpass. Chờ tài nguyên rồi tiếp nghiệmthu đã chuẩn bị.
+
+
+04/12 security hardening PostgreSQL runner hiện báo E/F trước cuối suite; đang lấy traceback, chưa xác minh nguyên nhân/chưa claimpass. Command .venv\Scripts\python.exe .run/security-hardening-runner.py; DB riêng khub_security_audit_20261204_test.
+
+## ERR-142 Test semaphore patch phương thức Argon2 read-only —04/12/2026
+Runner32pass1fail1skip2errors: test mới monkeypatch hasher.hash gây AttributeError cả call/teardown. Đổi patch module security.hasher bằng test double, không sửa Argon2. Một fixture privatefile login401 chưa xác minh nguyên nhân; rerun độc lập, không gọi là lỗi SQL/scope.
+
+04/12 ERR-142 resolved: test double thay Argon2 read-only patch; rerun -k hash_and_verify/department_file_access 2passed. Redis cô lập runner `python .run/security-real-redis.py`: 1passed6.05s, ACL/config-deny và shared atomic window đạt; container test tự xóa, không đụng camoc-redis-1.
+## ERR-143 Đổi project Docker: compose create không hỗ trợ --no-deps —04/12/2026
+
+scripts/rename-docker-project.py đã backup, copy volume, so số dòng bảng và đưa2APIkhub healthy; dừng ở create web/migrate vì unknown flag --no-deps. Container cũ vẫn giữ stopped, không mất dữ liệu. Bỏflag với create, tiếp từ checkpoint hiện tại (không chạy lại copy volume/khởi tạo). Dùng up --no-deps khi cần; không coi create nhưup.
+
+04/12 đổi tên DB/role: ERR017 PowerShell nested shell SQLquote lỗi trước query; chuyển Python subprocess argumentlist, không coi shell exit0 sau các lệnh khác là SQLpass. Source .dockerignore chỉ loại.env chưa loại.env.*, bổ sung pattern trước tạo.env.docker để secret local không vào buildcontext. Không in credential, không sửa RAG.
+
+## ERR-144 Restore check sau recreate mất file /tmp —04/12/2026
+
+Sau rename DB/role và recreate DBcontainer, verify-khub-sync.py pg_restore báo không có /tmp/khub-before-sync.dump vì /tmp nằm ở containercũ. Backupcustom đã copy ra host trước thao tác vẫn còn. Copy lại đúng backuphost vào container mới rồi restore databasecheck riêng; không reset/restoređèkhub, không coi là mất dữ liệu volume.
+
+04/12 ERR-144 resolved: copybackuphost vào container mới, restorekhub_pre_sync_check exit0; hashID/login/passwordhashusers khớpDBđãmigrate,khôngin dữliệucánhân. Nghiệmthu DB/rolecamocđãđổi sangkhub, migration0065và2APIhealthy. Composeenv_file dùng!override đểkhôngmergenhầm.envnative; restart+healthpass. ERR143/144khôngcònlỗiruntime;42bảngkhônggiảmdòng,nginx-tpass,120assetchecksumvàbrowser1440/390pass.41PGtestsngoàiRAGpass196.05s/2dependencywarnings.
+
+04/12 kiểm traBSSID/GPS: ERR017 tra cứu file iOS KHubViewController.swift khôngtồn tại; rg tìm đúngKHubBridgeViewController nằm trongKHubWifiPlugin.swift, khôngphải thiếu đăng kýplugin. ĐãđọcJava/Swift/TS/backend, khôngthayđổilogicnative hoặcRAG.
+
+04/12 ERR017 kiểmtraBSSID/GPS: dò native-wifi.test.ts khôngtồn tại, chuyểnrg--files vàsuitebackendtest_attendance_device.pyhiệnhữu.7testPGpass38.40s,khôngcoilànativehardwarepass.
+
+
+04/12 RAG scope: rà soát xác nhận corpus project.md còn stack/chi tiết kỹ thuật và loader glob mọiMarkdown, trái phạmvi mới userchốt. Đã thay bằng hướngdẫnuser và allowlistproject.md; test filecanary/ngoàiphạmvi/modelmock đangchạy. Không nguồn bí mật đãđượcpháthiện trong corpus cũ; không gọi đây là bằngchứngđãròrỉ.
+
+04/12 AI provider correction: user xácnhận nhầm Grok/Groq. Đãđổi tíchhợp xAI sang Groq officialendpoint/biếnGROQ, khôngcopykeyxAI quaGroq. Testsendpointassert và failoverđangchạy. Đây là chỉnhscope theo xácnhận, khôngbằngchứng APIcredentiallỗi hay đãgửidữliệusainơi.
+
+## ERR-145 Gemini smoke một lượt fallback —04/12/2026
+User chạy configure-khub-ai --dual --smoke: saved rồi online_verifiedfalse3requests. Artifact xác nhận lượt1fallback4.248s, lượt2/3onlinegemini1.85/1.60s. Nguyênnhânchưaxácminh, khôngquykey/modelhỏng; helperdừngtrướcthửGroq. Đangchẩnđoánsynthetic chỉtype/status khôngbody/key.
+
+ERR-145 cậpnhật: Groq real synthetic smoke3/3online, hardvalid/inputunchangedtrue (ai-smoke-groq-recheck.json). Gemini recheckchưađạttoànbộ; diagnostic1request sau logger type/statussafe lạionline. Khôngtáihiệnđượcnguyênnhânfallbackbanđầu; chưaquytimeout/quota. Helper sửa luônkiểmtracả2bên dùbênđầufail, tổngexit1nếubấtkỳsmokefail. ai.py logging chỉprovider/type/status, khôngexceptionbody/credentials. Khôngrestart/deploy hoặc sửaAPIkey.
+
+ERR145 runtimeprobe: helper.run chưa thêmworkspace vàosys.path gây ModuleNotFoundErrorbackend trướcgọiprovider; sửađườngdẫnroot,khônglỗisảnphẩm. Recreate2APIlocalđãxong,khôngmigration/DBmutation.
+
+ERR145 xácnhậnruntime: Gemini3diagnosticHTTP200stop/schemafull/online; mỗi2APIlocal gọiGemini/Groq4/4online. 2APIhealthy health200anonymousme401. Khôngtáihiệnfallbackcũ,chưaxácminhnguyênnhân. Logsafeprovider/status/typeđãchạytrongimageAPI; khônghạvalidation hoặc retryvôhạnđểchefail. Evidence ai-runtime-2026-12-04/results.json.
+
+04/12 local5173: HTTPnative8000healthtimeout2s,5173chưalắngnghe,8080health200. Khôngkillprocess8000/chưaquy firewall. BổsungwebDockerpublishloopback5173 vàdevelopmentorigins chínhxác,giữ8080;khôngđổiVPS.
+
+04/12 local5173 initialprobeWinError10061 trướcwebstart: composecònchờAPIhealth,khôngcoiportconfigfail. TiếptụckhiwebStartedrồikiểmHTTP.
+
+## ERR-146 Đổi5173sangDockerlàmkhôngđăngnhậptàikhoảnnative —04/12/2026
+Xácminh readonly: owner useryêucầu cóactiveownertrongDBnative,khôngcóDocker. Do agentmap5173Docker thaydatasource cũ. Sửa trả5173Vite/native,khôngcopyuser/resetpassword; giữDocker8080. Backendnativehếtđápứng đangkhôiphục,xácminhprocessuvicorntrướcstop.
+
+ERR146 tiếp: nativehelperbind8000WinError10048,cổngđãcóbackendkhácchạy; khôngkilltiếp. Probe8000health200 và5173proxyhealth200,Vite5173ready. Processsessionprobeoldkhôngcònsauđổilượt,khôngdùnglàmexitpass. ChưaxácminhAIconfigcủaprocessnativehiệnhành.
+
+04/12 chat actions ERR084: RuffworkerE402 importđặtsaufunction; chuyểnimportđầufile,rerun. Backendchat hiệnchỉtextkhôngattachment/poll/reminder làgaptheoyêucầumới,đangbổsung0066/quyền/idempotency.
+
+04/12 chat actions PG báo1Fđanglấytrace; codeinspectionthấy replaypollloạivotesởexistingnhưngchưaloạipayload. Sửaso2bênđềuloạivoteschỉsosánhdefinition; chưaclaimPGpass. ERR017đọcworkspace.tsxkhôngtồntại,khôngsửafileđó.
+
+04/12 chatreferencebrowser selectorTạonhóm sai nhãn thậtTạonhómmới; sửa verifier,không sửaUI đểkhớptest. PG11passed90.04s saufixreplaypoll; formattingCSSwholefileđãtrảprefixcũgiữscopeappend.
+
+04/12 chatbrowser debugger bodyempty/pageerror Cannot access lazy before initialization trướcgroupUI. Đanglấystack,khôngclaimselectorhoặcchatUIlỗi; typecheckpasskhôngthaybrowserpass.
+
+## ERR-147 Vite App lazy trước import gây trang trắng —04/12/2026
+StackApp.tsx19 xácnhận ProjectKnowledge lazyconstđặttrướcreactimport trongworktreeRAG, ViteimportrewritegâyTDZ. Dờiconstsauimports,khôngđổiRAGscope; lỗiđộclậptrướcrenderchat. FixlocalAppkhônggomtoànRAGvàocommitchat. Đangrerunbrowser.
+
+04/12 checkoutverifier cũpasskeybuttonnằmtrongdisclosureThiếtlậpđóng; mởdisclosuretrướcclick,khôngđổiUXhiệncó. Chatbrowser1440/390pass,đangvisualcheckvàrunnạireceipt.
+
+04/12 hồ sơ ERR017: positionalglob PersonalProfile*/locale* vàaccount_profile.py đoán khôngcó. Dùng rg --files/rg endpoint xácnhận profiles.py chứa accountprofile. Không mutation từlệnhlỗi.
 
 ## ERR-148 Retry bình chọn sau vote trả409 —04/12/2026
 PGchat suite đầu10pass1fail: retryclient_key sau vote bị409 vì chỉloạivoteschỉởpayloadexisting, vẫnso với votes{}củapayloadrequest. Sửa so definition ởcả2bên bỏvotes, giữidempotency cho nội dung khác. Rerun chat+mobile11passed90.04s; chat+attendance gồmPDF/singlegroup11passed87.35s. Khôngnớiquyềnscope. Browser fixture group/text/attachment/poll/reminder1440/390pass. Tránh so state cóthểthayđổivớipayload tạo banđầu.
+
+04/12 hồ sơ identity: Ruff F401 sqlalchemy.select dư trong test mới; bỏ import trướcchạyPG. Khôngđổiquyềnsảnphẩm.
 
 04/12/2026 ERR-017 tái diễn trong task ba thao tác nhân viên: rg với đường dẫn Employees* lỗi123; ghi EmployeeActions/CSS dùng prefix frontend trong cwd frontend không tìm thấy đường dẫn. Chưa ghi được file ở lần lỗi; đã dùng đường dẫn tuyệt đối và apply_patch đúng root, các file tạo thành công. Tránh lặp: inventory bằng rg --files và xác nhận cwd trước ghi.
 
 ## ERR-146 Escape lịch đóng luôn form hồ sơ —04/12/2026
 Browserprofile-reference chọn leapday thànhcông nhưngEscape lịch làm Radix đóngparentmodal do handlerdocument chạytrướcReact. SửaModal chặnparentdismiss khi cóDateInput data-date-open, DateInput vẫn xửlýEscape đónglịch/trảfocus. Đangrerun fixture; khôngbỏassert giữform.
 04/12/2026 ERR-017 task thao tác nhân viên: apply patch chọn lọc vào index riêng lỗi context ERROR-PLAYBOOK do HEAD đã có commit chat trong lúc workspace chứa thay đổi khác. Đã dựng phần bổ sung task trên nội dung HEAD cho docs, giữ delta source riêng; diff --cached --check exit0. Không reset hoặc đưa thay đổi ngoài task vào commit.
+
+04/12 hồ sơ ERR092 táidiễn Get-Content frontend/src/App.tsx khicwdfrontend, sửađọcroot; ERR017 OwnerWifiGate.tsx đoánkhôngcó, đọc fixtuređãcó/routeApp đúngtrước kiểm fullshell. KhôngthayAPI vì lệnhtra cứulỗi.
+
+04/12 hồ sơ fullshellfixture: accountprofile vàidentitymodal hiểnthị/chụpảnhđúng; routeemployees khôngthấy nútSửa trong60s. Đangthêm diagnosticurl/body/pageerrors, chưaxácminhnguyênnhân; khôngcoiđây làfullshellpass.
+
+04/12 fullshell hồ sơ nguyênnhânxácminh: taskdirectory khác đãcommit29e5c1a đổi aria-label Sửa→Thông tin chi tiết; DOM córow/khôngpageerror, verifier cònlabelcũ. Sửaverifier đúnglabelhiệncó, giữ cảluồngChi tiếtvàEmployeeActions.onEdit→trangprofilechung. Khôngđổiquyềnhayfakebuttonđểpass.
+
+04/12 ERR092 hồsơ scriptrootchạycwdfrontend FileNotFound trướcghiFile; chạylại bằngpathabsoluteD:/KLTN, formatterđúngcwdfrontend. Khôngghiđèfilekhác.
+
+04/12 RAGactivation: autoreview chặn command stop/relaunch backend và commandlaunchbackendriêng; khôngthựcthi,khôngđổiproxy. Tiếptụctest/code, runtimecầnuserrestart.
+
+04/12 ERR092 bổsung helperPersonalProfileEditor dùngrelativefrontend trongcwdfrontend trướcghi; bỏhelper vàdùngapply_patchabsolute, formatterđúngcwdfrontend. Khônglặplạishellpathđoán.
+
+ERR146/RAG local WinError10048 userrepro: scriptcũfixed8000trùngbackendcũ. Sửascriptdefault8001/tìmporttrốngđến8100 vàsyncViteproxyquađúngsetting,khôngkillprocess/khôngđổiDB. Chờuserrunscriptđểruntimeverify.
+
+04/12 hồsơ thao tácapply_patch callbackkhôngkhớpformatJSXđãđọcsauformatter, patchtừchốikhôngghifile; đọcđúngđoạn rồi sửagọinoteChấmcôngvềsectionmetadata, khôngmởnhầmformlương. Khôngđổipolicychấmcông.
+
+04/12 ERR146 resolved: scopedbrowser1590/390×owner/employee pass leapday/Escape giữparentform; fullshell1920/390pass/noerrors. PG10passed46.66s vàsectionregression1passed5.66s; ảnhprivatekhôngmất khi basic/noteupdate. ERR081 PrettierPersonalProfile sauremovalarrayline báoformat; --write --end-of-line auto rồi13filecheckpass. Khôngclaim100%pixelperfect hoặcchuyểnchinhánhđãhỗtrợ.
+
+- ERR-088 tai dien 04/12/2026 khi chuan bi push: git diff --check bao CRLF la trailing whitespace; dung git -c core.whitespace=cr-at-eol diff --check de kiem tra, khong doi newline source.

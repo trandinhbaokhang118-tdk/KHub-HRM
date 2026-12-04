@@ -153,7 +153,11 @@ export function Modal({
           {...(description === null ? { "aria-describedby": undefined } : {})}
           className={`modal ${wide ? "wide" : ""} ${className}`.trim()}
           onEscapeKeyDown={(event) => {
-            if (!dismissible || document.querySelector("select:open"))
+            if (
+              !dismissible ||
+              document.querySelector("select:open") ||
+              contentRef.current?.querySelector('[data-date-open="true"]')
+            )
               event.preventDefault();
           }}
           onInteractOutside={(event) => {

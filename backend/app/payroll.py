@@ -518,7 +518,7 @@ def payroll_list(
         )
     if q.strip():
         stmt = stmt.join(m.Employee, m.Employee.id == m.Payroll.employee_id).where(
-            m.Employee.name.ilike("%" + q.strip() + "%")
+            m.Employee.name.icontains(q.strip(), autoescape=True)
         )
     if status != "all":
         stmt = stmt.where(m.Payroll.status == status)

@@ -1,0 +1,24 @@
+# Hỏi đáp dự án local và nghiệm thu lõi —04/12/2026
+
+Theo yêu cầu trực tiếp hoàn tất4nhóm code và giải thích tiếp: AI cần hỏi tài liệu dự án bằng RAG, không bắt buộc API bên ngoài. Thay cổng optional cũ bằng lát cắt local được ủy quyền này; AI gợi ý nhân viên vẫn riêng theo tờ nhiệm vụ.
+
+## Acceptance
+
+1. T07/T10: gợi ý chỉ shortlist hợp lệ, không sửa lịch; kiểm tra lại quyền/snapshot sau model I/O.30case synthetic chia10dev/20holdout, không gọi baseline là model.
+2. X01: corpus hướng dẫn KHub đóng gói được duyệt, chunk có heading/source/checksum, retrieval keyword và optional embedding local cùng model, local generation JSON citation được kiểm tra. Thiếu model trả sources_only; không có nguồn trả no_evidence. Không lấy .env, source tùy ý, tài liệu tenant hoặc ảnh RAG làm nội quy. Không upload riêng tư hoặc fine-tune.
+3. T11: PostgreSQL mới riêng, journey đăng ký→AI→manual→CP-SAT→apply→publish→swap→report, actor/scope/version/race/exclusion.
+4. Docker project/volume mới: build bản hiện tại, migrate DBtrống/lặp idempotent, API/web/worker/Redis, đăng nhập synthetic, pg_dump/restore DBkhác và so checksum mọi bảng; không xóa/reset/deploy môi trường hiện hữu.
+
+## File dự kiến
+
+backend/app/ai.py/api.py/authorization.py, project_knowledge.py và corpus backend/knowledge; frontend page/route/support link/types; tests acceptance và scripts evaluate_ai/run-core-acceptance/verify-release. Không migration vì không thêm bảng; index local tái tạo từ corpus đóng gói. Deployment runtime/model local là kiểm chứng riêng, không mặc định đã chạy vì có adapter.
+
+## Nguồn kỹ thuật
+
+Đã đọc đủ10ảnh gốc RAG: chia đoạn, embedding, tìm kiếm, ghép context, trích nguồn và đo retrieval/generation riêng. API local theo https://docs.ollama.com/api/chat và https://docs.ollama.com/api/embed. Corpus là tài liệu sản phẩm được soạn riêng, không tự nạp toàn repo hoặc bí mật.
+
+## Phạm vi người dùng chốt —04/12/2026
+Chỉ corpus hướng dẫn chức năng/công dụng/thao tác/quy trình/chính sách được công bố. Không đưa kiến trúc, công nghệ nội bộ, API/config/source/log/secret, dữ liệu khách hàng hoặc hồ sơ/lương vào RAG. APPROVED_FILES chỉ project.md; thêm Markdown bất kỳ vào thư mục không tự được ingest. Không có DB/file tools; câu hỏi kỹ thuật/riêng tư nhận từ chối trước retrieval/model. Guard từ khóa chỉ hỗ trợ phản hồi UX, không phải chứng nhận chống injection100%; an toàn nguồn dựa vào allowlist và corpus được review. Prompt/citation không chứng minh nội dung sinh đúng; cần đo model thật. Phạm vi mới thay nội dung kỹ thuật cũ; chưa deploy VPS.
+
+## AI API KHub theo yêu cầu mới —04/12/2026
+Tùy chỉnh SYSTEM_PROMPT candidate-order-v3 bằng chính sách phân công hiệncó, strictschema vàtestpayloadgiảdanh. Tài liệu docs/operations/KHUB-AI-API.md chỉ dành dev/vậnhành, không corpusRAG. Khôngfine-tuning/khôngprovideronline trước cấuhìnhvàsmokethật.

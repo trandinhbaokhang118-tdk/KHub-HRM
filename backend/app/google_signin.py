@@ -3,7 +3,7 @@
 import secrets
 from sqlalchemy import select, func
 from . import models as m, services as svc
-from .security import hasher
+from .security import hash_password
 from .owner_email_verification import lock_email
 from .authorization import permits_employee
 
@@ -81,7 +81,7 @@ def resolve_user(db, claims):
             user = m.User(
                 branch_id=branch.id,
                 login=email,
-                password_hash=hasher.hash(secrets.token_urlsafe(48)),
+                password_hash=hash_password(secrets.token_urlsafe(48)),
                 role="employee",
                 name=emp.name,
             )
@@ -101,7 +101,7 @@ def resolve_user(db, claims):
                 return None
             from .api import provision_owner
 
-            user = provision_owner(db, email, hasher.hash(secrets.token_urlsafe(48)))
+            user = provision_owner(db, email, hash_password(secrets.token_urlsafe(48)))
     db.add(m.GoogleIdentity(subject=claims["sub"], user_id=user.id, email=email))
     db.flush()
     svc.audit(db, user, "google.email.signin", user.id)

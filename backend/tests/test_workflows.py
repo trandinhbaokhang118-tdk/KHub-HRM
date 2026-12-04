@@ -345,8 +345,13 @@ def test_availability_deadline_registration_and_revision(fixture):
     )
     assert (
         post(alice, "/shifts/" + fixture["shifts"][1] + "/registrations/me").status_code
-        == 422
+        == 200
     )
+    # Direct shift selection also declares availability (employee-app requirement).
+    availability = alice.get(
+        "/api/v1/periods/" + fixture["period"] + "/availability"
+    ).json()
+    assert availability
     rev = manager.get("/api/v1/me").json()["branch"]["revision"]
     assert (
         manager.patch(

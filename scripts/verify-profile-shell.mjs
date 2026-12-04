@@ -1,0 +1,36 @@
+import { createRequire } from 'node:module';
+import fs from 'node:fs/promises';
+const require=createRequire(new URL('../frontend/package.json',import.meta.url));
+const {chromium,expect}=require('@playwright/test');
+const out='docs/verification/profile-reference-2026-12-04';await fs.mkdir(out,{recursive:true});
+const browser=await chromium.launch({channel:'msedge',headless:true});const results=[];
+try {for(const width of [1920,390]){
+ const page=await browser.newPage({viewport:{width,height:950},reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const personal={last_name:'Nguyễn',first_name:'Nhân viên fixture',email:'employee@example.test',phone:'0900000000',birth_date:'2000-01-01',gender:'Chưa cung cấp',province:'Tỉnh fixture',ward:'Phường fixture',address:'Địa chỉ fixture',join_date:'2026-01-01',work_form:'FULLTIME',official_salary:0};
+ const employee={id:'employee-1',name:'Nguyễn Nhân viên fixture',code:'NV-FIXTURE',position:'Phục vụ',position_id:'position-1',department_id:'dept-1',department_name:'Bộ phận fixture',active:true,version:1,employment_status:'permanent',weekly_minutes:2400,target_minutes:1920,skills:[],personal};
+ await page.route('**/api/**',async route=>{const path=new URL(route.request().url()).pathname.replace('/api/v1','');let body=[];
+  if(path==='/auth/refresh')body={access_token:'fixture'};
+  else if(path==='/me')body={id:'owner-1',name:'Chủ fixture',login:'owner@example.test',role:'owner',can_manage_branch:true,mfa_enabled:true,mfa_verified:true,branch:{id:'branch-1',name:'KHub fixture',revision:1}};
+  else if(path==='/branches')body=[{id:'branch-1',name:'KHub fixture',active:true,wifi_configured:true}];
+  else if(path==='/account/profile')body={personal:{...personal,last_name:'Chủ',first_name:'cơ sở fixture',email:'owner@example.test'},version:1,identity_front_saved:false,identity_back_saved:false};
+  else if(path==='/account/profile-history')body={items:[],total:0};
+  else if(path==='/employees')body={items:[employee],total:1};
+  else if(path==='/employee-records/employee-1')body=employee;
+  else if(path==='/employees/employee-1/profile-history')body=[];
+  else if(path==='/departments')body=[{id:'dept-1',name:'Bộ phận fixture',active:true}];
+  else if(path==='/catalog')body={items:[{id:'position-1',name:'Phục vụ',active:true}],total:1};
+  else if(path==='/account/identity'||path==='/employee-records/employee-1/identity')body={version:1,identity_type:'cccd',identity_number:'',identity_date:'',front:null,back:null};
+  else if(path.startsWith('/approvals'))body={items:[],total:0,counts:{},category_counts:{}};
+  else if(path.includes('conversations'))body={items:[],total:0};
+  else if(path==='/mobile/message-unread')body={count:0};
+  await route.fulfill({json:body});
+ });
+ await page.goto('http://127.0.0.1:5193/account/profile',{waitUntil:'domcontentloaded',timeout:60000});await expect(page.getByRole('heading',{name:'Chủ cơ sở fixture',exact:true})).toBeVisible({timeout:60000});
+ await page.screenshot({path:`${out}/shell-own-${width}.png`,fullPage:true});
+ await page.getByRole('button',{name:'Bổ sung giấy tờ',exact:true}).click();await expect(page.getByRole('dialog',{name:'Giấy tờ tùy thân'})).toBeVisible();await page.screenshot({path:`${out}/shell-identity-${width}.png`});await page.getByRole('button',{name:'Quay lại',exact:true}).click();
+ await page.goto('http://127.0.0.1:5193/employees',{waitUntil:'domcontentloaded',timeout:60000});try{await page.getByRole('button',{name:'Thông tin chi tiết Nguyễn Nhân viên fixture',exact:true}).click({timeout:30000});}catch(e){await page.screenshot({path:`${out}/shell-error-${width}.png`,fullPage:true});console.log(JSON.stringify({url:page.url(),errors,body:await page.locator('body').innerText()}));throw e;}await expect(page.getByRole('heading',{name:'Nguyễn Nhân viên fixture',exact:true})).toBeVisible();await expect(page.getByText('employee@example.test',{exact:true}).first()).toBeVisible();
+ await page.screenshot({path:`${out}/shell-employee-${width}.png`,fullPage:true});
+ await page.getByRole('button',{name:'Danh sách nhân viên',exact:true}).click();await page.getByRole('button',{name:'Thao tác khác với Nguyễn Nhân viên fixture',exact:true}).click();await page.getByRole('button',{name:'Thay đổi chức vụ',exact:true}).click();await expect(page.getByRole('heading',{name:'Nguyễn Nhân viên fixture',exact:true})).toBeVisible();
+ const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);expect(overflow).toBe(false);expect(errors).toEqual([]);results.push({width,ownerProfile:true,identityDialog:true,directoryEditToDetails:true,noOverflow:true,errors});await page.close();
+}}finally{await browser.close();}
+await fs.writeFile(`${out}/shell-results.json`,JSON.stringify(results,null,2));console.log(JSON.stringify(results));

@@ -1,5 +1,9 @@
 # Triển khai và khôi phục
 
+## Cập nhật04/12/2026
+
+Vận hành Dockerlocal hiện hành theo [DOCKER-LOCAL.md](../operations/DOCKER-LOCAL.md): DB/roles/projectkhub và schema0065, có.env.dockerriêng. Các ghi chú05/10 và lệnh khởi tạo trong tài liệu này là baselinecho môi trườngmới, không dùng bootstrap/seed hoặc root.envnative để ghiđèDockerhiện hữu. Kết quảcleanstart/restorevàdomainVPS cóevidence trongSTATUS, không còn mặc định môi trườngDockerchưahoạtđộng. Lượt04/12chỉđồngbộlocal, khôngđổicấu hìnhVPS.
+
 Gói Compose đã cấu hình; phải vượt qua clean-start trên máy Docker hoạt động trước vận hành. Ngày 05/10/2026 máy hiện tại lỗi Docker Inference manager, nên chưa có bằng chứng container chạy. Kiểm thử thực dùng PostgreSQL 17.11 native và server local.
 
 ## Chuẩn bị môi trường

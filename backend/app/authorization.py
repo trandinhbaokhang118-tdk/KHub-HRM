@@ -370,6 +370,8 @@ def route_policy(method, path):
         return Policy(personal=True)
     if p.startswith("/hr-reports/"):
         return Policy(("reports.read",))
+    if p == "/project-knowledge/query" and method == "POST":
+        return Policy(personal=True)
     # Owner-only and future endpoints fail closed for all employee grants.
     return Policy(("__owner_only__",))
 

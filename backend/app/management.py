@@ -39,12 +39,11 @@ def managements(
         )
     )
     if search:
-        term = "%" + search.replace("%", r"\%").replace("_", r"\_") + "%"
         stmt = stmt.where(
             or_(
-                m.Employee.name.ilike(term),
-                m.Employee.code.ilike(term),
-                m.Branch.name.ilike(term),
+                m.Employee.name.icontains(search, autoescape=True),
+                m.Employee.code.icontains(search, autoescape=True),
+                m.Branch.name.icontains(search, autoescape=True),
             )
         )
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))

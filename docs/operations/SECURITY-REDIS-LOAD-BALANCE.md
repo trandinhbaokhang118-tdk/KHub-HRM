@@ -41,3 +41,8 @@ Mỗi connection runtime có DB_STATEMENT_TIMEOUT_MS=30000, DB_LOCK_TIMEOUT_MS=5
 
 SQL timeout/connection error/pool exhaustion trả503/Retry-After5, transaction rollback. Tải lại trạng thái trước thử lại mutation;503 hoặc client timeout không đảm bảo request chưa commit. Frontend không tự replay do timeout/429; giữ idempotency key của nghiệp vụ hỗ trợ retry. Client API timeout30s/refresh15s;429 có số giây chờ từ server.
 
+
+## Hardening input và mật khẩu —04/12/2026
+Runtime HTTP dùng hash_password/verify_password chung BoundedSemaphore(4) mỗi process. Khi hết slot trả503/Retry-After1, không giảm tham số Argon2; luôn trả slot trong finally kể cả hashing lỗi. Với2API singleworker tối đa8tácvụ Argon2, cần tính lại ngân sách nếu tăng worker/replica; đây không phải giới hạn toàn cluster. Bootstrap/seed không phải request HTTP.
+Các search nhân viên/catalog/quản lý/organization/payroll/KPI/voucher dùng SQLAlchemy icontains(autoescape=True), không dùng ký tự nhập làm wildcard. Scope/quyền/pagination giữ nguyên. Các search đã autoescape hoặc escape đủ không đổi.
+Đăng ký owner không trả email tồn tại trước kiểm OTP; vẫn gửi mã thật/cooldown/hạn mức và kiểm trùng sau mã đúng, không tạo account trùng hay đăng nhập account cũ. Email test dùng SMTP fixture. Không gọi các sửa này là nghiệm thu chống DDoS production.

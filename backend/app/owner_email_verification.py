@@ -12,7 +12,7 @@ from pydantic import Field
 from sqlalchemy import select, text, func
 from . import models as m, schemas as s
 from .db import get_db
-from .security import hasher, hash_token
+from .security import hash_password, hash_token
 from .config import SECRET
 from .employee_mail import settings, smtp_send
 from .rate_limit import auth_limit
@@ -89,8 +89,6 @@ def start(data, request, db):
     origin_check(request)
     auth_limit(request, "owner-email-start", data.login)
     lock_email(db, data.login)
-    if db.scalar(select(m.User.id).where(func.lower(m.User.login) == data.login)):
-        raise HTTPException(409, "Email đã được sử dụng. Vui lòng đăng nhập.")
     now = m.now()
     row = db.scalar(
         select(m.OwnerEmailVerification)
@@ -107,7 +105,7 @@ def start(data, request, db):
     raw = secrets.token_urlsafe(32)
     code = f"{secrets.randbelow(1000000):06d}"
     hashed = hash_token(raw)
-    password = hasher.hash(data.password)
+    password = hash_password(data.password)
     if not row:
         row = m.OwnerEmailVerification(
             email=data.login, started_at=now, sends=0, attempts=0

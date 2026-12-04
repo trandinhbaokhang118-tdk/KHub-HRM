@@ -17,6 +17,19 @@ dummy_hash = hasher.hash(secrets.token_urlsafe(24))
 password_slots = BoundedSemaphore(4)
 
 
+def hash_password(password):
+    if not password_slots.acquire(blocking=False):
+        raise HTTPException(
+            503,
+            "Xác thực đang bận. Vui lòng thử lại sau.",
+            headers={"Retry-After": "1"},
+        )
+    try:
+        return hasher.hash(password)
+    finally:
+        password_slots.release()
+
+
 def verify_password(encoded, password):
     if not password_slots.acquire(blocking=False):
         raise HTTPException(

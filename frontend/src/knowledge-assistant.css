@@ -1,0 +1,123 @@
+.khub-guide-widget {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 70;
+  font-family: inherit;
+}
+.khub-guide-trigger {
+  position: relative;
+  border: 2px solid white;
+  border-radius: 50%;
+  width: 58px;
+  height: 58px;
+  background: #d85825;
+  color: white;
+  box-shadow: 0 5px 24px #82401a40;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.khub-guide-trigger > span {
+  font-size: 30px;
+  font-weight: 800;
+}
+.khub-guide-trigger > svg {
+  position: absolute;
+  right: 5px;
+  bottom: 7px;
+}
+.khub-guide-trigger:focus-visible {
+  outline: 3px solid #197dc5;
+  outline-offset: 3px;
+}
+.khub-guide-panel {
+  position: absolute;
+  bottom: 72px;
+  right: 0;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  max-height: min(650px, calc(100dvh - 125px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e7e1db;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 16px 70px #172b4133;
+  overflow: hidden;
+}
+.khub-guide-panel > header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 14px;
+  background: #fff8f0;
+  border-bottom: 1px solid #f0e8df;
+}
+.khub-guide-mark {
+  display: grid;
+  place-items: center;
+  background: #d85825;
+  color: #fff;
+  font-weight: 800;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.khub-guide-panel > header > div {
+  flex: 1;
+}
+.khub-guide-panel small {
+  display: block;
+  font-size: 11px;
+  color: #81756c;
+  margin-top: 3px;
+}
+.khub-guide-panel > header > button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.khub-guide-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.khub-guide-body .card {
+  border: 0;
+  box-shadow: none !important;
+  margin: 0 !important;
+  padding: 16px !important;
+}
+.khub-guide-body h2 {
+  font-size: 18px;
+}
+.khub-guide-body p,
+.khub-guide-body summary {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.khub-guide-body textarea {
+  font-size: 14px;
+}
+.khub-guide-body details {
+  margin-top: 10px;
+}
+@media (max-width: 700px) {
+  .khub-guide-widget {
+    right: 14px;
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  .khub-guide-panel {
+    width: calc(100vw - 28px);
+    max-height: calc(100dvh - 205px);
+  }
+  .khub-guide-trigger {
+    width: 52px;
+    height: 52px;
+  }
+}
+body:has([role="dialog"][data-state="open"]) .khub-guide-widget {
+  visibility: hidden;
+}

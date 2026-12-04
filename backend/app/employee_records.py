@@ -236,7 +236,10 @@ def save(db, user, data, employee=None):
         data.level_id,
     )
     employee.employment_status = data.employment_status
-    personal = data.personal.model_dump(mode="json")
+    personal = {
+        **(employee.profile_data or {}),
+        **data.personal.model_dump(mode="json"),
+    }
     for key in ("identity_front", "identity_back"):
         value = getattr(data, key)
         if value:
@@ -585,7 +588,18 @@ def commit(data: ImportFile, user=Depends(owner), db=Depends(get_db)):
 @router.get("/{eid}")
 def detail(eid: str, user=Depends(owner), db=Depends(get_db)):
     employee = svc.scoped(db, m.Employee, eid, user.branch_id)
-    return {**svc.employee_dict(db, employee), "personal": employee.profile_data}
+    return {
+        **svc.employee_dict(db, employee),
+        "personal": {
+            k: v
+            for k, v in (employee.profile_data or {}).items()
+            if k not in ("identity_front", "identity_back")
+        },
+        "identity_front_saved": bool(
+            (employee.profile_data or {}).get("identity_front")
+        ),
+        "identity_back_saved": bool((employee.profile_data or {}).get("identity_back")),
+    }
 
 
 @router.put("/{eid}")

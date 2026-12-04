@@ -1,5 +1,7 @@
 # Kế hoạch khóa luận quản lý nhân viên F&B
 
+[Hỏi đáp dự án local và nghiệm thu lõi](49-PROJECT-KNOWLEDGE-ACCEPTANCE.md): yêu cầu04/12 hoàn tất AI, đánh giá, PostgreSQL và Docker; RAG theo10ảnh nguồn, trạng thái thực và giới hạn model trong STATUS.
+
 [Hoàn thiện chức năng còn thiếu và hướng dẫn thủ công](35-COMPLETE-REMAINING-HRM.md): B01–B07, kết quả thực tế trong STATUS; dịch vụ và thiết bị thật nghiệm thu riêng.
 
 [Phân quyền và hoàn thiện từng trang](34-STRICT-PERMISSIONS-PAGE-COMPLETENESS.md): gate tuần tự A01–A14 theo yêu cầu18/11; trạng thái thực trong STATUS.
@@ -108,4 +110,8 @@ Trong 05–09/10: xác minh yêu cầu với GVHD, khảo sát 1–2 cơ sở n�
 
 [Danh mục Chức vụ theo ảnh](48-POSITIONS-CATALOG.md): bảng/form/mẫu quyền CMS, logic CRUD/lọc/phân trang và giữ quyền hồ sơ độc lập; kết quả trong STATUS.
 
+[AI API KHub — tài liệu tích hợp](../docs/operations/KHUB-AI-API.md): system prompt gợi ý nhân viên theo luật KHub, contract JSON/validation, dữ liệu giả danh; độc lập RAG hướng dẫn và không phải fine-tuning. Kết quả kiểm chứng ở STATUS.
+
 [Nhóm chat, tác vụ và kết quả chấm công](50-CHAT-ACTIONS-ATTENDANCE-RECEIPT.md): ba ảnh tham chiếu04/12, migration0066, quyền tệp/bình chọn/nhắc hẹn và kiểm chứng responsive.
+
+[Hồ sơ cá nhân và giấy tờ theo ảnh](51-PROFILE-DETAIL-IDENTITY-DATES.md): trang chi tiết chung, CCCD/hộ chiếu riêng tư và DateInput gõ/chọn nhanh; kiểm chứng trong STATUS.

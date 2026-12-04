@@ -84,7 +84,17 @@ def test_owner_is_created_only_after_email_verification(fixture, monkeypatch):
         ).status_code
         == 422
     )
-    assert begin(client).status_code == 409
+    existing = begin(client)
+    assert existing.status_code == 201
+    assert existing.json().keys() == data.keys()
+    assert (
+        post(
+            client,
+            "/auth/register-owner/verify",
+            {"challenge": existing.json()["challenge"], "code": code(messages)},
+        ).status_code
+        == 409
+    )
 
 
 def test_resend_cooldown_expiry_attempts_and_delivery_failure(fixture, monkeypatch):

@@ -1,3 +1,4 @@
+import { DateInput } from "../DateInput";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -221,9 +222,8 @@ export function EmployeeInvitationForm({
                 />
               </Field>
               <Field label="Ngày gia nhập công ty *">
-                <input
+                <DateInput
                   name="join_date"
-                  type="date"
                   required
                   defaultValue={new Date(Date.now() + 7 * 3600000)
                     .toISOString()

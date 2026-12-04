@@ -1,4 +1,6 @@
+import { KnowledgeAssistant } from "./KnowledgeAssistant";
 import { OwnerWifiSetupGate } from "./pages/AttendanceWifi";
+
 import { MessageUnreadBadge } from "./MessageUnreadBadge";
 import {
   ArrowLeft,
@@ -33,6 +35,11 @@ import {
 import { EmployeeBackButton } from "./EmployeeBackButton";
 import { MobileLiveNotices } from "./MobileLiveNotices";
 import { EmployeeRequestCenter } from "./pages/EmployeeRequestCenter";
+const ProjectKnowledge = lazy(() =>
+  import("./pages/ProjectKnowledge").then((m) => ({
+    default: m.ProjectKnowledge,
+  })),
+);
 const AccountSecurityPage = lazy(() =>
   import("./pages/AccountSecurity").then((m) => ({
     default: m.AccountSecurityPage,
@@ -1735,6 +1742,10 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                           )
                         }
                       />
+                      <Route
+                        path="/project-knowledge"
+                        element={<ProjectKnowledge />}
+                      />
                       <Route path="*" element={<AccessError />} />
                     </Routes>
                   )}
@@ -2052,6 +2063,9 @@ export default function App() {
         )}
       </PublicGateway>
       {authenticated && welcome && <WelcomeTransition />}
+      {authenticated && me.data && me.data.role !== "admin" && (
+        <KnowledgeAssistant key={me.data.id + me.data.branch.id} />
+      )}
       <ConnectionStatus />
     </BrowserRouter>
   );

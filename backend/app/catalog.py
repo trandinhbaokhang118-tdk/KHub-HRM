@@ -75,8 +75,7 @@ def entries(
     if active is not None:
         query = query.where(m.CatalogEntry.active == active)
     if q:
-        term = "%" + q.replace("%", r"\%").replace("_", r"\_") + "%"
-        query = query.where(m.CatalogEntry.name.ilike(term))
+        query = query.where(m.CatalogEntry.name.icontains(q, autoescape=True))
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     rows = db.scalars(
         query.order_by(

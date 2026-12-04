@@ -8,7 +8,7 @@ from sqlalchemy import select, func
 from . import models as m, services as svc
 from .db import get_db
 from .schemas import Schema
-from .security import actor, owner, hash_token, hasher
+from .security import actor, owner, hash_token, hash_password
 from .api import origin_check, tokens
 from .rate_limit import auth_limit
 from .admin_operations import platform_admin
@@ -65,11 +65,7 @@ def listing(
     if user.role == "owner":
         stmt = stmt.where(m.Organization.owner_id == user.id)
     if search:
-        stmt = stmt.where(
-            m.Organization.name.ilike(
-                "%" + search.replace("%", r"\%").replace("_", r"\_") + "%"
-            )
-        )
+        stmt = stmt.where(m.Organization.name.icontains(search, autoescape=True))
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     return {
         "items": [
@@ -103,7 +99,7 @@ def provision(data: Provision, user=Depends(platform_admin), db=Depends(get_db))
         role="owner",
         name=data.owner_name,
         login=data.login.lower(),
-        password_hash=hasher.hash(secrets.token_urlsafe(48)),
+        password_hash=hash_password(secrets.token_urlsafe(48)),
         active=False,
     )
     db.add(account)
@@ -190,7 +186,7 @@ def activate(data: Activate, request: Request, response: Response, db=Depends(ge
         or issuer.role != "admin"
     ):
         raise HTTPException(422, invalid)
-    account.password_hash = hasher.hash(data.password)
+    account.password_hash = hash_password(data.password)
     account.active = True
     invite.consumed_at = m.now()
     db.add(

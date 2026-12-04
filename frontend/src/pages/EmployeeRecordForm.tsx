@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { DateInput } from "../DateInput";
+import { useEffect, useState } from "react";
 import { EmployeeEmailStatus, type EmailDelivery } from "./EmployeeEmailStatus";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
@@ -74,11 +75,13 @@ export function ReferenceAdd({
 }
 
 export function EmployeeRecordForm({
+  focusField,
   employeeId,
   employment,
   onClose,
   onSaved,
 }: {
+  focusField?: string;
   employeeId?: string;
   employment: "permanent" | "probation";
   onClose: () => void;
@@ -105,6 +108,17 @@ export function EmployeeRecordForm({
       };
     },
   });
+  useEffect(() => {
+    if (!focusField || !data.data || refs.isLoading) return;
+    const frame = requestAnimationFrame(() => {
+      const input = document.querySelector<HTMLInputElement>(
+        `.employee-record-form [name="${focusField}"]`,
+      );
+      input?.scrollIntoView({ block: "center" });
+      input?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusField, data.data, refs.isLoading]);
   const [images, setImages] = useState<{ front?: string; back?: string }>({});
   const [imageError, setImageError] = useState<unknown>(null);
   const [delivery, setDelivery] = useState<EmailDelivery | null>(null);
@@ -175,8 +189,13 @@ export function EmployeeRecordForm({
                     address: get("address"),
                     bank: get("bank"),
                     bank_account: get("bank_account"),
-                    identity_number: get("identity_number"),
-                    identity_date: get("identity_date") || null,
+                    identity_number: employeeId
+                      ? defaultText("identity_number")
+                      : get("identity_number"),
+                    identity_date:
+                      (employeeId
+                        ? defaultText("identity_date")
+                        : get("identity_date")) || null,
                     probation_basis: get("probation_basis"),
                     probation_end: get("probation_end") || null,
                     probation_salary_type: get("probation_salary_type"),
@@ -265,9 +284,8 @@ export function EmployeeRecordForm({
                     />
                   </Field>
                   <Field label="Ngày gia nhập công ty *">
-                    <input
+                    <DateInput
                       name="join_date"
-                      type="date"
                       required
                       defaultValue={defaultText(
                         "join_date",
@@ -384,9 +402,8 @@ export function EmployeeRecordForm({
                     />
                   </Field>
                   <Field label="Ngày sinh">
-                    <input
+                    <DateInput
                       name="birth_date"
-                      type="date"
                       defaultValue={defaultText("birth_date")}
                     />
                   </Field>
@@ -438,51 +455,59 @@ export function EmployeeRecordForm({
                       defaultValue={defaultText("bank_account")}
                     />
                   </Field>
-                  <Field label="Số CCCD">
-                    <input
-                      name="identity_number"
-                      maxLength={20}
-                      defaultValue={defaultText("identity_number")}
-                    />
-                  </Field>
-                  <Field label="Ngày cấp CCCD">
-                    <input
-                      name="identity_date"
-                      type="date"
-                      defaultValue={defaultText("identity_date")}
-                    />
-                  </Field>
-                  {(["front", "back"] as const).map((side) => (
-                    <Field
-                      key={side}
-                      label={`Ảnh CCCD mặt ${side === "front" ? "trước" : "sau"} (PNG/JPEG, tối đa 300 KB)`}
-                    >
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          setImageError(null);
-                          if (file.size > 300000) {
-                            setImageError(new Error("Mỗi ảnh tối đa 300 KB."));
-                            e.target.value = "";
-                            return;
-                          }
-                          try {
-                            setImages((prev) => ({
-                              ...prev,
-                              [side]: undefined,
-                            }));
-                            const content = await readBase64(file);
-                            setImages((prev) => ({ ...prev, [side]: content }));
-                          } catch (error) {
-                            setImageError(error);
-                          }
-                        }}
-                      />
-                    </Field>
-                  ))}
+                  {!employeeId && (
+                    <>
+                      <Field label="Số CCCD">
+                        <input
+                          name="identity_number"
+                          maxLength={20}
+                          defaultValue={defaultText("identity_number")}
+                        />
+                      </Field>
+                      <Field label="Ngày cấp CCCD">
+                        <DateInput
+                          name="identity_date"
+                          defaultValue={defaultText("identity_date")}
+                        />
+                      </Field>
+                      {(["front", "back"] as const).map((side) => (
+                        <Field
+                          key={side}
+                          label={`Ảnh CCCD mặt ${side === "front" ? "trước" : "sau"} (PNG/JPEG, tối đa 300 KB)`}
+                        >
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setImageError(null);
+                              if (file.size > 300000) {
+                                setImageError(
+                                  new Error("Mỗi ảnh tối đa 300 KB."),
+                                );
+                                e.target.value = "";
+                                return;
+                              }
+                              try {
+                                setImages((prev) => ({
+                                  ...prev,
+                                  [side]: undefined,
+                                }));
+                                const content = await readBase64(file);
+                                setImages((prev) => ({
+                                  ...prev,
+                                  [side]: content,
+                                }));
+                              } catch (error) {
+                                setImageError(error);
+                              }
+                            }}
+                          />
+                        </Field>
+                      ))}
+                    </>
+                  )}
                   <Field label="Giờ mục tiêu / tuần">
                     <input
                       name="target"
@@ -518,8 +543,7 @@ export function EmployeeRecordForm({
                       />
                     </Field>
                     <Field label="Ngày kết thúc thử việc">
-                      <input
-                        type="date"
+                      <DateInput
                         name="probation_end"
                         defaultValue={defaultText("probation_end")}
                       />

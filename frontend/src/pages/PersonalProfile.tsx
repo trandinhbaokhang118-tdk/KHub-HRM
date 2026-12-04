@@ -1,3 +1,5 @@
+import { IdentityEditor } from "./IdentityEditor";
+import { EmployeeRecordForm } from "./EmployeeRecordForm";
 import { useState, createContext, useContext, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -6,8 +8,15 @@ import {
   ContactRound,
   FolderOpen,
   SquarePen,
+  Heart,
+  WalletCards,
+  BriefcaseBusiness,
+  Calculator,
+  UserRoundX,
+  Plus,
+  ArrowLeft,
 } from "lucide-react";
-import { Avatar, ErrorBox, Loading, Button } from "../components";
+import { Avatar, ErrorBox, Loading, Button, Form, Modal } from "../components";
 import { useWorkspace } from "../workspace";
 import { api } from "../api";
 import "./personal-profile.css";
@@ -21,6 +30,12 @@ type Profile = {
   department: string | null;
   level: string | null;
   personal: Record<string, string | number | null>;
+  id?: string;
+  name?: string;
+  version: number;
+  active?: boolean;
+  employment_status?: "permanent" | "probation" | "unspecified" | "part_time";
+  department_name?: string;
   identity_front_saved: boolean;
   identity_back_saved: boolean;
 };
@@ -30,7 +45,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
     <section className="personal-card">
       <header>
         <h2>{title}</h2>
-        {edit && profileSections[title] && (
+        {edit && title !== "Thông tin định danh" && profileSections[title] && (
           <button
             type="button"
             className="personal-update"
@@ -69,44 +84,74 @@ function NoData({ text }: { text: string }) {
     </div>
   );
 }
-export function PersonalProfilePage() {
+export function PersonalProfilePage({
+  employeeId,
+  onBack,
+}: { employeeId?: string; onBack?: () => void } = {}) {
   const { me } = useWorkspace();
   const [editing, setEditing] = useState<string | null>(null);
   const [historyPage, setHistoryPage] = useState(1);
+  const [recordEditing, setRecordEditing] = useState(false);
+  const [recordFocus, setRecordFocus] = useState("last_name");
+  const [terminating, setTerminating] = useState(false);
+  const [branchNotice, setBranchNotice] = useState(false);
   const ownerProfile = useQuery({
     queryKey: ["account-profile", me.id],
     queryFn: () =>
       api<{
         personal: Record<string, string | number | null>;
         version: number;
+        identity_front_saved: boolean;
+        identity_back_saved: boolean;
       }>("/account/profile"),
-    enabled: me.role === "owner",
+    enabled: me.role === "owner" && !employeeId,
   });
   const history = useQuery({
-    queryKey: ["account-profile-history", me.id, historyPage],
-    queryFn: () =>
-      api<{
+    queryKey: ["account-profile-history", employeeId || me.id, historyPage],
+    queryFn: async () => {
+      if (employeeId) {
+        const rows = await api<{ created_at: string; reason: string }[]>(
+          `/employees/${employeeId}/profile-history`,
+        );
+        return {
+          items: rows.map((r, i) => ({
+            id: String(i),
+            section: r.reason,
+            created_at: r.created_at,
+          })),
+          total: rows.length,
+        };
+      }
+      return api<{
         items: { id: string; section: string; created_at: string }[];
         total: number;
-      }>(`/account/profile-history?page=${historyPage}`),
+      }>(`/account/profile-history?page=${historyPage}`);
+    },
     enabled: me.role === "owner",
   });
   const [tab, setTab] = useState("personal");
   const profile = useQuery({
-    queryKey: ["mobile-own-profile", me.id, me.branch.id],
-    queryFn: () => api<Profile>("/mobile/own-profile"),
-    enabled: !!me.employee_id && me.role !== "owner",
+    queryKey: ["mobile-own-profile", employeeId || me.id, me.branch.id],
+    queryFn: () =>
+      api<Profile>(
+        employeeId ? `/employee-records/${employeeId}` : "/mobile/own-profile",
+      ),
+    enabled: !!employeeId || (!!me.employee_id && me.role !== "owner"),
   });
   const data = profile.data;
   const p =
-    me.role === "owner"
+    me.role === "owner" && !employeeId
       ? (ownerProfile.data?.personal ?? {})
       : (data?.personal ?? {});
   const displayedName =
-    [p.last_name, p.first_name].filter(Boolean).join(" ") || me.name;
-  const currentQuery = me.role === "owner" ? ownerProfile : profile;
-  const role =
-    me.role === "owner"
+    [p.last_name, p.first_name].filter(Boolean).join(" ") ||
+    data?.name ||
+    me.name;
+  const currentQuery =
+    me.role === "owner" && !employeeId ? ownerProfile : profile;
+  const role = employeeId
+    ? data?.position || "Nhân viên"
+    : me.role === "owner"
       ? "Chủ cơ sở"
       : me.role === "admin"
         ? "Quản trị viên"
@@ -119,28 +164,109 @@ export function PersonalProfilePage() {
     typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
       ? value.split("-").reverse().join("/")
       : (value as string);
+  const identityEndpoint = employeeId
+    ? `/employee-records/${employeeId}/identity`
+    : me.role === "owner"
+      ? "/account/identity"
+      : "/mobile/own-identity";
+  const frontSaved =
+    employeeId || me.role !== "owner"
+      ? data?.identity_front_saved
+      : ownerProfile.data?.identity_front_saved;
+  const hasIdentity = !!p.identity_number || frontSaved;
+  const refreshProfile = async () => {
+    await Promise.all([
+      employeeId || me.role !== "owner"
+        ? profile.refetch()
+        : ownerProfile.refetch(),
+      me.role === "owner" ? history.refetch() : Promise.resolve(),
+    ]);
+  };
+  const days =
+    typeof p.join_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.join_date)
+      ? Math.max(
+          0,
+          Math.floor(
+            (Date.now() - new Date(`${p.join_date}T00:00:00+07:00`).getTime()) /
+              86400000,
+          ) + 1,
+        )
+      : null;
   return (
     <div className="personal-profile">
       <aside className="personal-summary">
+        {onBack && (
+          <button className="personal-back" type="button" onClick={onBack}>
+            <ArrowLeft size={16} /> Danh sách nhân viên
+          </button>
+        )}
         <div className="personal-portrait">
           <Avatar name={displayedName} />
         </div>
         <h1>{displayedName}</h1>
         <p>{role}</p>
         <div className="personal-summary-details">
+          {days !== null && (
+            <span title="Số ngày từ ngày gia nhập, không phải số ngày chấm công thực tế">
+              <Heart size={24} /> {days} ngày làm việc
+            </span>
+          )}
           <span>
             <ContactRound size={18} />
-            {data?.code || role}
+            {data?.code ? `Mã nhân viên ${data.code}` : role}
           </span>
           <span>
             <Mail size={18} />
-            {me.login}
+            {employeeId ? p.email || "Chưa có email" : me.login}
           </span>
           <span>
             <Building2 size={18} />
             {me.branch.name}
           </span>
         </div>
+        {employeeId && me.role === "owner" && (
+          <div className="personal-actions">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setRecordFocus("official_salary");
+                setRecordEditing(true);
+              }}
+            >
+              <WalletCards size={18} /> Thay đổi lương, loại nhân viên
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setRecordFocus("position_id");
+                setRecordEditing(true);
+              }}
+            >
+              <BriefcaseBusiness size={18} /> Thay đổi chức vụ
+            </Button>
+            <Button variant="secondary" onClick={() => setBranchNotice(true)}>
+              <Building2 size={18} /> Đổi chi nhánh
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setRecordFocus("salary_accounting");
+                setRecordEditing(true);
+              }}
+            >
+              <Calculator size={18} /> Đổi kiểu hạch toán lương
+            </Button>
+            <Button
+              variant="secondary"
+              className="personal-terminate"
+              disabled={data?.active === false}
+              onClick={() => setTerminating(true)}
+            >
+              <UserRoundX size={18} />{" "}
+              {data?.active === false ? "Đã nghỉ việc" : "Cho nghỉ việc"}
+            </Button>
+          </div>
+        )}
       </aside>
       <div className="personal-content">
         <nav className="personal-tabs" aria-label="Thông tin cá nhân">
@@ -167,7 +293,17 @@ export function PersonalProfilePage() {
             retry={() => void currentQuery.refetch()}
           />
         ) : (
-          <EditContext.Provider value={me.role === "owner" ? setEditing : null}>
+          <EditContext.Provider
+            value={
+              me.role === "owner"
+                ? (title) =>
+                    employeeId &&
+                    ["Thông tin công việc", "Cấu hình lương"].includes(title)
+                      ? setRecordEditing(true)
+                      : setEditing(title)
+                : null
+            }
+          >
             <div className="personal-sections">
               {tab === "history" ? (
                 <>
@@ -311,7 +447,9 @@ export function PersonalProfilePage() {
                         [
                           "Email",
                           p.email ||
-                            (me.login?.includes("@") ? me.login : null),
+                            (!employeeId && me.login?.includes("@")
+                              ? me.login
+                              : null),
                         ],
                         ["Số điện thoại", p.phone],
                         ["Ngày sinh", day(p.birth_date)],
@@ -326,25 +464,50 @@ export function PersonalProfilePage() {
                     />
                   </Card>
                   <Card title="Thông tin định danh">
-                    <div className="personal-id-images">
-                      {[
-                        ["Mặt trước", data?.identity_front_saved],
-                        ["Mặt sau", data?.identity_back_saved],
-                      ].map(([label, saved]) => (
-                        <div key={String(label)}>
-                          <strong>{label}</strong>
-                          <span>
-                            {saved ? "Đã lưu thông tin" : "Chưa có thông tin"}
-                          </span>
+                    {hasIdentity ? (
+                      <>
+                        <Rows
+                          items={[
+                            [
+                              "Giấy tờ tùy thân",
+                              p.identity_type === "passport"
+                                ? "Hộ chiếu"
+                                : "CCCD",
+                            ],
+                            [
+                              p.identity_type === "passport"
+                                ? "Số hộ chiếu"
+                                : "Số CCCD",
+                              p.identity_number,
+                            ],
+                            ["Ngày cấp", day(p.identity_date)],
+                          ]}
+                        />
+                        <div className="personal-identity-status">
+                          {frontSaved
+                            ? "Đã lưu ảnh giấy tờ riêng tư"
+                            : "Chưa bổ sung ảnh giấy tờ"}
                         </div>
-                      ))}
-                    </div>
-                    <Rows
-                      items={[
-                        ["Số CCCD", p.identity_number],
-                        ["Ngày cấp CCCD", day(p.identity_date)],
-                      ]}
-                    />
+                      </>
+                    ) : (
+                      <div className="personal-identity-empty">
+                        <p>Chưa có giấy tờ định danh.</p>
+                        <Button
+                          onClick={() => setEditing("Thông tin định danh")}
+                        >
+                          <Plus size={18} /> Bổ sung giấy tờ
+                        </Button>
+                      </div>
+                    )}
+                    {hasIdentity && (
+                      <Button
+                        className="personal-identity-edit"
+                        variant="secondary"
+                        onClick={() => setEditing("Thông tin định danh")}
+                      >
+                        Cập nhật giấy tờ
+                      </Button>
+                    )}
                   </Card>
                   <Card title="Thông tin thêm">
                     <Rows
@@ -372,7 +535,12 @@ export function PersonalProfilePage() {
                                 : data?.position || role),
                           ),
                         ],
-                        ["Bộ phận", p.department || data?.department],
+                        [
+                          "Bộ phận",
+                          p.department ||
+                            data?.department ||
+                            data?.department_name,
+                        ],
                         ["Loại nhân viên", p.work_form],
                         ["Chi nhánh", me.branch.name],
                         ["Ngày gia nhập", day(p.join_date)],
@@ -389,7 +557,7 @@ export function PersonalProfilePage() {
                       items={[
                         [
                           "Được chấm công",
-                          me.employee_id
+                          employeeId || me.employee_id
                             ? "Có hồ sơ nhân viên liên kết"
                             : "Chưa có hồ sơ nhân viên liên kết",
                         ],
@@ -453,18 +621,92 @@ export function PersonalProfilePage() {
             </div>
           </EditContext.Provider>
         )}
-        {editing && (
+        {editing === "Thông tin định danh" && (
+          <IdentityEditor
+            endpoint={identityEndpoint}
+            onClose={() => setEditing(null)}
+            onSaved={refreshProfile}
+          />
+        )}
+        {recordEditing && employeeId && (
+          <EmployeeRecordForm
+            employeeId={employeeId}
+            focusField={recordFocus}
+            employment={
+              data?.employment_status === "probation"
+                ? "probation"
+                : "permanent"
+            }
+            onClose={() => setRecordEditing(false)}
+            onSaved={refreshProfile}
+          />
+        )}
+        {terminating && employeeId && (
+          <Modal
+            open
+            title="Cho nhân viên nghỉ việc"
+            onClose={() => setTerminating(false)}
+          >
+            <Form
+              label="Xác nhận nghỉ việc"
+              onSubmit={async () => {
+                await api(
+                  `/employees/${employeeId}?version=${data?.version}`,
+                  "DELETE",
+                );
+                setTerminating(false);
+                await refreshProfile();
+              }}
+            >
+              <p>
+                Ngừng sử dụng hồ sơ {displayedName}. Các tham chiếu lịch sử được
+                giữ lại; hệ thống kiểm tra các lịch đang liên quan trước khi
+                thực hiện.
+              </p>
+              <label>
+                <input type="checkbox" required /> Tôi xác nhận thao tác này.
+              </label>
+            </Form>
+          </Modal>
+        )}
+        {branchNotice && (
+          <Modal
+            open
+            title="Đổi chi nhánh làm việc"
+            onClose={() => setBranchNotice(false)}
+          >
+            <p>
+              Chức năng chuyển hồ sơ nhân viên giữa các chi nhánh chưa được hỗ
+              trợ. Chọn chi nhánh trong bộ lọc chỉ thay đổi danh sách đang xem.
+            </p>
+            <Button variant="secondary" onClick={() => setBranchNotice(false)}>
+              Quay lại
+            </Button>
+          </Modal>
+        )}
+        {editing && editing !== "Thông tin định danh" && (
           <PersonalProfileEditor
             title={editing}
+            endpointBase={
+              employeeId
+                ? `/employee-records/${employeeId}/sections`
+                : undefined
+            }
             name={displayedName}
             values={{
               ...p,
-              email: p.email || (me.login?.includes("@") ? me.login : ""),
+              email:
+                p.email ||
+                (!employeeId && me.login?.includes("@") ? me.login : ""),
             }}
-            version={ownerProfile.data?.version ?? 0}
+            version={
+              employeeId
+                ? (data?.version ?? 0)
+                : (ownerProfile.data?.version ?? 0)
+            }
             onClose={() => setEditing(null)}
             onSaved={async () => {
-              await Promise.all([ownerProfile.refetch(), history.refetch()]);
+              await refreshProfile();
             }}
           />
         )}

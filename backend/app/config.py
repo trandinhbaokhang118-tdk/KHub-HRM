@@ -45,6 +45,13 @@ if ENV == "production" and (
 AI_BASE_URL = os.getenv("AI_BASE_URL", "")
 AI_API_KEY = os.getenv("AI_API_KEY", "")
 AI_MODEL = os.getenv("AI_MODEL", "")
+AI_PROVIDER_MODE = os.getenv("AI_PROVIDER_MODE", "legacy")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "")
+if AI_PROVIDER_MODE not in {"legacy", "gemini_groq"}:
+    raise RuntimeError("AI_PROVIDER_MODE must be legacy or gemini_groq")
 
 REDIS_URL = os.getenv("REDIS_URL", "")
 REDIS_USERNAME = os.getenv("REDIS_USERNAME", "app")

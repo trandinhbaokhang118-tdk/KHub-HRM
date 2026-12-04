@@ -14,7 +14,12 @@ def test_owner_profile_isolated_validated_versioned(fixture):
         ).status_code
         == 403
     )
-    assert owner.get("/api/v1/account/profile").json() == {"personal": {}, "version": 0}
+    assert owner.get("/api/v1/account/profile").json() == {
+        "personal": {},
+        "version": 0,
+        "identity_front_saved": False,
+        "identity_back_saved": False,
+    }
     values = {
         "last_name": "Test",
         "first_name": "Owner",

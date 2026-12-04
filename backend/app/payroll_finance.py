@@ -344,8 +344,8 @@ def assessments(
             m.Employee, m.Employee.id == m.KpiAssessment.employee_id
         ).where(
             or_(
-                m.Employee.name.ilike("%" + q.strip() + "%"),
-                m.KpiAssessment.reference.ilike("%" + q.strip() + "%"),
+                m.Employee.name.icontains(q.strip(), autoescape=True),
+                m.KpiAssessment.reference.icontains(q.strip(), autoescape=True),
             )
         )
     if status != "all":
@@ -483,8 +483,8 @@ def vouchers(
             m.Employee, m.Employee.id == m.PayrollVoucher.employee_id
         ).where(
             or_(
-                m.Employee.name.ilike("%" + q.strip() + "%"),
-                m.PayrollVoucher.reference.ilike("%" + q.strip() + "%"),
+                m.Employee.name.icontains(q.strip(), autoescape=True),
+                m.PayrollVoucher.reference.icontains(q.strip(), autoescape=True),
             )
         )
     if status != "all":
@@ -674,7 +674,12 @@ def outstanding(
     month_bounds(month)
     paid = (
         select(func.coalesce(func.sum(m.PayrollPayment.amount_vnd), 0))
-        .where(m.PayrollPayment.payroll_id == m.Payroll.id, ~select(m.PayrollPaymentReversal.id).where(m.PayrollPaymentReversal.payment_id == m.PayrollPayment.id).exists())
+        .where(
+            m.PayrollPayment.payroll_id == m.Payroll.id,
+            ~select(m.PayrollPaymentReversal.id)
+            .where(m.PayrollPaymentReversal.payment_id == m.PayrollPayment.id)
+            .exists(),
+        )
         .correlate(m.Payroll)
         .scalar_subquery()
     )
@@ -734,7 +739,12 @@ def company(
                 select(
                     m.PayrollPayment.payroll_id, func.sum(m.PayrollPayment.amount_vnd)
                 )
-                .where(m.PayrollPayment.payroll_id.in_([row.id for row in payrolls]), ~select(m.PayrollPaymentReversal.id).where(m.PayrollPaymentReversal.payment_id == m.PayrollPayment.id).exists())
+                .where(
+                    m.PayrollPayment.payroll_id.in_([row.id for row in payrolls]),
+                    ~select(m.PayrollPaymentReversal.id)
+                    .where(m.PayrollPaymentReversal.payment_id == m.PayrollPayment.id)
+                    .exists(),
+                )
                 .group_by(m.PayrollPayment.payroll_id)
             ).all()
         )

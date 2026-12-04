@@ -524,6 +524,10 @@ export type Recommendation = {
   mode: string;
   message: string;
   candidates: Candidate[];
+  prompt_version: string;
+  input_hash: string;
+  provider_config_version: string;
+  provider?: "legacy" | "gemini" | "groq" | null;
 };
 export type Job = {
   id: string;

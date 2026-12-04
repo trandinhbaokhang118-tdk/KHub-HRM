@@ -1,6 +1,6 @@
 # Kiến trúc triển khai KHub
 
-Một cơ sở, hai vai trò. React/Vite/Tailwind gọi REST FastAPI cùng origin; SQLAlchemy + PostgreSQL giữ dữ liệu. Worker CP-SAT độc lập dùng hàng đợi trong PostgreSQL, không thêm Redis/microservices. AI API chỉ xếp thứ tự ứng viên hợp lệ; không ghi lịch. RAG deferred theo G4.
+Hệ thống nhiều cơ sở, ba vai trò employee/owner/admin theo ADR-008 và ROLE-RULES.md. React/Vite/Tailwind gọi REST FastAPI cùng origin; SQLAlchemy + PostgreSQL giữ dữ liệu. Worker CP-SAT dùng hàng đợi PostgreSQL; Redis phục vụ giới hạn request/cache theo ADR-013, Compose có hai API replica. AI gợi ý chỉ xếp thứ tự ứng viên hợp lệ, không ghi lịch. RAG có phạm vi và trạng thái riêng theo ADR-032/STATUS.
 
 ```mermaid
 flowchart LR
@@ -68,4 +68,4 @@ API executable contract ở `/api/openapi.json` trong development; production t�
 
 User.role chỉ employee/owner/admin. BranchOwnership nối owner với nhiều branches, mỗi branch một chủ. Branch có address/active; selected context là X-Branch-ID được kiểm tra trên mỗi request, không ghi branch_id tài khoản. Admin catalog/status không có nghiệp vụ mặc định. Backend row-lock branch rồi account cho mutations lịch, đọc lại quyền và membership; branch update/status audit đúng target.
 
-Attendance/payroll/incident chưa là schema thực, xem plan14.
+Attendance/payroll/incident đã có schema và implementation; phạm vi kiểm chứng thực theo STATUS. Các sơ đồ lớp/ERD tối giản phía trên mô tả lõi lập lịch, chưa bao phủ toàn bộ bảng và các module HRM mới; không dùng làm ERD đầy đủ của bản cuối.

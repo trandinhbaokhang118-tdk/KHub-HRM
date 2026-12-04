@@ -15,7 +15,7 @@ from .security import (
     is_manager,
     own_employee,
     verify_password,
-    hasher,
+    hash_password,
     dummy_hash,
     hash_token,
     access_token,
@@ -270,7 +270,7 @@ def account_register(
     user = m.User(
         branch_id=invite.branch_id,
         login=login,
-        password_hash=hasher.hash(data.password),
+        password_hash=hash_password(data.password),
         role="employee",
         name=emp.name,
     )
@@ -373,7 +373,7 @@ def password(data: s.Password, user=Depends(actor), db=Depends(get_db)):
     svc.lock_branch(db, user)
     if not verify_password(user.password_hash, data.current_password):
         raise HTTPException(422, "Mật khẩu hiện tại không đúng.")
-    user.password_hash = hasher.hash(data.new_password)
+    user.password_hash = hash_password(data.new_password)
     for session in db.scalars(
         select(m.AuthSession).where(m.AuthSession.user_id == user.id)
     ).all():
@@ -523,9 +523,9 @@ def employees(
         entry = svc.scoped(db, m.CatalogEntry, catalog_id, user.branch_id)
         stmt = stmt.where(getattr(m.Employee, entry.kind + "_id") == catalog_id)
     if q:
-        pattern = "%" + q[:120].replace("%", r"\%").replace("_", r"\_") + "%"
         stmt = stmt.where(
-            m.Employee.name.ilike(pattern) | m.Employee.code.ilike(pattern)
+            m.Employee.name.icontains(q[:120], autoescape=True)
+            | m.Employee.code.icontains(q[:120], autoescape=True)
         )
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     rows = db.scalars(
@@ -562,7 +562,7 @@ def employee_write(db, data, user, emp=None):
             account = m.User(
                 branch_id=user.branch_id,
                 login=data.login.lower(),
-                password_hash=hasher.hash(data.password),
+                password_hash=hash_password(data.password),
                 role="employee",
                 name=data.name,
             )
@@ -1709,7 +1709,7 @@ def job_apply(
 def recommendations(
     data: s.RecommendationInput, user=Depends(manager), db=Depends(get_db)
 ):
-    from .ai import recommend
+    from .ai import recommend, input_hash
 
     branch = svc.lock_branch(db, user)
     schedule = svc.scoped(db, m.Schedule, data.schedule_id, branch.id)
@@ -1740,6 +1740,18 @@ def recommendations(
     # Reserve quota atomically, then release branch lock before external I/O.
     db.commit()
     result = recommend(snapshot, assignments, requirement_id)
+    # External I/O runs without a database lock. Recheck live authority and facts
+    # before releasing names or advice; normal assignment validation still applies.
+    branch = svc.lock_branch(db, user)
+    schedule = svc.scoped(db, m.Schedule, data.schedule_id, branch.id)
+    current_snapshot = svc.snapshot(db, db.get(m.Period, schedule.period_id), branch)
+    current_assignments = svc.schedule_assignments(db, schedule)
+    if input_hash(current_snapshot, current_assignments, requirement_id) != input_hash(
+        snapshot, assignments, requirement_id
+    ):
+        raise HTTPException(
+            409, "Dữ liệu lịch đã thay đổi trong lúc gợi ý; hãy thử lại."
+        )
     # Only names already authorized for this manager are attached after provider validation.
     for item in result["candidates"]:
         item["name"] = names[item["candidate_id"]]

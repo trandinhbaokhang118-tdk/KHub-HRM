@@ -469,3 +469,264 @@
     padding: 20px 16px;
   }
 }
+/* Reference employee detail layout. Scoped to profile pages. */
+.main-content:has(.personal-profile) {
+  padding: 0;
+  background: #fff;
+}
+.personal-profile {
+  grid-template-columns: 395px minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+  min-height: calc(100dvh - 76px);
+  font:
+    18px/1.45 Arial,
+    sans-serif;
+  color: #4a5564;
+}
+.personal-summary {
+  padding: 38px 20px 20px;
+  align-self: start;
+}
+.personal-portrait {
+  width: 224px;
+  height: 224px;
+  margin-bottom: 22px;
+}
+.personal-portrait .avatar {
+  width: 214px;
+  height: 214px;
+  font:
+    600 76px Arial,
+    sans-serif;
+  border-radius: 50%;
+}
+.personal-summary h1 {
+  font:
+    500 23px/1.4 Arial,
+    sans-serif;
+  margin: 0 0 10px;
+}
+.personal-summary > p {
+  font-size: 18px;
+}
+.personal-summary-details {
+  padding-top: 20px;
+  gap: 8px;
+  margin-top: 24px;
+}
+.personal-summary-details span {
+  gap: 20px;
+  font-size: 18px;
+  line-height: 25px;
+}
+.personal-summary-details svg {
+  width: 26px;
+  height: 26px;
+  color: #9b9da0;
+}
+.personal-summary-details span:has(svg.lucide-heart) svg {
+  color: #ff3348;
+}
+.personal-tabs {
+  height: 71px;
+  padding: 10px 10px 0;
+  gap: 10px;
+  align-items: stretch;
+}
+.personal-tabs button {
+  font:
+    400 18px Arial,
+    sans-serif;
+  padding: 14px 20px;
+  white-space: nowrap;
+}
+.personal-sections {
+  padding: 20px;
+  gap: 20px;
+}
+.personal-card {
+  padding: 20px;
+  border-radius: 10px;
+}
+.personal-card > header {
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.personal-card > header h2 {
+  font:
+    500 22px/1.4 Arial,
+    sans-serif;
+  margin: 0;
+}
+.personal-card .personal-update {
+  font:
+    400 18px Arial,
+    sans-serif;
+  border: 0;
+  border-radius: 5px;
+  padding: 3px 12px;
+  background: #eff7fc;
+  color: #006ab4;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.personal-rows {
+  gap: 22px;
+}
+.personal-rows > div {
+  grid-template-columns: minmax(180px, 24%) minmax(0, 1fr);
+  gap: 20px;
+  line-height: 26px;
+}
+.personal-rows :is(dt, dd) {
+  font:
+    400 18px/26px Arial,
+    sans-serif;
+}
+.personal-identity-empty {
+  min-height: 166px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+.personal-identity-empty p {
+  margin: 0;
+  color: #7a8595;
+}
+.personal-profile .personal-identity-empty > .button {
+  background: #0867a9;
+  color: #fff;
+  border: 0;
+  font:
+    600 16px Arial,
+    sans-serif;
+  min-height: 45px;
+  padding: 12px 22px;
+  border-radius: 7px;
+}
+.personal-identity-status {
+  margin-top: 20px;
+  color: #7a8595;
+  font-size: 15px;
+}
+.personal-identity-edit {
+  margin-top: 16px;
+}
+.personal-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+.personal-profile .personal-actions .button.secondary {
+  justify-content: flex-start;
+  min-height: 45px;
+  padding: 10px 16px;
+  font:
+    400 18px Arial,
+    sans-serif;
+  background: #fff;
+  border: 1px solid #006cc3;
+  color: #006cc3;
+  border-radius: 7px;
+  gap: 8px;
+}
+.personal-profile .personal-actions .button.personal-terminate {
+  color: #ff3348;
+  border-color: #ff3348;
+}
+.personal-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 16px;
+  border: 0;
+  background: none;
+  color: #0867a9;
+  cursor: pointer;
+  font:
+    14px Arial,
+    sans-serif;
+}
+@media (max-width: 1400px) {
+  .personal-profile {
+    grid-template-columns: 315px minmax(0, 1fr);
+  }
+  .personal-summary {
+    padding: 28px 20px;
+  }
+  .personal-rows > div {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+  .personal-actions .button {
+    white-space: normal;
+    text-align: left;
+  }
+}
+@media (max-width: 800px) {
+  .personal-profile {
+    grid-template-columns: 1fr;
+  }
+  .personal-summary {
+    border: 0;
+    border-bottom: 1px solid #edf0f3;
+    padding: 24px 20px;
+  }
+  .personal-portrait {
+    width: 144px;
+    height: 144px;
+  }
+  .personal-portrait .avatar {
+    width: 134px;
+    height: 134px;
+    font-size: 46px;
+  }
+  .personal-summary-details {
+    margin-top: 18px;
+  }
+  .personal-tabs {
+    padding-left: 0;
+    gap: 0;
+    overflow: auto;
+  }
+  .personal-tabs button {
+    font-size: 15px;
+    padding: 12px;
+  }
+  .personal-sections {
+    padding: 16px;
+  }
+  .personal-rows > div {
+    grid-template-columns: 125px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .personal-rows :is(dt, dd) {
+    font-size: 15px;
+    line-height: 24px;
+  }
+  .personal-card {
+    padding: 18px 16px;
+  }
+  .personal-card > header h2 {
+    font-size: 20px;
+  }
+  .personal-card .personal-update {
+    font-size: 15px;
+    padding: 4px 7px;
+  }
+  .personal-actions {
+    grid-template-columns: 1fr;
+  }
+}
+.personal-card > header {
+  margin-bottom: 24px;
+}
+.personal-identity-empty {
+  min-height: 134px;
+}

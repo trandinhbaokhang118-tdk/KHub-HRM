@@ -1,3 +1,5 @@
+import { DateInput } from "../DateInput";
+import { PersonalProfilePage } from "./PersonalProfile";
 import { PageNavigation } from "../PageNavigation";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -106,6 +108,16 @@ export function EmployeeDirectory({
   }
   const total = query.data?.total || 0;
   const pages = Math.max(1, Math.ceil(total / size));
+  if (editor?.id)
+    return (
+      <PersonalProfilePage
+        employeeId={editor.id}
+        onBack={() => {
+          setEditor(null);
+          void refresh();
+        }}
+      />
+    );
   return (
     <div className="employee-directory">
       <div className="employee-directory-toolbar">
@@ -265,12 +277,11 @@ export function EmployeeDirectory({
                 <option value="part_time">Bán thời gian (dữ liệu cũ)</option>
                 <option value="unspecified">Chưa phân loại</option>
               </select>
-              <input
-                type="date"
+              <DateInput
                 aria-label="Ngày sinh nhân viên"
                 title="Chọn ngày sinh"
                 value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
+                onValueChange={setBirthDate}
               />
             </div>
           )}
@@ -430,6 +441,15 @@ export function EmployeeDirectory({
                         </Button>
                         <EmployeeActions
                           employee={e}
+                          onEdit={() =>
+                            setEditor({
+                              id: e.id,
+                              employment:
+                                e.employment_status === "probation"
+                                  ? "probation"
+                                  : "permanent",
+                            })
+                          }
                           onArchive={() => setArchiving(e)}
                           onSaved={refresh}
                           invitationsOnly={invitationsOnly}

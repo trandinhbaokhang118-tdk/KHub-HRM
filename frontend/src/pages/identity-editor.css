@@ -1,0 +1,172 @@
+.modal.identity-editor {
+  width: min(1000px, calc(100vw - 24px));
+  max-width: 1000px;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  color: #505861;
+}
+.identity-editor .modal-heading {
+  padding: 24px 20px;
+  margin: 0;
+  border-bottom: 1px solid #edf0f3;
+}
+.identity-editor .modal-heading h2 {
+  font-size: 24px;
+  line-height: 28px;
+}
+.identity-editor .form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.identity-editor .form-fields {
+  padding: 24px 20px 20px;
+  overflow: auto;
+}
+.identity-editor .form .identity-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.identity-fields .field {
+  margin: 0;
+}
+.identity-fields label {
+  font-size: 18px;
+  font-weight: 500;
+}
+.identity-type {
+  display: flex;
+  margin-top: 14px;
+}
+.identity-type button {
+  border: 1px solid #006cc3;
+  background: white;
+  color: #006cc3;
+  padding: 12px 18px;
+  font:
+    600 16px Arial,
+    sans-serif;
+  min-height: 45px;
+  cursor: pointer;
+}
+.identity-type button:first-child {
+  border-radius: 7px 0 0 7px;
+}
+.identity-type button:last-child {
+  border-radius: 0 7px 7px 0;
+}
+.identity-type button[aria-pressed="true"] {
+  background: #0867a9;
+  color: white;
+}
+.identity-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+}
+.identity-columns .field > label {
+  font:
+    500 18px Arial,
+    sans-serif;
+  display: block;
+  margin: 0 0 10px;
+}
+.identity-columns .field input {
+  font:
+    17px Arial,
+    sans-serif;
+  border: 1px solid #cbd2df;
+  border-radius: 6px;
+  padding: 11px 14px;
+  min-height: 44px;
+  width: 100%;
+}
+.identity-columns .date-input-control > input {
+  padding-right: 40px;
+}
+.identity-upload {
+  position: relative;
+  min-width: 0;
+  height: 226px;
+  border: 1px dashed #cdd2df;
+  background: #fafafa;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  justify-content: center;
+  align-items: center;
+  color: #7a8298;
+  cursor: pointer;
+  text-align: center;
+  padding: 16px;
+}
+.identity-upload svg {
+  color: #c5c9d3;
+}
+.identity-upload img {
+  max-width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+}
+.identity-upload:focus-within {
+  outline: 2px solid #0867a9;
+  outline-offset: 2px;
+}
+.identity-editor .form-footer {
+  border-top: 1px solid #edf0f3;
+  padding: 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0;
+}
+.identity-editor .form-footer .button {
+  min-height: 45px;
+  padding: 10px 22px;
+  background: #0867a9;
+  border: 0;
+  border-radius: 7px;
+  color: white;
+}
+.identity-editor .form-footer .button.secondary {
+  background: #eee;
+  color: #25292d;
+}
+@media (max-width: 650px) {
+  .identity-columns {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .identity-upload {
+    height: 180px;
+  }
+  .identity-editor .form-fields {
+    padding: 20px 16px;
+  }
+}
+.modal.identity-editor {
+  border-radius: 10px;
+}
+.identity-editor .form .field > label {
+  color: #505861;
+}
+.identity-editor .form input::placeholder {
+  color: #7a8298;
+  opacity: 1;
+}
+.identity-editor .form-footer .button {
+  font:
+    500 16px Arial,
+    sans-serif;
+}

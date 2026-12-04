@@ -10,7 +10,7 @@ from .authorization import PERMISSIONS, expand_permissions
 from .access_roles import role_dict, grant_dict
 from .db import get_db
 from .schemas import Schema
-from .security import hasher, require_live_session
+from .security import hash_password, require_live_session
 
 router = APIRouter(prefix="/api/v1/admin", tags=["Platform resources"])
 
@@ -118,7 +118,7 @@ def create_employee(
         branch_id=branch.id,
         name=data.name,
         login=data.login.lower(),
-        password_hash=hasher.hash(data.password),
+        password_hash=hash_password(data.password),
         role="employee",
     )
     db.add(row)

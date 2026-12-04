@@ -1,3 +1,4 @@
+import { DateInput } from "../DateInput";
 import { applyAppUpdate, useAppUpdate } from "../pwa";
 import { LanguageFlag } from "../LanguageFlag";
 import { MobileCompany } from "./MobileCompany";
@@ -528,9 +529,8 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
                 <div className="ma-basic-row">
                   <label>
                     Ngày sinh
-                    <input
+                    <DateInput
                       name="birth_date"
-                      type="date"
                       autoComplete="bday"
                       defaultValue={initial("birth_date")}
                       max={today}

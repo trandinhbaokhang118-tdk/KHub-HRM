@@ -13,7 +13,7 @@ from qrcode.image.svg import SvgPathFillImage
 from . import models as m
 from .db import get_db
 from .schemas import Schema
-from .security import actor, hash_token, verify_password, hasher, manages_branch
+from .security import actor, hash_token, verify_password, hash_password, manages_branch
 from .api import origin_check
 from .rate_limit import auth_limit
 from .mfa import cipher, consume
@@ -208,7 +208,7 @@ def reset(data: Reset, request: Request, db=Depends(get_db)):
         or not allowed
     ):
         raise HTTPException(422, invalid)
-    target.password_hash = hasher.hash(data.password)
+    target.password_hash = hash_password(data.password)
     item.consumed_at = m.now()
     db.execute(
         update(m.AuthSession)

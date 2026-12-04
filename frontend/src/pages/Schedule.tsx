@@ -1135,8 +1135,11 @@ function ScheduleContent({
               <>
                 <div className="section-heading">
                   <div>
-                    <h3>Ứng viên phù hợp</h3>
-                    <p>Rảnh, đủ kỹ năng, còn giờ và thời gian nghỉ.</p>
+                    <h3>Nhân viên phù hợp với ca</h3>
+                    <p>
+                      Gợi ý theo thời gian rảnh, kỹ năng và số giờ đã phân công.
+                      Bạn kiểm tra và quyết định phân công.
+                    </p>
                   </div>
                   <Button
                     variant="secondary"

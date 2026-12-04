@@ -9,6 +9,7 @@ from . import models as m, services as svc
 from .db import get_db
 from .schemas import Schema
 from .security import actor, owner, is_manager, own_employee
+from .profile_identity import router as identity_router
 
 router = APIRouter(prefix="/api/v1")
 
@@ -21,6 +22,7 @@ OWN_PROFILE_FIELDS = (
     "marital_status",
     "ethnicity",
     "religion",
+    "identity_type",
     "identity_number",
     "identity_date",
     "province",
@@ -53,6 +55,7 @@ def own_profile(user=Depends(actor), db=Depends(get_db)):
     personal = employee.profile_data or {}
     return {
         "name": employee.name,
+        "version": employee.version,
         "code": employee.code,
         "position": employee.position,
         "department": department.name if department else None,
@@ -518,7 +521,15 @@ class AccountProfileEdit(Schema):
 def account_profile(user=Depends(owner), db=Depends(get_db)):
     record = db.get(m.AccountProfile, user.id)
     return {
-        "personal": record.data if record else {},
+        "personal": {
+            k: v
+            for k, v in record.data.items()
+            if k not in ("identity_front", "identity_back")
+        }
+        if record
+        else {},
+        "identity_front_saved": bool(record and record.data.get("identity_front")),
+        "identity_back_saved": bool(record and record.data.get("identity_back")),
         "version": record.version if record else 0,
     }
 
@@ -550,6 +561,8 @@ def account_profile_edit(
     ):
         raise HTTPException(422, "Vui lòng điền đủ thông tin bắt buộc.")
     # Lock the parent row as well: serializes the first insert, not only updates.
+    # Match the document editor's branch -> account lock order.
+    svc.lock_branch(db, user)
     db.scalar(select(m.User).where(m.User.id == user.id).with_for_update())
     record = db.get(m.AccountProfile, user.id)
     svc.expected(record.version if record else 0, payload.version)
@@ -559,7 +572,7 @@ def account_profile_edit(
     record.data = {**record.data, **payload.values}
     record.version += 1
     svc.audit(db, user, f"account_profile.{section}", user.id)
-    return {"personal": record.data, "version": record.version}
+    return account_profile(user, db)
 
 
 @router.get("/account/profile-history")
@@ -589,3 +602,62 @@ def account_profile_history(
         ],
         "total": db.scalar(select(func.count()).select_from(m.Audit).where(*criteria)),
     }
+
+
+router.include_router(identity_router)
+
+
+@router.put("/employee-records/{eid}/sections/{section}")
+def employee_profile_section(
+    eid: str,
+    section: str,
+    payload: AccountProfileEdit,
+    user=Depends(owner),
+    db=Depends(get_db),
+):
+    if section not in {
+        "basic",
+        "additional",
+        "attendance",
+        "tax",
+        "documents",
+        "contract",
+        "salary",
+    } or not set(payload.values).issubset(ACCOUNT_SECTIONS[section]):
+        raise HTTPException(422, "Trường hồ sơ không hợp lệ.")
+    branch = svc.lock_branch(db, user)
+    emp = svc.scoped(db, m.Employee, eid, user.branch_id)
+    svc.expected(emp.version, payload.version)
+    if emp.user_id and db.get(m.User, emp.user_id).role != "employee":
+        raise HTTPException(403, "Không thay đổi hồ sơ tài khoản đặc quyền.")
+    if section == "basic":
+        if not payload.values.get("last_name") or not payload.values.get("first_name"):
+            raise HTTPException(422, "Vui lòng nhập họ và tên.")
+        if (
+            max(len(payload.values["last_name"]), len(payload.values["first_name"]))
+            > 80
+            or len(payload.values["last_name"] + " " + payload.values["first_name"])
+            > 120
+        ):
+            raise HTTPException(
+                422, "Họ tên tối đa 120 ký tự, mỗi phần tối đa 80 ký tự."
+            )
+        try:
+            BasicProfileChanges(
+                **{
+                    k: v
+                    for k, v in payload.values.items()
+                    if k not in {"last_name", "first_name"}
+                }
+            )
+        except ValueError:
+            raise HTTPException(422, "Thông tin cơ bản chưa hợp lệ.")
+    before = snapshot(emp)
+    emp.profile_data = {**(emp.profile_data or {}), **payload.values}
+    if section == "basic":
+        emp.name = payload.values["last_name"] + " " + payload.values["first_name"]
+    emp.version += 1
+    branch.revision += 1
+    record(db, user, emp, before, "Cập nhật " + section)
+    svc.audit(db, user, "employee.profile_section." + section, emp.id)
+    return {"version": emp.version}

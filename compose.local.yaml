@@ -1,0 +1,23 @@
+# Local Docker state uses its own credentials, separate from native PostgreSQL.
+# docker compose --env-file .env.docker -f compose.yaml -f compose.local.yaml up -d
+services:
+  migrate:
+    env_file: !override [.env.docker]
+  api:
+    env_file: !override [.env.docker]
+  worker:
+    env_file: !override [.env.docker]
+  web:
+    ports: !override
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    build:
+      dockerfile: frontend/Dockerfile.prebuilt
+volumes:
+  khub_db:
+    name: khub_khub_db
+    external: true
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${PRIVATE_SUBNET:-172.30.0.0/24}

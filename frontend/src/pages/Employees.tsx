@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useRef, useState } from "react";
 import { EmployeeDirectory } from "./EmployeeDirectory";
 import { useQuery } from "@tanstack/react-query";
@@ -129,6 +130,13 @@ function LegacyEmployeesPage({
           )
         }
       />
+      {!invitationsOnly && hasPermission(me, "schedule.write") && (
+        <p className="muted">
+          <Link to="/schedule">Gợi ý nhân viên cho ca làm việc →</Link> · Chọn
+          ca và vị trí cần người để xem thời gian rảnh, kỹ năng và giờ đã phân
+          công.
+        </p>
+      )}
       <div className="panel">
         <div className="table-toolbar employee-filters">
           {!invitationsOnly && (

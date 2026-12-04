@@ -1,3 +1,4 @@
+import { DateInput } from "../DateInput";
 import { useState } from "react";
 import { Modal, Form, Field, Button } from "../components";
 import { api } from "../api";
@@ -6,6 +7,7 @@ import catalog from "./profile-catalog.json";
 import { profileSections } from "./personal-profile-fields";
 export function PersonalProfileEditor({
   title,
+  endpointBase = "/account/profile",
   values,
   version,
   name,
@@ -13,6 +15,7 @@ export function PersonalProfileEditor({
   onSaved,
 }: {
   title: string;
+  endpointBase?: string;
   values: Record<string, string | number | null>;
   version: number;
   name: string;
@@ -27,15 +30,16 @@ export function PersonalProfileEditor({
         String(
           values[key] ??
             (key === "last_name"
-              ? name.split(" ")[0]
+              ? name.split(" ").slice(0, -1).join(" ")
               : key === "first_name"
-                ? name.split(" ").slice(1).join(" ")
+                ? name.split(" ").slice(-1).join(" ")
                 : ""),
         ),
       ]),
     ),
   );
   const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
   return (
     <Modal
       open
@@ -43,24 +47,30 @@ export function PersonalProfileEditor({
       title={`Cập nhật ${title.toLocaleLowerCase("vi")}`}
       description={null}
       className="personal-editor"
+      dismissible={!busy}
       onClose={onClose}
     >
       <Form
         label={saved ? "Đã lưu" : "Lưu"}
-        disabled={saved}
+        disabled={saved || busy}
         footer={
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" disabled={busy} onClick={onClose}>
             Quay lại
           </Button>
         }
         onSubmit={async () => {
-          await api(`/account/profile/${section.key}`, "PUT", {
-            version,
-            values: draft,
-          });
-          setSaved(true);
-          await onSaved();
-          onClose();
+          setBusy(true);
+          try {
+            await api(`${endpointBase}/${section.key}`, "PUT", {
+              version,
+              values: draft,
+            });
+            setSaved(true);
+            await onSaved();
+            onClose();
+          } finally {
+            setBusy(false);
+          }
         }}
       >
         {["attendance", "documents", "contract", "salary"].includes(
@@ -98,6 +108,22 @@ export function PersonalProfileEditor({
                   value={draft[key]}
                   onChange={(e) =>
                     setDraft({ ...draft, [key]: e.target.value })
+                  }
+                />
+              ) : type === "date" ? (
+                <DateInput
+                  name={key}
+                  value={draft[key]}
+                  onValueChange={(value) =>
+                    setDraft({ ...draft, [key]: value })
+                  }
+                  required={section.key === "basic"}
+                  max={
+                    ["birth_date", "identity_date"].includes(key)
+                      ? new Date(Date.now() + 7 * 3600000)
+                          .toISOString()
+                          .slice(0, 10)
+                      : undefined
                   }
                 />
               ) : (

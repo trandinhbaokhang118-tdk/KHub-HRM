@@ -18,9 +18,17 @@ def main():
         "--online", action="store_true", help="Allow up to three provider requests"
     )
     parser.add_argument("--output", default="docs/verification/ai-online-smoke.json")
+    parser.add_argument(
+        "--provider", choices=["auto", "gemini", "groq"], default="auto"
+    )
     args = parser.parse_args()
     # Use the operator's process environment, not secrets copied into arguments/artifacts.
-    required = ("AI_BASE_URL", "AI_API_KEY", "AI_MODEL")
+    dual = os.getenv("AI_PROVIDER_MODE") == "gemini_groq"
+    required = (
+        ("GEMINI_API_KEY", "GEMINI_MODEL", "GROQ_API_KEY", "GROQ_MODEL")
+        if dual
+        else ("AI_BASE_URL", "AI_API_KEY", "AI_MODEL")
+    )
     missing = [name for name in required if not os.getenv(name)]
     if missing:
         print(
@@ -33,7 +41,11 @@ def main():
             )
         )
         return 2
-    address = urlsplit(os.environ["AI_BASE_URL"])
+    address = urlsplit(
+        "https://generativelanguage.googleapis.com"
+        if dual
+        else os.environ["AI_BASE_URL"]
+    )
     if address.scheme != "https" or address.username or address.password:
         raise SystemExit(
             "Online smoke requires an HTTPS provider URL without embedded credentials"
@@ -50,6 +62,15 @@ def main():
         "JWT_SECRET", "synthetic-ai-smoke-no-user-authentication-2026"
     )
     from scripts.benchmark import scenario
+    from backend.app import ai
+
+    if args.provider != "auto":
+        if not dual:
+            raise SystemExit("Named provider smoke requires gemini_groq mode")
+        if args.provider == "gemini":
+            ai.config.GROQ_API_KEY = ""
+        else:
+            ai.config.GEMINI_API_KEY = ""
     from backend.app.ai import recommend
     from backend.app.domain import validate
 
@@ -77,6 +98,7 @@ def main():
         rows.append(
             dict(
                 mode=result["mode"],
+                provider=result.get("provider"),
                 seconds=time.perf_counter() - started,
                 candidate_count=len(result["candidates"]),
                 hard_valid=valid,
