@@ -77,7 +77,12 @@ def test_owner_signup_isolated_scope_and_setup(fixture, monkeypatch):
         assert not client.get("/api/v1/me").json()["branch"]["onboarding_pending"]
         assert client.get(path + "/attendance-setup").status_code == 200
         duplicate = client.post("/api/v1/auth/register-owner", json=BODY)
-        assert duplicate.status_code == 409
+        assert duplicate.status_code == 201
+        conflict = client.post(
+            "/api/v1/auth/register-owner/verify",
+            json={"challenge": duplicate.json()["challenge"], "code": code(messages)},
+        )
+        assert conflict.status_code == 409
 
 
 def test_signup_race_one_tenant_no_orphans(fixture, monkeypatch):

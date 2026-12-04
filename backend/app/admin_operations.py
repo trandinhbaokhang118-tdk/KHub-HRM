@@ -365,7 +365,8 @@ def operations(user=Depends(platform_admin), db=Depends(get_db)):
 @router.get("/branch-operations/{branch_id}")
 def branch_operations(branch_id: str, user=Depends(platform_admin), db=Depends(get_db)):
     """Return operational aggregates for one explicitly selected branch."""
-    if not db.get(m.Branch, branch_id):
+    branch = db.get(m.Branch, branch_id)
+    if not branch:
         raise HTTPException(404, "Không tìm thấy cơ sở.")
 
     def counts(model, column):
@@ -392,15 +393,17 @@ def branch_operations(branch_id: str, user=Depends(platform_admin), db=Depends(g
         "departments": dict(
             db.execute(
                 select(
-                    func.coalesce(m.Department.name, "Chưa phân bộ phận"), func.count()
+                    func.coalesce(m.Department.name, "Chưa phân bộ phận").label("department_name"),
+                    func.count(),
                 )
+                .select_from(m.Employee)
                 .outerjoin(
                     m.Department,
                     (m.Department.id == m.Employee.department_id)
-                    & (m.Department.branch_id == branch_id),
+                    & (m.Department.organization_id == branch.organization_id),
                 )
                 .where(m.Employee.branch_id == branch_id, m.Employee.active.is_(True))
-                .group_by(func.coalesce(m.Department.name, "Chưa phân bộ phận"))
+                .group_by("department_name")
             ).all()
         ),
         "schedule": {
