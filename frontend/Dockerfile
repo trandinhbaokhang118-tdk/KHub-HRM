@@ -7,7 +7,7 @@ ARG NODE_HEAP_MB=4096
 ENV NODE_OPTIONS=--max-old-space-size=${NODE_HEAP_MB}
 RUN npm run build
 FROM nginxinc/nginx-unprivileged:1.30.4-alpine@sha256:adf5042a17f4ecdd200c595fa9ffd1be37efb18f89a830bd1a00e4ab4d59d42c
-COPY infra/nginx.conf /etc/nginx/conf.d/default.conf
-COPY infra/security-headers.conf /etc/nginx/security-headers.conf
+COPY --chmod=0644 infra/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=0644 infra/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
