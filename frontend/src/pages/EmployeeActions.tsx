@@ -23,6 +23,8 @@ export function EmployeeActions({
   invitationsOnly,
   onInvite,
   onEdit,
+  canWrite = true,
+  canInvite = true,
 }: {
   employee: Employee;
   onArchive: () => void;
@@ -30,6 +32,8 @@ export function EmployeeActions({
   invitationsOnly: boolean;
   onInvite: () => Promise<void>;
   onEdit?: () => void;
+  canWrite?: boolean;
+  canInvite?: boolean;
 }) {
   const [anchor, setAnchor] = useState<{
     top: number;
@@ -48,6 +52,12 @@ export function EmployeeActions({
     if (onEdit) onEdit();
     else setEditing(true);
   }
+  if (
+    employee.account_role === "owner" ||
+    employee.account_role === "admin" ||
+    (!canWrite && !canInvite)
+  )
+    return null;
   return (
     <>
       <Button
@@ -97,11 +107,11 @@ export function EmployeeActions({
                 node?.querySelector<HTMLButtonElement>("button")?.focus();
               }}
             >
-              <button type="button" onClick={edit}>
+              <button type="button" disabled={!canWrite} onClick={edit}>
                 <WalletCards size={18} />
                 Thay đổi lương, loại nhân viên
               </button>
-              <button type="button" onClick={edit}>
+              <button type="button" disabled={!canWrite} onClick={edit}>
                 <BriefcaseBusiness size={18} />
                 Thay đổi chức vụ
               </button>
@@ -115,11 +125,11 @@ export function EmployeeActions({
                 <Building2 size={18} />
                 Đổi chi nhánh làm việc
               </button>
-              <button type="button" onClick={edit}>
+              <button type="button" disabled={!canWrite} onClick={edit}>
                 <Calculator size={18} />
                 Đổi kiểu hạch toán lương
               </button>
-              {!employee.has_account && employee.active && (
+              {canInvite && !employee.has_account && employee.active && (
                 <button
                   type="button"
                   onClick={async () => {
@@ -142,7 +152,7 @@ export function EmployeeActions({
               <button
                 type="button"
                 className="employee-actions-terminate"
-                disabled={!employee.active}
+                disabled={!canWrite || !employee.active}
                 onClick={() => {
                   close();
                   onArchive();

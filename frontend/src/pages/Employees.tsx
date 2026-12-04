@@ -1,14 +1,14 @@
 import { Link } from "react-router-dom";
 import { useRef, useState } from "react";
+import { EmployeeActions } from "./EmployeeActions";
 import { EmployeeDirectory } from "./EmployeeDirectory";
 import { useQuery } from "@tanstack/react-query";
 import {
   Plus,
   Search,
-  Pencil,
-  Archive,
+  ContactRound,
+  Smartphone,
   UserRoundCheck,
-  Ticket,
   Copy,
 } from "lucide-react";
 import { api } from "../api";
@@ -290,55 +290,58 @@ function LegacyEmployeesPage({
                       </td>
                       <td>
                         <div className="row-actions">
-                          {e.active &&
-                            !e.has_account &&
-                            permissionForEmployee(
-                              me,
-                              "employees.invite",
-                              e.department_id,
-                            ) && (
-                              <button
-                                className="icon-button"
-                                aria-label={"Mời đăng ký " + e.name}
-                                onClick={() => {
-                                  const generation =
-                                    invitationDialog.current.generation + 1;
-                                  invitationDialog.current = {
-                                    generation,
-                                    employeeId: e.id,
-                                  };
-                                  setInviting({
-                                    ...e,
-                                    invitationGeneration: generation,
-                                  });
-                                  setInvitation(null);
-                                  setCopied(false);
-                                  setCopyError(false);
-                                  setRevoking(false);
-                                  setRevoked(false);
-                                }}
-                              >
-                                <Ticket size={17} />
-                              </button>
-                            )}
                           {hasPermission(me, "employees.write") && (
                             <button
                               className="icon-button"
-                              aria-label={"Sửa " + e.name}
+                              title="Thông tin chi tiết nhân viên"
+                              aria-label={"Thông tin chi tiết " + e.name}
                               onClick={() => openEditor(e)}
                             >
-                              <Pencil size={16} />
+                              <ContactRound size={16} />
                             </button>
                           )}
-                          {e.active && hasPermission(me, "employees.write") && (
-                            <button
-                              className="icon-button"
-                              aria-label={"Lưu trữ " + e.name}
-                              onClick={() => openArchive(e)}
-                            >
-                              <Archive size={16} />
-                            </button>
-                          )}
+                          <button
+                            className="icon-button"
+                            title="Thiết bị chấm công: chỉ chủ cơ sở được quản lý"
+                            aria-label={"Thiết bị chấm công " + e.name}
+                            disabled
+                          >
+                            <Smartphone size={16} />
+                          </button>
+                          <EmployeeActions
+                            employee={e}
+                            onEdit={() => openEditor(e)}
+                            onArchive={() => openArchive(e)}
+                            onSaved={refresh}
+                            invitationsOnly={invitationsOnly}
+                            canWrite={permissionForEmployee(
+                              me,
+                              "employees.write",
+                              e.department_id,
+                            )}
+                            canInvite={permissionForEmployee(
+                              me,
+                              "employees.invite",
+                              e.department_id,
+                            )}
+                            onInvite={async () => {
+                              const generation =
+                                invitationDialog.current.generation + 1;
+                              invitationDialog.current = {
+                                generation,
+                                employeeId: e.id,
+                              };
+                              setInviting({
+                                ...e,
+                                invitationGeneration: generation,
+                              });
+                              setInvitation(null);
+                              setCopied(false);
+                              setCopyError(false);
+                              setRevoking(false);
+                              setRevoked(false);
+                            }}
+                          />
                         </div>
                       </td>
                     </tr>

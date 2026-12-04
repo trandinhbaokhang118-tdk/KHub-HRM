@@ -2230,3 +2230,12 @@ ERR146/RAG local WinError10048 userrepro: scriptcũfixed8000trùngbackendcũ. S�
 04/12 ERR146 resolved: scopedbrowser1590/390×owner/employee pass leapday/Escape giữparentform; fullshell1920/390pass/noerrors. PG10passed46.66s vàsectionregression1passed5.66s; ảnhprivatekhôngmất khi basic/noteupdate. ERR081 PrettierPersonalProfile sauremovalarrayline báoformat; --write --end-of-line auto rồi13filecheckpass. Khôngclaim100%pixelperfect hoặcchuyểnchinhánhđãhỗtrợ.
 
 - ERR-088 tai dien 04/12/2026 khi chuan bi push: git diff --check bao CRLF la trailing whitespace; dung git -c core.whitespace=cr-at-eol diff --check de kiem tra, khong doi newline source.
+
+## ERR-147 Employee actions retain legacy icons after refresh -04/12/2026
+Confirmed: delegated EmployeesPage still renders legacy Pencil/Ticket/Archive. Reuse shared action menu/icons; expose account_role to hide owner/admin overflow. Preserve scope and owner-only device API. Verification pending. ERR-092 recurred during edit: root-relative Python/docs command ran from frontend and failed before edits; rerun from root. ERR-017 guessed serializers.py absent; located services.py.
+
+- ERR-029/ERR-147 verification tooling: Python write_text default cp1252 failed while updating UTF-8 browser verifier. Restored verifier from Git bytes and reapplied with explicit UTF-8; no product data touched.
+
+04/12 tin tuyển dụng ERR-017 tái diễn: tra workspace.tsx/positional workspace* không tồn tại hoặc lỗi123; rg --files xác nhận workspace.ts. Chỉ lỗi tra cứu, không đổi sản phẩm theo đường dẫn đoán.
+
+- ERR-147 browser checks: owner and delegated employee fixture runs pass on 5173; owner-row overflow hidden; delegated devices disabled. ERR-088 verifier CRCRLF from historical blob normalized only in verifier; diff rechecked.

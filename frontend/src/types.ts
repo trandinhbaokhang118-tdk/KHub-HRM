@@ -18,6 +18,7 @@ export type Employee = {
   version: number;
   has_account: boolean;
   account_id: string | null;
+  account_role?: "owner" | "admin" | "employee" | null;
   department_id: string | null;
   employment_status: "unspecified" | "probation" | "permanent" | "part_time";
   skills: { skill_id: string; level: number }[];

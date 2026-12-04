@@ -3,6 +3,7 @@ from sqlalchemy import select, delete, func
 from fastapi import HTTPException
 from .models import (
     Branch,
+    User,
     Employee,
     Department,
     EmployeeSkill,
@@ -128,6 +129,7 @@ def assignment_dict(item):
 
 
 def employee_dict(db, emp):
+    account = db.get(User, emp.user_id) if emp.user_id else None
     skills = db.scalars(
         select(EmployeeSkill).where(EmployeeSkill.employee_id == emp.id)
     ).all()
@@ -152,6 +154,7 @@ def employee_dict(db, emp):
         "version": emp.version,
         "has_account": bool(emp.user_id),
         "account_id": emp.user_id,
+        "account_role": account.role if account else None,
         "department_id": emp.department_id,
         "employment_status": emp.employment_status,
         "skills": [{"skill_id": s.skill_id, "level": s.level} for s in skills],

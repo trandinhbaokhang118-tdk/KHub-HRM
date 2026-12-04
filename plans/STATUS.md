@@ -1687,3 +1687,8 @@ Theo user: KnowledgeAssistant núttrònKcam/gócdưới, mởpanelhỏiđápnh�
 
 ## Commit va push toan bo theo yeu cau -04/12/2026
 Kiem tra staged secret: khong phat hien credential local/provider key/private key. npm run typecheck exit0; Python compileall backend/app scripts exit0; git -c core.whitespace=cr-at-eol diff --cached --check exit0 (ERR-088). Gom thay doi ho so, AI/RAG, security, Docker, scripts va docs; khong dua env rieng/evidence/backup bi gitignore vao Git. Push main theo yeu cau truc tiep; khong deploy, khong chay lai toan bo PostgreSQL suite trong luot push.
+
+04/12 tinhgọntrợlýtheoảnh: bỏsubtitleHướngdẫn/Quytrình/Chínhsáchvàđoạnmôtảgiớihạntrênform; guardnguồn/quyềnbackendgiữ. ChữKởtrigger/headerthànhSVGbotnhiềumàutím/xanh/cam/vàng,khôngassetngoài. Prettier/ESLinttargetedpass;khôngđổiAPI/model/runtime.
+
+## Sua icon thao tac con cu sau refresh -04/12/2026
+ERR-147: legacy list cho delegated employee van Pencil/Ticket/Archive; thay ContactRound/Smartphone/shared overflow, giu permission scopes. Serializer them account_role de an overflow owner/admin, khong suy tu position. Device button delegated disabled vi API owner-only. Browser fixture owner va employee tren5173 deu pass menu/Escape/focus/owner-row-hidden; TypeScript exit0, ESLint/Ruff pass, PG CRUD regression 1passed11deselected29.09s/2depwarnings. Evidence core-acceptance-2026-12-04/pytest.xml. API native8001 khong --reload: can khoi dong lai foreground de nap account_role; khong tu kill process. Chi push file scope nay; RAG thay doi song song khong gom.

@@ -11,3 +11,5 @@ Bổ sung PUT section hồ sơ nhân viên owner-only cho basic/additional/tax/n
 DateInput không thêm thư viện: gõ dd/mm/yyyy, hidden ISO cho API, chọn tháng/năm trực tiếp, 7 cột ngày, min/max, ngày nhuận, hôm nay/xóa, đóng khi click ngoài/Escape. Escape lịch không đóng form cha. Áp dụng vào hồ sơ cá nhân, mobile sửa hồ sơ, form nhân viên/lời mời và lọc ngày sinh danh sách. Các lịch phân công/chấm công nhiều ngày không thay bằng trường ngày đơn; không đổi timezone hoặc luật ca.
 
 Acceptance: đúng người/dữ liệu; cập nhật/mở lại hồ sơ và giấy tờ; không lộ ảnh trong metadata; lỗi và 409 giữ form; ownership/self/object permission kiểm bằng PostgreSQL thật; race chỉ một lần tăng version; gõ/chọn ngày hợp lệ, ngày nhuận và Escape không mất form; desktop/mobile không tràn ngang. Đối chiếu ảnh thật bằng browser fixture và shell ứng dụng, không gọi fixture là dữ liệu người dùng hoặc hứa pixel-perfect ở mọi thiết bị. Kết quả thực và command/evidence ở STATUS. Không tự deploy hoặc gửi giấy tờ ra dịch vụ ngoài.
+
+04/12 follow-up: legacy list uses detail/device/overflow; hide owner/admin overflow by account_role. Device management stays owner-only.
