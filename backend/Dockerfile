@@ -5,5 +5,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-co
 COPY backend/requirements.lock /app/backend/requirements.lock
 RUN pip install --no-cache-dir -r backend/requirements.lock && useradd --create-home --uid 10001 khub
 COPY backend /app/backend
+RUN chmod -R a+rX /app/backend
 USER khub
 CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers", "--limit-concurrency", "128", "--timeout-keep-alive", "5"]

@@ -47,4 +47,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f backend/Dockerfile -t khub-api:test .
+      - name: Verify non-root image can load the migration module
+        run: >-
+          docker run --rm --network none khub-api:test python -c
+          "import importlib.util; assert importlib.util.find_spec('backend.app.migrate') is not None"
       - run: docker build -f frontend/Dockerfile -t khub-web:test .
