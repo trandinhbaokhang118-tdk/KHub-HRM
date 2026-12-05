@@ -261,8 +261,8 @@ export function WelcomeTransition() {
     <div className="welcome-transition" aria-hidden="true">
       <div className="welcome-wash" />
       <div className="welcome-portal" />
-      <div className="welcome-cup">
-        <CoffeeCup />
+      <div className="welcome-mark loading-ribbon-stage-wrap">
+        <RibbonLoadingMark />
       </div>
       <p>Một nhịp làm việc mới.</p>
     </div>

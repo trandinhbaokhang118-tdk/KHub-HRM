@@ -1230,23 +1230,15 @@
   background: radial-gradient(ellipse at 50% 50%, #e6edda, #f8f9f2);
   animation: welcome-wash 1.8s var(--ease) forwards;
 }
-.welcome-cup {
+.welcome-transition .welcome-mark {
   position: absolute;
-  width: min(390px, 75vw);
+  width: min(220px, 56vw);
   top: 50%;
   left: 50%;
-  margin-top: -195px;
-  margin-left: max(-195px, -37.5vw);
+  margin: 0;
+  translate: -50% -50%;
   filter: drop-shadow(0 25px 20px #25432c2b);
-  animation: cup-to-workspace 1.8s cubic-bezier(0.45, 0, 0.18, 1) forwards;
-}
-.welcome-cup .coffee-liquid {
-  transform-origin: 50% 100%;
-  animation: coffee-fill 650ms ease-out both;
-}
-.welcome-cup .coffee-surface,
-.welcome-cup .latte-art {
-  animation: surface-fill 650ms ease-out both;
+  animation: mark-to-workspace 1.8s cubic-bezier(0.45, 0, 0.18, 1) forwards;
 }
 .welcome-portal {
   position: absolute;
@@ -1422,7 +1414,7 @@
     transform: scale(3.6);
   }
 }
-@keyframes cup-to-workspace {
+@keyframes mark-to-workspace {
   0% {
     opacity: 0;
     transform: translateY(28px) scale(0.85);
@@ -1604,9 +1596,6 @@
   .auth-entry-footer {
     align-items: center;
     font-size: 11px;
-  }
-  .welcome-cup {
-    margin-top: -150px;
   }
   .welcome-transition > p {
     top: calc(50% + 120px);
