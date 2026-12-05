@@ -1,5 +1,6 @@
 export type Skill = { id: string; name: string };
 export type Employee = {
+  directory_account?: boolean;
   email?: string;
   phone?: string;
   branch_id?: string;

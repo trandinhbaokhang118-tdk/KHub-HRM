@@ -6,7 +6,7 @@ import secrets
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Header, Query
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy import select, delete, func
+from sqlalchemy import select, delete, func, case
 from .db import get_db
 from . import models as m, schemas as s, services as svc
 from .security import (
@@ -464,6 +464,7 @@ def employees(
     level_id: str | None = None,
     work_form: Literal["FULLTIME", "PARTTIME"] | None = None,
     birth_date: date | None = None,
+    directory: bool = False,
     purpose: Literal["tasks.write", "tasks.automation", "employees.invite"]
     | None = None,
     user=Depends(manager),
@@ -530,14 +531,72 @@ def employees(
             m.Employee.name.icontains(q[:120], autoescape=True)
             | m.Employee.code.icontains(q[:120], autoescape=True)
         )
-    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    owner_row = None
+    if directory and user.role == "owner" and has_account is not False and not purpose:
+        linked = db.scalar(
+            select(m.Employee.id).where(
+                m.Employee.user_id == user.id, m.Employee.branch_id == user.branch_id
+            )
+        )
+        if not linked:
+            profile = db.get(m.AccountProfile, user.id)
+            personal = profile.data if profile else {}
+            matches = (
+                (active is None or active == user.active)
+                and not any(
+                    (
+                        department_id,
+                        employment_status,
+                        position_id,
+                        level_id,
+                        work_form,
+                        birth_date,
+                        skill_id,
+                        catalog_id,
+                    )
+                )
+                and (not q or q.casefold() in user.name.casefold())
+            )
+            if matches:
+                owner_row = {
+                    "id": user.id,
+                    "directory_account": True,
+                    "code": "—",
+                    "name": user.name,
+                    "email": personal.get("email")
+                    or (user.login if "@" in user.login else ""),
+                    "phone": personal.get("phone", ""),
+                    "branch_id": user.branch_id,
+                    "branch_name": db.get(m.Branch, user.branch_id).name,
+                    "department_name": "",
+                    "department_id": None,
+                    "position": "Chủ thương hiệu",
+                    "active": user.active,
+                    "has_account": True,
+                    "account_id": user.id,
+                    "account_role": "owner",
+                    "skills": [],
+                    "version": profile.version if profile else 0,
+                    "employment_status": "unspecified",
+                }
+    total = db.scalar(select(func.count()).select_from(stmt.subquery())) + bool(
+        owner_row
+    )
+    owner_ids = select(m.User.id).where(m.User.role == "owner")
+    offset = max(0, (page - 1) * page_size - bool(owner_row))
     rows = db.scalars(
-        stmt.order_by(m.Employee.active.desc(), m.Employee.name, m.Employee.id)
-        .offset((page - 1) * page_size)
-        .limit(page_size)
+        stmt.order_by(
+            case((m.Employee.user_id.in_(owner_ids), 0), else_=1),
+            m.Employee.active.desc(),
+            m.Employee.name,
+            m.Employee.id,
+        )
+        .offset(offset)
+        .limit(page_size - (1 if owner_row and page == 1 else 0))
     ).all()
     return {
-        "items": [svc.employee_dict(db, e) for e in rows],
+        "items": ([owner_row] if owner_row and page == 1 else [])
+        + [svc.employee_dict(db, e) for e in rows],
         "total": total,
         "page": page,
     }

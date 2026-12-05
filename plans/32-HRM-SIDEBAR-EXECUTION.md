@@ -88,3 +88,5 @@ Acceptance: tám cột #/Tin tuyển dụng/Chi nhánh/Kênh đăng/Ứng viên/
 05/12: Ung vien va Kenh tuyen dung dung thanh loc, bang va PageNavigation nhu Tin tuyen dung. Ung vien giu loc server theo ten/email va trang thai, lich su va chuyen trang thai theo quyen. Kenh loc va phan trang client, them/sua/trang thai theo API hien co. Tieu chi: co header khi rong, khong tran ngang desktop/mobile, khong mo rong schema.
 
 05/12: cot thao tac Ung vien/Kenh tuyen dung dung icon co nhan ngan khi hover/focus, cung kich thuoc/khoang cach, nut buoc tiep xanh va tu choi do. Giu handler, hop thoai va quyen theo trang thai hien huu.
+
+05/12 đồngbộthao tácbảng: KênhtuyểndụngthêmXem/Sửa/Lưutrữ-KíchhoạtlạiquaAPIversionedhiệnhữu, confirmation/errorgiữform. Sharedtable-actionsCSSdùngButtoniconmarker, desktop32x32/gap6/mobile44, nútchữgiữwidthnhãn/minheight. Khôngthêmharddelete/historygiả. Khôngđổipermission/endpoint/schema.

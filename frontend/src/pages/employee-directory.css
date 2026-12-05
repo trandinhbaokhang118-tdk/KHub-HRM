@@ -172,10 +172,16 @@
 }
 .employee-directory-table .row-actions {
   flex-wrap: nowrap;
+  gap: 6px;
 }
 .employee-directory-table .row-actions .button {
-  padding: 8px;
-  min-height: 34px;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  justify-content: center;
+  flex: 0 0 32px;
 }
 .employee-directory-empty {
   display: grid;

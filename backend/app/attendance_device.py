@@ -492,6 +492,7 @@ def revoke(cid: str, data: Password, user=Depends(actor), db=Depends(get_db)):
 def managed_devices(
     page: int = Query(1, ge=1),
     employee_id: str | None = None,
+    own_account: bool = False,
     user=Depends(owner),
     db=Depends(get_db),
 ):
@@ -499,6 +500,8 @@ def managed_devices(
         m.AttendanceCredential.branch_id == user.branch_id,
         m.AttendanceCredential.revoked_at.is_(None),
     )
+    if own_account:
+        query = query.where(m.AttendanceCredential.user_id == user.id)
     if employee_id:
         target = db.scalar(
             select(m.Employee).where(

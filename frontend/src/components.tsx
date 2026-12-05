@@ -7,6 +7,7 @@ import {
   useId,
   isValidElement,
   cloneElement,
+  Children,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X, AlertCircle, LoaderCircle, Plus, ChevronLeft } from "lucide-react";
@@ -31,11 +32,16 @@ export function Button({
   type = "button",
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string }) {
+  const content = Children.toArray(children);
+  const iconOnly =
+    content.length === 1 &&
+    isValidElement(content[0]) &&
+    (content[0].type === "svg" || typeof content[0].type !== "string");
   return (
     <button
       {...props}
       type={type}
-      className={`button ${variant} ${props.className || ""}`}
+      className={`button ${variant} ${iconOnly ? "button--icon-only" : ""} ${props.className || ""}`}
     >
       {children}
     </button>

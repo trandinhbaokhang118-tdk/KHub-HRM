@@ -13,6 +13,8 @@ import {
   UserRoundCheck,
   UserRoundX,
   ContactRound,
+  Archive,
+  ArchiveRestore,
 } from "lucide-react";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -223,6 +225,10 @@ export function RecruitmentChannelsPage() {
   const [editing, setEditing] = useState<
     RecruitmentChannel | null | undefined
   >();
+  const [viewing, setViewing] = useState<RecruitmentChannel | null>(null);
+  const [changingState, setChangingState] = useState<RecruitmentChannel | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   return (
     <>
@@ -288,19 +294,38 @@ export function RecruitmentChannelsPage() {
                     <Badge>{item.active ? "Đang dùng" : "Đã lưu trữ"}</Badge>
                   </td>
                   <td>
-                    {canWrite ? (
-                      <div className="recruitment-row-actions">
-                        <RecruitmentAction
-                          label="Sửa kênh"
-                          name={`Sửa kênh ${item.name}`}
-                          onClick={() => setEditing(item)}
-                        >
-                          <Pencil size={17} aria-hidden="true" />
-                        </RecruitmentAction>
-                      </div>
-                    ) : (
-                      "Chỉ xem"
-                    )}
+                    <div className="recruitment-row-actions">
+                      <RecruitmentAction
+                        label="Xem chi tiết"
+                        name={`Xem kênh ${item.name}`}
+                        onClick={() => setViewing(item)}
+                      >
+                        <Eye size={16} aria-hidden="true" />
+                      </RecruitmentAction>
+                      {canWrite && (
+                        <>
+                          <RecruitmentAction
+                            label="Sửa kênh"
+                            name={`Sửa kênh ${item.name}`}
+                            onClick={() => setEditing(item)}
+                          >
+                            <Pencil size={16} aria-hidden="true" />
+                          </RecruitmentAction>
+                          <RecruitmentAction
+                            label={item.active ? "Lưu trữ" : "Kích hoạt lại"}
+                            name={`${item.active ? "Lưu trữ kênh" : "Kích hoạt kênh"} ${item.name}`}
+                            tone={item.active ? "danger" : "outline"}
+                            onClick={() => setChangingState(item)}
+                          >
+                            {item.active ? (
+                              <Archive size={16} aria-hidden="true" />
+                            ) : (
+                              <ArchiveRestore size={16} aria-hidden="true" />
+                            )}
+                          </RecruitmentAction>
+                        </>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -308,6 +333,90 @@ export function RecruitmentChannelsPage() {
           </table>
         </div>
       )}
+      <Modal
+        open={!!viewing}
+        onClose={() => setViewing(null)}
+        title="Chi tiết kênh tuyển dụng"
+        className="recruitment-dialog"
+      >
+        {viewing && (
+          <div className="recruitment-channel-detail">
+            <h3>{viewing.name}</h3>
+            <Badge tone={viewing.active ? "green" : ""}>
+              {viewing.active ? "Đang dùng" : "Đã lưu trữ"}
+            </Badge>
+            <p>
+              Kênh ghi nhận nguồn tiếp nhận ứng viên. Lưu trữ kênh sẽ ngừng chọn
+              cho hồ sơ mới; lịch sử ứng viên vẫn được giữ.
+            </p>
+            <footer className="recruitment-dialog-actions">
+              <Button variant="secondary" onClick={() => setViewing(null)}>
+                Đóng
+              </Button>
+              {canWrite && (
+                <Button
+                  onClick={() => {
+                    setEditing(viewing);
+                    setViewing(null);
+                  }}
+                >
+                  Chỉnh sửa
+                </Button>
+              )}
+            </footer>
+          </div>
+        )}
+      </Modal>
+      <Modal
+        open={!!changingState}
+        onClose={() => {
+          if (!busy) setChangingState(null);
+        }}
+        title={
+          changingState?.active
+            ? "Lưu trữ kênh tuyển dụng"
+            : "Kích hoạt lại kênh tuyển dụng"
+        }
+        className="recruitment-dialog recruitment-editor"
+      >
+        {changingState && (
+          <Form
+            key={changingState.id}
+            label={changingState.active ? "Xác nhận lưu trữ" : "Kích hoạt lại"}
+            footer={
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setChangingState(null)}
+              >
+                Hủy
+              </Button>
+            }
+            onSubmit={async () => {
+              setBusy(true);
+              try {
+                await api(`/recruitment/channels/${changingState.id}`, "PUT", {
+                  name: changingState.name,
+                  active: !changingState.active,
+                  version: changingState.version,
+                });
+                setChangingState(null);
+                await client.invalidateQueries({
+                  queryKey: ["recruitment-channels"],
+                });
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <p>
+              {changingState.active
+                ? `Lưu trữ kênh “${changingState.name}”? Các hồ sơ đã liên kết được giữ nguyên.`
+                : `Kích hoạt lại kênh “${changingState.name}” để tiếp nhận ứng viên mới?`}
+            </p>
+          </Form>
+        )}
+      </Modal>
       <Modal
         open={editing !== undefined}
         onClose={() => {

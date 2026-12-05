@@ -55,6 +55,7 @@ export function EmployeeDirectory({
   const [size, setSize] = useState(20);
   const [more, setMore] = useState(false);
   const [addMenu, setAddMenu] = useState(false);
+  const [ownerProfileOpen, setOwnerProfileOpen] = useState(false);
   const [editor, setEditor] = useState<{
     id?: string;
     employment: "permanent" | "probation";
@@ -99,7 +100,7 @@ export function EmployeeDirectory({
     ],
     queryFn: () =>
       api<{ items: Employee[]; total: number }>(
-        `/employees?page=${page}&page_size=${size}&q=${encodeURIComponent(filters.q)}${filters.department ? `&department_id=${filters.department}` : ""}${invitationsOnly ? "&has_account=false&purpose=employees.invite&active=true" : filters.active ? `&active=${filters.active}` : ""}${filters.status ? `&employment_status=${filters.status}` : ""}${filters.position ? `&position_id=${encodeURIComponent(filters.position)}` : ""}${filters.level ? `&level_id=${encodeURIComponent(filters.level)}` : ""}${filters.workForm ? `&work_form=${filters.workForm}` : ""}${filters.birthDate ? `&birth_date=${filters.birthDate}` : ""}`,
+        `/employees?directory=${!invitationsOnly}&page=${page}&page_size=${size}&q=${encodeURIComponent(filters.q)}${filters.department ? `&department_id=${filters.department}` : ""}${invitationsOnly ? "&has_account=false&purpose=employees.invite&active=true" : filters.active ? `&active=${filters.active}` : ""}${filters.status ? `&employment_status=${filters.status}` : ""}${filters.position ? `&position_id=${encodeURIComponent(filters.position)}` : ""}${filters.level ? `&level_id=${encodeURIComponent(filters.level)}` : ""}${filters.workForm ? `&work_form=${filters.workForm}` : ""}${filters.birthDate ? `&birth_date=${filters.birthDate}` : ""}`,
       ),
   });
   async function refresh() {
@@ -109,6 +110,15 @@ export function EmployeeDirectory({
   }
   const total = query.data?.total || 0;
   const pages = Math.max(1, Math.ceil(total / size));
+  if (ownerProfileOpen)
+    return (
+      <PersonalProfilePage
+        onBack={() => {
+          setOwnerProfileOpen(false);
+          void refresh();
+        }}
+      />
+    );
   if (editor?.id)
     return (
       <PersonalProfilePage
@@ -405,7 +415,9 @@ export function EmployeeDirectory({
                     <td>{e.branch_name || me.branch.name}</td>
                     <td>{e.department_name || "Chưa phân bộ phận"}</td>
                     <td>
-                      {e.position}
+                      {e.account_role === "owner"
+                        ? "Chủ thương hiệu"
+                        : e.position}
                       <small>
                         {e.employment_status === "probation"
                           ? "Thử việc"
@@ -421,13 +433,15 @@ export function EmployeeDirectory({
                           title="Thông tin chi tiết nhân viên"
                           aria-label={`Thông tin chi tiết ${e.name}`}
                           onClick={() =>
-                            setEditor({
-                              id: e.id,
-                              employment:
-                                e.employment_status === "probation"
-                                  ? "probation"
-                                  : "permanent",
-                            })
+                            e.directory_account
+                              ? setOwnerProfileOpen(true)
+                              : setEditor({
+                                  id: e.id,
+                                  employment:
+                                    e.employment_status === "probation"
+                                      ? "probation"
+                                      : "permanent",
+                                })
                           }
                         >
                           <ContactRound size={16} />

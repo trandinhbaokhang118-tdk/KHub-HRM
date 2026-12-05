@@ -2360,3 +2360,15 @@ XácminhHTTP/branding/khub-wordmark.png403; runtimeweb logo+iconroot600, nginxer
 - ERR-017 numeric field audit: Bash brace expansion is invalid in PowerShell; reran rg against directory with -g '*.tsx'.
 
 05/12 ERR154resolvedVPS: releasedcc0fd7success, HTTPlogo vàicon200PNGđúngsize, health200. Nguyênnhânmode600đãsửabằngnormalize755/644trongwebimage, CIguardnonrootreadđạt.
+
+05/12 invitationclock TS2339 employee.idthiếutype trongresultmanualform; thêmidtheoAPIthật trướcrerun. KhôngfakeID.
+
+05/12 invitationclock verifieresbuildthiếuconditionstylekhôngresolvetailwind; thêmconditionsstylegiốngfixtuređãcó. Lỗitesttool khôngsửaCSSsảnphẩm.
+
+05/12 ownerdirectory ERR017 đọconboarding.py/EmployeeDevices.tsxđoánkhôngcó; inventoryxácnhậnEmployeeActionschứadevicesvàprovision_ownertrongapi.py. KhôngthêmmodelEmployeeđểtránhownerthamgiasolver/payrollngoàiýmuốn; projectiondirectoryownaccounttheoflag.
+
+05/12 đồngbộtableactions ERR017 positionalglobpages/*css/branches*trongPowerShelllỗi123; dùngrg-g*.css từpages. ERR080typecheckNodeFataloutofmemoryZone, chưapass; khôngsửaOS/hạbusinessvalidation. ĐợiBrowserxongrồirunTSriêngvớigiớihạnheap.
+
+05/12 tableactions rerunfixture default5s khôngthấytablebuttons sauđổiroute, lượttrước4route1440/390đãpass. Tăngwait30sđểchờlazyroutevàghiURLtrướccheck; khôngsửasảnphẩmđểnéselector. Typecheckriêngnodeheap2048exit0.
+
+05/12 auditIME: rgcompositionquétfrontend/node_modulesvìscopefrontendrộnggâyoutputlớn; dùngrgchỉfrontend/src. Chưaxácminhnguyênnhândd→dđ/chưacóbảnsửaIMEđãkiểmchứng; khôngclaimpushnàysửaTelex.

@@ -222,7 +222,7 @@ export function EmployeeDevices({
         items: { id: string; label: string; backed_up: boolean }[];
         total: number;
       }>(
-        `/attendance-device/managed-devices?employee_id=${encodeURIComponent(employee.id)}&page=${page}`,
+        `/attendance-device/managed-devices?${employee.directory_account ? "own_account=true" : `employee_id=${encodeURIComponent(employee.id)}`}&page=${page}`,
       ),
   });
   return (

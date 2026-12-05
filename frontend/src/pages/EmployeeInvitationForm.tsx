@@ -171,7 +171,7 @@ export function EmployeeInvitationForm({
   const [trial, setTrial] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{
-    employee: { name: string; email: string };
+    employee: { id: string; name: string; email: string };
     invitation: string;
     expires_at: string;
     email_delivery?: EmailDelivery;

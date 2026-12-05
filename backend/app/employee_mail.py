@@ -5,7 +5,7 @@ import os
 import re
 import smtplib
 import ssl
-from datetime import timedelta
+from datetime import datetime, timedelta
 from email.message import EmailMessage
 from email.utils import formataddr
 from sqlalchemy import select, or_
@@ -126,7 +126,7 @@ def db_date(row, data):
 
     return (
         (
-            __import__("datetime").datetime.fromisoformat(data["expires_at"])
+            datetime.fromisoformat(data["expires_at"])
             if data.get("expires_at")
             else row.created_at + timedelta(minutes=10)
         )

@@ -33,6 +33,14 @@ def test_mail_encrypted_queue_then_smtp_accept(fixture, monkeypatch):
     )
     result = manual(fixture)
     assert result["email_delivery"]["status"] == "queued"
+    from datetime import datetime, timezone
+
+    remaining = (
+        datetime.fromisoformat(result["expires_at"].replace("Z", "+00:00"))
+        - datetime.now(timezone.utc)
+    ).total_seconds()
+    assert 590 < remaining <= 600
+    assert result["employee_id"] == result["employee"]["id"]
     assert sent == []
     with SessionLocal() as db:
         row = db.scalar(select(m.EmployeeEmail))
@@ -42,6 +50,9 @@ def test_mail_encrypted_queue_then_smtp_accept(fixture, monkeypatch):
     assert len(sent) == 1
     assert sent[0]["To"] == "a@example.test"
     assert "KHub" in sent[0]["Subject"]
+    text = sent[0].get_body(preferencelist=("plain",)).get_content()
+    assert result["invitation"] in text and "10 phút" in text
+    assert result["employee"]["code"] in text
     assert (
         "/register-employee"
         in sent[0].get_body(preferencelist=("plain",)).get_content()

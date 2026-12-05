@@ -1,0 +1,84 @@
+/* Shared table actions. Toolbar buttons and text actions retain their layout. */
+.app-shell
+  table
+  :is(
+    .row-actions,
+    .positions-actions,
+    .payroll-row-actions,
+    .recruitment-row-actions,
+    .approval-row-actions,
+    .branch-card-actions,
+    .catalog-row-actions,
+    .actions
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.app-shell
+  table
+  td
+  :is(
+    .row-actions,
+    .positions-actions,
+    .payroll-row-actions,
+    .recruitment-row-actions,
+    .approval-row-actions,
+    .branch-card-actions,
+    .catalog-row-actions,
+    .actions
+  )
+  > .button:not(.button--icon-only) {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.app-shell table td :is(.button--icon-only, .icon-button, .recruitment-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  max-width: 32px;
+  padding: 0 !important;
+  flex: 0 0 32px;
+  border-radius: 6px;
+}
+.app-shell
+  table
+  td
+  :is(.button--icon-only, .icon-button, .recruitment-icon)
+  > svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+@media (max-width: 700px) {
+  .app-shell
+    table
+    td
+    :is(
+      .row-actions,
+      .positions-actions,
+      .payroll-row-actions,
+      .recruitment-row-actions,
+      .approval-row-actions,
+      .branch-card-actions,
+      .catalog-row-actions,
+      .actions
+    )
+    > .button:not(.button--icon-only) {
+    min-height: 44px;
+  }
+  .app-shell table td :is(.button--icon-only, .icon-button, .recruitment-icon) {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    max-width: 44px;
+    flex-basis: 44px;
+  }
+}

@@ -25,3 +25,8 @@ Evidence thực xem STATUS; APIfixture browser không chứng nhận liveDBE2E. 
 29/11 email theo yêu cầu: outbox migration0037, SMTP worker và status UI; ADR024. Lưu hồ sơ trước/gửi sau commit, mã mời một lần thay mật khẩu lâu dài; credential chỉ .env. Kiểm chứng và giới hạn SMTP thật trong STATUS.
 
 29/11 bộ lọc mở rộng theo ảnh: ba chấm badge6 mở2hàng3cột active/chức vụ/level/FULLTIME-PARTTIME/trạng thái/ngày sinh. Backend lọc giao trước phân trang, catalog đúngscope/kind; ngày sinh chính xác ISO. Reset đủfields; sidebar selected không bold, tên submenu1dòng. Tests/evidence xem STATUS.
+
+## Mã mời10phút và email chính —05/12/2026
+Theo userthay7ngày→10phút cho mãmớicấp, backendexpires_atlànguồnthật; khôngsửalạithờihạnmãcũđãpháthành. UIvòngtrònxanh→đỏ10:00→00:00/cấp lạiAPI khi hết, copyẩntrongdetailsdựphòng, linkđầyđủregister-employee. Mailchínhoutboxencrypted/workerSMTP, nội dunghọtên/email/mãNV/chứcvụ/cơsở/mãmời vàhếthạnthậttừinvitation. KhônggửiCCCD/lương/mậtkhẩulogin. Helperconfigure-smtp-local.py nhậpmậtkhẩuẩnchỉlocal.env/.env.docker, khônggửithử/restarttựđộng. Local thiếuSMTP_PASSWORD+MFA_ENCRYPTION_KEY, cầnngườidùngcấu hìnhtrướcgửithật.
+
+05/12 ownerdirectorytheoảnh: directory=truechoownerchiếutàikhoảnchủbrandnếuchưacóemployeelinktrongbranch, khôngtạoEmployeeđểtránhsolver/payrollsideeffect; ownerfirsttrướcpagination, count+offsetđúng, khôngtrộninvitation/purpose/filterkhôngkhớp. Chủbrand2nútprofile/devicesownaccount, khôngoverflow. KhôngtựgánmãNV/phone/departmentkhôngcónguồn. Delegatekhôngđượcprojectionaccountownerngoàipermissionhiệncó.
