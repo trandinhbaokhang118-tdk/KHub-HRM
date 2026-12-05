@@ -2351,3 +2351,6 @@ Runnerprivacy5pass1fail: raceverifyclients riêng chưaheader nên428/428, produ
 05/12 ERR153/ERR080 privacy kếtquả:6PGpassbanđầu; saukhôiphụcdịchvụ8pass1setupArgon2Threadingfailure163.59s, testcònlạireresendreport1pass25.800s. 9testkhácnhauđãquaqua các lượt, khôngcoifullrunlỗi thànhpass. Browserfinal1440/390cảcontactgateexit0/nativeemulationpass, typecheck/ESLint/Prettier/Ruffpass. KhôngresetDB/volumehoặcthayhashsecurityđểnéresourcefailure.
 
 05/12 pushall ERR088: git diff --cached --check --ignore-space-at-eol vẫnđánhdấuCRLF, khôngdùngflagđóthaycore.whitespace. Chạy git -c core.whitespace=cr-at-eol diff --cached --check đãđạt; khôngchuyểnnewlinehàngloạt.
+
+## ERR-154 Logo KHub public403 do quyền file static —05/12/2026
+XácminhHTTP/branding/khub-wordmark.png403; runtimeweb logo+iconroot600, nginxerrorPermissiondenied. Directory755. Nguyênnhânstaticcopytừcheckoutumask077giữmode600quaVitepubliccopy/DockerCOPYdist. SửaDockerfilefrontendnormalizemodedistdir755/file644saucompile, khôngđổiảnh/brand. ChờCI/runtimeverify. ERR017 đầuđọcfrontend/nginx.confkhôngcó; inventorytìm infra/nginx.conf. KhônglogPII/requestuser.

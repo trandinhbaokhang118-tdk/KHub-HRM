@@ -1797,3 +1797,7 @@ Kiểm chứng banđầu scripts/run-privacy-tests.py6passed33.50s gồmprivacy/
 05/12 privacyfinalguardregression: scripts/run-privacy-tests.py -k receipt_same_transaction/missing_old/email_endpoints --junitxml=test-results/privacy-gates-final.xml3passed16.37s/6deselected/2depwarnings sauchốtheadertestfixture+importcreate_invitationsgate. UnitAPI10pass, UIbrowser/nativeemulation đãpass; Ruff12filepass, TypeScript/ESLint/Prettierpass vàscopednewlinecheck. Khôngpush/deploy/migrationruntime.
 
 05/12 userpushallremaining:41filesprivacy0068/RAGguard/auth/headerfixtures/E2E/docs. Stagedsecretpattern0/sensitivefilename0. Typecheckexit0,Ruffbackendexit0,compileallbackendapp+scriptsexit0,Vitestapi10passed1.11s,diffcheckCRLFawareexit0. Pushmain; CI/CDtựchạysaupush, khôngclaimVPSđãnhậntrướckiểmtra.
+
+05/12 userbỏdòngKhôngbaogồmquảngcáo...ởlogin/register: PrivacyCheckboxẩnsmallchopurposeaccount/registrationcảVI/EN; giữemail/contact vàcheckbox/link/policygate. CopyonlykhôngAPIchange; localchưapush.
+
+05/12 logoERR154: xácminhpubliclogo403/runtimefile600,Nginxpermissiondenied. Dockerfilefrontendnormalizemode755dirs/644filesdist, CIimageassertnonrootreadlogo+icon. Cùngcommitẩnsmallprivacyaccount/registertheouser. ChờCI/CDvàpublicimageHTTP200trướckếtluậnsửaVPS.

@@ -55,11 +55,13 @@ export function PrivacyCheckbox({
                   : " đối với việc xác thực và quản lý tài khoản của tôi."}
         </span>
       </label>
-      <small>
-        {en
-          ? "This does not authorize advertising or biometric processing. Open the policy before deciding."
-          : "Không bao gồm quảng cáo hoặc xử lý sinh trắc học. Mở chính sách để xem trước khi quyết định."}
-      </small>
+      {(purpose === "email" || purpose === "contact") && (
+        <small>
+          {en
+            ? "This does not authorize advertising or biometric processing. Open the policy before deciding."
+            : "Không bao gồm quảng cáo hoặc xử lý sinh trắc học. Mở chính sách để xem trước khi quyết định."}
+        </small>
+      )}
     </div>
   );
 }

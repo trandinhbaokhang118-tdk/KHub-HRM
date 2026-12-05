@@ -52,3 +52,7 @@ jobs:
           docker run --rm --network none khub-api:test python -c
           "import importlib.util; assert importlib.util.find_spec('backend.app.migrate') is not None"
       - run: docker build -f frontend/Dockerfile -t khub-web:test .
+      - name: Verify non-root web image can read brand assets
+        run: >-
+          docker run --rm --network none --entrypoint sh khub-web:test -c
+          'test -r /usr/share/nginx/html/branding/khub-wordmark.png && test -r /usr/share/nginx/html/icons/khub-app.png'
