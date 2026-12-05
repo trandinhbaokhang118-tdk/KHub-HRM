@@ -1,11 +1,11 @@
 import { useState } from "react";
+import { Pencil, History, Power } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { useWorkspace } from "../workspace";
 import {
   Badge,
   Button,
-  Empty,
   ErrorBox,
   Field,
   Form,
@@ -456,39 +456,84 @@ export function AccessRolesPage() {
           <Loading />
         ) : roles.error ? (
           <ErrorBox error={roles.error} retry={() => roles.refetch()} />
-        ) : !roles.data?.items.length ? (
-          <Empty
-            title="Chưa có vai trò tùy chỉnh"
-            description="Nhân viên vẫn giữ quyền cá nhân. Quyền quản lý cũ được liệt kê riêng."
-          />
         ) : (
-          roles.data.items.map((r) => (
-            <article key={r.id} className="panel padded">
-              <h3>
-                {r.name} · v{r.version}
-              </h3>
-              <Badge>{r.active ? "Đang sử dụng" : "Ngừng sử dụng"}</Badge>
-              <p>{r.description}</p>
-              <ul>
-                {r.permissions.map((code) => (
-                  <li key={code}>
-                    {catalog.data?.find((p) => p.code === code)?.label || code}
-                  </li>
+          <div
+            className="sidebar-list-table-scroll"
+            role="region"
+            aria-label="Vai trò nghiệp vụ"
+            tabIndex={0}
+          >
+            <table className="sidebar-list-table">
+              <thead>
+                <tr>
+                  {[
+                    "#",
+                    "Vai trò",
+                    "Mô tả",
+                    "Quyền truy cập",
+                    "Trạng thái",
+                    "Thao tác",
+                  ].map((label) => (
+                    <th key={label}>{label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {!roles.data?.items.length && (
+                  <tr>
+                    <td colSpan={6} className="sidebar-list-empty">
+                      Chưa có vai trò tùy chỉnh
+                    </td>
+                  </tr>
+                )}
+                {roles.data?.items.map((r, index) => (
+                  <tr key={r.id}>
+                    <td>{(rolePage - 1) * 30 + index + 1}</td>
+                    <td>
+                      <strong>{r.name}</strong>
+                      <small>v{r.version}</small>
+                    </td>
+                    <td>{r.description || "—"}</td>
+                    <td>
+                      <ul>
+                        {r.permissions.map((code) => (
+                          <li key={code}>
+                            {catalog.data?.find((p) => p.code === code)
+                              ?.label || code}
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                    <td>
+                      <Badge>
+                        {r.active ? "Đang sử dụng" : "Ngừng sử dụng"}
+                      </Badge>
+                    </td>
+                    <td>
+                      <div className="branch-card-actions">
+                        <Button
+                          variant="secondary"
+                          aria-label={`Sửa vai trò ${r.name}`}
+                          title="Sửa vai trò"
+                          onClick={() => setEditing(r)}
+                        >
+                          <Pencil size={16} />
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          aria-label={`Lịch sử vai trò ${r.name}`}
+                          title="Lịch sử vai trò"
+                          onClick={() => setHistory({ kind: "role", id: r.id })}
+                        >
+                          <History size={16} />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
                 ))}
-              </ul>
-              <div className="branch-card-actions">
-                <Button variant="secondary" onClick={() => setEditing(r)}>
-                  Sửa vai trò {r.name}
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => setHistory({ kind: "role", id: r.id })}
-                >
-                  Lịch sử vai trò {r.name}
-                </Button>
-              </div>
-            </article>
-          ))
+              </tbody>
+            </table>
+          </div>
         )}
         {roles.data && roles.data.total > 30 && (
           <div className="branch-card-actions">
@@ -523,43 +568,91 @@ export function AccessRolesPage() {
                 hạn chế cần xác nhận thay quyền cũ.
               </p>
             ))}
-            {!grants.data?.items.length && (
-              <Empty title="Chưa có phân công vai trò tùy chỉnh" />
-            )}
-            {grants.data?.items.map((g) => (
-              <article className="panel padded" key={g.id}>
-                <h3>
-                  {g.name} · {g.role_name}
-                </h3>
-                <Badge>
-                  {g.active
-                    ? g.effective
-                      ? "Đang có hiệu lực"
-                      : "Đang bật nhưng nguồn quyền không còn hợp lệ"
-                    : "Đã thu hồi"}
-                </Badge>
-                <p>
-                  {g.department_name
-                    ? `Bộ phận ${g.department_name}`
-                    : "Toàn cơ sở đang chọn"}{" "}
-                  · phiên bản {g.version}
-                </p>
-                {g.legacy_management && (
-                  <p>Còn quyền quản lý cũ rộng hơn vai trò này.</p>
-                )}
-                <div className="branch-card-actions">
-                  <Button variant="secondary" onClick={() => setDecision(g)}>
-                    {g.active ? "Thu hồi" : "Bật lại"} vai trò của {g.name}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => setHistory({ kind: "grant", id: g.id })}
-                  >
-                    Lịch sử phân công {g.name}
-                  </Button>
-                </div>
-              </article>
-            ))}
+            <div
+              className="sidebar-list-table-scroll"
+              role="region"
+              aria-label="Phân công quyền"
+              tabIndex={0}
+            >
+              <table className="sidebar-list-table">
+                <thead>
+                  <tr>
+                    {[
+                      "#",
+                      "Nhân viên",
+                      "Vai trò",
+                      "Phạm vi",
+                      "Trạng thái",
+                      "Thao tác",
+                    ].map((label) => (
+                      <th key={label}>{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {!grants.data?.items.length && (
+                    <tr>
+                      <td colSpan={6} className="sidebar-list-empty">
+                        Chưa có phân công vai trò tùy chỉnh
+                      </td>
+                    </tr>
+                  )}
+                  {grants.data?.items.map((g, index) => (
+                    <tr key={g.id}>
+                      <td>{(grantPage - 1) * 30 + index + 1}</td>
+                      <td>{g.name}</td>
+                      <td>
+                        {g.role_name}
+                        <small>v{g.version}</small>
+                      </td>
+                      <td>
+                        {g.department_name
+                          ? `Bộ phận ${g.department_name}`
+                          : "Toàn cơ sở đang chọn"}
+                        {g.legacy_management && (
+                          <small>
+                            Còn quyền quản lý cũ rộng hơn vai trò này.
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        <Badge>
+                          {g.active
+                            ? g.effective
+                              ? "Đang có hiệu lực"
+                              : "Đang bật nhưng nguồn quyền không còn hợp lệ"
+                            : "Đã thu hồi"}
+                        </Badge>
+                      </td>
+                      <td>
+                        <div className="branch-card-actions">
+                          <Button
+                            variant="secondary"
+                            aria-label={`${g.active ? "Thu hồi" : "Bật lại"} vai trò của ${g.name}`}
+                            title={
+                              g.active ? "Thu hồi vai trò" : "Bật lại vai trò"
+                            }
+                            onClick={() => setDecision(g)}
+                          >
+                            <Power size={16} />
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            aria-label={`Lịch sử phân công ${g.name}`}
+                            title="Lịch sử phân công"
+                            onClick={() =>
+                              setHistory({ kind: "grant", id: g.id })
+                            }
+                          >
+                            <History size={16} />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </>
         )}
         {grants.data && grants.data.total > 30 && (

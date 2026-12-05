@@ -190,9 +190,7 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
                   CSV xuất toàn bộ kết quả đã lọc; các chỉ số tổng giữ phạm vi
                   tháng.
                 </p>
-                {!filtered.length ? (
-                  <Empty title="Chưa có dữ liệu trong phạm vi này" />
-                ) : (
+                {
                   <section className="panel padded">
                     <div
                       className="table-scroll report-result-table"
@@ -209,6 +207,16 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
                           </tr>
                         </thead>
                         <tbody>
+                          {!filtered.length && (
+                            <tr>
+                              <td
+                                colSpan={Math.max(1, query.data.columns.length)}
+                                className="sidebar-list-empty"
+                              >
+                                Chưa có dữ liệu trong phạm vi này
+                              </td>
+                            </tr>
+                          )}
                           {visible.map((row, index) => (
                             <tr key={index}>
                               {query.data!.columns.map((c) => (
@@ -224,7 +232,7 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
                       </table>
                     </div>
                   </section>
-                )}
+                }
                 {filtered.length > 30 && (
                   <div className="pagination list-pagination">
                     <Button

@@ -1,5 +1,3 @@
-import { useSearchParams } from "react-router-dom";
-import { OwnerTasks } from "./OwnerTasks";
 import { PersonalTasks } from "./PersonalTasks";
 import { WorkflowBadge } from "../ApprovalWorkflows";
 import { useState } from "react";
@@ -39,17 +37,6 @@ const actions: Record<string, string> = {
 
 export function TasksPage({ mine = false }: { mine?: boolean }) {
   const { me } = useWorkspace();
-  const [params] = useSearchParams();
-  if (me.role === "owner" && !mine && params.get("view") !== "work") {
-    return (
-      <>
-        <OwnerTasks />
-        <div className="owner-tasks-desktop">
-          <TasksContent key={`${me.branch.id}:${mine}`} mine={mine} />
-        </div>
-      </>
-    );
-  }
   return <TasksContent key={`${me.branch.id}:${mine}`} mine={mine} />;
 }
 

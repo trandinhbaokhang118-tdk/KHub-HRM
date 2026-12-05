@@ -1256,7 +1256,10 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                 }
               />
             ) : (
-              <div className="route-scene" key={location.pathname}>
+              <div
+                className={`route-scene ${/^\/(employees|recruitment|contracts|contract-templates|tasks|payroll|payroll-config|catalog|reports|internal)(\/|$)/.test(location.pathname) ? "sidebar-list-page" : ""}`}
+                key={location.pathname}
+              >
                 {me.role === "owner" &&
                   me.branch.onboarding_pending &&
                   location.pathname !== "/branches" && (

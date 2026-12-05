@@ -138,3 +138,6 @@ Yêu cầu trực tiếp: tính năng web owner là nguồn, mobile chỉ adapta
 Toàn bộ website khai báo duy nhất `SF Pro Display`, token sans/serif/mono quy về cùng family; không chỉ định font thay thế. Bỏ registration Be Vietnam Pro/Lora và preload cũ, giữ assets cũ không tham chiếu. Chưa có file SF Pro Display trong repo hoặc WindowsFonts lúc rà soát. Cần file webfont có quyền sử dụng để self-host và nghiệm thu rendered font trên mọi thiết bị; CSS family không chứng minh glyph thực tế.
 
 02/12 cập nhật theo ảnh tiếp theo: người dùng yêu cầu stack SF Pro Display, -apple-system, BlinkMacSystemFont; bổ sung Segoe UI/sans-serif cho máy Windows thiếuSF. Chỉ định này thay yêu cầu CSS singlefamily trước đó. Không tự tải/đổi tên font. Ảnh sidebar serif là fallback khi thiếu font, chưa chứng minh đó làSF.
+
+## Chuẩn danh sách sidebar —05/12/2026
+Theo yêu cầu dùng trang Nhân viên và Yêu cầu chờ duyệt làm mẫu: bảng và bộ lọc/nút14px, thông tin phụ12px, tiêu đề trang22px, font var(--font-sans). Header600/khônguppercase; body400. Nội dung/cột/handler theo domain từng mục. Có dữ liệu rỗng vẫn giữ header; không thay sơ đồ/calendar/editor đặc thù bằng danh sách giả. Scope desktop shell/sidebar-list-page, giữ mobile touch targets và các dialog hiện hữu.

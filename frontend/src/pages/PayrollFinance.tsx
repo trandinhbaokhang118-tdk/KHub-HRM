@@ -501,11 +501,6 @@ export function PayrollVouchersPage({ kind }: { kind: PayrollVoucherKind }) {
         <Loading />
       ) : query.error ? (
         <ErrorBox error={query.error} retry={() => query.refetch()} />
-      ) : !visible.length ? (
-        <Empty
-          title="Chưa có chứng từ phù hợp"
-          description="Đổi tháng hoặc đặt lại bộ lọc để xem danh sách."
-        />
       ) : (
         <div
           className="pf-table-scroll"
@@ -524,6 +519,13 @@ export function PayrollVouchersPage({ kind }: { kind: PayrollVoucherKind }) {
               </tr>
             </thead>
             <tbody>
+              {!visible.length && (
+                <tr>
+                  <td colSpan={5} className="sidebar-list-empty">
+                    Chưa có chứng từ phù hợp
+                  </td>
+                </tr>
+              )}
               {visible.map((item) => (
                 <tr key={item.id}>
                   <td>
@@ -951,8 +953,6 @@ export function KpiPage() {
         <Loading />
       ) : query.error ? (
         <ErrorBox error={query.error} retry={() => query.refetch()} />
-      ) : !visible.length ? (
-        <Empty title="Chưa có đánh giá trong tháng" />
       ) : (
         <div
           className="pf-table-scroll"
@@ -971,6 +971,13 @@ export function KpiPage() {
               </tr>
             </thead>
             <tbody>
+              {!visible.length && (
+                <tr>
+                  <td colSpan={5} className="sidebar-list-empty">
+                    Chưa có đánh giá trong tháng
+                  </td>
+                </tr>
+              )}
               {visible.map((item) => (
                 <tr key={item.id}>
                   <td>

@@ -12,15 +12,7 @@ import {
 } from "lucide-react";
 import { api } from "../api";
 import type { ContractTemplate, ContractTemplateVersion } from "../types";
-import {
-  Button,
-  Empty,
-  ErrorBox,
-  Field,
-  Form,
-  Loading,
-  Modal,
-} from "../components";
+import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
 import { referenceTemplates } from "./contract-reference-library";
 import "./contract-templates.css";
 const kinds = { main: "Hợp đồng lao động", addendum: "Phụ lục hợp đồng" };
@@ -136,11 +128,6 @@ export function ContractTemplatesPage() {
         <Loading variant="list" label="Đang tải mẫu hợp đồng…" />
       ) : query.error ? (
         <ErrorBox error={query.error} retry={() => query.refetch()} />
-      ) : !templates.length ? (
-        <Empty
-          title="Chưa có mẫu hợp đồng"
-          description="Thay đổi bộ lọc, thêm mẫu mới hoặc chọn mẫu từ thư viện tham khảo."
-        />
       ) : (
         <div
           className="record-table-wrap"
@@ -159,6 +146,13 @@ export function ContractTemplatesPage() {
               </tr>
             </thead>
             <tbody>
+              {!templates.length && (
+                <tr>
+                  <td colSpan={5} className="sidebar-list-empty">
+                    Chưa có mẫu hợp đồng
+                  </td>
+                </tr>
+              )}
               {templates
                 .slice(
                   (Math.min(

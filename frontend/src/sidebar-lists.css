@@ -1,0 +1,208 @@
+/* List typography follows Employees and Approvals. Domain columns and actions stay in each page. */
+.app-shell .main-content .sidebar-list-page {
+  --list-text: #49566a;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--list-text);
+}
+.app-shell .main-content .sidebar-list-page table,
+.app-shell .main-content .sidebar-list-page table :is(th, td) {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.app-shell .main-content .sidebar-list-page table th {
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #4b5667;
+  background: #f7f8fa;
+}
+.app-shell .main-content .sidebar-list-page table td {
+  color: var(--list-text);
+  font-weight: 400;
+}
+.app-shell
+  .main-content
+  .sidebar-list-page
+  table
+  :is(th, td)
+  :is(h2, h3, p, div, span, a, button, strong, b, li, details, summary) {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.app-shell .main-content .sidebar-list-page table :is(h2, h3, strong, b) {
+  font-weight: 600;
+}
+.app-shell .main-content .sidebar-list-page table :is(h2, h3, p) {
+  margin: 0;
+}
+.app-shell .main-content .sidebar-list-page table td :is(small, .badge, .tag),
+.app-shell
+  .main-content
+  .sidebar-list-page
+  table
+  td
+  :is(small, .badge, .tag)
+  * {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.app-shell
+  .main-content
+  .sidebar-list-page
+  :is(
+    .payroll-filters,
+    .payroll-actions,
+    .pf-toolbar,
+    .policy-filter,
+    .catalog-toolbar,
+    .ct-toolbar,
+    .tasks-toolbar,
+    .task-directory-toolbar,
+    .recruitment-toolbar,
+    .recruitment-filters,
+    .report-filter-bar,
+    .internal-posts-toolbar,
+    .internal-posts-filters
+  )
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, .button) {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.app-shell
+  .main-content
+  .sidebar-list-page
+  :is(.payroll-filters, .payroll-actions)
+  .button,
+.app-shell
+  .main-content
+  .sidebar-list-page
+  .payroll-filters
+  :is(input, select) {
+  min-height: 38px;
+  height: 38px;
+}
+.sidebar-list-table-scroll {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid #e3e8ef;
+  border-radius: 8px;
+  background: white;
+  margin-top: 14px;
+}
+.sidebar-list-table {
+  width: 100%;
+  min-width: 1000px;
+  border-collapse: collapse;
+}
+.sidebar-list-table :is(th, td) {
+  padding: 14px;
+  text-align: left;
+  border-bottom: 1px solid #edf0f5;
+  vertical-align: middle;
+}
+.sidebar-list-table th {
+  white-space: nowrap;
+}
+.sidebar-list-table td small {
+  display: block;
+  margin-top: 4px;
+  color: #778497;
+}
+.app-shell .main-content .sidebar-list-page table .sidebar-list-empty {
+  text-align: center;
+  height: 280px;
+  color: #778497;
+}
+@media (max-width: 700px) {
+  .app-shell
+    .main-content
+    .sidebar-list-page
+    :is(.payroll-filters, .payroll-actions)
+    .button,
+  .app-shell
+    .main-content
+    .sidebar-list-page
+    .payroll-filters
+    :is(input, select) {
+    min-height: 44px;
+    height: 44px;
+  }
+}
+.app-shell
+  .main-content
+  .sidebar-list-page
+  :is(
+    .employee-directory-filters,
+    .contract-directory-filters,
+    .recruitment-posts-filters,
+    .positions-toolbar,
+    .department-toolbar,
+    .td-toolbar,
+    .td-filter,
+    .communications-toolbar,
+    .communications-filter,
+    .table-toolbar,
+    .ct-toolbar,
+    .policy-filter,
+    .catalog-toolbar,
+    .pf-toolbar
+  )
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, .button) {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.app-shell .main-content .sidebar-list-page table :is(th, td) {
+  padding: 12px 14px;
+}
+.app-shell .main-content .sidebar-list-page table th {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+.app-shell
+  .main-content
+  .sidebar-list-page
+  :is(.branches-table-toolbar, .branches-table-filters)
+  :is(input:not([type="checkbox"]), select, .button) {
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+.app-shell .main-content .sidebar-list-page .page-heading h1 {
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.app-shell .main-content .sidebar-list-page .page-heading p,
+.app-shell .main-content .sidebar-list-page .button {
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+.app-shell .main-content .sidebar-list-page table .branch-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.app-shell .main-content .sidebar-list-page .sidebar-list-table .button {
+  color: #0869af;
+  border-color: #d8e4ef;
+  background: white;
+}
+.app-shell
+  .main-content
+  .sidebar-list-page
+  .sidebar-list-table
+  .button:hover:not(:disabled) {
+  color: white;
+  background: #0869af;
+  border-color: #0869af;
+}

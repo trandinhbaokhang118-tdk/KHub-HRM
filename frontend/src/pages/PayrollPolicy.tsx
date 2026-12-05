@@ -536,16 +536,6 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
         <Loading />
       ) : query.error ? (
         <ErrorBox error={query.error} retry={() => query.refetch()} />
-      ) : !query.data?.items.length ? (
-        <Empty
-          title="Chưa cấu hình"
-          description="Không tự áp khoản hoặc tỷ lệ khi chưa khai báo."
-        />
-      ) : !rows.length ? (
-        <Empty
-          title="Không có phiên bản phù hợp bộ lọc"
-          description="Đặt lại bộ lọc hoặc chuyển sang trang lịch sử khác."
-        />
       ) : (
         <>
           <div
@@ -571,6 +561,15 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
                 </tr>
               </thead>
               <tbody>
+                {!rows.length && (
+                  <tr>
+                    <td colSpan={7} className="sidebar-list-empty">
+                      {!query.data?.items.length
+                        ? "Chưa cấu hình"
+                        : "Không có phiên bản phù hợp bộ lọc"}
+                    </td>
+                  </tr>
+                )}
                 {rows.map((row) => (
                   <tr key={row.id}>
                     <td>v{row.version}</td>

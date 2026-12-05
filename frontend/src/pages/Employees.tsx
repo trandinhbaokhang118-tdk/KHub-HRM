@@ -19,7 +19,6 @@ import { Avatar } from "../components";
 import {
   Badge,
   Button,
-  Empty,
   ErrorBox,
   Field,
   Form,
@@ -215,19 +214,6 @@ function LegacyEmployeesPage({
           <Loading variant="table" label="Đang tải danh sách nhân viên…" />
         ) : query.error ? (
           <ErrorBox error={query.error} retry={() => query.refetch()} />
-        ) : !query.data?.items.length ? (
-          <Empty
-            title={
-              invitationsOnly
-                ? "Không có nhân viên cần mời"
-                : "Chưa tìm thấy nhân viên"
-            }
-            description={
-              invitationsOnly
-                ? "Nhân viên đang làm việc chưa có tài khoản sẽ xuất hiện tại đây. Thêm hồ sơ mới nếu cần."
-                : "Thử thay đổi bộ lọc, từ khóa hoặc thêm hồ sơ mới."
-            }
-          />
         ) : (
           <>
             <div
@@ -252,7 +238,16 @@ function LegacyEmployeesPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {query.data.items.map((e, i) => (
+                  {!query.data?.items.length && (
+                    <tr>
+                      <td colSpan={5} className="sidebar-list-empty">
+                        {invitationsOnly
+                          ? "Không có nhân viên cần mời"
+                          : "Chưa tìm thấy nhân viên"}
+                      </td>
+                    </tr>
+                  )}
+                  {query.data?.items.map((e, i) => (
                     <tr key={e.id}>
                       <td>
                         <div className="person-cell">
@@ -360,7 +355,7 @@ function LegacyEmployeesPage({
               </Button>
               <Button
                 variant="secondary"
-                disabled={page * 50 >= query.data.total}
+                disabled={page * 50 >= (query.data?.total || 0)}
                 onClick={() => setPage(page + 1)}
               >
                 Sau

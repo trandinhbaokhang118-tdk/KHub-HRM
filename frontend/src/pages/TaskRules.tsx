@@ -1,6 +1,7 @@
 import { TaskRuleEditor as RuleEditor } from "./TaskRuleEditor";
 import "./task-rules.css";
 import { useState } from "react";
+import { Pencil, History, Play } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TaskOccurrence, TaskRule } from "../types";
 import { api } from "../api";
@@ -75,51 +76,93 @@ export function TaskRulesPage() {
         <Loading variant="list" label="Đang tải quy tắc giao việc…" />
       ) : query.error ? (
         <ErrorBox error={query.error} retry={() => query.refetch()} />
-      ) : !query.data?.items.length ? (
-        <Empty
-          title="Chưa có quy tắc giao việc"
-          description="Thêm quy tắc để giao checklist lặp cho nhân viên theo giờ Việt Nam."
-        />
       ) : (
-        <div className="leave-list">
-          {query.data.items.map((item) => (
-            <article className="panel padded" key={item.id}>
-              <div className="section-heading">
-                <h2>{item.title}</h2>
-                <Badge tone={item.active ? "green" : ""}>
-                  {item.active ? "Đang bật" : "Tạm dừng"}
-                </Badge>
-              </div>
-              <p>
-                {item.name} ·{" "}
-                {item.weekdays.map((day) => weekdays[day]).join(", ")} ·{" "}
-                {item.run_time}
-              </p>
-              <p>
-                Lượt kế tiếp: {fullDate(item.next_run_at)}{" "}
-                {clock(item.next_run_at)} · hạn sau {item.due_minutes} phút
-              </p>
-              <p className="muted">{item.last_result || "Chưa chạy lần nào"}</p>
-              <div className="branch-card-actions">
-                <Button variant="secondary" onClick={() => setEditing(item)}>
-                  Sửa quy tắc
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => setHistoryId(item.id)}
-                >
-                  Lịch sử giao tự động
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={!item.active}
-                  onClick={() => setRunning(item)}
-                >
-                  Kiểm tra lượt đến hạn
-                </Button>
-              </div>
-            </article>
-          ))}
+        <div
+          className="sidebar-list-table-scroll"
+          role="region"
+          aria-label="Quy tắc giao việc tự động"
+          tabIndex={0}
+        >
+          <table className="sidebar-list-table">
+            <thead>
+              <tr>
+                {[
+                  "#",
+                  "Quy tắc",
+                  "Nhân viên",
+                  "Lịch lặp",
+                  "Lượt kế tiếp",
+                  "Trạng thái",
+                  "Kết quả gần nhất",
+                  "Thao tác",
+                ].map((label) => (
+                  <th key={label}>{label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {!query.data?.items.length && (
+                <tr>
+                  <td colSpan={8} className="sidebar-list-empty">
+                    Chưa có quy tắc giao việc
+                  </td>
+                </tr>
+              )}
+              {query.data?.items.map((item, index) => (
+                <tr key={item.id}>
+                  <td>{(page - 1) * 30 + index + 1}</td>
+                  <td>
+                    <strong>{item.title}</strong>
+                  </td>
+                  <td>{item.name}</td>
+                  <td>
+                    {item.weekdays.map((day) => weekdays[day]).join(", ")}
+                    <br />
+                    {item.run_time}
+                  </td>
+                  <td>
+                    {fullDate(item.next_run_at)} {clock(item.next_run_at)}
+                    <small>Hạn sau {item.due_minutes} phút</small>
+                  </td>
+                  <td>
+                    <Badge tone={item.active ? "green" : ""}>
+                      {item.active ? "Đang bật" : "Tạm dừng"}
+                    </Badge>
+                  </td>
+                  <td>{item.last_result || "Chưa chạy lần nào"}</td>
+                  <td>
+                    <div className="branch-card-actions">
+                      <Button
+                        variant="secondary"
+                        aria-label="Sửa quy tắc"
+                        title="Sửa quy tắc"
+                        onClick={() => setEditing(item)}
+                      >
+                        <Pencil size={16} />
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        aria-label="Lịch sử giao tự động"
+                        title="Lịch sử giao tự động"
+                        onClick={() => setHistoryId(item.id)}
+                      >
+                        <History size={16} />
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={!item.active}
+                        aria-label="Kiểm tra lượt đến hạn"
+                        title="Kiểm tra lượt đến hạn"
+                        onClick={() => setRunning(item)}
+                      >
+                        <Play size={16} />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
       {query.data && query.data.total > 30 && (

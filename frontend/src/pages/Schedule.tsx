@@ -244,11 +244,6 @@ export function ShiftsPage() {
           <Loading variant="list" label="Đang tải các ca làm…" />
         ) : query.error ? (
           <ErrorBox error={query.error} />
-        ) : !query.data?.length ? (
-          <Empty
-            title="Chưa có ca làm"
-            description="Tạo ca và nhu cầu nhân sự trước khi phân công."
-          />
         ) : (
           <div
             className="table-scroll"
@@ -264,11 +259,18 @@ export function ShiftsPage() {
                   <th>Ngày</th>
                   <th>Thời gian</th>
                   <th>Nhu cầu theo vị trí</th>
-                  <th />
+                  <th>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
-                {query.data.map((s) => (
+                {!query.data?.length && (
+                  <tr>
+                    <td colSpan={5} className="sidebar-list-empty">
+                      Chưa có ca làm
+                    </td>
+                  </tr>
+                )}
+                {query.data?.map((s) => (
                   <tr key={s.id}>
                     <td>
                       <strong>{s.label}</strong>
