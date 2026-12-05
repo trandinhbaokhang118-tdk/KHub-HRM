@@ -182,24 +182,19 @@ export function PayrollPage({
     });
   return (
     <>
-      <PageHeading
-        eyebrow="LƯƠNG · ĐỐI SOÁT VÀ GHI NHẬN"
-        title={
-          outstanding
-            ? "Lương còn phải trả"
-            : me.role === "owner"
-              ? "Bảng lương theo chi nhánh"
-              : "Phiếu lương của tôi."
-        }
-        description="Đơn giá theo ngày hiệu lực, công theo ngày Việt Nam và số tiền đã trả được đối soát trong cùng kỳ tháng."
-        action={
-          me.role === "owner" && !outstanding ? (
-            <Button disabled={!access.data} onClick={startCalculation}>
-              Đơn giá và lập bảng lương
-            </Button>
-          ) : undefined
-        }
-      />
+      <div className="payroll-page-heading">
+        <PageHeading
+          eyebrow=""
+          title={
+            outstanding
+              ? "Lương còn phải trả"
+              : me.role === "owner"
+                ? "Bảng lương theo chi nhánh"
+                : "Phiếu lương của tôi"
+          }
+          description=""
+        />
+      </div>
       {me.role === "owner" && access.error && (
         <ErrorBox error={access.error} retry={() => access.refetch()} />
       )}
@@ -228,7 +223,9 @@ export function PayrollPage({
           </Link>
         </div>
       </Modal>
-      <section className="payroll-workbench">
+      <section
+        className={`payroll-workbench ${!outstanding ? "payroll-branch" : ""}`}
+      >
         <div className="payroll-toolbar">
           <div className="payroll-filters">
             <Field label="Chi nhánh">
@@ -236,6 +233,7 @@ export function PayrollPage({
             </Field>
             <Field label="Tháng lương">
               <input
+                aria-label="Tháng lương"
                 type="month"
                 value={month}
                 required
@@ -250,6 +248,7 @@ export function PayrollPage({
               <Field label="Tìm nhân viên">
                 <input
                   value={filterName}
+                  aria-label="Tìm nhân viên"
                   placeholder="Tìm nhân viên"
                   onChange={(e) => setFilterName(e.target.value)}
                 />
@@ -334,11 +333,6 @@ export function PayrollPage({
             </Field>
           </div>
         )}
-        <p className="payroll-source-note">
-          Lương từ công thực đã duyệt; chỉ tính lại bản nháp. Phiếu đã chốt giữ
-          nguyên. Bộ phận/level theo hồ sơ hiện tại. Chuyển cơ sở bằng bộ chọn
-          cơ sở của ứng dụng.
-        </p>
         {list.isLoading ? (
           <Loading variant="table" label="Đang tải các kỳ lương…" />
         ) : list.error ? (
@@ -380,7 +374,7 @@ export function PayrollPage({
                 {!list.data?.items.length ? (
                   <tr>
                     <td colSpan={17} className="payroll-empty">
-                      Chưa có dữ liệu
+                      <span>Chưa có dữ liệu</span>
                     </td>
                   </tr>
                 ) : (
@@ -488,26 +482,51 @@ export function PayrollPage({
             </table>
           </div>
         )}
-        {list.data && list.data.total > 30 && (
-          <div className="section-heading list-pagination">
+        {list.data && (
+          <nav
+            className="payroll-pagination"
+            aria-label="Phân trang bảng lương"
+          >
+            <span>30 / trang</span>
+            <span>Tổng {list.data.total}</span>
             <Button
               variant="secondary"
+              aria-label="Trang đầu"
+              disabled={page === 1}
+              onClick={() => setPage(1)}
+            >
+              «
+            </Button>
+            <Button
+              variant="secondary"
+              aria-label="Trang trước"
               disabled={page === 1}
               onClick={() => setPage(page - 1)}
             >
-              Trang trước
+              ‹
             </Button>
             <span>
-              Trang {page} / {Math.ceil(list.data.total / 30)}
+              {page} / {Math.max(1, Math.ceil(list.data.total / 30))}
             </span>
             <Button
               variant="secondary"
+              aria-label="Trang sau"
               disabled={page * 30 >= list.data.total}
               onClick={() => setPage(page + 1)}
             >
-              Trang sau
+              ›
             </Button>
-          </div>
+            <Button
+              variant="secondary"
+              aria-label="Trang cuối"
+              disabled={page * 30 >= list.data.total}
+              onClick={() =>
+                setPage(Math.max(1, Math.ceil(list.data.total / 30)))
+              }
+            >
+              »
+            </Button>
+          </nav>
         )}
       </section>
       <Modal

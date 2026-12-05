@@ -2381,3 +2381,7 @@ XácminhHTTP/branding/khub-wordmark.png403; runtimeweb logo+iconroot600, nginxer
 05/12 passwordreset ERR092: frontend lint/tsc chạy nhầm root, backend chạy nhầm frontend; rerun đúng cwd. ERR017 guessed source paths/positional glob sai, inventory lại. PG test đầu verify_password đảo tham số và client concurrency thiếu Origin; sửa test, giữ backend. Guard test fixture mặc định có privacy header, override rỗng để kiểm missing428. Final4passed17.74s. VPS SMTPconfiguredFalse, chưa claim gửi mã thật; API503 thật khi chưa cấu hình. Evidence docs/verification/core-acceptance-2026-12-04/pytest.xml.
 
 05/12 communications ERR017 guessed workspace.tsx absent; inventory workspace.ts fixed. TypeScript TS6133 unused Badge after table conversion removed before rerun.
+
+05/12 payroll UI ERR017: positional glob backend/app/payroll* lỗi123 trên PowerShell; tìm lại bằng rg backend/app -g *payroll*. Không ảnh hưởng dữ liệu.
+05/12 payroll push ERR017: guessed deploy.yml absent; rg inventory confirms check.yml only, deployment uses existing VPS release service. Read inventory before workflow lookup.
+05/12 payroll push ERR088: scoped staged diffcheck caught extra EOF blank line in verifier; Prettier normalized script before retry.

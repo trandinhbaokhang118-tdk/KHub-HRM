@@ -7,6 +7,8 @@ import {
   Ban,
   FileSpreadsheet,
   Settings2,
+  Info,
+  ImagePlus,
 } from "lucide-react";
 import { api } from "../api";
 import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
@@ -22,7 +24,6 @@ type Receipt = {
 export function PayrollActions({
   month,
   onDisplay,
-  onPayment,
   reload,
 }: {
   month: string;
@@ -35,6 +36,18 @@ export function PayrollActions({
   const [result, setResult] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [selected, setSelected] = useState("");
+  const paymentBatch = useRef<
+    | {
+        id: string;
+        key: string;
+        amount: number;
+        paidAt: string;
+        method: string;
+        note: string;
+      }[]
+    | null
+  >(null);
+  const paidIds = useRef(new Set<string>());
   const region = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -75,6 +88,8 @@ export function PayrollActions({
     enabled: mode === "reverse" && !!selected,
   });
   const choose = (value: string) => {
+    paymentBatch.current = null;
+    paidIds.current.clear();
     setMode(value);
     setSelected("");
     setOpen(false);
@@ -82,7 +97,7 @@ export function PayrollActions({
     setError(null);
   };
   const titles: Record<string, string> = {
-    send: "Gửi phiếu lương cho nhân viên chi nhánh",
+    send: "Gửi phiếu lương",
     cancel: "Hủy gửi phiếu lương",
     pay: "Thanh toán lương",
     reverse: "Hủy thanh toán lương",
@@ -133,7 +148,14 @@ export function PayrollActions({
       <Modal
         key={month + mode}
         open={!!mode}
-        title={titles[mode] || "Thao tác"}
+        className="payroll-reference-modal"
+        title={
+          mode === "send"
+            ? "Gửi phiếu lương cho tất cả nhân viên của chi nhánh"
+            : mode === "pay"
+              ? "Thanh toán lương cho tất cả nhân viên của chi nhánh"
+              : titles[mode] || "Thao tác"
+        }
         onClose={() => setMode("")}
       >
         {result ? (
@@ -143,10 +165,11 @@ export function PayrollActions({
           </>
         ) : (
           <>
-            <p>
-              Kỳ lương: <strong>{month}</strong>. Thao tác áp dụng cho chi nhánh
-              hiện tại.
-            </p>
+            {mode !== "send" && mode !== "pay" && (
+              <p>
+                Kỳ lương: <strong>{month}</strong>
+              </p>
+            )}
             {!!error && <ErrorBox error={error} />}
             {mode === "send" && (
               <Form
@@ -162,7 +185,9 @@ export function PayrollActions({
                     "POST",
                     {
                       month,
-                      deadline: toISO(String(data.get("deadline"))),
+                      deadline: toISO(
+                        `${data.get("deadline_date")}T${data.get("deadline_time")}`,
+                      ),
                       reminder_minutes: Number(data.get("reminder")),
                       note: data.get("note"),
                     },
@@ -176,31 +201,55 @@ export function PayrollActions({
                 }}
               >
                 <p className="payroll-info">
-                  Chỉ gửi phiếu đã chốt cho nhân viên có tài khoản xem lương cá
-                  nhân. Nhân viên mở Thông báo để xem và xác nhận.
+                  <Info size={20} /> Hệ thống sẽ gửi thông báo tới những nhân
+                  viên có quyền xem lương cá nhân
                 </p>
-                <Field label="Thời hạn xác nhận phiếu lương">
-                  <input
-                    type="datetime-local"
-                    name="deadline"
-                    required
-                    defaultValue={localInput(
-                      new Date(Date.now() + 86400000).toISOString(),
-                    )}
-                  />
-                </Field>
-                <Field label="Nhắc một lần trước khi hết hạn (phút)">
-                  <input
-                    type="number"
-                    name="reminder"
-                    min="0"
-                    max="10080"
-                    placeholder="0"
-                  />
-                  <small>Để trống hoặc nhập 0 để không nhắc.</small>
-                </Field>
+                <fieldset className="payroll-deadline">
+                  <legend>
+                    Thời hạn xác nhận phiếu lương <span>*</span>
+                  </legend>
+                  <div>
+                    <input
+                      aria-label="Ngày hết hạn xác nhận"
+                      type="date"
+                      name="deadline_date"
+                      required
+                      defaultValue={localInput(
+                        new Date(Date.now() + 86400000).toISOString(),
+                      ).slice(0, 10)}
+                    />
+                    <input
+                      aria-label="Giờ hết hạn xác nhận"
+                      type="time"
+                      name="deadline_time"
+                      required
+                      defaultValue="10:00"
+                    />
+                  </div>
+                </fieldset>
+                <div className="field">
+                  <label htmlFor="payroll-reminder">
+                    Nhắc nhở 1 lần nữa trước khi hết hạn xác nhận phiếu lương
+                  </label>
+                  <div className="payroll-input-unit">
+                    <input
+                      id="payroll-reminder"
+                      type="number"
+                      name="reminder"
+                      min="0"
+                      max="10080"
+                      placeholder="0"
+                    />
+                    <span>phút</span>
+                  </div>
+                </div>
                 <Field label="Ghi chú">
-                  <textarea name="note" maxLength={500} rows={3} />
+                  <textarea
+                    name="note"
+                    placeholder="Ghi chú"
+                    maxLength={500}
+                    rows={3}
+                  />
                 </Field>
               </Form>
             )}
@@ -233,12 +282,115 @@ export function PayrollActions({
                 </Field>
               </Form>
             )}
-            {(mode === "pay" || mode === "reverse") && (
+            {mode === "pay" && (
+              <Form
+                label="Thanh toán"
+                disabled={
+                  slips.isLoading ||
+                  !!slips.error ||
+                  !slips.data?.some((s) => s.remaining_vnd > 0)
+                }
+                footer={
+                  <Button variant="secondary" onClick={() => setMode("")}>
+                    Quay lại
+                  </Button>
+                }
+                onSubmit={async (data) => {
+                  if (!paymentBatch.current)
+                    paymentBatch.current = (slips.data || [])
+                      .filter((s) => s.remaining_vnd > 0)
+                      .map((s) => ({
+                        id: s.id,
+                        key: crypto.randomUUID(),
+                        amount: s.remaining_vnd,
+                        paidAt: new Date().toISOString(),
+                        method: String(data.get("method")),
+                        note: String(
+                          data.get("note") ||
+                            "Ghi nhận thanh toán lương chi nhánh",
+                        ),
+                      }));
+                  for (const item of paymentBatch.current) {
+                    if (paidIds.current.has(item.id)) continue;
+                    try {
+                      await api(
+                        `/payroll/${item.id}/payments`,
+                        "POST",
+                        {
+                          amount_vnd: item.amount,
+                          method: item.method,
+                          reference: `PAY-${item.key}`,
+                          reason: item.note,
+                          paid_at: item.paidAt,
+                        },
+                        true,
+                        item.key,
+                      );
+                      paidIds.current.add(item.id);
+                    } catch (error) {
+                      await reload();
+                      throw new Error(
+                        `Đã ghi nhận ${paidIds.current.size}/${paymentBatch.current.length} phiếu. Bấm Thanh toán để tiếp tục các phiếu còn lại. ${error instanceof Error ? error.message : "Vui lòng thử lại."}`,
+                      );
+                    }
+                  }
+                  setResult(
+                    `Đã ghi nhận thanh toán ${paidIds.current.size} phiếu lương.`,
+                  );
+                  await reload();
+                }}
+              >
+                <p className="payroll-info">
+                  <Info size={20} />
+                  <span>
+                    Ghi nhận đã thanh toán lương cho các phiếu đã chốt còn phải
+                    trả, kỳ lương{" "}
+                    <strong>{`01/${month.slice(5)}/${month.slice(0, 4)} - ${new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate()}/${month.slice(5)}/${month.slice(0, 4)}`}</strong>
+                  </span>
+                </p>
+                {slips.isLoading ? (
+                  <Loading />
+                ) : slips.error ? (
+                  <ErrorBox error={slips.error} retry={() => slips.refetch()} />
+                ) : (
+                  !slips.data?.some((s) => s.remaining_vnd > 0) && (
+                    <p role="status">
+                      Không có phiếu lương đã chốt còn phải trả.
+                    </p>
+                  )
+                )}
+                <Field label="Phương thức thanh toán *">
+                  <select name="method">
+                    <option value="bank_transfer">Ngân hàng</option>
+                    <option value="cash">Tiền mặt</option>
+                  </select>
+                </Field>
+                <Field label="Ghi chú chuyển khoản">
+                  <textarea
+                    name="note"
+                    placeholder="Nhập ghi chú (nếu có)"
+                    minLength={10}
+                    maxLength={500}
+                    rows={3}
+                  />
+                </Field>
+                <div className="field">
+                  <label>Ảnh</label>
+                  <div
+                    className="payroll-image-unavailable"
+                    title="Chứng từ thanh toán hiện chưa hỗ trợ đính kèm ảnh"
+                  >
+                    <ImagePlus size={32} />
+                  </div>
+                  <small>Chưa hỗ trợ đính kèm ảnh.</small>
+                </div>
+              </Form>
+            )}
+            {mode === "reverse" && (
               <>
                 <p>
-                  {mode === "pay"
-                    ? "Chọn phiếu đã chốt để ghi nhận tiền đã trả và mã chứng từ."
-                    : "Chọn chứng từ cần hủy. Hệ thống lưu lịch sử hủy và cộng lại số còn phải trả; không hoàn tiền qua ngân hàng."}
+                  Chọn chứng từ cần hủy. Hệ thống lưu lịch sử hủy và cộng lại số
+                  còn phải trả; không hoàn tiền qua ngân hàng.
                 </p>
                 {slips.isLoading ? (
                   <Loading />
@@ -262,21 +414,6 @@ export function PayrollActions({
                         ))}
                     </select>
                   </Field>
-                )}
-                {mode === "pay" && (
-                  <Button
-                    disabled={!selected}
-                    onClick={async () => {
-                      try {
-                        await onPayment(selected);
-                        setMode("");
-                      } catch (e) {
-                        setError(e);
-                      }
-                    }}
-                  >
-                    Tiếp tục
-                  </Button>
                 )}
                 {mode === "reverse" &&
                   selected &&

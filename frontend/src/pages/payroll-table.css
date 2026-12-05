@@ -197,3 +197,296 @@
   font-size: 12px;
   color: #526371;
 }
+.payroll-page-heading .page-heading {
+  margin-bottom: 14px;
+}
+.payroll-page-heading .page-heading h1 {
+  font-size: 22px;
+}
+.payroll-page-heading .page-heading p:empty {
+  display: none;
+}
+.payroll-branch {
+  color: #171717;
+  font-size: 18px;
+}
+.payroll-branch .payroll-filters .field > label {
+  display: none;
+}
+.payroll-branch .payroll-filters input,
+.payroll-branch .payroll-filters select {
+  font-size: 18px;
+  height: 45px;
+  width: 250px;
+  min-width: 0;
+  border: 1px solid #cbd2de;
+  border-radius: 6px;
+  background: white;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.payroll-branch .payroll-filters {
+  padding: 8px;
+  gap: 10px;
+}
+.payroll-branch .button {
+  min-height: 45px;
+  font-size: 18px;
+  border-radius: 6px;
+}
+.payroll-branch .payroll-filters > .button:not(.secondary),
+.payroll-branch .payroll-bulk-controls > .button {
+  background: #0869af;
+  border-color: #0869af;
+  color: white;
+}
+.payroll-branch .payroll-filters > .button:last-child {
+  background: #797b8e;
+  color: white;
+  border-color: #797b8e;
+}
+.payroll-branch .payroll-actions > .button {
+  background: #419d46;
+  border-color: #419d46;
+  color: white;
+}
+.payroll-branch .payroll-actions > .button:hover {
+  background: #348139;
+}
+.payroll-branch .payroll-grid {
+  font-size: 18px;
+}
+.payroll-branch .payroll-grid th {
+  color: #080808;
+  background: #f7f8f9;
+  padding: 18px 16px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.payroll-branch .payroll-table-scroll {
+  min-height: 65vh;
+}
+.payroll-branch .payroll-empty {
+  height: 62vh;
+}
+.payroll-branch .payroll-empty {
+  text-align: left;
+}
+.payroll-branch .payroll-empty::first-line {
+  color: #718095;
+}
+.payroll-reference-modal {
+  width: min(1000px, calc(100vw - 32px));
+  max-width: 1000px;
+  padding: 0;
+  border: 1px solid #d4d7dd;
+  border-radius: 10px;
+  color: #222;
+  font-size: 18px;
+}
+.payroll-reference-modal .modal-heading {
+  padding: 22px 20px;
+  margin: 0;
+  border-bottom: 1px solid #edf0f5;
+}
+.payroll-reference-modal .modal-heading h2 {
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.payroll-reference-modal .form {
+  gap: 0;
+}
+.payroll-reference-modal .form-fields {
+  display: grid;
+  gap: 22px;
+  padding: 20px;
+}
+.payroll-reference-modal .field {
+  margin: 0;
+  gap: 8px;
+}
+.payroll-reference-modal .field label,
+.payroll-reference-modal legend {
+  font-size: 18px;
+  font-weight: 500;
+  color: #262626;
+}
+.payroll-reference-modal input,
+.payroll-reference-modal select,
+.payroll-reference-modal textarea {
+  font-size: 18px;
+  border: 1px solid #cbd2de;
+  border-radius: 6px;
+  padding: 10px 14px;
+  min-height: 45px;
+  background: white;
+  color: #3d444d;
+}
+.payroll-reference-modal textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+.payroll-reference-modal .payroll-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  background: #e5eff6;
+  color: #4b6372;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.payroll-reference-modal .payroll-info svg {
+  flex-shrink: 0;
+}
+.payroll-deadline {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.payroll-deadline legend {
+  margin-bottom: 8px;
+}
+.payroll-deadline legend span {
+  color: #ef4444;
+}
+.payroll-deadline > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.payroll-deadline input {
+  width: 100%;
+  min-width: 0;
+}
+.payroll-input-unit {
+  display: flex;
+}
+.payroll-input-unit input {
+  min-width: 0;
+  flex: 1;
+  border-radius: 6px 0 0 6px;
+}
+.payroll-input-unit > span {
+  display: grid;
+  place-items: center;
+  padding: 0 14px;
+  background: #f7f8fa;
+  border: 1px solid #cbd2de;
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+}
+.payroll-reference-modal .form-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 20px;
+  margin: 18px 0 0;
+  border-top: 1px solid #edf0f5;
+}
+.payroll-reference-modal .button {
+  min-height: 45px;
+  font-size: 18px;
+  border-radius: 7px;
+  padding: 10px 22px;
+}
+.payroll-reference-modal .button:not(.secondary) {
+  background: #0869af;
+  border-color: #0869af;
+  color: white;
+}
+.payroll-reference-modal .button.secondary {
+  background: #eee;
+  color: #222;
+  border-color: #eee;
+  box-shadow: none;
+}
+.payroll-image-unavailable {
+  display: grid;
+  place-items: center;
+  width: 100px;
+  height: 100px;
+  color: #c4c9d3;
+  background: #fafafa;
+  border: 1px dashed #cbd2de;
+  border-radius: 6px;
+}
+@media (max-width: 640px) {
+  .payroll-branch .payroll-filters input,
+  .payroll-branch .payroll-filters select {
+    width: 100%;
+    font-size: 16px;
+  }
+  .payroll-reference-modal .modal-heading h2 {
+    font-size: 20px;
+  }
+  .payroll-reference-modal .form-fields {
+    padding: 16px;
+    gap: 18px;
+  }
+  .payroll-deadline > div {
+    grid-template-columns: 1fr;
+  }
+}
+.payroll-branch .payroll-empty {
+  padding: 0;
+}
+.payroll-branch .payroll-empty > span {
+  display: block;
+  position: sticky;
+  left: 0;
+  width: min(100%, calc(100vw - 360px));
+  text-align: center;
+}
+.payroll-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 14px;
+  gap: 0;
+  color: #526371;
+}
+.payroll-pagination > span,
+.payroll-pagination > .button {
+  border: 1px solid #dce3ee;
+  padding: 6px 12px;
+  min-height: 35px;
+  font-size: 16px;
+  background: white;
+  border-radius: 4px;
+}
+@media (max-width: 640px) {
+  .payroll-branch .payroll-empty > span {
+    width: calc(100vw - 50px);
+  }
+  .payroll-pagination {
+    flex-wrap: wrap;
+  }
+}
+.payroll-reference-modal {
+  background: #fff;
+  opacity: 1;
+}
+.payroll-reference-modal .modal-heading p {
+  display: none;
+}
+.payroll-reference-modal fieldset.payroll-deadline {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.payroll-reference-modal .payroll-deadline legend {
+  padding: 0;
+}
+.payroll-reference-modal .payroll-input-unit > span {
+  font-size: 18px;
+  font-weight: 400;
+}
+.payroll-reference-modal textarea {
+  height: 72px;
+}
