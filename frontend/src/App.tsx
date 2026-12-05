@@ -68,6 +68,7 @@ import {
   NavLink,
   Navigate,
   useLocation,
+  useNavigate,
 } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -99,7 +100,9 @@ import {
   setActiveBranch,
 } from "./api";
 import type { Me, Period, Notice, ApprovalInbox } from "./types";
-import { ErrorBox, Loading } from "./components";
+import { ErrorBox, Form, Loading } from "./components";
+import "./pages/mobile-company.css";
+import "./pages/account-type.css";
 import { date, clock } from "./time";
 const EmployeesPage = lazy(() =>
   import("./pages/Employees").then((m) => ({ default: m.EmployeesPage })),
@@ -1820,6 +1823,86 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
   );
 }
 
+function AccountType({
+  google,
+  onLogin,
+}: {
+  google: boolean;
+  onLogin: () => void;
+}) {
+  const [choice, setChoice] = useState("");
+  const navigate = useNavigate();
+  const { hash } = useLocation();
+  return (
+    <main className="kh-company kh-account-type">
+      <header className="kh-company-hero">
+        <strong>KHub HRM</strong>
+        <p>Quản lý đội ngũ và lịch làm việc của bạn</p>
+      </header>
+      <div className="kh-company-body">
+        <Link className="public-text-link" to={{ pathname: "/login", hash }}>
+          Quay lại đăng nhập
+        </Link>
+        <h1>Bắt đầu với KHub</h1>
+        <Form
+          label="Tiếp tục"
+          disabled={!choice}
+          onSubmit={async () => {
+            if (choice === "join") {
+              navigate({ pathname: "/register-employee", hash });
+            } else if (google) {
+              const result = await api<{ access_token: string }>(
+                "/auth/google/company",
+                "POST",
+                {},
+              );
+              setToken(result.access_token);
+              setActiveBranch("");
+              onLogin();
+              navigate("/branches", { replace: true });
+            } else {
+              navigate(
+                { pathname: "/register", hash },
+                { state: { accountTypeSelected: true } },
+              );
+            }
+          }}
+        >
+          <fieldset>
+            <legend>Bạn muốn bắt đầu theo cách nào?</legend>
+            <label>
+              <span>
+                <strong>Tạo công ty mới</strong>
+                <small>Thiết lập công ty để bắt đầu quản lý đội ngũ.</small>
+              </span>
+              <input
+                type="radio"
+                name="company"
+                checked={choice === "create"}
+                onChange={() => setChoice("create")}
+              />
+            </label>
+            <label>
+              <span>
+                <strong>Gia nhập công ty</strong>
+                <small>
+                  Dùng mã lời mời do chủ thương hiệu hoặc người quản lý gửi.
+                </small>
+              </span>
+              <input
+                type="radio"
+                name="company"
+                checked={choice === "join"}
+                onChange={() => setChoice("join")}
+              />
+            </label>
+          </fieldset>
+        </Form>
+      </div>
+    </main>
+  );
+}
+
 function PublicGateway({
   ready,
   authenticated,
@@ -1905,6 +1988,20 @@ function PublicGateway({
   )
     return <AccessError />;
   if (!ready) return <CoffeeLoading full />;
+  if (!authenticated && pathname === "/select-account-type")
+    return (
+      <AccountType
+        google={new URLSearchParams(search).get("google") === "1"}
+        onLogin={onLogin}
+      />
+    );
+  if (
+    !authenticated &&
+    pathname === "/register" &&
+    !companyRegistration &&
+    !state?.accountTypeSelected
+  )
+    return <Navigate to={{ pathname: "/select-account-type", hash }} replace />;
   if (modes[pathname] && authenticated && !companyRegistration) {
     const link = registrationLink(
       `${window.location.origin}/availability${hash}`,

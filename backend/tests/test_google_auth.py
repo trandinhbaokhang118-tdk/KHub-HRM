@@ -95,6 +95,8 @@ def test_explicit_link_login_unlink_without_role_escalation(fixture, monkeypatch
         "DELETE", "/api/v1/auth/google/identity", json={"password": PASSWORD}
     )
     assert response.status_code == 200
+    with SessionLocal.begin() as db:
+        db.get(m.User, fixture["users"][1]).login = "alice@example.test"
     with TestClient(
         app,
         headers={
@@ -234,4 +236,27 @@ def test_google_jwt_signature_audience_issuer_expiry_verified_email(monkeypatch)
             google.verified_claims(
                 jwt.encode({**payload, **overrides}, key, algorithm="RS256"),
                 "fixture-client",
+            )
+
+
+def test_new_google_account_waits_for_company_choice(fixture, monkeypatch):
+    configured(monkeypatch)
+    email = "new-company@example.test"
+    with TestClient(
+        app,
+        headers={
+            "Origin": "http://localhost:5173",
+            "X-Privacy-Acknowledgement": "2026-12-05.1",
+        },
+    ) as client:
+        state = begin(client, monkeypatch, subject="new-company", email=email)
+        result = callback(client, state)
+        assert result.headers["location"].endswith("/select-account-type?google=1")
+        with SessionLocal() as db:
+            assert db.scalar(select(m.User).where(m.User.login == email)) is None
+        assert post(client, "/auth/google/company", {}).status_code == 200
+        assert post(client, "/auth/google/company", {}).status_code == 403
+        with SessionLocal() as db:
+            assert (
+                db.scalar(select(m.User).where(m.User.login == email)).role == "owner"
             )

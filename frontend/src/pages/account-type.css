@@ -1,0 +1,44 @@
+.kh-account-type {
+  min-height: 100dvh;
+}
+.kh-account-type fieldset {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+}
+.kh-account-type legend {
+  margin-bottom: 18px;
+}
+.kh-account-type fieldset label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid #dce3e9;
+  cursor: pointer;
+}
+.kh-account-type fieldset label:has(:checked) {
+  border-color: #1765ad;
+  background: #edf5ff;
+}
+.kh-account-type fieldset small {
+  display: block;
+  margin-top: 4px;
+  color: #465767;
+}
+@media (min-width: 900px) {
+  .kh-account-type {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .kh-account-type > .kh-company-hero,
+  .kh-account-type > .kh-company-body {
+    display: grid;
+    align-content: center;
+    margin: 0;
+    padding: 48px;
+  }
+}

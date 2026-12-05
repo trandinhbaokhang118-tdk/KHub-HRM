@@ -4,6 +4,7 @@ import base64
 from datetime import timedelta
 from hashlib import sha256
 import hmac
+import json
 import os
 import secrets
 from urllib.parse import urlencode
@@ -299,9 +300,20 @@ def callback(
         svc.audit(db, user, "google.link", user.id)
         return redirect_result("/settings?google=linked")
     if not identity:
-        from .google_signin import resolve_user
+        from .google_signin import CompanyChoiceRequired, resolve_user
 
-        resolved = resolve_user(db, claims)
+        try:
+            resolved = resolve_user(db, claims, allow_owner_creation=False)
+        except CompanyChoiceRequired:
+            flow.subject_verified = claims["sub"]
+            flow.encrypted_verifier = verifier_cipher().encrypt(
+                json.dumps(
+                    {key: claims[key] for key in ("sub", "email", "email_verified")}
+                ).encode()
+            )
+            return RedirectResponse(
+                ORIGIN + "/select-account-type?google=1", status_code=303
+            )
         if not resolved:
             return redirect_result("/login?google=failed")
         identity = db.get(m.GoogleIdentity, claims["sub"])
@@ -331,6 +343,32 @@ def callback(
     tokens(db, user, response, request=request)
     svc.audit(db, user, "google.login", user.id)
     return response
+
+
+@router.post("/company")
+def create_company(request: Request, response: Response, db=Depends(get_db)):
+    from .google_signin import resolve_user
+
+    origin_check(request)
+    flow = bound_flow(db, request)
+    if (
+        flow.purpose != "login"
+        or flow.stage != "complete"
+        or flow.user_id
+        or not flow.subject_verified
+        or not flow.encrypted_verifier
+    ):
+        raise HTTPException(403, "Phiên chọn công ty không hợp lệ.")
+    claims = json.loads(verifier_cipher().decrypt(flow.encrypted_verifier))
+    if claims["sub"] != flow.subject_verified:
+        raise HTTPException(403, "Phiên chọn công ty không hợp lệ.")
+    user = resolve_user(db, claims)
+    if not user or not user.active or user.mfa_secret or user.role == "admin":
+        raise HTTPException(409, "Tài khoản đã thay đổi. Vui lòng đăng nhập lại.")
+    flow.stage = "complete"
+    flow.encrypted_verifier = b""
+    response.delete_cookie(COOKIE, path=COOKIE_PATH)
+    return tokens(db, user, response, request=request)
 
 
 @router.post("/mfa")

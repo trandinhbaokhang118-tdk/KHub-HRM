@@ -8,7 +8,11 @@ from .owner_email_verification import lock_email
 from .authorization import permits_employee
 
 
-def resolve_user(db, claims):
+class CompanyChoiceRequired(Exception):
+    pass
+
+
+def resolve_user(db, claims, *, allow_owner_creation=True):
     email = claims["email"].strip().lower()
     if claims.get("email_verified") is not True or len(email) > 120:
         return None
@@ -101,6 +105,8 @@ def resolve_user(db, claims):
                 return None
             from .api import provision_owner
 
+            if not allow_owner_creation:
+                raise CompanyChoiceRequired
             user = provision_owner(db, email, hash_password(secrets.token_urlsafe(48)))
     db.add(m.GoogleIdentity(subject=claims["sub"], user_id=user.id, email=email))
     db.flush()
