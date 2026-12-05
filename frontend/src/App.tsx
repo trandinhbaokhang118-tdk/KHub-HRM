@@ -497,6 +497,22 @@ function SidebarGroup({
 }) {
   const [open, setOpen] = useState(active);
   const [flyout, setFlyout] = useState<number | null>(null);
+  useEffect(() => {
+    const closeOtherGroup = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== id) {
+        setOpen(false);
+        setFlyout(null);
+      }
+    };
+    window.addEventListener("khub-sidebar-group-open", closeOtherGroup);
+    if (active) {
+      window.dispatchEvent(
+        new CustomEvent("khub-sidebar-group-open", { detail: id }),
+      );
+    }
+    return () =>
+      window.removeEventListener("khub-sidebar-group-open", closeOtherGroup);
+  }, [active, id]);
   const reveal = (element: HTMLElement) => {
     if (element.closest(".sidebar-collapsed")) {
       setFlyout(
@@ -539,7 +555,13 @@ function SidebarGroup({
         aria-expanded={open || flyout !== null}
         aria-controls={id}
         aria-label={label}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (!open)
+            window.dispatchEvent(
+              new CustomEvent("khub-sidebar-group-open", { detail: id }),
+            );
+          setOpen(!open);
+        }}
       >
         {icon}
         <span>{label}</span>

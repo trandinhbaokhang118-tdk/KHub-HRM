@@ -1803,3 +1803,12 @@ Kiểm chứng banđầu scripts/run-privacy-tests.py6passed33.50s gồmprivacy/
 05/12 logoERR154: xácminhpubliclogo403/runtimefile600,Nginxpermissiondenied. Dockerfilefrontendnormalizemode755dirs/644filesdist, CIimageassertnonrootreadlogo+icon. Cùngcommitẩnsmallprivacyaccount/registertheouser. ChờCI/CDvàpublicimageHTTP200trướckếtluậnsửaVPS.
 
 05/12 logoCIgates: run47485316909frontend/imagespass(includingnonrootbrandread), backend329pass1skip1failrawregistrationtestthiếupolicyheader. Sửa3requesttest_action_permissionsgiữassertissuer/department, PGtarget1passed15deselected14.30s/2warnings,Ruffpass. PushfixđểCDtiếp, chưaquypubliclogopasstrướcHTTPverify.
+
+05/12: Audited frontend numeric inputs and zero defaults; official/KPI/probation salary, payroll fund, finance components and reminders now show placeholder 0 when no default is stored, hidden on focus. Explicit/saved zero and blank-to-zero request behavior retained for the changed fields. Edge interaction fixture passed, typecheck/ESLint/Prettier/scoped diff passed. Local only.
+
+05/12 sidebaraccordiontheouser: mởSidebarGroupmớiphátgroupid, nhómkhácthuopen/flyout; activeroutemountđóngnhómkhác, giữcollapsedhover/keyboard. Browser .run/verify-sidebar-accordion.cjs recruitment→employees→recruitment→closepass. ESLint/Prettierpass; typecheckđangchờ. Localchưapush. CIlogo47485727279success,VPSđangbuilddcc0fd7chưakếtluậnHTTPlogo.
+
+05/12 sidebarTypecheckexit0. LogoERR154releaseverified: VPScursordcc0fd7432c64f7d253eb65e520e2e154f02dcf1/khub-releaseResultsuccess; publichealth200, wordmarkPNG200791163bytes/appiconPNG2001054164bytes. CI47485727279success. Sidebaraccordionmớilàlocalchưapush.
+
+05/12 userpushremaining+logo: publicEdgefreshshell/mockAPIimgdecodecomplete/natural2006x784/render164x64.09, ảnh .run/public-logo-check.png; HTTPlogo/icon/health200. Chưatáihiệnuseroldsessionlỗi, khôngquycacheđãxácminh. BrandURL?v=2đểtảilạisaupermissionfix. Gomsidebaraccordion/numericplaceholderđãcótheouserpushall; ESLint7filepass/BrandPrettierpass/secretscan0/diffcheckpass. Typecheckđangđợi; chưaclaimnewreleaseVPS.
+PushremainingTypeScriptcuối exit0.

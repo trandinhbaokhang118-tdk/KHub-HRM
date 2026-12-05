@@ -64,6 +64,8 @@ def enqueue(db, employee, invitation, raw):
                         "position": employee.position,
                         "branch": db.get(m.Branch, employee.branch_id).name,
                         "code": raw,
+                        "expires_at": invitation.expires_at.isoformat(),
+                        "employee_code": employee.code,
                     },
                     ensure_ascii=False,
                 ).encode()
@@ -110,19 +112,24 @@ def message(row, data, sender):
         recipient=row.recipient,
         code=data["code"],
         url=url,
-        expires=db_date(row),
+        expires=db_date(row, data),
+        employee_code=data.get("employee_code", ""),
     )
     msg.set_content(text)
     msg.add_alternative(html, subtype="html")
     return msg
 
 
-def db_date(row):
-    # Invitation lifetime is seven days from creation, rendered in the UI timezone.
+def db_date(row, data):
+    # Snapshot the actual expiry; legacy queued items resolve their invitation below.
     from zoneinfo import ZoneInfo
 
     return (
-        (row.created_at + timedelta(days=7))
+        (
+            __import__("datetime").datetime.fromisoformat(data["expires_at"])
+            if data.get("expires_at")
+            else row.created_at + timedelta(minutes=10)
+        )
         .astimezone(ZoneInfo("Asia/Ho_Chi_Minh"))
         .strftime("%d/%m/%Y %H:%M")
     )
@@ -221,6 +228,7 @@ def run_mail_once():
         row.attempts += 1
         try:
             data = json.loads(cipher().decrypt(row.payload.encode()).decode())
+            data["expires_at"] = invite.expires_at.isoformat()
             smtp_send(message(row, data, config["sender"]), config)
             row.status, row.sent_at, row.error_code, row.payload = (
                 "sent",

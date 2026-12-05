@@ -387,8 +387,9 @@ export function EmployeeRecordForm({
                       min={0}
                       max={1000000000000}
                       step={1}
-                      required
-                      defaultValue={defaultText("official_salary", "0")}
+                      placeholder="0"
+                      defaultValue={defaultText("official_salary")}
+                      required={Number(defaultText("official_salary")) !== 0}
                     />
                   </Field>
                   <Field label="Mức lương KPI">
@@ -398,7 +399,8 @@ export function EmployeeRecordForm({
                       min={0}
                       max={1000000000000}
                       step={1}
-                      defaultValue={defaultText("kpi_salary", "0")}
+                      placeholder="0"
+                      defaultValue={defaultText("kpi_salary")}
                     />
                   </Field>
                   <Field label="Ngày sinh">
@@ -564,7 +566,8 @@ export function EmployeeRecordForm({
                         name="probation_salary"
                         min={0}
                         max={1000000000000}
-                        defaultValue={defaultText("probation_salary", "0")}
+                        placeholder="0"
+                        defaultValue={defaultText("probation_salary")}
                       />
                     </Field>
                   </div>

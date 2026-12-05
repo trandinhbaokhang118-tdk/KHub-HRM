@@ -1,3 +1,4 @@
+from .config import ORIGIN
 from datetime import date, timedelta
 from hashlib import sha256
 import json
@@ -54,7 +55,7 @@ def tokens(db, user, response, session=None, mfa_verified=False, request=None):
             user_agent=request.headers.get("user-agent", "")[:500] if request else None,
             created_at=m.now(),
             refresh_hash=hash_token(refresh),
-            expires_at=m.now() + timedelta(days=7),
+            expires_at=m.now() + timedelta(minutes=10),
             mfa_verified=mfa_verified,
         )
         db.add(session)
@@ -160,7 +161,7 @@ def account_invitation(eid: str, user=Depends(manager), db=Depends(get_db)):
         employee_id=emp.id,
         issued_by=user.id,
         token_hash=hash_token(raw),
-        expires_at=m.now() + timedelta(days=7),
+        expires_at=m.now() + timedelta(minutes=10),
     )
     db.add(invite)
     db.flush()
@@ -169,6 +170,8 @@ def account_invitation(eid: str, user=Depends(manager), db=Depends(get_db)):
 
     delivery = enqueue(db, emp, invite, raw)
     return {
+        "employee_id": emp.id,
+        "registration_url": ORIGIN.rstrip("/") + "/register-employee",
         "invitation": raw,
         "expires_at": invite.expires_at,
         "email_delivery": delivery,

@@ -1,5 +1,6 @@
+import "./invitation-countdown.css";
 import { DateInput } from "../DateInput";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
 import { useWorkspace } from "../workspace";
@@ -7,78 +8,156 @@ import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
 import { loadCatalog } from "./employee-record-utils";
 import { ReferenceAdd } from "./EmployeeRecordForm";
 import { EmployeeEmailStatus, type EmailDelivery } from "./EmployeeEmailStatus";
+export type IssuedInvitation = {
+  name: string;
+  email?: string;
+  employee_id?: string;
+  invitation: string;
+  expires_at: string;
+  registration_url?: string;
+  email_delivery?: EmailDelivery;
+};
 export function InvitationResult({
   invitations,
 }: {
-  invitations: {
-    name: string;
-    email?: string;
-    invitation: string;
-    expires_at: string;
-    email_delivery?: EmailDelivery;
-  }[];
+  invitations: IssuedInvitation[];
 }) {
-  const [error, setError] = useState<unknown>(null);
-  const [copied, setCopied] = useState(false);
   return (
     <div className="invitation-result">
       <p role="status">
-        Đã cấp {invitations.length} lời mời. Email được gửi theo trạng thái bên
-        dưới; bạn cũng có thể sao chép mã để gửi riêng.
+        Lời mời được gửi qua email. Mã sao chép bên dưới là phương án dự phòng.
       </p>
-      {invitations.map((r, i) => (
-        <div key={i}>
-          <strong>{r.name}</strong>
-          <small>{r.email}</small>
-          {r.email_delivery && (
-            <EmployeeEmailStatus delivery={r.email_delivery} />
-          )}
-          <Field label={`Mã mời ${r.name}`}>
+      {invitations.map((item, index) => (
+        <InvitationCard
+          key={`${item.employee_id || index}:${item.invitation}`}
+          initial={item}
+        />
+      ))}
+    </div>
+  );
+}
+function InvitationCard({ initial }: { initial: IssuedInvitation }) {
+  const [item, setItem] = useState(initial),
+    [now, setNow] = useState(Date.now()),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState<unknown>(null),
+    [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const sync = () => setNow(Date.now());
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+  const seconds = Math.max(
+    0,
+    Math.ceil((Date.parse(item.expires_at) - now) / 1000),
+  );
+  const ratio = Math.min(1, seconds / 600),
+    color = `hsl(${Math.round(ratio * 120)} 72% 38%)`;
+  const expired = seconds === 0;
+  const url =
+    item.registration_url ||
+    new URL("/register-employee", window.location.origin).href;
+  return (
+    <section className="invitation-card">
+      <header>
+        <div>
+          <strong>{item.name}</strong>
+          <small>{item.email}</small>
+        </div>
+        <div
+          className="invitation-clock"
+          role="timer"
+          aria-label={`Mã mời còn ${Math.floor(seconds / 60)} phút ${seconds % 60} giây`}
+        >
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="43" className="invitation-clock-track" />
+            <circle
+              cx="50"
+              cy="50"
+              r="43"
+              fill="none"
+              stroke={color}
+              strokeWidth="7"
+              pathLength="100"
+              strokeDasharray={`${ratio * 100} 100`}
+              transform="rotate(-90 50 50)"
+            />
+          </svg>
+          <b style={{ color }}>
+            {String(Math.floor(seconds / 60)).padStart(2, "0")}:
+            {String(seconds % 60).padStart(2, "0")}
+          </b>
+        </div>
+      </header>
+      <p>
+        {expired
+          ? "Mã mời đã hết hạn. Tạo lại để nhận mã có hiệu lực 10 phút."
+          : "Mã mời sẽ hết hiệu lực sau thời gian còn lại. Mỗi mã mới có hiệu lực 10 phút."}
+      </p>
+      {item.email_delivery && (
+        <EmployeeEmailStatus delivery={item.email_delivery} />
+      )}
+      {expired ? (
+        <Button
+          disabled={busy || !item.employee_id}
+          onClick={async () => {
+            setBusy(true);
+            setError(null);
+            try {
+              const result = await api<
+                Omit<IssuedInvitation, "name" | "email">
+              >(`/employees/${item.employee_id}/account-invitation`, "POST");
+              setItem({ ...item, ...result });
+              setCopied(false);
+              setNow(Date.now());
+            } catch (e) {
+              setError(e);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {busy ? "Đang tạo lại…" : "Tạo lại mã mời"}
+        </Button>
+      ) : (
+        <details className="invitation-fallback">
+          <summary>Sao chép mã dự phòng</summary>
+          <Field label={`Mã mời ${item.name}`}>
             <input
               readOnly
-              value={r.invitation}
+              value={item.invitation}
               onFocus={(e) => e.target.select()}
             />
           </Field>
-          <small>
-            Hết hạn:{" "}
-            {new Date(r.expires_at).toLocaleString("vi-VN", {
-              timeZone: "Asia/Ho_Chi_Minh",
-            })}
-          </small>
-        </div>
-      ))}
-      <Button
-        onClick={async () => {
-          setError(null);
-          try {
-            await navigator.clipboard.writeText(
-              invitations
-                .map((r) => `${r.name} (${r.email || ""}): ${r.invitation}`)
-                .join("\n"),
-            );
-            setCopied(true);
-          } catch (e) {
-            setError(e);
-          }
-        }}
-      >
-        {copied ? "Đã sao chép" : "Sao chép mã mời"}
-      </Button>
-      {!!error && (
-        <ErrorBox
-          error={
-            new Error(
-              "Không thể sao chép tự động. Chọn mã và sao chép thủ công.",
-            )
-          }
-        />
+          <Button
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(item.invitation);
+                setCopied(true);
+              } catch (e) {
+                setError(e);
+              }
+            }}
+          >
+            {copied ? "Đã sao chép" : "Sao chép mã mời"}
+          </Button>
+        </details>
       )}
-      <p>
-        Nhân viên mở trang /register-employee, nhập mã và tự đặt tài khoản. Mã
-        chỉ hiển thị trong lần cấp này; có thể cấp lại từ danh sách mời.
+      {!!error && <ErrorBox error={error} />}
+      {expired && !item.employee_id && (
+        <p>Cấp lại mã từ danh sách nhân viên đang mời.</p>
+      )}
+      <p className="invitation-registration-link">
+        Trang đăng ký nhân viên:{" "}
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          {url}
+        </a>
       </p>
-    </div>
+    </section>
   );
 }
 export function EmployeeInvitationForm({
@@ -128,6 +207,7 @@ export function EmployeeInvitationForm({
             <InvitationResult
               invitations={[
                 {
+                  employee_id: result.employee.id,
                   name: result.employee.name,
                   email: result.employee.email,
                   invitation: result.invitation,
@@ -271,8 +351,7 @@ export function EmployeeInvitationForm({
                   type="number"
                   min={0}
                   max={1000000000000}
-                  defaultValue={0}
-                  required
+                  placeholder="0"
                 />
               </Field>
               <div>
@@ -294,7 +373,7 @@ export function EmployeeInvitationForm({
                   type="number"
                   min={0}
                   max={1000000000000}
-                  defaultValue={0}
+                  placeholder="0"
                 />
               </Field>
             </div>

@@ -62,6 +62,7 @@ export function EmployeeDirectory({
   const [importing, setImporting] = useState(false);
   const [invitingNew, setInvitingNew] = useState(false);
   const [issued, setIssued] = useState<{
+    employee_id?: string;
     name: string;
     email?: string;
     invitation: string;
@@ -459,6 +460,7 @@ export function EmployeeDirectory({
                               expires_at: string;
                             }>(`/employees/${e.id}/account-invitation`, "POST");
                             setIssued({
+                              employee_id: e.id,
                               name: e.name,
                               email: e.email,
                               ...token,

@@ -195,10 +195,9 @@ export function PayrollActions({
                     name="reminder"
                     min="0"
                     max="10080"
-                    defaultValue="0"
-                    required
+                    placeholder="0"
                   />
-                  <small>Nhập 0 để không nhắc.</small>
+                  <small>Để trống hoặc nhập 0 để không nhắc.</small>
                 </Field>
                 <Field label="Ghi chú">
                   <textarea name="note" maxLength={500} rows={3} />

@@ -3448,3 +3448,7 @@ dialog::backdrop {
   gap: 12px;
   margin-top: 10px;
 }
+/* An empty numeric field can suggest zero without inserting it. */
+input[type="number"][placeholder="0"]:focus::placeholder {
+  opacity: 0;
+}

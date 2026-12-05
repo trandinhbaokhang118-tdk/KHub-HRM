@@ -305,8 +305,7 @@ function VoucherEditor({
                 min={0}
                 max={1000000000000}
                 step={1}
-                defaultValue={0}
-                required
+                placeholder="0"
               />
             </Field>
           ))}

@@ -2,7 +2,7 @@
 export function BrandMark({ size = 24 }: { size?: number }) {
   return (
     <img
-      src="/icons/khub-app.png"
+      src="/icons/khub-app.png?v=2"
       width={size}
       height={size}
       alt=""
@@ -24,7 +24,7 @@ export function BrandLogo({
       className={`khub-logo${light ? " khub-logo--light" : ""}${compact ? " khub-logo--compact" : ""}`}
     >
       <img
-        src="/branding/khub-wordmark.png"
+        src="/branding/khub-wordmark.png?v=2"
         alt="KHub"
         className="khub-wordmark"
       />

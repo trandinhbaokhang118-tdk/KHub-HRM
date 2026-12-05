@@ -208,8 +208,9 @@ function FundEditor({
               min={0}
               max={1000000000000}
               step={1}
-              defaultValue={initial.data?.amount_vnd ?? 0}
-              required
+              placeholder="0"
+              defaultValue={initial.data?.amount_vnd ?? ""}
+              required={Boolean(initial.data?.amount_vnd)}
             />
             <span>VNĐ</span>
           </div>

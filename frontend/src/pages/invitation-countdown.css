@@ -1,0 +1,67 @@
+.invitation-card {
+  padding: 20px;
+  border: 1px solid #dce5ee;
+  background: #f6f8fb;
+  border-radius: 12px;
+  margin: 16px 0;
+}
+.invitation-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.invitation-card header strong {
+  font-size: 20px;
+  display: block;
+}
+.invitation-card small {
+  display: block;
+  color: #697586;
+}
+.invitation-clock {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  flex-shrink: 0;
+}
+.invitation-clock svg {
+  width: 100%;
+  height: 100%;
+}
+.invitation-clock-track {
+  fill: white;
+  stroke: #e2e8f0;
+  stroke-width: 7;
+}
+.invitation-clock b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font:
+    600 21px Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.invitation-fallback {
+  padding: 12px 0;
+  border-top: 1px solid #dfe7ed;
+}
+.invitation-fallback summary {
+  cursor: pointer;
+  color: #0867a9;
+  min-height: 36px;
+}
+.invitation-fallback .button {
+  margin-top: 12px;
+}
+.invitation-registration-link {
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  margin-bottom: 0;
+}
+.invitation-registration-link a {
+  color: #0867a9;
+  text-decoration: underline;
+}
