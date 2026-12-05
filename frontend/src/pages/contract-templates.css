@@ -147,3 +147,153 @@
     min-height: 44px;
   }
 }
+
+/* Standalone route: do not depend on another page loading record-table styles. */
+.app-shell:has(.contract-templates-page) {
+  background: #f8f9fb;
+}
+.app-shell .main-content:has(.contract-templates-page) {
+  max-width: none;
+  padding: 16px;
+}
+.main-content:has(.contract-templates-page) > .app-footer {
+  display: none;
+}
+.contract-templates-page {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 94px);
+  color: #49566a;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+.contract-templates-page .ct-toolbar {
+  flex: 0 0 auto;
+}
+.contract-templates-page .ct-filters {
+  padding: 6px;
+  background: #f1f2f5;
+}
+.contract-templates-page .ct-filters :is(input, select) {
+  height: 38px;
+  min-height: 38px;
+  padding: 6px 8px;
+  color: #343a40;
+  border-color: #cbd5e2;
+}
+.contract-templates-page .button {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  background: #0868ab;
+  border: 1px solid #0868ab;
+  color: white;
+  box-shadow: none;
+}
+.contract-templates-page .button.secondary {
+  background: white;
+  color: #0868ab;
+  border-color: #c5d6e8;
+}
+.contract-templates-page .button:hover:not(:disabled) {
+  background: #07518b;
+  border-color: #07518b;
+  color: white;
+}
+.contract-templates-page .ct-filters > .button {
+  background: #787c90;
+  border-color: #787c90;
+  color: white;
+  padding: 8px;
+}
+.contract-templates-page .record-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  flex: 1 0 auto;
+  overflow: auto;
+  background: white;
+  border: 1px solid #e3e8ef;
+}
+.contract-templates-page .record-table {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.contract-templates-page .record-table :is(th, td) {
+  text-align: left;
+  border-bottom: 1px solid #e8edf3;
+}
+.contract-templates-page .record-table td {
+  height: 60px;
+}
+.contract-templates-page .record-table .sidebar-list-empty {
+  height: 300px;
+  text-align: center;
+  color: #7c8799;
+}
+.contract-templates-page .ct-actions {
+  gap: 6px;
+}
+.contract-templates-page .ct-actions .button {
+  min-width: 32px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 6px;
+}
+.contract-templates-page .ct-actions .button.button--icon-only {
+  width: 32px;
+  flex: 0 0 32px;
+}
+.contract-templates-page .ct-actions .ct-archive {
+  border-color: #e4bcbc;
+  color: #c52e2e;
+}
+.contract-templates-page .ct-actions .ct-archive:hover:not(:disabled) {
+  color: white;
+  background: #b4232b;
+  border-color: #b4232b;
+}
+.contract-templates-page .ct-pagination.list-pagination {
+  flex: 0 0 auto;
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+.contract-templates-page .ct-pagination select {
+  width: 120px;
+  color: #49566a;
+  border: 1px solid #cbd5e2;
+  border-radius: 6px;
+  background: white;
+}
+@media (max-width: 700px) {
+  .contract-templates-page {
+    min-height: calc(100dvh - 140px);
+  }
+  .contract-templates-page .ct-filters :is(input, select),
+  .contract-templates-page .button {
+    min-height: 44px;
+  }
+  .contract-templates-page .ct-actions .button {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+  }
+  .contract-templates-page .ct-actions .button.button--icon-only {
+    width: 44px;
+    flex-basis: 44px;
+  }
+  .contract-templates-page .ct-pagination.list-pagination {
+    padding: 8px 0;
+    margin-bottom: 12px;
+  }
+  .contract-templates-page .ct-pagination .page-navigation {
+    max-width: 100%;
+  }
+  .contract-templates-page .ct-pagination .page-navigation > :is(button, span) {
+    min-height: 44px;
+  }
+}

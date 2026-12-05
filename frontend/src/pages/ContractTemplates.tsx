@@ -1,16 +1,8 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Eye,
-  Pencil,
-  Copy,
-  Archive,
-  RotateCcw,
-  ChevronLeft,
-  ChevronRight,
-  BookOpen,
-} from "lucide-react";
+import { Eye, Pencil, Copy, Archive, RotateCcw, BookOpen } from "lucide-react";
 import { api } from "../api";
+import { PageNavigation } from "../PageNavigation";
 import type { ContractTemplate, ContractTemplateVersion } from "../types";
 import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
 import { referenceTemplates } from "./contract-reference-library";
@@ -41,6 +33,12 @@ export function ContractTemplatesPage() {
         .includes(search.trim().toLocaleLowerCase("vi")) &&
       (!kindFilter || item.kind === kindFilter) &&
       (activeFilter === "all" || item.active === (activeFilter === "active")),
+  );
+  const pages = Math.max(1, Math.ceil(templates.length / pageSize));
+  const currentPage = Math.min(page, pages);
+  const visible = templates.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
   );
   const [editing, setEditing] = useState<ContractTemplate | null | undefined>();
   const [historyId, setHistoryId] = useState<string | null>(null);
@@ -153,139 +151,101 @@ export function ContractTemplatesPage() {
                   </td>
                 </tr>
               )}
-              {templates
-                .slice(
-                  (Math.min(
-                    page,
-                    Math.max(1, Math.ceil(templates.length / pageSize)),
-                  ) -
-                    1) *
-                    pageSize,
-                  Math.min(
-                    page,
-                    Math.max(1, Math.ceil(templates.length / pageSize)),
-                  ) * pageSize,
-                )
-                .map((item, index) => (
-                  <tr key={item.id}>
-                    <td>
-                      {(Math.min(
-                        page,
-                        Math.max(1, Math.ceil(templates.length / pageSize)),
-                      ) -
-                        1) *
-                        pageSize +
-                        index +
-                        1}
-                    </td>
-                    <td>
-                      <span>{item.title}</span>
-                    </td>
-                    <td>{kinds[item.kind]}</td>
-                    <td>
-                      <span
-                        className={item.active ? "ct-active" : "ct-inactive"}
+              {visible.map((item, index) => (
+                <tr key={item.id}>
+                  <td>{(currentPage - 1) * pageSize + index + 1}</td>
+                  <td>
+                    <span>{item.title}</span>
+                  </td>
+                  <td>{kinds[item.kind]}</td>
+                  <td>
+                    <span className={item.active ? "ct-active" : "ct-inactive"}>
+                      {item.active ? "Đang hoạt động" : "Ngừng sử dụng"}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="ct-actions">
+                      <Button
+                        variant="secondary"
+                        title="Xem mẫu"
+                        aria-label={`Xem ${item.title}`}
+                        onClick={() => setPreview(item)}
                       >
-                        {item.active ? "Đang hoạt động" : "Ngừng sử dụng"}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="ct-actions">
-                        <Button
-                          variant="secondary"
-                          title="Xem mẫu"
-                          aria-label={`Xem ${item.title}`}
-                          onClick={() => setPreview(item)}
-                        >
-                          <Eye size={16} />
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          title="Sửa mẫu"
-                          aria-label={`Sửa ${item.title}`}
-                          onClick={() => setEditing(item)}
-                        >
-                          <Pencil size={16} />
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          title="Sao chép mẫu"
-                          aria-label={`Sao chép ${item.title}`}
-                          onClick={() => {
-                            setDraft({
-                              title: `${item.title.slice(0, 100)} (bản sao)`,
-                              body: item.body,
-                              kind: item.kind,
-                            });
-                            setEditing(null);
-                          }}
-                        >
-                          <Copy size={16} />
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          className="ct-archive"
-                          title={
-                            item.active ? "Ngừng sử dụng" : "Khôi phục mẫu"
-                          }
-                          aria-label={`${item.active ? "Ngừng sử dụng" : "Khôi phục"} ${item.title}`}
-                          onClick={() => setArchiving(item)}
-                        >
-                          <Archive size={16} />
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          title="Lịch sử phiên bản"
-                          aria-label={`Lịch sử ${item.title}`}
-                          onClick={() => setHistoryId(item.id)}
-                        >
-                          v{item.version}
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                        <Eye size={16} />
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        title="Sửa mẫu"
+                        aria-label={`Sửa ${item.title}`}
+                        onClick={() => setEditing(item)}
+                      >
+                        <Pencil size={16} />
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        title="Sao chép mẫu"
+                        aria-label={`Sao chép ${item.title}`}
+                        onClick={() => {
+                          setDraft({
+                            title: `${item.title.slice(0, 100)} (bản sao)`,
+                            body: item.body,
+                            kind: item.kind,
+                          });
+                          setEditing(null);
+                        }}
+                      >
+                        <Copy size={16} />
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        className="ct-archive"
+                        title={item.active ? "Ngừng sử dụng" : "Khôi phục mẫu"}
+                        aria-label={`${item.active ? "Ngừng sử dụng" : "Khôi phục"} ${item.title}`}
+                        onClick={() => setArchiving(item)}
+                      >
+                        <Archive size={16} />
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        title="Lịch sử phiên bản"
+                        aria-label={`Lịch sử ${item.title}`}
+                        onClick={() => setHistoryId(item.id)}
+                      >
+                        v{item.version}
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       )}
-      <footer className="ct-pagination">
-        <span>Tổng {templates.length} mẫu</span>
-        <select
-          aria-label="Số mẫu mỗi trang"
-          value={pageSize}
-          onChange={(e) => {
-            setPageSize(Number(e.target.value));
-            setPage(1);
-          }}
-        >
-          {[10, 20, 50].map((n) => (
-            <option key={n} value={n}>
-              {n} / trang
-            </option>
-          ))}
-        </select>
-        <Button
-          variant="secondary"
-          aria-label="Trang trước"
-          disabled={page <= 1}
-          onClick={() => setPage((p) => p - 1)}
-        >
-          <ChevronLeft size={16} />
-        </Button>
-        <span>
-          {Math.min(page, Math.max(1, Math.ceil(templates.length / pageSize)))}{" "}
-          / {Math.max(1, Math.ceil(templates.length / pageSize))}
-        </span>
-        <Button
-          variant="secondary"
-          aria-label="Trang sau"
-          disabled={page >= Math.ceil(templates.length / pageSize)}
-          onClick={() => setPage((p) => p + 1)}
-        >
-          <ChevronRight size={16} />
-        </Button>
-      </footer>
+      {!query.isLoading && !query.error && (
+        <footer className="ct-pagination list-pagination">
+          <select
+            aria-label="Số mẫu mỗi trang"
+            value={pageSize}
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              setPage(1);
+            }}
+          >
+            {[10, 20, 50, 100].map((n) => (
+              <option key={n} value={n}>
+                {n} / trang
+              </option>
+            ))}
+          </select>
+          <span>Tổng {templates.length}</span>
+          <PageNavigation
+            page={currentPage}
+            pages={pages}
+            onChange={setPage}
+            busy={query.isFetching}
+          />
+        </footer>
+      )}
       <Modal
         open={library}
         onClose={() => setLibrary(false)}
