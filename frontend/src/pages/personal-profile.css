@@ -28,7 +28,7 @@
   font-size: 40px;
 }
 .personal-summary h1 {
-  font-size: 21px;
+  font-size: 15px;
   font-weight: 600;
   overflow-wrap: anywhere;
   margin: 0 0 10px;
@@ -94,7 +94,7 @@
 }
 .personal-card h2 {
   margin: 0 0 24px;
-  font-size: 20px;
+  font-size: 15px;
   font-weight: 600;
 }
 .personal-rows {
@@ -132,7 +132,7 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  font-size: 13px;
+  font-size: 15px;
 }
 .personal-id-images strong {
   font-weight: 400;
@@ -198,13 +198,13 @@
     padding-left: 12px;
   }
   .personal-card h2 {
-    font-size: 18px;
+    font-size: 15px;
   }
 }
 .personal-profile,
 .personal-editor {
   font-family: var(--font-sans);
-  font-size: 18px;
+  font-size: 15px;
   color: #505963;
   font-weight: 400;
 }
@@ -218,7 +218,7 @@
 .personal-card > header h2 {
   margin: 0;
   color: #303337;
-  font-size: 22px;
+  font-size: 15px;
   font-weight: 600;
 }
 .personal-rows dt {
@@ -248,7 +248,7 @@
   gap: 10px;
 }
 .personal-tabs button {
-  font-size: 18px;
+  font-size: 15px;
 }
 .personal-editor {
   width: min(1000px, calc(100vw - 32px));
@@ -256,7 +256,7 @@
   border-radius: 10px;
 }
 .personal-editor h2 {
-  font-size: 24px;
+  font-size: 15px;
   font-weight: 500;
   color: #24272a;
 }
@@ -266,7 +266,7 @@
   gap: 24px 30px;
 }
 .personal-editor .field label {
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 600;
   color: #505963;
 }
@@ -274,7 +274,7 @@
 .personal-editor select,
 .personal-editor textarea {
   font: inherit;
-  font-size: 18px;
+  font-size: 15px;
   min-height: 44px;
   border-radius: 6px;
   border: 1px solid #cbd2dc;
@@ -289,7 +289,7 @@
 }
 .personal-editor .form-footer button {
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
   border-radius: 7px;
 }
 .personal-editor .form-footer button[type="submit"] {
@@ -314,11 +314,11 @@
   gap: 20px;
 }
 .personal-history strong {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
 }
 .personal-history time {
-  font-size: 14px;
+  font-size: 15px;
   color: #798194;
 }
 .personal-card p {
@@ -330,7 +330,7 @@
     gap: 18px;
   }
   .personal-profile {
-    font-size: 16px;
+    font-size: 15px;
   }
   .personal-tabs {
     gap: 0;
@@ -341,7 +341,7 @@
     padding-inline: 10px;
   }
   .personal-card > header h2 {
-    font-size: 19px;
+    font-size: 15px;
   }
   .personal-update {
     font-size: 15px;
@@ -424,7 +424,7 @@
 .modal.personal-editor select,
 .modal.personal-editor textarea {
   font-family: var(--font-sans);
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 400;
 }
 .personal-activity-cards {
@@ -446,7 +446,7 @@
 .personal-activity-empty p {
   margin: 0;
   color: #778597;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 400;
 }
 .personal-audit-details {
@@ -508,7 +508,7 @@
   margin: 0 0 10px;
 }
 .personal-summary > p {
-  font-size: 18px;
+  font-size: 15px;
 }
 .personal-summary-details {
   padding-top: 20px;
@@ -517,7 +517,7 @@
 }
 .personal-summary-details span {
   gap: 20px;
-  font-size: 18px;
+  font-size: 15px;
   line-height: 25px;
 }
 .personal-summary-details svg {
@@ -714,7 +714,7 @@
     padding: 18px 16px;
   }
   .personal-card > header h2 {
-    font-size: 20px;
+    font-size: 15px;
   }
   .personal-card .personal-update {
     font-size: 15px;
