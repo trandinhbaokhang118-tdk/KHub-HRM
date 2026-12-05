@@ -1,18 +1,24 @@
 import { useLocale } from "./locale";
 import "./password-strength.css";
 
-function passwordRequirements(value: string) {
+function passwordRequirements(value: string, minimumLength: number) {
   return [
-    Array.from(value).length >= 8,
+    Array.from(value).length >= minimumLength,
     /\p{L}/u.test(value),
     /\p{Nd}/u.test(value),
     /[^\p{L}\p{N}\s]/u.test(value),
   ];
 }
-export function PasswordStrength({ value }: { value: string }) {
+export function PasswordStrength({
+  value,
+  minimumLength = 8,
+}: {
+  value: string;
+  minimumLength?: number;
+}) {
   const { locale } = useLocale();
   const english = locale === "en";
-  const checks = passwordRequirements(value);
+  const checks = passwordRequirements(value, minimumLength);
   const count = checks.filter(Boolean).length;
   const level = Math.max(1, count);
   const labels = english
@@ -20,12 +26,17 @@ export function PasswordStrength({ value }: { value: string }) {
     : ["Yếu", "Trung bình", "Gần đạt", "Đủ mạnh theo yêu cầu"];
   const requirements = english
     ? [
-        "At least 8 characters",
+        `At least ${minimumLength} characters`,
         "Contains a letter",
         "Contains a number",
         "Contains a special character",
       ]
-    : ["Ít nhất 8 ký tự", "Có chữ cái", "Có chữ số", "Có ký tự đặc biệt"];
+    : [
+        `Ít nhất ${minimumLength} ký tự`,
+        "Có chữ cái",
+        "Có chữ số",
+        "Có ký tự đặc biệt",
+      ];
   return (
     <div className={`password-strength password-strength--${level}`}>
       <div className="password-strength-heading" aria-live="polite">

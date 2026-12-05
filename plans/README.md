@@ -117,3 +117,5 @@ Trong 05–09/10: xác minh yêu cầu với GVHD, khảo sát 1–2 cơ sở n�
 [Hồ sơ cá nhân và giấy tờ theo ảnh](51-PROFILE-DETAIL-IDENTITY-DATES.md): trang chi tiết chung, CCCD/hộ chiếu riêng tư và DateInput gõ/chọn nhanh; kiểm chứng trong STATUS.
 
 [Chính sách bảo mật web/mobile](52-PRIVACY-POLICY-ACKNOWLEDGEMENT.md): trang công khai, checkbox trước tài khoản/email, phiên bản backend và đối chiếu pháp luật05/12/2026; kết quả trong STATUS.
+
+[Quên mật khẩu qua mã email](53-PASSWORD-EMAIL-RESET.md): hai bước email/mã/mật khẩu mới, giới hạn mã và điều kiện SMTP; trạng thái thực trong STATUS.

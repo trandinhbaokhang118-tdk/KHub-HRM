@@ -1600,6 +1600,18 @@ class OwnerHrmSettings(Base):
     values: Mapped[dict] = mapped_column(JSONB, default=dict)
 
 
+class PasswordEmailReset(Identity, Base):
+    __tablename__ = "password_email_resets"
+    email: Mapped[str] = mapped_column(String(120), unique=True)
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    challenge_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class OwnerEmailVerification(Identity, Base):
     __tablename__ = "owner_email_verifications"
     email: Mapped[str] = mapped_column(String(120), unique=True)

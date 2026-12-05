@@ -12,6 +12,8 @@ def purpose(path, method, body=None):
     if method != "POST":
         return None
     if path in {
+        "/api/v1/auth/password-email/start",
+        "/api/v1/auth/password-email/confirm",
         "/api/v1/auth/login",
         "/api/v1/auth/google/start",
         "/api/v1/auth/google/mfa",
