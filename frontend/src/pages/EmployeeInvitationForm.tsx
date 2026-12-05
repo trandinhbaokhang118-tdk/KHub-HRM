@@ -3,6 +3,8 @@ import { DateInput } from "../DateInput";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
+import { PRIVACY_VERSION } from "../privacy";
+import { Capacitor } from "@capacitor/core";
 import { useWorkspace } from "../workspace";
 import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
 import { loadCatalog } from "./employee-record-utils";
@@ -25,7 +27,9 @@ export function InvitationResult({
   return (
     <div className="invitation-result">
       <p role="status">
-        Lời mời được gửi qua email. Mã sao chép bên dưới là phương án dự phòng.
+        Hãy nhắc nhân viên kiểm tra Hộp thư đến và Thư rác/Spam để nhận mã mời,
+        mở đường dẫn đăng ký trong email và tự đặt tài khoản. Xem trạng thái gửi
+        bên dưới; mã sao chép là phương án dự phòng.
       </p>
       {invitations.map((item, index) => (
         <InvitationCard
@@ -170,6 +174,7 @@ export function EmployeeInvitationForm({
   const { me } = useWorkspace();
   const [trial, setTrial] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const [result, setResult] = useState<{
     employee: { id: string; name: string; email: string };
     invitation: string;
@@ -225,11 +230,36 @@ export function EmployeeInvitationForm({
         ) : (
           <Form
             label="Gửi lời mời"
+            disabled={!accepted}
             footer={
               <>
                 <label className="checkbox">
-                  <input type="checkbox" required />
-                  Tôi xác nhận thông tin và có quyền mời nhân viên.
+                  <input
+                    type="checkbox"
+                    required
+                    checked={accepted}
+                    onChange={(event) => setAccepted(event.target.checked)}
+                  />
+                  <span>
+                    Tôi xác nhận thông tin, có quyền mời nhân viên và đã đọc,
+                    đồng ý với{" "}
+                    <a
+                      href="/privacy"
+                      target={
+                        Capacitor.isNativePlatform() ? undefined : "_blank"
+                      }
+                      rel="noopener noreferrer"
+                      onClick={(event) => {
+                        if (Capacitor.isNativePlatform()) {
+                          event.preventDefault();
+                          window.dispatchEvent(new Event("khub-privacy-read"));
+                        }
+                      }}
+                    >
+                      Chính sách bảo mật
+                    </a>{" "}
+                    đối với việc xử lý thông tin và gửi email lời mời này.
+                  </span>
                 </label>
                 <Button variant="secondary" disabled={busy} onClick={onClose}>
                   Quay lại
@@ -237,6 +267,8 @@ export function EmployeeInvitationForm({
               </>
             }
             onSubmit={async (f) => {
+              if (!accepted)
+                throw new Error("Vui lòng đồng ý Chính sách bảo mật.");
               const get = (key: string) => String(f.get(key) || "");
               const full = get("name").trim().split(/\s+/);
               if (full.length < 2)
@@ -265,6 +297,10 @@ export function EmployeeInvitationForm({
                       kpi_salary: Number(f.get("kpi_salary") || 0),
                     },
                   },
+                  true,
+                  undefined,
+                  undefined,
+                  PRIVACY_VERSION,
                 );
                 setResult(saved);
                 await onSaved();
@@ -388,9 +424,11 @@ export function EmployeeInvitationForm({
             </label>
             <p className="employee-salary-note">
               Email KHub sẽ được gửi đến địa chỉ đã nhập, kèm mã mời và hướng
-              dẫn kích hoạt tài khoản. Nhân viên tự đặt mật khẩu. Trạng thái gửi
-              được hiển thị sau khi lưu. PARTTIME tính lương theo giờ, FULLTIME
-              theo tháng.
+              dẫn kích hoạt tài khoản. Hãy nhắc nhân viên kiểm tra Hộp thư đến
+              và Thư rác/Spam để nhận mã mời có hiệu lực 10 phút, mở liên kết
+              đăng ký trong email và tự đặt mật khẩu. Trạng thái gửi được hiển
+              thị sau khi lưu. PARTTIME tính lương theo giờ, FULLTIME theo
+              tháng.
             </p>
           </Form>
         )}

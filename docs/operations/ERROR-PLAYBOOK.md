@@ -2372,3 +2372,8 @@ XácminhHTTP/branding/khub-wordmark.png403; runtimeweb logo+iconroot600, nginxer
 05/12 tableactions rerunfixture default5s khôngthấytablebuttons sauđổiroute, lượttrước4route1440/390đãpass. Tăngwait30sđểchờlazyroutevàghiURLtrướccheck; khôngsửasảnphẩmđểnéselector. Typecheckriêngnodeheap2048exit0.
 
 05/12 auditIME: rgcompositionquétfrontend/node_modulesvìscopefrontendrộnggâyoutputlớn; dùngrgchỉfrontend/src. Chưaxácminhnguyênnhândd→dđ/chưacóbảnsửaIMEđãkiểmchứng; khôngclaimpushnàysửaTelex.
+
+05/12 invitation consent: form quyền mời và modal chính sách xuất hiện nối tiếp do form chưa truyền privacyVersion. Đã gộp checkbox có link chính sách và truyền version chỉ sau checked. Tra cứu ERR017 tái diễn: positional glob Employee*/compose*.yaml và đường dẫn plan40 đoán sai; dùng rg --files xác định plans/40-EMPLOYEE-DIRECTORY-EXCEL.md. Không ảnh hưởng runtime; không đọc secret.
+05/12 auth: xác nhận privacy guard buộc đăng nhập nhập lại đồng ý (428 khi thiếu header), đã gỡ cho password và Google MFA. npx Prettier lỗi Node MZ SyntaxError trên PowerShell, chạy trực tiếp CLI trong node_modules.
+
+05/12 ERR080 tái diễn kiểm tra invitation consent: Vitest startup ERR_WORKER_INIT_FAILED/EINVAL; lượt sau worker MemoryChunk allocation failed, không có test chạy. tsc --noEmit Zone out of memory. Không coi exit0 của chuỗi lệnh là test pass; chưa xác nhận nguyên nhân hệ thống. Không sửa OS hoặc hạ validation.

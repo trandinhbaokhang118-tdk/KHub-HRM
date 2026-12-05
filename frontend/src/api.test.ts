@@ -173,6 +173,30 @@ it("logout while awaiting email confirmation cannot send with another session", 
   await expect(pending).rejects.toMatchObject({ status: 401 });
   expect(fetcher).not.toHaveBeenCalled();
 });
+it("inline invitation consent sends the policy header without a second dialog", async () => {
+  const target = new EventTarget();
+  vi.stubGlobal("window", target);
+  const requestConsent = vi.fn();
+  target.addEventListener("khub-privacy-request", requestConsent);
+  const fetcher = vi
+    .fn()
+    .mockResolvedValue(new Response("{}", { status: 200 }));
+  vi.stubGlobal("fetch", fetcher);
+  await api(
+    "/employee-records/invitation",
+    "POST",
+    {},
+    true,
+    undefined,
+    undefined,
+    "2026-12-05.1",
+  );
+  expect(requestConsent).not.toHaveBeenCalled();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls[0][1].headers["X-Privacy-Acknowledgement"]).toBe(
+    "2026-12-05.1",
+  );
+});
 it("email confirmation version is sent only after explicit approval", async () => {
   const target = new EventTarget();
   vi.stubGlobal("window", target);
