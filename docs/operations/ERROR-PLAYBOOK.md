@@ -2386,3 +2386,5 @@ XácminhHTTP/branding/khub-wordmark.png403; runtimeweb logo+iconroot600, nginxer
 05/12 payroll push ERR017: guessed deploy.yml absent; rg inventory confirms check.yml only, deployment uses existing VPS release service. Read inventory before workflow lookup.
 05/12 payroll push ERR088: scoped staged diffcheck caught extra EOF blank line in verifier; Prettier normalized script before retry.
 05/12 communications followup: generic layout replaced per reference. TS2304/runtime Empty fixed exact current import; mobile396px overflow traced old -16px header margin with new10pxpadding, scoped -10px fixed; hover transition assertion waits final exact blue; no-op save fixture uses different text perviewport; employeehome mock required shifts/devices/sessionitems. Browser final1920/390pass; TypeScript/ESLint/Ruffpass, PG8pass plus whitespaceguardrerun1pass. No constraints weakened.
+
+- ERR-017 tái diễn 05/12 (thu gọn Cài đặt): rg dùng đường dẫn đoán index.css và positional frontend/src/*.css báo file không tồn tại/error123. Đã tra theo thư mục với -g *.css thành công; không dùng glob positional trên PowerShell. Không ảnh hưởng sản phẩm.

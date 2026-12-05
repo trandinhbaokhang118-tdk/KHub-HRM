@@ -42,7 +42,7 @@
   z-index: 12;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 16px;
   padding: 14px 20px;
   border-bottom: 1px solid #e7ebf0;
@@ -64,10 +64,11 @@
   border-radius: 6px;
 }
 .os-body {
-  padding: 20px;
+  max-width: 1000px;
+  padding: 14px 20px;
 }
 .os-body > .field {
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 .os-body .field label {
   font-size: 15px;
@@ -93,7 +94,7 @@
   gap: 36px;
 }
 .os-company .field {
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 .os-logo {
   width: 230px;
@@ -134,8 +135,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 16px 0;
+  gap: 16px;
+  padding: 10px 0;
   border-bottom: 1px solid #e8ecf1;
 }
 .os-row strong {
@@ -146,7 +147,7 @@
 .os-muted {
   color: #778494;
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.45;
   margin: 3px 0 0;
 }
 .os-control {
@@ -337,7 +338,7 @@
 /* Desktop keeps the primary navigation, followed by the settings navigation. */
 @media (min-width: 701px) {
   .owner-settings {
-    grid-template-columns: clamp(220px, 16.3vw, 312px) minmax(0, 1fr);
+    grid-template-columns: 200px minmax(0, 1fr);
   }
   .owner-settings > aside {
     position: sticky;
@@ -346,50 +347,50 @@
     min-height: calc(100dvh - 62px);
   }
   .os-main > header {
-    min-height: 66px;
-    padding: 10px 20px;
+    min-height: 60px;
+    padding: 8px 20px;
   }
   .os-main > .os-body {
-    padding: 22px 20px;
+    padding: 14px 20px;
   }
   .os-company {
-    grid-template-columns: minmax(220px, 40%) minmax(0, 60%);
-    gap: 0;
-  }
-  .os-company > div:last-child {
-    padding-left: 16px;
-  }
-  .os-logo {
-    width: 250px;
-    height: 250px;
-    margin-top: 18px;
-  }
-  .os-company .field {
-    margin-bottom: 22px;
-  }
-  .os-company .field input {
-    min-height: 45px;
-  }
-  .os-company .os-row {
-    padding: 16px 0;
-  }
-  .owner-settings .os-back {
-    display: none;
-  }
-}
-@media (min-width: 701px) and (max-width: 1250px) {
-  .owner-settings {
-    grid-template-columns: 200px minmax(0, 1fr);
-  }
-  .os-company {
-    grid-template-columns: 1fr;
+    grid-template-columns: 180px minmax(0, 1fr);
     gap: 24px;
   }
   .os-company > div:last-child {
     padding-left: 0;
   }
   .os-logo {
-    width: 200px;
-    height: 200px;
+    width: 180px;
+    height: 180px;
+    margin-top: 4px;
+  }
+  .os-company .field {
+    margin-bottom: 12px;
+  }
+  .os-company .field input {
+    min-height: 40px;
+  }
+  .os-company .os-row {
+    padding: 10px 0;
+  }
+  .owner-settings .os-back {
+    display: none;
+  }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .owner-settings {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .os-company {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .os-company > div:last-child {
+    padding-left: 0;
+  }
+  .os-logo {
+    width: 120px;
+    height: 140px;
   }
 }
