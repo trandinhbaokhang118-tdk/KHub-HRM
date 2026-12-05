@@ -1,4 +1,14 @@
 import "./reports-internal.css";
+import "./internal-posts.css";
+import {
+  Plus,
+  RotateCw,
+  Pencil,
+  Archive,
+  Eye,
+  Send,
+  Users,
+} from "lucide-react";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
@@ -10,7 +20,6 @@ import type {
   InternalReceipts,
 } from "../types";
 import {
-  Badge,
   Button,
   Empty,
   ErrorBox,
@@ -18,7 +27,6 @@ import {
   Form,
   Loading,
   Modal,
-  PageHeading,
 } from "../components";
 import { clock, date } from "../time";
 
@@ -32,9 +40,20 @@ const eventLabels: Record<string, string> = {
   restore: "Khôi phục",
 };
 
-export function InternalPostsPage({ kind }: { kind: "bulletin" | "policy" }) {
+export function InternalPostsPage({
+  kind,
+}: {
+  kind: "bulletin" | "announcement" | "message" | "policy";
+}) {
   const { me } = useWorkspace();
   const client = useQueryClient();
+  const title = {
+    bulletin: "Tin tức",
+    announcement: "Thông báo",
+    message: "Thông điệp",
+    policy: "Nội quy",
+  }[kind];
+  const [pageSize, setPageSize] = useState(20);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [draftSearch, setDraftSearch] = useState("");
@@ -53,10 +72,10 @@ export function InternalPostsPage({ kind }: { kind: "bulletin" | "policy" }) {
   const [readError, setReadError] = useState<unknown>(null);
   const [readStale, setReadStale] = useState(false);
   const query = useQuery({
-    queryKey: ["internal-posts", kind, search, page, archived],
+    queryKey: ["internal-posts", kind, search, page, pageSize, archived],
     queryFn: () =>
       api<{ items: InternalPostSummary[]; total: number }>(
-        `/internal-posts?kind=${kind}&q=${encodeURIComponent(search)}&page=${page}&include_archived=${archived}`,
+        `/internal-posts?kind=${kind}&q=${encodeURIComponent(search)}&page=${page}&page_size=${pageSize}&include_archived=${archived}`,
       ),
   });
   const selectedId = editing?.id || viewId;
@@ -90,48 +109,43 @@ export function InternalPostsPage({ kind }: { kind: "bulletin" | "policy" }) {
     : null;
   return (
     <>
-      <PageHeading
-        eyebrow="TRUYỀN THÔNG NỘI BỘ"
-        title={kind === "policy" ? "Nội quy & xác nhận đọc" : "Bản tin nội bộ"}
-        description={
-          kind === "policy"
-            ? "Đọc đúng phiên bản nội quy đang phát hành và xác nhận đã đọc. Phiên bản mới cần xác nhận lại."
-            : "Thông tin vận hành của cơ sở, được phát hành và lưu lịch sử theo phiên bản."
-        }
-        action={
-          hasPermission(me, "internal.write") ? (
-            <Button onClick={() => setEditing(null)}>Tạo nội dung</Button>
-          ) : undefined
-        }
-      />
-      <section className="panel padded">
-        <div className="table-toolbar employee-filters">
-          <Field label="Tìm nội dung nội bộ">
+      <section className="communications-page" aria-label={title}>
+        <div className="communications-toolbar">
+          <div className="communications-filter">
             <input
+              aria-label="Tìm tiêu đề"
+              placeholder="Tìm tiêu đề…"
               value={draftSearch}
-              placeholder="Tìm theo tiêu đề hoặc nội dung…"
               onChange={(e) => setDraftSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  setSearch(draftSearch);
+                  setPage(1);
+                }
+              }}
             />
-          </Field>
-          <Button
-            onClick={() => {
-              setSearch(draftSearch);
-              setPage(1);
-            }}
-          >
-            Lọc nội dung
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setSearch("");
-              setDraftSearch("");
-              setArchived(false);
-              setPage(1);
-            }}
-          >
-            Đặt lại bộ lọc
-          </Button>
+            <Button
+              onClick={() => {
+                setSearch(draftSearch);
+                setPage(1);
+              }}
+            >
+              Lọc
+            </Button>
+            <Button
+              variant="secondary"
+              aria-label="Đặt lại bộ lọc"
+              onClick={() => {
+                setSearch("");
+                setDraftSearch("");
+                setArchived(false);
+                setPage(1);
+                void query.refetch();
+              }}
+            >
+              <RotateCw size={17} />
+            </Button>
+          </div>
           {hasPermission(me, "internal.read") && (
             <label className="checkbox">
               <input
@@ -145,156 +159,218 @@ export function InternalPostsPage({ kind }: { kind: "bulletin" | "policy" }) {
               Hiển thị đã lưu trữ
             </label>
           )}
-          <Button
-            variant="secondary"
-            disabled={query.isFetching}
-            onClick={() => query.refetch()}
-          >
-            Tải lại nội dung
-          </Button>
+          {hasPermission(me, "internal.write") && (
+            <Button
+              className="communications-add"
+              onClick={() => setEditing(null)}
+            >
+              <Plus size={18} /> Thêm mới
+            </Button>
+          )}
         </div>
-      </section>
-      {query.isLoading ? (
-        <Loading variant="list" label="Đang tải nội dung nội bộ…" />
-      ) : query.error ? (
-        <ErrorBox error={query.error} retry={() => query.refetch()} />
-      ) : !query.data?.items.length ? (
-        <Empty
-          title="Chưa có nội dung phù hợp"
-          description={
-            hasPermission(me, "internal.read")
-              ? "Tạo nội dung mới hoặc thay đổi bộ lọc."
-              : "Nội dung được quản lý phát hành cho cơ sở sẽ xuất hiện tại đây."
-          }
-        />
-      ) : (
-        <section className="panel internal-results">
-          <div className="internal-results-heading">
-            <h2>
-              {kind === "policy" ? "Danh sách nội quy" : "Danh sách bản tin"}
-            </h2>
-            <span>{query.data.total} nội dung</span>
-          </div>
-          <div className="internal-content-list">
-            {query.data.items.map((item) => (
-              <article className="internal-content-row" key={item.id}>
-                <div className="section-heading">
-                  <h2>{item.title}</h2>
-                  <Badge
-                    tone={
-                      item.archived
-                        ? ""
+        <div className="communications-table-wrap">
+          <table className="communications-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Tiêu đề</th>
+                <th>Chi nhánh áp dụng</th>
+                <th>Bộ phận áp dụng</th>
+                <th>Nhân viên đã xem</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {query.data?.items.map((item, index) => (
+                <tr key={item.id}>
+                  <td>{(page - 1) * pageSize + index + 1}</td>
+                  <td>
+                    <button
+                      className="communications-title"
+                      onClick={() => {
+                        setReadError(null);
+                        setReadStale(false);
+                        setViewId(item.id);
+                      }}
+                    >
+                      {item.title}
+                    </button>
+                  </td>
+                  <td>{me.branch.name}</td>
+                  <td>Tất cả bộ phận</td>
+                  <td>
+                    {hasPermission(me, "internal.receipts") ? (
+                      <button
+                        className="communications-title"
+                        onClick={() => {
+                          setReceiptId(item.id);
+                          setReceiptPage(1);
+                        }}
+                      >
+                        {item.read_count ?? 0}
+                      </button>
+                    ) : item.acknowledged ? (
+                      "Đã xác nhận"
+                    ) : (
+                      "Chưa xác nhận"
+                    )}
+                  </td>
+                  <td>
+                    <span
+                      className={
+                        item.archived
+                          ? "communications-status archived"
+                          : item.active_revision
+                            ? "communications-status active"
+                            : "communications-status draft"
+                      }
+                    >
+                      {item.archived
+                        ? "Đã lưu trữ"
                         : item.active_revision
-                          ? "green"
-                          : "amber"
-                    }
-                  >
-                    {item.archived
-                      ? "Đã lưu trữ"
-                      : item.active_revision
-                        ? `Đã phát hành v${item.active_revision}`
-                        : "Bản nháp"}
-                  </Badge>
-                </div>
-                <p className="recruitment-copy">{item.excerpt}</p>
-                {hasPermission(me, "internal.read") &&
-                  item.latest_revision !== item.active_revision && (
-                    <p className="muted">
-                      Nháp v{item.latest_revision} chưa phát hành.
-                    </p>
-                  )}
-                {me.employee_id && item.active_revision && (
-                  <p>
-                    {item.acknowledged
-                      ? `Đã xác nhận đọc v${item.active_revision}`
-                      : `Chưa xác nhận đọc v${item.active_revision}`}
-                  </p>
-                )}
-                <div className="branch-card-actions">
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setReadError(null);
-                      setReadStale(false);
-                      setViewId(item.id);
-                    }}
-                  >
-                    Đọc nội dung
-                  </Button>
-                  {hasPermission(me, "internal.read") && (
-                    <>
+                          ? "Đang hoạt động"
+                          : "Bản nháp"}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="row-actions">
+                      <Button
+                        variant="secondary"
+                        aria-label={`Đọc ${item.title}`}
+                        onClick={() => {
+                          setReadError(null);
+                          setReadStale(false);
+                          setViewId(item.id);
+                        }}
+                      >
+                        <Eye size={16} />
+                      </Button>
                       {!item.archived &&
                         hasPermission(me, "internal.write") && (
                           <Button
                             variant="secondary"
+                            aria-label={`Sửa ${item.title}`}
                             onClick={() => setEditing(item)}
                           >
-                            Sửa nội dung
+                            <Pencil size={16} />
                           </Button>
                         )}
                       {!item.archived &&
                         hasPermission(me, "internal.publish") &&
                         item.latest_revision !== item.active_revision && (
                           <Button
+                            variant="secondary"
+                            aria-label={`Phát hành ${item.title}`}
                             onClick={() =>
                               setDecision({ item, action: "publish" })
                             }
                           >
-                            Phát hành nội dung
+                            <Send size={16} />
                           </Button>
                         )}
                       {hasPermission(me, "internal.publish") && (
                         <Button
                           variant="secondary"
+                          aria-label={`${item.archived ? "Khôi phục" : "Lưu trữ"} ${item.title}`}
                           onClick={() =>
                             setDecision({ item, action: "archive" })
                           }
                         >
-                          {item.archived
-                            ? "Khôi phục nội dung"
-                            : "Lưu trữ nội dung"}
+                          <Archive size={16} />
                         </Button>
                       )}
                       {hasPermission(me, "internal.receipts") && (
                         <Button
                           variant="secondary"
+                          aria-label={`Tiến độ đọc ${item.title}`}
                           onClick={() => {
                             setReceiptId(item.id);
                             setReceiptPage(1);
                           }}
                         >
-                          Tiến độ xác nhận đọc
+                          <Users size={16} />
                         </Button>
                       )}
-                    </>
-                  )}
-                </div>
-              </article>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {query.isLoading ? (
+            <Loading variant="list" label="Đang tải nội dung nội bộ…" />
+          ) : query.error ? (
+            <ErrorBox error={query.error} retry={() => query.refetch()} />
+          ) : !query.data?.items.length ? (
+            <Empty
+              title="Chưa có nội dung phù hợp"
+              description="Nội dung được phát hành cho cơ sở sẽ xuất hiện tại đây."
+            />
+          ) : null}
+        </div>
+        <div className="communications-pagination">
+          <select
+            aria-label="Số nội dung mỗi trang"
+            value={pageSize}
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              setPage(1);
+            }}
+          >
+            {[10, 20, 50, 100].map((size) => (
+              <option key={size} value={size}>
+                {size} / trang
+              </option>
             ))}
-          </div>
-        </section>
-      )}
-      {query.data && query.data.total > 30 && (
-        <div className="pagination list-pagination">
+          </select>
+          <span>Tổng {query.data?.total ?? 0}</span>
           <Button
             variant="secondary"
+            aria-label="Trang đầu"
+            disabled={page === 1 || query.isFetching}
+            onClick={() => setPage(1)}
+          >
+            «
+          </Button>
+          <Button
+            variant="secondary"
+            aria-label="Trang trước"
             disabled={page === 1 || query.isFetching}
             onClick={() => setPage(page - 1)}
           >
-            Trước
+            ‹
           </Button>
           <span>
-            Trang {page} / {Math.ceil(query.data.total / 30)}
+            {page} /{" "}
+            {Math.max(1, Math.ceil((query.data?.total ?? 0) / pageSize))}
           </span>
           <Button
             variant="secondary"
-            disabled={page * 30 >= query.data.total || query.isFetching}
+            aria-label="Trang sau"
+            disabled={
+              page * pageSize >= (query.data?.total ?? 0) || query.isFetching
+            }
             onClick={() => setPage(page + 1)}
           >
-            Sau
+            ›
+          </Button>
+          <Button
+            variant="secondary"
+            aria-label="Trang cuối"
+            disabled={
+              page * pageSize >= (query.data?.total ?? 0) || query.isFetching
+            }
+            onClick={() =>
+              setPage(
+                Math.max(1, Math.ceil((query.data?.total ?? 0) / pageSize)),
+              )
+            }
+          >
+            »
           </Button>
         </div>
-      )}
+      </section>
       <Modal
         open={editing !== undefined}
         onClose={() => {

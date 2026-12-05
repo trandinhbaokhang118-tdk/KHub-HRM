@@ -132,14 +132,14 @@
       },
       {
         "label": "Thông báo",
-        "path": "/notifications",
+        "path": "/internal/announcements",
         "image": 2,
         "x": 585,
         "y": 1742
       },
       {
         "label": "Thông điệp",
-        "path": "/employee/messages",
+        "path": "/internal/messages",
         "image": 2,
         "x": 971,
         "y": 1742

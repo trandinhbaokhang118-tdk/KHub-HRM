@@ -959,10 +959,12 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                     label="Truyền thông nội bộ"
                     icon={<Bell size={20} />}
                     links={[
-                      { path: "/internal/bulletins", label: "Bản tin nội bộ" },
+                      { path: "/internal/bulletins", label: "Tin tức" },
+                      { path: "/internal/announcements", label: "Thông báo" },
+                      { path: "/internal/messages", label: "Thông điệp" },
                       {
                         path: "/internal/policies",
-                        label: "Nội quy & xác nhận đọc",
+                        label: "Nội quy",
                       },
                     ]}
                     active={location.pathname.startsWith("/internal/")}
@@ -1129,6 +1131,9 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       ?.label ||
                     (
                       {
+                        "/internal/bulletins": "Tin tức",
+                        "/internal/announcements": "Thông báo",
+                        "/internal/messages": "Thông điệp",
                         "/payroll/company": "Bảng lương theo công ty",
                         "/payroll/outstanding": "Lương còn phải trả",
                         "/payroll/credits": "Phiếu cộng tiền",
@@ -1152,7 +1157,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       : location.pathname === "/contract-templates"
                         ? "Mẫu hợp đồng, phụ lục"
                         : location.pathname === "/internal/policies"
-                          ? "Nội quy & xác nhận đọc"
+                          ? "Nội quy"
                           : location.pathname === "/tasks/mine"
                             ? "Công việc cá nhân"
                             : location.pathname === "/tasks/automatic"
@@ -1200,7 +1205,9 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                     {
                       "/account/security": "Bảo mật tài khoản",
                       "/notifications": "Thông báo",
-                      "/internal/bulletins": "Bản tin nội bộ",
+                      "/internal/bulletins": "Tin tức",
+                      "/internal/announcements": "Thông báo",
+                      "/internal/messages": "Thông điệp",
                     }[location.pathname]
                   }
                 </h1>
@@ -1422,11 +1429,30 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       <Route path="/swaps" element={<SwapsPage />} />
                       <Route
                         path="/internal/bulletins"
-                        element={<InternalPostsPage kind="bulletin" />}
+                        element={
+                          <InternalPostsPage key="bulletin" kind="bulletin" />
+                        }
+                      />
+                      <Route
+                        path="/internal/announcements"
+                        element={
+                          <InternalPostsPage
+                            key="announcement"
+                            kind="announcement"
+                          />
+                        }
+                      />
+                      <Route
+                        path="/internal/messages"
+                        element={
+                          <InternalPostsPage key="message" kind="message" />
+                        }
                       />
                       <Route
                         path="/internal/policies"
-                        element={<InternalPostsPage kind="policy" />}
+                        element={
+                          <InternalPostsPage key="policy" kind="policy" />
+                        }
                       />
                       <Route
                         path="/schedule/review"

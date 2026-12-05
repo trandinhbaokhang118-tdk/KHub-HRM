@@ -21,7 +21,7 @@ class Content(Schema):
 
 
 class Create(Content):
-    kind: Literal["bulletin", "policy"]
+    kind: Literal["bulletin", "announcement", "message", "policy"]
 
 
 class Edit(Content):
@@ -105,16 +105,24 @@ def output(db, user, row):
         "archived": row.archived,
         "version": row.version,
         "acknowledged": acknowledged,
+        "read_count": db.scalar(
+            select(func.count())
+            .select_from(m.InternalRead)
+            .where(m.InternalRead.revision_id == active.id)
+        )
+        if active and is_manager(user)
+        else None,
         "created_at": row.created_at,
     }
 
 
 @router.get("")
 def listing(
-    kind: Literal["bulletin", "policy"] | None = None,
+    kind: Literal["bulletin", "announcement", "message", "policy"] | None = None,
     q: str = Query("", max_length=120),
     include_archived: bool = False,
     page: int = Query(1, ge=1),
+    page_size: int = Query(30, ge=1, le=100),
     user=Depends(actor),
     db=Depends(get_db),
 ):
@@ -145,8 +153,8 @@ def listing(
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     rows = db.scalars(
         query.order_by(m.InternalPost.created_at.desc(), m.InternalPost.id)
-        .offset((page - 1) * 30)
-        .limit(30)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
     )
     return {"items": [output(db, user, row) for row in rows], "total": total}
 

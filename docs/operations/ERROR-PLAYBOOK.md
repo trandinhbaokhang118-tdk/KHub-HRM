@@ -2379,3 +2379,5 @@ XácminhHTTP/branding/khub-wordmark.png403; runtimeweb logo+iconroot600, nginxer
 05/12 ERR080 tái diễn kiểm tra invitation consent: Vitest startup ERR_WORKER_INIT_FAILED/EINVAL; lượt sau worker MemoryChunk allocation failed, không có test chạy. tsc --noEmit Zone out of memory. Không coi exit0 của chuỗi lệnh là test pass; chưa xác nhận nguyên nhân hệ thống. Không sửa OS hoặc hạ validation.
 
 05/12 passwordreset ERR092: frontend lint/tsc chạy nhầm root, backend chạy nhầm frontend; rerun đúng cwd. ERR017 guessed source paths/positional glob sai, inventory lại. PG test đầu verify_password đảo tham số và client concurrency thiếu Origin; sửa test, giữ backend. Guard test fixture mặc định có privacy header, override rỗng để kiểm missing428. Final4passed17.74s. VPS SMTPconfiguredFalse, chưa claim gửi mã thật; API503 thật khi chưa cấu hình. Evidence docs/verification/core-acceptance-2026-12-04/pytest.xml.
+
+05/12 communications ERR017 guessed workspace.tsx absent; inventory workspace.ts fixed. TypeScript TS6133 unused Badge after table conversion removed before rerun.

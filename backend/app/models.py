@@ -898,7 +898,7 @@ class InternalPost(Identity, Base):
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
     version: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
-    __table_args__ = (CheckConstraint("kind in ('bulletin','policy')"),)
+    __table_args__ = (CheckConstraint("kind in ('bulletin','announcement','message','policy')"),)
 
 
 class InternalRevision(Identity, Base):

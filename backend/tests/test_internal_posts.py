@@ -187,3 +187,29 @@ def test_receipts_paginate_current_roster(fixture):
     assert not {x["employee_id"] for x in first["items"]} & {
         x["employee_id"] for x in second["items"]
     }
+
+
+@pytest.mark.parametrize("kind", ["bulletin", "announcement", "message", "policy"])
+def test_communication_categories_and_pagination(fixture, kind):
+    owner = fixture["clients"]["manager"]
+    alice = fixture["clients"]["alice"]
+    row = create(owner, kind)
+    assert (
+        owner.get(f"/api/v1/internal-posts?kind={kind}&page_size=1").json()["items"][0][
+            "id"
+        ]
+        == row["id"]
+    )
+    assert (
+        owner.get(f"/api/v1/internal-posts?kind={kind}&page_size=1&page=2").json()[
+            "items"
+        ]
+        == []
+    )
+    assert alice.get(f"/api/v1/internal-posts?kind={kind}").json()["total"] == 0
+    url = f"/internal-posts/{row['id']}"
+    assert post(owner, url + "/publish", decision(1)).status_code == 200
+    assert post(alice, url + "/read", {"revision": 1}).status_code == 200
+    listing = owner.get(f"/api/v1/internal-posts?kind={kind}").json()
+    assert listing["items"][0]["read_count"] == 1
+    assert owner.get("/api/v1/internal-posts?page_size=101").status_code == 422

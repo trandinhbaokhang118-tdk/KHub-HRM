@@ -90,3 +90,6 @@ Acceptance: tám cột #/Tin tuyển dụng/Chi nhánh/Kênh đăng/Ứng viên/
 05/12: cot thao tac Ung vien/Kenh tuyen dung dung icon co nhan ngan khi hover/focus, cung kich thuoc/khoang cach, nut buoc tiep xanh va tu choi do. Giu handler, hop thoai va quyen theo trang thai hien huu.
 
 05/12 đồngbộthao tácbảng: KênhtuyểndụngthêmXem/Sửa/Lưutrữ-KíchhoạtlạiquaAPIversionedhiệnhữu, confirmation/errorgiữform. Sharedtable-actionsCSSdùngButtoniconmarker, desktop32x32/gap6/mobile44, nútchữgiữwidthnhãn/minheight. Khôngthêmharddelete/historygiả. Khôngđổipermission/endpoint/schema.
+
+### S09 giao diện tham chiếu05/12
+Yêu cầu trực tiếp: bổ sung announcement/message độc lập với bulletin/policy, giữ ACL cơ sở và version. Bảng tiêu đề/chi nhánh/bộ phận/xác nhận đọc/trạng thái/thao tác, filter/page-size; không hard-delete lịch sử, không giả thumbnail. Migration0070 cùng API/types/routes; acceptance và kết quả ở STATUS.

@@ -299,7 +299,8 @@ export type HrReport = {
 
 export type InternalPostSummary = {
   id: string;
-  kind: "bulletin" | "policy";
+  kind: "bulletin" | "announcement" | "message" | "policy";
+  read_count?: number;
   title: string;
   excerpt: string;
   latest_revision: number;

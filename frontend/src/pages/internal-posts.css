@@ -1,0 +1,153 @@
+.communications-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: calc(100dvh - 110px);
+  color: #475569;
+  font-size: 15px;
+}
+.communications-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.communications-filter {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 7px;
+  background: #f4f4f5;
+  border-radius: 10px;
+}
+.communications-filter input {
+  width: 250px;
+  background: white;
+}
+.communications-add {
+  margin-left: auto;
+}
+.communications-page .button {
+  background: #0869af;
+  color: white;
+  border-color: #0869af;
+}
+.communications-page .button.secondary {
+  background: white;
+  color: #0869af;
+  border-color: #cbd5e1;
+}
+.communications-table-wrap {
+  flex: 1;
+  min-height: 420px;
+  background: #fff;
+  border: 1px solid #e6e9ee;
+  border-radius: 10px;
+  overflow: auto;
+}
+.communications-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 1050px;
+}
+.communications-table th {
+  background: #f7f8fa;
+  color: #111827;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 19px 15px;
+  text-align: left;
+}
+.communications-table td {
+  padding: 16px 15px;
+  border-top: 1px solid #eceef1;
+  vertical-align: middle;
+}
+.communications-table th:first-child {
+  width: 55px;
+}
+.communications-table th:nth-child(2) {
+  width: 29%;
+}
+.communications-title {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.communications-title:hover {
+  color: #0869af;
+  text-decoration: underline;
+}
+.communications-status {
+  white-space: nowrap;
+}
+.communications-status.active {
+  color: #299237;
+}
+.communications-status.draft {
+  color: #95620d;
+}
+.communications-status.archived {
+  color: #64748b;
+}
+.communications-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+}
+.communications-pagination > span,
+.communications-pagination > select,
+.communications-pagination > .button {
+  border: 1px solid #dbe1ea;
+  border-radius: 0;
+  min-height: 36px;
+  padding: 7px 12px;
+  background: #fff;
+  font-size: 14px;
+}
+.communications-pagination > select {
+  width: auto;
+  border-radius: 7px 0 0 7px;
+}
+.communications-pagination > .button:last-child {
+  border-radius: 0 7px 7px 0;
+}
+.communications-table .row-actions {
+  flex-wrap: nowrap;
+}
+@media (max-width: 700px) {
+  .communications-page {
+    min-height: calc(100dvh - 160px);
+  }
+  .communications-toolbar {
+    gap: 10px;
+  }
+  .communications-filter {
+    width: 100%;
+  }
+  .communications-filter input {
+    width: 0;
+    flex: 1;
+  }
+  .communications-add {
+    margin-left: auto;
+  }
+  .communications-pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .communications-pagination > span,
+  .communications-pagination > select,
+  .communications-pagination > .button {
+    min-height: 44px;
+    padding: 8px;
+  }
+  .communications-table-wrap {
+    min-height: 350px;
+  }
+}
