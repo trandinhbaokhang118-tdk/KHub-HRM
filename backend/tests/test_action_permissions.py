@@ -18,9 +18,7 @@ def test_availability_personal_read_without_schedule_permission(fixture):
     assert response.status_code == 200, response.text
     assert {row["employee_id"] for row in response.json()} == {f["employees"][0]}
     assert "schedule.read" not in alice.get("/api/v1/me").json()["permissions"]
-    owner = f["clients"]["manager"].get(
-        f"/api/v1/periods/{f['period']}/availability"
-    )
+    owner = f["clients"]["manager"].get(f"/api/v1/periods/{f['period']}/availability")
     assert owner.status_code == 200
     assert {row["employee_id"] for row in owner.json()} == set(f["employees"])
     with SessionLocal.begin() as db:
@@ -28,8 +26,12 @@ def test_availability_personal_read_without_schedule_permission(fixture):
         db.add(branch)
         db.flush()
         original = db.get(m.Period, f["period"])
-        foreign = m.Period(branch_id=branch.id, start_at=original.start_at,
-                           end_at=original.end_at, deadline=original.deadline)
+        foreign = m.Period(
+            branch_id=branch.id,
+            start_at=original.start_at,
+            end_at=original.end_at,
+            deadline=original.deadline,
+        )
         db.add(foreign)
         db.flush()
         foreign_id = foreign.id
@@ -39,9 +41,7 @@ def test_availability_personal_read_without_schedule_permission(fixture):
 def test_availability_schedule_reader_sees_branch_availability(fixture):
     f = fixture
     grant(f, role(f, ["schedule.read"]))
-    response = f["clients"]["alice"].get(
-        f"/api/v1/periods/{f['period']}/availability"
-    )
+    response = f["clients"]["alice"].get(f"/api/v1/periods/{f['period']}/availability")
     assert response.status_code == 200, response.text
     assert {row["employee_id"] for row in response.json()} == set(f["employees"])
 
@@ -461,6 +461,7 @@ def test_role_lifecycle_scope_guard_history_and_stale_version(fixture):
 def test_invitation_claim_rechecks_exact_issuer_capability_and_department(fixture):
     from fastapi.testclient import TestClient
     from backend.app.main import app
+    from backend.app.privacy import POLICY_VERSION
 
     f = fixture
     a, b = departments(f)
@@ -487,7 +488,10 @@ def test_invitation_claim_rechecks_exact_issuer_capability_and_department(fixtur
         response = client.post(
             "/api/v1/auth/register",
             json=payload,
-            headers={"Origin": "http://localhost:5173"},
+            headers={
+                "Origin": "http://localhost:5173",
+                "X-Privacy-Acknowledgement": POLICY_VERSION,
+            },
         )
         assert response.status_code == 422
         with SessionLocal.begin() as db:
@@ -500,7 +504,10 @@ def test_invitation_claim_rechecks_exact_issuer_capability_and_department(fixtur
             client.post(
                 "/api/v1/auth/register",
                 json=payload,
-                headers={"Origin": "http://localhost:5173"},
+                headers={
+                    "Origin": "http://localhost:5173",
+                    "X-Privacy-Acknowledgement": POLICY_VERSION,
+                },
             ).status_code
             == 422
         )
@@ -510,7 +517,10 @@ def test_invitation_claim_rechecks_exact_issuer_capability_and_department(fixtur
             client.post(
                 "/api/v1/auth/register",
                 json=payload,
-                headers={"Origin": "http://localhost:5173"},
+                headers={
+                    "Origin": "http://localhost:5173",
+                    "X-Privacy-Acknowledgement": POLICY_VERSION,
+                },
             ).status_code
             == 201
         )

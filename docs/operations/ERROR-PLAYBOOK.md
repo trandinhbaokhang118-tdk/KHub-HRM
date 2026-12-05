@@ -2354,3 +2354,5 @@ Runnerprivacy5pass1fail: raceverifyclients riêng chưaheader nên428/428, produ
 
 ## ERR-154 Logo KHub public403 do quyền file static —05/12/2026
 XácminhHTTP/branding/khub-wordmark.png403; runtimeweb logo+iconroot600, nginxerrorPermissiondenied. Directory755. Nguyênnhânstaticcopytừcheckoutumask077giữmode600quaVitepubliccopy/DockerCOPYdist. SửaDockerfilefrontendnormalizemodedistdir755/file644saucompile, khôngđổiảnh/brand. ChờCI/runtimeverify. ERR017 đầuđọcfrontend/nginx.confkhôngcó; inventorytìm infra/nginx.conf. KhônglogPII/requestuser.
+
+05/12 CIlogo1d8313e frontend/images+brandreadpass; backend329pass1skip1fail test_action_permissions invitationclaimrawclient thiếupolicyheadernhận428thay422. BổsungPOLICY_VERSIONở3registerrequests, giữissuer/department422vàvalid201; khônghạprivacygate. ĐangPGregression.

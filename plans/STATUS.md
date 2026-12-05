@@ -1801,3 +1801,5 @@ Kiểm chứng banđầu scripts/run-privacy-tests.py6passed33.50s gồmprivacy/
 05/12 userbỏdòngKhôngbaogồmquảngcáo...ởlogin/register: PrivacyCheckboxẩnsmallchopurposeaccount/registrationcảVI/EN; giữemail/contact vàcheckbox/link/policygate. CopyonlykhôngAPIchange; localchưapush.
 
 05/12 logoERR154: xácminhpubliclogo403/runtimefile600,Nginxpermissiondenied. Dockerfilefrontendnormalizemode755dirs/644filesdist, CIimageassertnonrootreadlogo+icon. Cùngcommitẩnsmallprivacyaccount/registertheouser. ChờCI/CDvàpublicimageHTTP200trướckếtluậnsửaVPS.
+
+05/12 logoCIgates: run47485316909frontend/imagespass(includingnonrootbrandread), backend329pass1skip1failrawregistrationtestthiếupolicyheader. Sửa3requesttest_action_permissionsgiữassertissuer/department, PGtarget1passed15deselected14.30s/2warnings,Ruffpass. PushfixđểCDtiếp, chưaquypubliclogopasstrướcHTTPverify.
