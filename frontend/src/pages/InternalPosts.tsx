@@ -72,11 +72,27 @@ export function InternalPostsPage({
   const [readError, setReadError] = useState<unknown>(null);
   const [readStale, setReadStale] = useState(false);
   const query = useQuery({
-    queryKey: ["internal-posts", kind, search, page, pageSize, archived],
+    queryKey: [
+      "internal-posts",
+      me.branch.id,
+      kind,
+      search,
+      page,
+      pageSize,
+      archived,
+    ],
     queryFn: () =>
       api<{ items: InternalPostSummary[]; total: number }>(
         `/internal-posts?kind=${kind}&q=${encodeURIComponent(search)}&page=${page}&page_size=${pageSize}&include_archived=${archived}`,
       ),
+  });
+  const policyOptions = useQuery({
+    queryKey: ["internal-policy-options", me.branch.id, archived],
+    queryFn: () =>
+      api<{ items: InternalPostSummary[] }>(
+        `/internal-posts?kind=policy&page_size=100&include_archived=${archived}`,
+      ),
+    enabled: kind === "policy",
   });
   const selectedId = editing?.id || viewId;
   const detail = useQuery({
@@ -109,21 +125,34 @@ export function InternalPostsPage({
     : null;
   return (
     <>
-      <section className="communications-page" aria-label={title}>
+      <section
+        className={`communications-page communications-${kind}`}
+        aria-label={title}
+      >
         <div className="communications-toolbar">
           <div className="communications-filter">
-            <input
-              aria-label="Tìm tiêu đề"
-              placeholder="Tìm tiêu đề…"
-              value={draftSearch}
-              onChange={(e) => setDraftSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  setSearch(draftSearch);
-                  setPage(1);
-                }
-              }}
-            />
+            <select
+              aria-label={
+                kind === "policy" ? "Chọn nội quy" : "Chi nhánh áp dụng"
+              }
+              value={kind === "policy" ? draftSearch : me.branch.id}
+              onChange={(e) =>
+                setDraftSearch(kind === "policy" ? e.target.value : "")
+              }
+            >
+              {kind === "policy" ? (
+                <>
+                  <option value="">Nội quy chung của cơ sở</option>
+                  {policyOptions.data?.items.map((item) => (
+                    <option key={item.id} value={item.title}>
+                      {item.title}
+                    </option>
+                  ))}
+                </>
+              ) : (
+                <option value={me.branch.id}>{me.branch.name}</option>
+              )}
+            </select>
             <Button
               onClick={() => {
                 setSearch(draftSearch);
@@ -173,11 +202,28 @@ export function InternalPostsPage({
             <thead>
               <tr>
                 <th>#</th>
-                <th>Tiêu đề</th>
-                <th>Chi nhánh áp dụng</th>
-                <th>Bộ phận áp dụng</th>
-                <th>Nhân viên đã xem</th>
-                <th>Trạng thái</th>
+                {kind === "policy" ? (
+                  <>
+                    <th>Nội dung</th>
+                    <th>Trạng thái</th>
+                  </>
+                ) : kind === "announcement" ? (
+                  <>
+                    <th>Tiêu đề</th>
+                    <th>Nội dung</th>
+                    <th>Chi nhánh áp dụng</th>
+                    <th>Bộ phận áp dụng</th>
+                    <th>Nhóm nhân viên</th>
+                  </>
+                ) : (
+                  <>
+                    <th>Tiêu đề</th>
+                    <th>Chi nhánh áp dụng</th>
+                    <th>Bộ phận áp dụng</th>
+                    <th>Nhân viên đã xem</th>
+                    <th>Trạng thái</th>
+                  </>
+                )}
                 <th>Thao tác</th>
               </tr>
             </thead>
@@ -194,45 +240,58 @@ export function InternalPostsPage({
                         setViewId(item.id);
                       }}
                     >
-                      {item.title}
+                      {kind === "policy" ? item.excerpt : item.title}
                     </button>
                   </td>
-                  <td>{me.branch.name}</td>
-                  <td>Tất cả bộ phận</td>
-                  <td>
-                    {hasPermission(me, "internal.receipts") ? (
-                      <button
-                        className="communications-title"
-                        onClick={() => {
-                          setReceiptId(item.id);
-                          setReceiptPage(1);
-                        }}
+                  {kind !== "policy" && (
+                    <>
+                      {kind === "announcement" && (
+                        <td className="communications-excerpt">
+                          {item.excerpt}
+                        </td>
+                      )}
+                      <td>{me.branch.name}</td>
+                      <td>Tất cả bộ phận</td>
+                      <td>
+                        {kind === "announcement" ? (
+                          "Tất cả nhân viên"
+                        ) : hasPermission(me, "internal.receipts") ? (
+                          <button
+                            className="communications-title"
+                            onClick={() => {
+                              setReceiptId(item.id);
+                              setReceiptPage(1);
+                            }}
+                          >
+                            {item.read_count ?? 0}
+                          </button>
+                        ) : item.acknowledged ? (
+                          "Đã xác nhận"
+                        ) : (
+                          "Chưa xác nhận"
+                        )}
+                      </td>
+                    </>
+                  )}
+                  {kind !== "announcement" && (
+                    <td>
+                      <span
+                        className={
+                          item.archived
+                            ? "communications-status archived"
+                            : item.active_revision
+                              ? "communications-status active"
+                              : "communications-status draft"
+                        }
                       >
-                        {item.read_count ?? 0}
-                      </button>
-                    ) : item.acknowledged ? (
-                      "Đã xác nhận"
-                    ) : (
-                      "Chưa xác nhận"
-                    )}
-                  </td>
-                  <td>
-                    <span
-                      className={
-                        item.archived
-                          ? "communications-status archived"
+                        {item.archived
+                          ? "Đã lưu trữ"
                           : item.active_revision
-                            ? "communications-status active"
-                            : "communications-status draft"
-                      }
-                    >
-                      {item.archived
-                        ? "Đã lưu trữ"
-                        : item.active_revision
-                          ? "Đang hoạt động"
-                          : "Bản nháp"}
-                    </span>
-                  </td>
+                            ? "Đang hoạt động"
+                            : "Bản nháp"}
+                      </span>
+                    </td>
+                  )}
                   <td>
                     <div className="row-actions">
                       <Button
@@ -303,10 +362,7 @@ export function InternalPostsPage({
           ) : query.error ? (
             <ErrorBox error={query.error} retry={() => query.refetch()} />
           ) : !query.data?.items.length ? (
-            <Empty
-              title="Chưa có nội dung phù hợp"
-              description="Nội dung được phát hành cho cơ sở sẽ xuất hiện tại đây."
-            />
+            <div className="communications-empty">Chưa có dữ liệu</div>
           ) : null}
         </div>
         <div className="communications-pagination">
@@ -372,6 +428,7 @@ export function InternalPostsPage({
         </div>
       </section>
       <Modal
+        className="communications-modal"
         open={editing !== undefined}
         onClose={() => {
           if (!busy) setEditing(undefined);
@@ -441,6 +498,7 @@ export function InternalPostsPage({
           ))}
       </Modal>
       <Modal
+        className="communications-modal"
         open={!!decision}
         onClose={() => {
           if (!busy) setDecision(null);
@@ -487,6 +545,7 @@ export function InternalPostsPage({
         )}
       </Modal>
       <Modal
+        className="communications-modal"
         open={!!viewId}
         onClose={() => {
           if (!busy) setViewId(null);
@@ -580,6 +639,7 @@ export function InternalPostsPage({
         )}
       </Modal>
       <Modal
+        className="communications-modal"
         open={!!receiptId}
         onClose={() => setReceiptId(null)}
         title="Tiến độ xác nhận đọc"

@@ -93,3 +93,5 @@ Acceptance: tám cột #/Tin tuyển dụng/Chi nhánh/Kênh đăng/Ứng viên/
 
 ### S09 giao diện tham chiếu05/12
 Yêu cầu trực tiếp: bổ sung announcement/message độc lập với bulletin/policy, giữ ACL cơ sở và version. Bảng tiêu đề/chi nhánh/bộ phận/xác nhận đọc/trạng thái/thao tác, filter/page-size; không hard-delete lịch sử, không giả thumbnail. Migration0070 cùng API/types/routes; acceptance và kết quả ở STATUS.
+
+05/12 S09 bổ sung theo ảnh: announcement table7cột/policy4cột/message80ký tự và preview riêng; branchgreeting versioned/managerwrite/employeeread, migration0071. Màu blue tương tác/sidebar/header hỗ trợ, filter44px. Evidence và giới hạn theo STATUS.

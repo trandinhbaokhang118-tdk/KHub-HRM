@@ -3,7 +3,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import Field
+from pydantic import Field, field_validator
 from sqlalchemy import and_, func, select
 
 from . import models as m, services as svc
@@ -177,6 +177,49 @@ def create(data: Create, user=Depends(manager), db=Depends(get_db)):
     db.flush()
     record(db, user, row, "draft", "Tạo bản nháp")
     return output(db, user, row)
+
+
+DEFAULT_GREETING = "Chúc bạn một ngày làm việc hiệu quả"
+
+
+class GreetingUpdate(Schema):
+    @field_validator("message", mode="before")
+    @classmethod
+    def trim_message(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    message: str = Field(min_length=1, max_length=80)
+    version: int = Field(ge=0)
+
+
+def greeting_output(row):
+    return {
+        "message": row.message if row else DEFAULT_GREETING,
+        "version": row.version if row else 0,
+    }
+
+
+@router.get("/greeting")
+def get_greeting(user=Depends(actor), db=Depends(get_db)):
+    return greeting_output(db.get(m.BranchGreeting, user.branch_id))
+
+
+@router.put("/greeting")
+def update_greeting(data: GreetingUpdate, user=Depends(manager), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    row = db.get(m.BranchGreeting, user.branch_id)
+    svc.expected(row.version if row else 0, data.version)
+    if row:
+        row.message = data.message
+        row.version += 1
+    else:
+        row = m.BranchGreeting(
+            branch_id=user.branch_id, message=data.message, version=1
+        )
+        db.add(row)
+    svc.audit(db, user, "internal.greeting.update", user.branch_id)
+    db.flush()
+    return greeting_output(row)
 
 
 @router.put("/{pid}")

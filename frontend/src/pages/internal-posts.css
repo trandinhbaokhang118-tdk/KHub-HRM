@@ -151,3 +151,410 @@
     min-height: 350px;
   }
 }
+
+/* Match the compact list toolbar and blue interaction states of HRM lists. */
+.main-content:has(.communications-page) {
+  padding: 14px 10px 12px;
+  background: #fff;
+}
+.main-content:has(.communications-page) > .app-footer {
+  display: none;
+}
+.communications-page {
+  min-height: calc(100dvh - 90px);
+  font-size: 16px;
+}
+.communications-filter {
+  flex-wrap: nowrap;
+}
+.communications-filter select {
+  width: 250px;
+  height: 44px;
+  min-height: 44px;
+  padding: 9px 12px;
+  font-size: 16px;
+  background-color: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  text-overflow: ellipsis;
+}
+.communications-toolbar > .checkbox {
+  font-size: 14px;
+  margin: 0;
+}
+.communications-toolbar > .checkbox input {
+  accent-color: #0869af;
+}
+.communications-page .button,
+.communications-modal .button {
+  background: #0869af;
+  border-color: #0869af;
+  color: #fff;
+  box-shadow: none;
+}
+.communications-page .button:hover:not(:disabled),
+.communications-modal .button:hover:not(:disabled) {
+  background: #07558e;
+  border-color: #07558e;
+  color: #fff;
+  transform: none;
+}
+.communications-page .button:active:not(:disabled),
+.communications-modal .button:active:not(:disabled) {
+  background: #064573;
+  border-color: #064573;
+  color: #fff;
+  transform: none;
+}
+.communications-page .button.secondary,
+.communications-modal .button.secondary {
+  color: #0869af;
+  background: white;
+  border-color: #b9d2e6;
+}
+.communications-page .button.secondary:hover:not(:disabled),
+.communications-modal .button.secondary:hover:not(:disabled) {
+  color: #07558e;
+  background: #eaf4fc;
+  border-color: #0869af;
+}
+.communications-page .button.secondary:active:not(:disabled),
+.communications-modal .button.secondary:active:not(:disabled) {
+  color: #064573;
+  background: #d9ecfb;
+  border-color: #0869af;
+}
+.communications-page :is(button, select, textarea):focus-visible,
+.communications-modal :is(button, input, textarea):focus-visible {
+  outline: 2px solid #0869af;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.communications-page .button:disabled,
+.communications-modal .button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.communications-filter > .button {
+  height: 44px;
+  min-height: 44px;
+  padding: 9px 16px;
+  font-size: 16px;
+  border-radius: 6px;
+}
+.communications-filter > .button.secondary {
+  width: 44px;
+  padding: 0;
+  background: #777d8e;
+  border-color: #777d8e;
+  color: white;
+}
+.communications-filter > .button.secondary:hover:not(:disabled) {
+  background: #626a7d;
+  border-color: #626a7d;
+  color: white;
+}
+.communications-add {
+  height: 44px;
+  min-height: 44px;
+  min-width: 154px;
+  padding: 9px 18px;
+  font-size: 16px;
+  border-radius: 6px;
+}
+.communications-table {
+  font-size: 16px;
+}
+.communications-table th {
+  height: 56px;
+  padding: 14px 15px;
+  font-size: 16px;
+}
+.communications-table td {
+  height: 68px;
+}
+.communications-table-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.communications-empty {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 300px;
+  color: #737e8e;
+  font-size: 16px;
+}
+.communications-policy .communications-table {
+  min-width: 700px;
+  table-layout: fixed;
+}
+.communications-policy .communications-table th:nth-child(2) {
+  width: auto;
+}
+.communications-policy .communications-table th:nth-child(3) {
+  width: 175px;
+}
+.communications-policy .communications-table th:last-child {
+  width: 230px;
+}
+.communications-policy .communications-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.communications-policy .communications-table td {
+  height: 100px;
+}
+.communications-announcement .communications-table th:nth-child(2) {
+  width: 18%;
+}
+.communications-announcement .communications-table th:nth-child(3) {
+  width: 23%;
+}
+.communications-excerpt {
+  max-width: 350px;
+  overflow-wrap: anywhere;
+}
+.communications-pagination .button:hover:not(:disabled) {
+  background: #eaf4fc;
+  color: #07558e;
+  border-color: #0869af;
+}
+.communications-page.communications-message {
+  min-height: 0;
+  padding: 10px 12px 24px;
+}
+.communications-message-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.communications-message-heading h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #26384a;
+}
+.communications-message-heading p {
+  margin: 0;
+  color: #737e8e;
+  font-size: 16px;
+}
+.communications-page .communications-default {
+  min-height: 44px;
+  background: #408ee0;
+  border-color: #408ee0;
+  padding: 10px 14px;
+  font-size: 16px;
+  border-radius: 6px;
+}
+.communications-message-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 500px);
+  gap: 20px;
+  align-items: start;
+}
+.communications-message-input {
+  position: relative;
+}
+.communications-message-input textarea {
+  width: 100%;
+  height: 102px;
+  min-height: 102px;
+  resize: vertical;
+  padding: 12px 14px 30px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  color: #26384a;
+  font-size: 16px;
+  line-height: 1.5;
+  background: white;
+}
+.communications-message-input > span {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  color: #738095;
+  font-size: 14px;
+}
+.communications-message-submit {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+.communications-message-submit > .button {
+  min-height: 44px;
+  border-radius: 6px;
+  padding: 10px 22px;
+  font-size: 16px;
+}
+.communications-message-submit > span {
+  color: #277740;
+  font-size: 14px;
+}
+.communications-message-preview {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 6px;
+  min-height: 260px;
+  padding: 18px 24px 16px;
+  color: white;
+  background: linear-gradient(#a75c87, #efb88b);
+}
+.communications-preview-sun {
+  position: absolute;
+  z-index: -1;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: #ffe1a4;
+  bottom: 8px;
+  left: 44%;
+  box-shadow:
+    0 0 0 35px #ffdf9a18,
+    0 0 0 70px #ffdf9a18,
+    0 0 0 105px #ffdf9a10;
+}
+.communications-preview-hill {
+  position: absolute;
+  z-index: -1;
+  height: 110px;
+  width: 140%;
+  bottom: -54px;
+  left: -20%;
+  border-radius: 50%;
+  background: #46306c;
+  box-shadow: 100px -7px 0 #573c82;
+}
+.communications-preview-greeting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.communications-preview-greeting h3 {
+  font-size: 30px;
+  font-weight: 700;
+  color: white;
+  margin: 0 0 16px;
+}
+.communications-preview-person {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.communications-preview-person > span {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #3d5272;
+  background: white;
+}
+.communications-preview-person strong {
+  display: block;
+  color: white;
+  font-size: 20px;
+}
+.communications-preview-person small {
+  display: inline-block;
+  padding: 2px 10px;
+  margin-top: 5px;
+  border-radius: 20px;
+  background: #ffffff40;
+  font-size: 16px;
+}
+.communications-message-preview > p {
+  position: relative;
+  margin: 92px 0 0;
+  text-align: center;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.4;
+  color: white;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .communications-message-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .communications-message-preview {
+    width: 100%;
+    max-width: 500px;
+  }
+  .communications-message-heading {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 700px) {
+  .communications-page {
+    min-height: calc(100dvh - 140px);
+  }
+  .communications-filter select {
+    min-width: 0;
+    width: 0;
+    flex: 1;
+  }
+  .communications-toolbar .checkbox {
+    font-size: 13px;
+  }
+  .communications-page.communications-message {
+    padding: 4px 0 16px;
+  }
+  .communications-message-heading h2 {
+    font-size: 17px;
+  }
+  .communications-message-heading p {
+    font-size: 15px;
+  }
+  .communications-message-preview {
+    padding: 18px;
+  }
+  .communications-preview-person strong {
+    font-size: 18px;
+  }
+  .communications-preview-greeting h3 {
+    font-size: 26px;
+  }
+}
+
+.app-content:has(.communications-page) {
+  background: #fff;
+}
+.main-content:has(.communications-page) {
+  min-height: calc(100dvh - 62px);
+}
+.communications-preview-person small {
+  color: #fff;
+}
+.communications-page :is(select, textarea):focus {
+  border-color: #0869af;
+  box-shadow: 0 0 0 2px #0869af22;
+}
+.communications-title:hover {
+  background: transparent;
+}
+@media (min-width: 1200px) {
+  .communications-table,
+  .communications-table th,
+  .communications-table td {
+    font-size: 18px;
+  }
+  .communications-filter select {
+    font-size: 18px;
+  }
+}
+@media (max-width: 700px) {
+  .main-content:has(.communications-page) > .mobile-account-route-header {
+    margin: -14px -10px 14px;
+  }
+}

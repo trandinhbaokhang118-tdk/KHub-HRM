@@ -83,10 +83,16 @@
   background: #065993;
 }
 .header-support {
-  background: #ed8d12;
+  background: #0869af;
+  color: #fff;
 }
 .header-support:hover {
-  background: #c87308;
+  background: #07558e;
+  color: #fff;
+}
+.header-support:active {
+  background: #064573;
+  color: #fff;
 }
 .app-shell:not(.employee-shell) .topbar-actions {
   gap: var(--header-item-gap);

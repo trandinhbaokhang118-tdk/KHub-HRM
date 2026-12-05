@@ -889,6 +889,14 @@ class ShiftTemplate(Identity, Base):
     )
 
 
+class BranchGreeting(Base):
+    __tablename__ = "branch_greetings"
+    branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), primary_key=True)
+    message: Mapped[str] = mapped_column(String(80))
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    __table_args__ = (CheckConstraint("char_length(message) BETWEEN 1 AND 80"),)
+
+
 class InternalPost(Identity, Base):
     __tablename__ = "internal_posts"
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)

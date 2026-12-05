@@ -163,6 +163,11 @@ const TasksPage = lazy(() =>
 const TaskRulesPage = lazy(() =>
   import("./pages/TaskRules").then((m) => ({ default: m.TaskRulesPage })),
 );
+const BranchMessagePage = lazy(() =>
+  import("./pages/BranchMessage").then((m) => ({
+    default: m.BranchMessagePage,
+  })),
+);
 const InternalPostsPage = lazy(() =>
   import("./pages/InternalPosts").then((m) => ({
     default: m.InternalPostsPage,
@@ -1444,9 +1449,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       />
                       <Route
                         path="/internal/messages"
-                        element={
-                          <InternalPostsPage key="message" kind="message" />
-                        }
+                        element={<BranchMessagePage />}
                       />
                       <Route
                         path="/internal/policies"

@@ -213,3 +213,38 @@ def test_communication_categories_and_pagination(fixture, kind):
     listing = owner.get(f"/api/v1/internal-posts?kind={kind}").json()
     assert listing["items"][0]["read_count"] == 1
     assert owner.get("/api/v1/internal-posts?page_size=101").status_code == 422
+
+
+def test_branch_greeting_version_race_and_acl(fixture):
+    owner, alice = fixture["clients"]["manager"], fixture["clients"]["alice"]
+    path = "/api/v1/internal-posts/greeting"
+    initial = owner.get(path).json()
+    assert initial == {"message": "Chúc bạn một ngày làm việc hiệu quả", "version": 0}
+    assert (
+        alice.put(path, json={"message": "Forbidden", "version": 0}).status_code == 403
+    )
+    payload = {"message": "Chúc bạn một ca làm vui vẻ", "version": 0}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        statuses = sorted(
+            pool.map(lambda _: owner.put(path, json=payload).status_code, (0, 1))
+        )
+    assert statuses == [200, 409]
+    assert alice.get(path).json() == {"message": payload["message"], "version": 1}
+    assert owner.put(path, json={"message": "x" * 81, "version": 1}).status_code == 422
+    assert owner.put(path, json={"message": "", "version": 1}).status_code == 422
+    assert owner.put(path, json={"message": "   ", "version": 1}).status_code == 422
+    with SessionLocal.begin() as db:
+        other = m.Branch(name="Other greeting branch")
+        db.add(other)
+        db.flush()
+        db.add(
+            m.BranchGreeting(
+                branch_id=other.id, message="Private other branch greeting", version=9
+            )
+        )
+    assert alice.get(path).json()["message"] == payload["message"]
+    assert (
+        owner.put(path, json={"message": initial["message"], "version": 1}).status_code
+        == 200
+    )
+    assert alice.get(path).json() == {"message": initial["message"], "version": 2}

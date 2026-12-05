@@ -104,13 +104,13 @@
 .sidebar nav a:hover,
 .sidebar .nav-group-toggle:hover,
 .sidebar-bottom > a:hover {
-  color: #34465b;
+  color: #0869af;
 }
 .sidebar nav a.active,
 .sidebar nav a.active:hover,
 .sidebar .nav-group-toggle.selected,
 .sidebar .nav-group-toggle.selected:hover {
-  color: #b44420;
+  color: #0869af;
   background: transparent;
 }
 .sidebar nav a.active::after {
@@ -126,10 +126,10 @@
   padding: 16px 18px;
   background: #f4f6f8;
   font-weight: 600;
-  color: #34465b;
+  color: #0869af;
 }
 .sidebar-group:has(.nav-group-toggle.selected) .sidebar-flyout-title {
-  color: #b44420;
+  color: #0869af;
 }
 @media (min-width: 701px) {
   .app-content {

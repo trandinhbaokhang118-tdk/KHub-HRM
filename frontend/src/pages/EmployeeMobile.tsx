@@ -1,3 +1,4 @@
+import { useBranchGreeting, DEFAULT_GREETING } from "../branch-greeting";
 import { MessageUnreadBadge } from "../MessageUnreadBadge";
 import { useAppUpdate } from "../pwa";
 import { localText } from "../locale-labels";
@@ -273,6 +274,7 @@ function PhoneHomeCover({
 export function MobileEmployeeHome() {
   const { locale } = useLocale();
   const { me } = useWorkspace();
+  const branchGreeting = useBranchGreeting(me.branch.id);
   const now = useLocalClock();
   const [clockSheet, setClockSheet] = useState(false);
   const month = dayKey(now.toISOString()).slice(0, 7);
@@ -382,7 +384,7 @@ export function MobileEmployeeHome() {
             name={me.name}
             branch={me.branch.name}
           />
-          <p>Chúc bạn một ngày làm việc hiệu quả</p>
+          <p>{branchGreeting.data?.message ?? DEFAULT_GREETING}</p>
         </header>
         <button
           type="button"
