@@ -405,9 +405,9 @@ export function AuthPage({
       </section>
       <main className="portal-entry" id="main">
         <header className="portal-entry-header">
-          {mode === "register" && (
+          {mode !== "login" && (
             <Link className="portal-back" to={route("/login")}>
-              <ChevronLeft size={18} />
+              <ChevronLeft size={18} aria-hidden="true" />
               {t("Quay lại")}
             </Link>
           )}
