@@ -55,14 +55,12 @@ it("a stale unauthorized response cannot refresh a different signed-in account",
   );
 });
 it("rate limit errors expose the server wait without replaying mutations", async () => {
-  const fetcher = vi
-    .fn()
-    .mockResolvedValue(
-      new Response('{"message":"Thao tác quá nhiều."}', {
-        status: 429,
-        headers: { "Retry-After": "12" },
-      }),
-    );
+  const fetcher = vi.fn().mockResolvedValue(
+    new Response('{"message":"Thao tác quá nhiều."}', {
+      status: 429,
+      headers: { "Retry-After": "12" },
+    }),
+  );
   vi.stubGlobal("fetch", fetcher);
   await expect(
     api("/skills", "POST", { name: "Pha chế" }),
@@ -140,4 +138,64 @@ it("HTML proxy outage remains a structured retryable service error", async () =>
     status: 503,
     message: "Máy chủ đang không khả dụng. Vui lòng thử lại.",
   });
+});
+it("email confirmation cancelled before approval does not send any request", async () => {
+  const target = new EventTarget();
+  vi.stubGlobal("window", target);
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  target.addEventListener(
+    "khub-privacy-request",
+    (event) => (event as CustomEvent).detail.reject(),
+    { once: true },
+  );
+  await expect(
+    api("/employees/fixture/account-invitation", "POST"),
+  ).rejects.toThrow("email chưa được gửi");
+  expect(fetcher).not.toHaveBeenCalled();
+});
+it("logout while awaiting email confirmation cannot send with another session", async () => {
+  const target = new EventTarget();
+  vi.stubGlobal("window", target);
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  let approve!: () => void;
+  target.addEventListener(
+    "khub-privacy-request",
+    (event) => {
+      approve = (event as CustomEvent).detail.resolve;
+    },
+    { once: true },
+  );
+  const pending = api("/employees/fixture/account-invitation", "POST");
+  setToken("different-session");
+  approve();
+  await expect(pending).rejects.toMatchObject({ status: 401 });
+  expect(fetcher).not.toHaveBeenCalled();
+});
+it("email confirmation version is sent only after explicit approval", async () => {
+  const target = new EventTarget();
+  vi.stubGlobal("window", target);
+  const fetcher = vi
+    .fn()
+    .mockResolvedValue(new Response("{}", { status: 200 }));
+  vi.stubGlobal("fetch", fetcher);
+  let approve!: () => void;
+  target.addEventListener(
+    "khub-privacy-request",
+    (event) => {
+      approve = (event as CustomEvent).detail.resolve;
+    },
+    { once: true },
+  );
+  const pending = api("/employee-records/import", "POST", {
+    create_invitations: true,
+    send_invitation_email: false,
+  });
+  expect(fetcher).not.toHaveBeenCalled();
+  approve();
+  await pending;
+  expect(fetcher.mock.calls[0][1].headers["X-Privacy-Acknowledgement"]).toBe(
+    "2026-12-05.1",
+  );
 });

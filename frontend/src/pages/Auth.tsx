@@ -1,3 +1,5 @@
+import { PRIVACY_VERSION } from "../privacy";
+import { PrivacyCheckbox } from "../PrivacyConsent";
 import { PasswordStrength } from "../PasswordStrength";
 import { OwnerEmailCode, type EmailVerification } from "./OwnerEmailCode";
 import { AccessError } from "./AccessError";
@@ -37,14 +39,36 @@ function useAccountLanguage() {
   const t = (key: AuthMessage) => localText(locale, key, authEnglish[key]);
   return { locale, setLocale, t };
 }
-function AccountForm(props: React.ComponentProps<typeof Form>) {
+function AccountForm(
+  props: React.ComponentProps<typeof Form> & {
+    privacyAccepted: boolean;
+    onPrivacyChange: (value: boolean) => void;
+  },
+) {
   const { locale, t } = useAccountLanguage();
+  const {
+    privacyAccepted: accepted,
+    onPrivacyChange: setAccepted,
+    ...formProps
+  } = props;
   return (
     <Form
-      {...props}
+      {...formProps}
+      disabled={props.disabled || !accepted}
+      onSubmit={async (data) => {
+        if (!accepted) throw new Error("Vui lòng đồng ý Chính sách bảo mật.");
+        return props.onSubmit(data);
+      }}
       pendingLabel={t("Đang xử lý…")}
       formatError={(error) => accountError(error, locale)}
-    />
+    >
+      {props.children}
+      <PrivacyCheckbox
+        purpose={props.label === t("Đăng ký") ? "registration" : "account"}
+        checked={accepted}
+        onChange={setAccepted}
+      />
+    </Form>
   );
 }
 
@@ -232,6 +256,8 @@ export function AuthPage({
   const [emailVerification, setEmailVerification] =
     useState<EmailVerification | null>(null);
   const [googleNotice, setGoogleNotice] = useState(false);
+  const [policyAccepted, setPolicyAccepted] = useState(false);
+  useEffect(() => setPolicyAccepted(false), [mode, employeeRegistration]);
   const googleResult = new URLSearchParams(window.location.search).get(
     "google",
   );
@@ -273,7 +299,15 @@ export function AuthPage({
       throw new Error("Yêu cầu đang được xử lý. Vui lòng đợi.");
     inFlight.current = true;
     try {
-      const result = await api<{ access_token: string }>(path, "POST", body);
+      const result = await api<{ access_token: string }>(
+        path,
+        "POST",
+        body,
+        true,
+        undefined,
+        undefined,
+        PRIVACY_VERSION,
+      );
       if (companyDraft?.companyFlow === true) stageCompanyInvitation("");
       setToken(result.access_token);
       setActiveBranch("");
@@ -428,6 +462,8 @@ export function AuthPage({
           {mode === "login" &&
             (mfaRequired ? (
               <AccountForm
+                privacyAccepted={policyAccepted}
+                onPrivacyChange={setPolicyAccepted}
                 key="mfa"
                 label={t("Xác nhận")}
                 onSubmit={(f) => {
@@ -465,6 +501,8 @@ export function AuthPage({
               </AccountForm>
             ) : (
               <AccountForm
+                privacyAccepted={policyAccepted}
+                onPrivacyChange={setPolicyAccepted}
                 key="password"
                 label={t("Đăng nhập")}
                 onSubmit={(f) =>
@@ -495,6 +533,8 @@ export function AuthPage({
             )}
           {mode === "register" && !emailVerification && (
             <AccountForm
+              privacyAccepted={policyAccepted}
+              onPrivacyChange={setPolicyAccepted}
               label={t("Đăng ký")}
               onSubmit={async (f) => {
                 requireMatchingPasswords(f);
@@ -518,6 +558,10 @@ export function AuthPage({
                           }
                         : {}),
                     },
+                    true,
+                    undefined,
+                    undefined,
+                    PRIVACY_VERSION,
                   );
                   setEmailVerification(result);
                 }
@@ -570,11 +614,13 @@ export function AuthPage({
               <button
                 type="button"
                 className="portal-google-button"
-                aria-disabled={!googleAvailable}
+                disabled={!policyAccepted}
+                aria-disabled={!googleAvailable || !policyAccepted}
                 aria-describedby="google-status"
                 onClick={async () => {
                   setGoogleNotice(true);
-                  if (!googleAvailable || inFlight.current) return;
+                  if (!policyAccepted || !googleAvailable || inFlight.current)
+                    return;
                   inFlight.current = true;
                   setGoogleError("");
                   try {
@@ -582,6 +628,10 @@ export function AuthPage({
                       "/auth/google/start",
                       "POST",
                       {},
+                      true,
+                      undefined,
+                      undefined,
+                      PRIVACY_VERSION,
                     );
                     window.location.assign(result.authorization_url);
                   } catch (error) {
@@ -647,6 +697,8 @@ export function AuthPage({
             )}
           {mode === "activate" && (
             <AccountForm
+              privacyAccepted={policyAccepted}
+              onPrivacyChange={setPolicyAccepted}
               label={t("Kích hoạt và đăng nhập")}
               onSubmit={async (f) => {
                 requireMatchingPasswords(f);
@@ -709,6 +761,8 @@ export function AuthPage({
                   </p>
                 </div>
                 <AccountForm
+                  privacyAccepted={policyAccepted}
+                  onPrivacyChange={setPolicyAccepted}
                   label={t("Đặt lại mật khẩu")}
                   onSubmit={async (f) => {
                     requireMatchingPasswords(f);

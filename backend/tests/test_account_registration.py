@@ -8,7 +8,10 @@ from backend.app.main import app
 from backend.app.security import hash_token
 
 PASSWORD = "Registered-Employee-2026!"
-ORIGIN = {"Origin": "http://localhost:5173"}
+ORIGIN = {
+    "Origin": "http://localhost:5173",
+    "X-Privacy-Acknowledgement": "2026-12-05.1",
+}
 
 
 def invite(fixture):
@@ -34,7 +37,9 @@ def test_registration_role_scope_session_and_single_use(fixture):
             select(m.AccountInvitation).where(m.AccountInvitation.employee_id == eid)
         )
         assert row.token_hash == hash_token(token) and row.token_hash != token
-    with TestClient(app) as client:
+    with TestClient(
+        app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"}
+    ) as client:
         assert (
             client.post(
                 "/api/v1/auth/register",
@@ -103,7 +108,9 @@ def test_invitation_permissions_reissue_and_foreign_scope(fixture):
     new = manager.post(f"/api/v1/employees/{eid}/account-invitation").json()[
         "invitation"
     ]
-    with TestClient(app) as client:
+    with TestClient(
+        app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"}
+    ) as client:
         assert (
             client.post(
                 "/api/v1/auth/register", json=body(token), headers=ORIGIN
@@ -120,7 +127,9 @@ def test_invitation_permissions_reissue_and_foreign_scope(fixture):
 
 def test_expired_inactive_and_conflict_do_not_consume_invitation(fixture):
     eid, token = invite(fixture)
-    with TestClient(app) as client:
+    with TestClient(
+        app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"}
+    ) as client:
         assert (
             client.post(
                 "/api/v1/auth/register", json=body(token, "alice"), headers=ORIGIN
@@ -160,7 +169,9 @@ def test_concurrent_claim_creates_exactly_one_account(fixture):
     eid, token = invite(fixture)
 
     def claim(login):
-        with TestClient(app) as client:
+        with TestClient(
+            app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"}
+        ) as client:
             return client.post(
                 "/api/v1/auth/register", json=body(token, login), headers=ORIGIN
             ).status_code
@@ -180,7 +191,9 @@ def test_concurrent_claim_creates_exactly_one_account(fixture):
 
 
 def test_registration_origin_and_rate_limit(fixture):
-    with TestClient(app) as client:
+    with TestClient(
+        app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"}
+    ) as client:
         payload = body("a" * 43)
         assert client.post("/api/v1/auth/register", json=payload).status_code == 403
         assert (

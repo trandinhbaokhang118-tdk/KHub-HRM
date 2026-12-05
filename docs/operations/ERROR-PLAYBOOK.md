@@ -2330,3 +2330,24 @@ Nguoi dung bao avatar lon va phai keo xuong de thao tac. CSS chi tiet dung chan 
 05/12 CI checks commit3cde07c backendfail2test_ai_acceptance: wrappers changed/revoked chỉ*args nhưngrecommendmới truyềnemployee_identitykeyword. Productioncontractđúng, testdoublechưatheo. Sửa wrappers*args,**kwargsvàforward; giữassert409facts/401revoked. Frontend/imagespass; khôngbypassCI. GitHublogredirectcached401giảiquyếtfreshURLcachebuster+redirectkhôngforwardAuthorization.
 
 05/12 rerunAIlocal bị3setup428vìworkspaceđangthêmprivacygatechưađượccommit. KhôngphảilỗifixCIkwargs. DùnggitarchiveHEADtrong.run/ci-ai-isolated + chỉtestdelta, envlocalignored, PGtestmới đểverifyđúngsnapshotrelease; khôngresetthayđổikhác.
+
+05/12 privacy: TypeScriptTS2305 importPublicLayout khôngexport; sourcePublic.tsx cóPublicShell. ExportđúngPublicShell vàdùngpageprivacy, khôngtạolayouttrùng. Tra cứutest_google_signin.py khôngcóERR017, inventorytest_google_direct.py thaythế. Đangrerunchecks.
+
+## ERR-153 Privacy regression OTP race chưa gửi versionpolicy —05/12/2026
+Runnerprivacy5pass1fail: raceverifyclients riêng chưaheader nên428/428, productgateđúng. Thêmheaderhiệnhành chopeerfixture, giữtestthiếuheaderriêng428; rerun sauđọcsourceđãpatch. Khôngnớigateđểqua test.
+
+05/12 privacy ERR092 Vitekhởiroot5194 nênroute/login HTTP_RESPONSE_CODE_FAILURE trướctest. Khởiđộngđúngworkdirfrontend5195 rồiđổiverifierorigin; khôngsửasảnphẩmvìlỗicwd. ERR017 AdminLogin.tsx đoánkhôngcó, rg authlogin xácnhận dùngAuthPagechung.
+
+05/12 privacy mởrộngGoogle suite:4pass5setup errors; đầu fixture401vàPGrecoverymode, chưa xácminh401nguồncredentialhayrecovery. Khôngcoi5errorlàproductpass, khôngresetDB/volume. Nativeplatformemulation đãpasspolicyreader giữdraftvànestedemailgate. ĐangđọcloghealthtrướcPGretry.
+
+05/12 privacy ERR001: DockerDesktop/backendkhôngcònprocessvàpipe. MởDockerDesktop hidden, dockerpsđọcđượckhub-db/redis/apiđangstartup, logresyncerhiệncáccontainercũ, khôngsửasocket/resetvolume. ChờDBreadytrướcPGretry.
+
+05/12 privacy ERR080 táidiễn: sauDockerreadyfullrunner8passed1setup error163.59s, hasher.hash(PASSWORD) Argon2 Threading failure. GoogleDirect3testsvàprivacy3cases đãpass, OTP1casechưaqua setup. KhôngđổiArgon2/giảassert; chạyriêng case resend khi khôngcònbrowser/typecheckđồngthời.
+
+05/12 privacy finalrerun: saucontext/runtimegiánđoạn Vite5195 refusedtrướcassert; mởlạiViteđúngfrontend. Tiếntrìnhreresend21228khôngcònID, đọcartifacttest-results/privacy-resend.xmlxácnhận1test0failure0error25.800s, khôngbịaexitcodephiênđãmất. Giữfullreport8pass1setuperror riêngvớireresendpass.
+
+05/12 privacyfixture review: normalizeHEADCRLFhelperrebuildkhôngkhớpreplaceclientdòngnewline nênbỏsótheaderfixturebanđầu; phát hiện qua gitdiff vàapply_patchđúng1dòng trướcchốtsource. Posthelpervàrelease/E2Efixture bổsungpolicyheader/checkboxtheoAPIcontractmới, khônggộp dữliệungườidùng. frontend/e2e pathđoánkhôngcóERR017, inventoryscripts/e2e.mjsxácnhậntests/e2e.
+
+05/12 ERR153/ERR080 privacy kếtquả:6PGpassbanđầu; saukhôiphụcdịchvụ8pass1setupArgon2Threadingfailure163.59s, testcònlạireresendreport1pass25.800s. 9testkhácnhauđãquaqua các lượt, khôngcoifullrunlỗi thànhpass. Browserfinal1440/390cảcontactgateexit0/nativeemulationpass, typecheck/ESLint/Prettier/Ruffpass. KhôngresetDB/volumehoặcthayhashsecurityđểnéresourcefailure.
+
+05/12 pushall ERR088: git diff --cached --check --ignore-space-at-eol vẫnđánhdấuCRLF, khôngdùngflagđóthaycore.whitespace. Chạy git -c core.whitespace=cr-at-eol diff --cached --check đãđạt; khôngchuyểnnewlinehàngloạt.

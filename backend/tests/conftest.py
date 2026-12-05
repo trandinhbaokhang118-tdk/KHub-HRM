@@ -241,7 +241,7 @@ def fixture():
     clients = {}
 
     for login in ["manager", "alice", "bob", "eve"]:
-        client = TestClient(app)
+        client = TestClient(app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"})
 
         r = client.post(
             "/api/v1/auth/login", json={"login": login, "password": PASSWORD}
@@ -267,7 +267,7 @@ def post(client, path, body=None, key=None):
     from uuid import uuid4
 
     return client.post(
-        "/api/v1" + path, json=body, headers={"Idempotency-Key": key or str(uuid4())}
+        "/api/v1" + path, json=body, headers={"Idempotency-Key": key or str(uuid4()), "X-Privacy-Acknowledgement": "2026-12-05.1"}
     )
 
 

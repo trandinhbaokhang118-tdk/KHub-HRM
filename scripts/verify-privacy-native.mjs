@@ -1,0 +1,19 @@
+import {createRequire} from 'node:module';
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const require=createRequire(new URL('../frontend/package.json',import.meta.url));
+const {build}=require('esbuild');
+const {chromium,expect}=require('@playwright/test');
+const out='docs/verification/privacy-native-2026-12-05';
+await fs.mkdir(out,{recursive:true});
+const bundle=await build({stdin:{contents:`import React,{useState} from 'react';import{createRoot}from'react-dom/client';import{MemoryRouter}from'react-router-dom';import{PrivacyCheckbox,PrivacyConsentHost}from'./PrivacyConsent';import{api}from'./api';import './styles.css';function Harness(){const [checked,setChecked]=useState(false);return <MemoryRouter><PrivacyConsentHost/><input aria-label="Nội dung đang nhập" defaultValue="Bản nháp fixture"/><PrivacyCheckbox checked={checked} onChange={setChecked}/><button onClick={()=>{api('/employees/fixture/account-invitation','POST').then(()=>window.__sent=true).catch(()=>{});}}>Gửi mail fixture</button></MemoryRouter>;}createRoot(document.getElementById('root')).render(<Harness/>);`,resolveDir:new URL('../frontend/src',import.meta.url).pathname.replace(/^\/(.:)/,'$1'),loader:'tsx'},plugins:[{name:'public-fonts',setup(b){b.onResolve({filter:/^\/fonts\//},args=>({path:new URL('../frontend/public'+args.path,import.meta.url).pathname.replace(/^\/(.:)/,'$1')}));}}],outfile:'privacy.js',conditions:['style'],bundle:true,write:false,format:'iife',jsx:'automatic',loader:{'.woff2':'dataurl','.woff':'dataurl'}});
+const browser=await chromium.launch({channel:'msedge',headless:true});
+const page=await browser.newPage({viewport:{width:390,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));let sent=0;
+try{
+await page.addInitScript(()=>{window.androidBridge={};});
+await page.route('http://khub.test/**',r=>{if(r.request().url().includes('/api/v1/')){sent++;return r.fulfill({json:{queued:true}});}return r.fulfill({contentType:'text/html',body:'<html><body><div id="root"></div></body></html>'});});
+await page.goto('http://khub.test');for(const file of bundle.outputFiles){if(file.path.endsWith('.css'))await page.addStyleTag({content:file.text});else await page.addScriptTag({content:file.text});}
+await page.getByRole('link',{name:'Chính sách bảo mật',exact:true}).click();let reader=page.getByRole('dialog',{name:'Chính sách bảo mật',exact:true});await expect(reader).toBeVisible();await expect(reader.getByRole('heading',{name:'Chính sách bảo mật',exact:true}).last()).toBeVisible();await reader.getByRole('button',{name:'Quay lại biểu mẫu',exact:true}).click();await expect(page.getByLabel('Nội dung đang nhập')).toHaveValue('Bản nháp fixture');await expect(page.locator('.privacy-acknowledgement input')).not.toBeChecked();
+await page.getByRole('button',{name:'Gửi mail fixture'}).click();const email=page.getByRole('dialog',{name:'Xác nhận trước khi gửi email'});await expect(email).toBeVisible();await email.getByRole('link',{name:'Chính sách bảo mật',exact:true}).click();await expect(reader).toBeVisible();expect(sent).toBe(0);await reader.getByRole('button',{name:'Quay lại biểu mẫu',exact:true}).click();await expect(email).toBeVisible();await expect(email.locator('input[type=checkbox]')).not.toBeChecked();await email.locator('input[type=checkbox]').check();await email.getByRole('button',{name:'Đồng ý và tiếp tục'}).click();await expect.poll(()=>sent).toBe(1);expect(errors).toEqual([]);
+await fs.writeFile(`${out}/results.json`,JSON.stringify({scope:'Capacitor android platform emulation in Edge, no physical device',policyReader:true,draftPreserved:true,notAutoAccepted:true,nestedReaderEmail:true,emailGate:true,errors},null,2));console.log('Native platform emulation: policy reader, draft preservation, nested email confirmation passed');
+}finally{await browser.close();}

@@ -1,3 +1,4 @@
+import { PrivacyConsentHost } from "./PrivacyConsent";
 import { KnowledgeAssistant } from "./KnowledgeAssistant";
 import { OwnerWifiSetupGate } from "./pages/AttendanceWifi";
 
@@ -135,6 +136,11 @@ const AuthPage = lazy(() =>
 );
 const PublicPage = lazy(() =>
   import("./pages/Public").then((module) => ({ default: module.PublicPage })),
+);
+const PrivacyPolicyPage = lazy(() =>
+  import("./pages/PrivacyPolicy").then((module) => ({
+    default: module.PrivacyPolicyPage,
+  })),
 );
 import { CoffeeLoading, WelcomeTransition } from "./experience";
 const BranchesPage = lazy(() =>
@@ -1833,9 +1839,16 @@ function PublicGateway({
       "/contact": "Liên hệ",
       "/about": "Về KHub",
       "/help": "Hướng dẫn",
+      "/privacy": "Chính sách bảo mật",
     };
     document.title = `${titles[pathname] || "Không gian làm việc"} · KHub`;
   }, [pathname]);
+  if (pathname === "/privacy")
+    return (
+      <Suspense fallback={<CoffeeLoading full />}>
+        <PrivacyPolicyPage />
+      </Suspense>
+    );
   if (
     pathname === "/maintenance" ||
     import.meta.env.VITE_KHUB_MAINTENANCE === "1"
@@ -2002,6 +2015,7 @@ export default function App() {
   }
   return (
     <BrowserRouter>
+      <PrivacyConsentHost />
       <PublicGateway
         ready={ready}
         authenticated={authenticated}

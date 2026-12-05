@@ -1,3 +1,4 @@
+from .privacy import require_privacy
 from .project_knowledge import router as project_knowledge_router
 from .subscription_payments import router as subscription_payments_router
 from .owner_email_verification import router as owner_email_router
@@ -13,7 +14,7 @@ import logging
 import time
 from contextlib import asynccontextmanager
 from uuid import uuid4
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException, Depends
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -83,6 +84,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="KHub API",
+    dependencies=[Depends(require_privacy)],
     version="1.0.0",
     lifespan=lifespan,
     docs_url="/api/docs" if ENV != "production" else None,
@@ -94,7 +96,7 @@ app.add_middleware(
     allow_origins=AUTH_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Branch-ID"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Branch-ID", "X-Privacy-Acknowledgement"],
 )
 app.include_router(router)
 app.include_router(project_knowledge_router)

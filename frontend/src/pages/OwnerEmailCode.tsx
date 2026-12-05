@@ -1,3 +1,4 @@
+import { PrivacyCheckbox } from "../PrivacyConsent";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Form, ErrorBox } from "../components";
@@ -17,6 +18,7 @@ export function OwnerEmailCode({
   onVerify: (body: { challenge: string; code: string }) => Promise<void>;
   onBack: () => void;
 }) {
+  const [accepted, setAccepted] = useState(false);
   const [waitUntil, setWaitUntil] = useState(
     () => Date.now() + pending.resend_after * 1000,
   );
@@ -44,7 +46,7 @@ export function OwnerEmailCode({
       <Form
         label="Xác thực"
         pendingLabel="Đang xác thực…"
-        disabled={busy || code.length !== 6}
+        disabled={busy || code.length !== 6 || !accepted}
         onSubmit={async (data) => {
           setBusy(true);
           try {
@@ -79,6 +81,7 @@ export function OwnerEmailCode({
             autoFocus
           />
         </label>
+        <PrivacyCheckbox checked={accepted} onChange={setAccepted} />
         <button
           className="portal-resend"
           type="button"

@@ -5,6 +5,7 @@ await expect(logout.or(page.getByLabel('Tài khoản',{exact:true}))).toBeVisibl
 if(await logout.isVisible())await logout.click();
 await page.getByLabel('Tài khoản',{exact:true}).fill(config.login);
 await page.getByLabel('Mật khẩu',{exact:true}).fill(config.password);
+await page.locator('form .privacy-acknowledgement input[type=checkbox]').check();
 await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
 await expect(page.getByRole('heading',{name:'Một tuần của bạn.',exact:true})).toBeVisible();
 await expect(page.getByRole('button',{name:'Đề xuất đổi ca',exact:true}).first()).toBeVisible();

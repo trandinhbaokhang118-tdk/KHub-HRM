@@ -73,3 +73,6 @@ Lát cắt A13 theo yêu cầu trực tiếp, plan48/ADR031: UI CRUD và mẫu q
 
 ## Hồ sơ cá nhân/nhân viên theo ảnh —04/12/2026
 Theo yêu cầu trực tiếp, lát cắt hồ sơ plan51: trang chi tiết dùng chung, private identity và DateInput. Không triển khai chuyển hồ sơ khác chi nhánh khi chưa có workflow; không thay luật lương/lịch/RBAC. Kết quả và evidence tại STATUS.
+
+## Checkbox và chính sách bảo mật —05/12/2026
+Yêu cầu trực tiếp: plan52, trang/checkbox web+mobile+native, gate authentication/email, minimal receipt migration0068. Không gộp marketing/sinh trắc hoặc giả pháp nhân. Đối chiếu pháp luật/nội bộ trong docs/operations/PRIVACY-LEGAL-REVIEW-2026-12-05.md; nghiệmthu thực tại STATUS.

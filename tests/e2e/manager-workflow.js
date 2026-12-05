@@ -3,7 +3,8 @@ await page.goto(config.url+'/app', {waitUntil:'domcontentloaded'});
 if (await page.getByLabel('Tài khoản',{exact:true}).isVisible()) {
   await page.getByLabel('Tài khoản',{exact:true}).fill(config.login);
   await page.getByLabel('Mật khẩu',{exact:true}).fill(config.password);
-  await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  await page.locator('form .privacy-acknowledgement input[type=checkbox]').check();
+await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
 }
 await expect(page.getByRole('link',{name:'Lịch làm việc',exact:true})).toBeVisible();
 await page.getByRole('link',{name:'Lịch làm việc',exact:true}).click();

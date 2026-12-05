@@ -6,7 +6,10 @@ from backend.app.db import SessionLocal
 from backend.app import models as m
 from backend.app.api import attempts
 
-ORIGIN = {"Origin": "http://localhost:5173"}
+ORIGIN = {
+    "Origin": "http://localhost:5173",
+    "X-Privacy-Acknowledgement": "2026-12-05.1",
+}
 BODY = {"login": "new.owner@example.test", "password": "Owner-Registration-2026!"}
 
 
@@ -14,7 +17,9 @@ def test_owner_signup_isolated_scope_and_setup(fixture, monkeypatch):
     from backend.tests.test_owner_email_verification import setup, code
 
     messages = setup(monkeypatch)
-    with TestClient(app) as client:
+    with TestClient(
+        app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"}
+    ) as client:
         for extra in [
             {"role": "admin"},
             {"branch_id": fixture["branch"]},
@@ -89,14 +94,18 @@ def test_signup_race_one_tenant_no_orphans(fixture, monkeypatch):
     from backend.tests.test_owner_email_verification import setup, code
 
     messages = setup(monkeypatch)
-    with TestClient(app) as client:
+    with TestClient(
+        app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"}
+    ) as client:
         receipt = client.post(
             "/api/v1/auth/register-owner", json=BODY, headers=ORIGIN
         ).json()
     verification = {"challenge": receipt["challenge"], "code": code(messages)}
 
     def register(_):
-        with TestClient(app) as client:
+        with TestClient(
+            app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"}
+        ) as client:
             return client.post(
                 "/api/v1/auth/register-owner/verify", json=verification, headers=ORIGIN
             ).status_code
@@ -123,7 +132,9 @@ def test_signup_origin_email_and_rate_limit(fixture, monkeypatch):
 
     setup(monkeypatch)
     attempts.clear()
-    with TestClient(app) as client:
+    with TestClient(
+        app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"}
+    ) as client:
         assert client.post("/api/v1/auth/register-owner", json=BODY).status_code == 403
         assert (
             client.post(

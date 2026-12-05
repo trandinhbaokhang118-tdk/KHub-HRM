@@ -1,3 +1,4 @@
+import { PrivacyCheckbox } from "../PrivacyConsent";
 import { BrandLogo } from "../Brand";
 import { MobileInstallCard } from "../MobileApp";
 import {
@@ -30,11 +31,11 @@ import "../landing-product.css";
 
 type PublicKind = "landing" | "contact" | "about" | "help";
 
-function PublicShell({
+export function PublicShell({
   page,
   children,
 }: {
-  page: PublicKind;
+  page: PublicKind | "privacy";
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -142,6 +143,7 @@ function PublicShell({
           <Link to="/about">Về sản phẩm</Link>
           <Link to="/help">Hướng dẫn tài khoản</Link>
           <Link to="/contact">Liên hệ</Link>
+          <Link to="/privacy">Chính sách bảo mật</Link>
           <Link to="/forgot-password">Khôi phục mật khẩu</Link>
         </nav>
         <small>
@@ -155,10 +157,15 @@ function PublicShell({
 }
 
 function Contact() {
+  const [privacy, setPrivacy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!privacy) {
+      setError("Vui lòng đồng ý Chính sách bảo mật.");
+      return;
+    }
     const data = new FormData(event.currentTarget);
     const name = String(data.get("name") || "").trim();
     const email = String(data.get("email") || "").trim();
@@ -265,12 +272,21 @@ function Contact() {
             placeholder="Mô tả nhu cầu hoặc vấn đề cần hỗ trợ…"
           />
         </label>
+        <PrivacyCheckbox
+          purpose="contact"
+          checked={privacy}
+          onChange={setPrivacy}
+        />
         {error && (
           <p className="public-error" role="alert">
             {error}
           </p>
         )}
-        <button className="public-button public-button-primary" type="submit">
+        <button
+          disabled={!privacy}
+          className="public-button public-button-primary"
+          type="submit"
+        >
           Sao chép yêu cầu <Copy size={18} aria-hidden="true" />
         </button>
         {message && (

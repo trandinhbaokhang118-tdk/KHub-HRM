@@ -167,7 +167,9 @@ def test_concurrent_verify_single_owner_and_origin(fixture, monkeypatch):
     data = begin(client).json()
     otp = code(messages)
     body = {"challenge": data["challenge"], "code": otp}
-    with TestClient(app) as outsider:
+    with TestClient(
+        app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"}
+    ) as outsider:
         assert (
             outsider.post(
                 "/api/v1/auth/register-owner/verify",
@@ -178,7 +180,13 @@ def test_concurrent_verify_single_owner_and_origin(fixture, monkeypatch):
         )
 
     def run(_):
-        with TestClient(app, headers={"Origin": "http://localhost:5173"}) as peer:
+        with TestClient(
+            app,
+            headers={
+                "Origin": "http://localhost:5173",
+                "X-Privacy-Acknowledgement": "2026-12-05.1",
+            },
+        ) as peer:
             return post(peer, "/auth/register-owner/verify", body).status_code
 
     with ThreadPoolExecutor(max_workers=2) as pool:

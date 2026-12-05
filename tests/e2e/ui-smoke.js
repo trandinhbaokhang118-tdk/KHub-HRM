@@ -4,10 +4,12 @@ await expect(page.getByLabel('Tài khoản',{exact:true}).or(page.getByRole('but
 if(await page.getByLabel('Tài khoản',{exact:true}).isVisible()) {
   await page.getByLabel('Tài khoản',{exact:true}).fill(config.login);
   await page.getByLabel('Mật khẩu',{exact:true}).fill('Invalid-Password-2026!');
-  await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  await page.locator('form .privacy-acknowledgement input[type=checkbox]').check();
+await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
   await expect(page.getByRole('alert')).toContainText('Tài khoản hoặc mật khẩu không đúng.');
   await page.getByLabel('Mật khẩu',{exact:true}).fill(config.password);
-  await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  await page.locator('form .privacy-acknowledgement input[type=checkbox]').check();
+await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
 }
 await expect(page.getByRole('heading',{name:'Từng ca, đúng nhịp.',exact:true})).toBeVisible();
 await page.getByRole('button',{name:'Sửa mẫu Mẫu E2E qua đêm',exact:true}).click();

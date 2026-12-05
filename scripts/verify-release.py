@@ -224,7 +224,7 @@ def main():
             login = client.post(
                 "/api/v1/auth/login",
                 json={"login": "manager", "password": "KHub-Test-Password-2026!"},
-                headers={"Origin": f"http://localhost:{web_port}"},
+                headers={"Origin": f"http://localhost:{web_port}", "X-Privacy-Acknowledgement": "2026-12-05.1"},
             )
             assert login.status_code == 200
             headers = {"Authorization": "Bearer " + login.json()["access_token"]}

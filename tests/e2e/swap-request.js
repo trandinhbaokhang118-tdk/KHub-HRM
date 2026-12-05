@@ -2,7 +2,7 @@
 await page.setViewportSize({width:1440,height:1000});
 await page.getByRole('link',{name:'Lịch của tôi',exact:true}).click();
 await expect(page.getByRole('heading',{name:'Một tuần của bạn.',exact:true})).toBeVisible();
-const auth=await context.request.post(config.url+'/api/v1/auth/login',{data:{login:config.login,password:config.password}});
+const auth=await context.request.post(config.url+'/api/v1/auth/login',{data:{login:config.login,password:config.password},headers:{'X-Privacy-Acknowledgement':'2026-12-05.1'}});
 if(!auth.ok())throw new Error('Fixture auth failed '+auth.status());
 const headers={Authorization:'Bearer '+(await auth.json()).access_token};
 const own=await (await context.request.get(config.url+'/api/v1/me/schedule',{headers})).json();

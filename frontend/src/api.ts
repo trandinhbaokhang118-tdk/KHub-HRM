@@ -1,3 +1,7 @@
+import {
+  needsEmailAcknowledgement,
+  requestEmailAcknowledgement,
+} from "./privacy";
 let token = "";
 const branchStorage =
   typeof sessionStorage === "undefined" ? null : sessionStorage;
@@ -64,11 +68,20 @@ export async function api<T>(
   retry = true,
   idempotencyKey?: string,
   branchId = activeBranch,
+  privacyVersion?: string,
 ): Promise<T> {
   const version = sessionVersion;
+  if (!privacyVersion && needsEmailAcknowledgement(path, method, body))
+    privacyVersion = await requestEmailAcknowledgement();
+  if (version !== sessionVersion)
+    throw new ApiError(
+      "Phiên đăng nhập đã thay đổi. Vui lòng thao tác lại.",
+      401,
+    );
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
+  if (privacyVersion) headers["X-Privacy-Acknowledgement"] = privacyVersion;
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   if (token) headers.Authorization = `Bearer ${token}`;
   if (branchId && !path.startsWith("/auth/")) headers["X-Branch-ID"] = branchId;
@@ -112,6 +125,7 @@ export async function api<T>(
         false,
         headers["Idempotency-Key"],
         branchId,
+        privacyVersion,
       );
     if (version === sessionVersion)
       window.dispatchEvent(new Event("khub-session-expired"));

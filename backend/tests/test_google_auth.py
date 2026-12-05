@@ -76,7 +76,13 @@ def test_explicit_link_login_unlink_without_role_escalation(fixture, monkeypatch
         "linked": True,
         "email": "alice@example.test",
     }
-    with TestClient(app, headers={"Origin": "http://localhost:5173"}) as public:
+    with TestClient(
+        app,
+        headers={
+            "Origin": "http://localhost:5173",
+            "X-Privacy-Acknowledgement": "2026-12-05.1",
+        },
+    ) as public:
         state = begin(public, monkeypatch)
         result = callback(public, state)
         assert result.headers["location"].endswith("/app")
@@ -89,7 +95,13 @@ def test_explicit_link_login_unlink_without_role_escalation(fixture, monkeypatch
         "DELETE", "/api/v1/auth/google/identity", json={"password": PASSWORD}
     )
     assert response.status_code == 200
-    with TestClient(app, headers={"Origin": "http://localhost:5173"}) as public:
+    with TestClient(
+        app,
+        headers={
+            "Origin": "http://localhost:5173",
+            "X-Privacy-Acknowledgement": "2026-12-05.1",
+        },
+    ) as public:
         state = begin(public, monkeypatch)
         assert callback(public, state).headers["location"].endswith("/app")
 
@@ -99,7 +111,13 @@ def test_browser_binding_nonce_replay_and_verified_email_signin(fixture, monkeyp
     with SessionLocal.begin() as db:
         db.get(m.User, fixture["users"][1]).login = "alice@example.test"
     with (
-        TestClient(app, headers={"Origin": "http://localhost:5173"}) as public,
+        TestClient(
+            app,
+            headers={
+                "Origin": "http://localhost:5173",
+                "X-Privacy-Acknowledgement": "2026-12-05.1",
+            },
+        ) as public,
         TestClient(app) as other,
     ):
         state = begin(public, monkeypatch)
@@ -125,7 +143,13 @@ def test_google_login_preserves_mfa_and_one_use_ticket(fixture, monkeypatch):
                 email="owner@example.test",
             )
         )
-    with TestClient(app, headers={"Origin": "http://localhost:5173"}) as public:
+    with TestClient(
+        app,
+        headers={
+            "Origin": "http://localhost:5173",
+            "X-Privacy-Acknowledgement": "2026-12-05.1",
+        },
+    ) as public:
         state = begin(
             public, monkeypatch, subject="owner-sub", email="owner@example.test"
         )
@@ -153,7 +177,13 @@ def test_link_rechecks_revoked_session_and_expired_flow(fixture, monkeypatch):
     assert callback(alice, state).headers["location"].endswith("google=failed")
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(m.GoogleIdentity)) == 0
-    with TestClient(app, headers={"Origin": "http://localhost:5173"}) as public:
+    with TestClient(
+        app,
+        headers={
+            "Origin": "http://localhost:5173",
+            "X-Privacy-Acknowledgement": "2026-12-05.1",
+        },
+    ) as public:
         state = begin(public, monkeypatch)
         with SessionLocal.begin() as db:
             db.get(m.GoogleFlow, sha256(state.encode()).hexdigest()).expires_at = (

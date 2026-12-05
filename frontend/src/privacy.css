@@ -1,0 +1,132 @@
+.privacy-acknowledgement {
+  font:
+    14px/1.6 Arial,
+    sans-serif;
+  margin: 14px 0;
+  color: #475467;
+  min-width: 0;
+}
+.privacy-acknowledgement > label {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  font: inherit !important;
+  text-align: left;
+  cursor: pointer;
+}
+.privacy-acknowledgement > label > input[type="checkbox"] {
+  appearance: auto !important;
+  accent-color: #0867a9;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  max-width: 18px;
+  flex: 0 0 18px;
+  padding: 0 !important;
+  margin: 3px 0 0 !important;
+  border-radius: 3px;
+}
+.privacy-acknowledgement a {
+  color: #075f9c !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+.privacy-acknowledgement small {
+  display: block;
+  margin: 6px 0 0 28px;
+  color: #667085;
+  font:
+    12px/1.5 Arial,
+    sans-serif;
+}
+.privacy-acknowledgement :focus-visible {
+  outline: 2px solid #0867a9;
+  outline-offset: 3px;
+}
+.privacy-email-modal p {
+  font-size: 15px;
+  line-height: 1.7;
+}
+.privacy-policy {
+  max-width: 1000px;
+  padding: 56px 24px 80px;
+  margin: 0 auto;
+  font:
+    16px/1.8 Arial,
+    sans-serif;
+  color: #344054;
+}
+.privacy-policy h1 {
+  font-size: 36px;
+  line-height: 1.25;
+  margin: 0 0 16px;
+}
+.privacy-policy h2 {
+  font-size: 22px;
+  line-height: 1.4;
+  margin: 32px 0 12px;
+}
+.privacy-policy a {
+  color: #075f9c;
+  text-decoration: underline;
+}
+.privacy-policy nav {
+  padding: 20px;
+  background: #f3f7fa;
+  border-radius: 10px;
+  margin: 24px 0;
+  display: grid;
+  gap: 8px;
+}
+.privacy-policy .privacy-status {
+  border-left: 4px solid #d99b26;
+  background: #fffaeb;
+  padding: 16px 20px;
+}
+.privacy-policy ul {
+  padding-left: 24px;
+}
+.privacy-policy table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.privacy-policy :is(th, td) {
+  border: 1px solid #dce3e9;
+  padding: 12px;
+  text-align: left;
+  vertical-align: top;
+  font-size: 15px;
+}
+.privacy-table-scroll {
+  overflow: auto;
+}
+@media (max-width: 600px) {
+  .privacy-policy {
+    padding: 32px 18px 56px;
+  }
+  .privacy-policy h1 {
+    font-size: 28px;
+  }
+  .privacy-policy h2 {
+    font-size: 20px;
+  }
+  .privacy-policy table {
+    min-width: 600px;
+  }
+}
+[data-theme="dark"] .privacy-acknowledgement {
+  color: #d0d9e4;
+}
+[data-theme="dark"] .privacy-acknowledgement a {
+  color: #86c8ff !important;
+}
+.modal.privacy-reader {
+  width: min(1000px, calc(100vw - 24px));
+  max-width: 1000px;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+.privacy-reader .privacy-policy {
+  padding: 12px 0 24px;
+}

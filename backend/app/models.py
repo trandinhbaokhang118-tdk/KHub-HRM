@@ -1613,3 +1613,10 @@ class OwnerEmailVerification(Identity, Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     sends: Mapped[int] = mapped_column(Integer, default=1)
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PrivacyAcknowledgement(Identity, Base):
+    __tablename__ = "privacy_acknowledgements"
+    policy_version: Mapped[str] = mapped_column(String(32))
+    purpose: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
