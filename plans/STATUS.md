@@ -7,6 +7,7 @@ Theo plan 47, cửa sổ cấu hình giữ bố cục hai cột trên desktop v�
 
 - Edge chạy riêng 390px exit 0, gồm đổi màu hover/active, chọn giờ, sao chép ca, lưu và mở lại, thử lại sau 409, không tràn ngang hoặc lỗi JS. Đã xem ảnh hai kích thước. Kết quả tại `.run/registration-ui-2026-12-06/results.json`.
 
+- Kiểm tra CSS của commit `3aba108` bằng esbuild: 19 tệp transform thành công, không cảnh báo. Build production chạy riêng qua TypeScript, sau đó dừng Vite ở bước transform vì không có thêm đầu ra; chưa xác nhận bundle production.
 - Kiểm tra khoảng trắng `git -c core.whitespace=cr-at-eol diff --check` exit 0. Lỗi chạy công cụ xem [nhật ký duyệt lịch](../docs/operations/ERROR-PLAYBOOK.md#rà-giao-diện-duyệt-lịch--06122026).
 
 

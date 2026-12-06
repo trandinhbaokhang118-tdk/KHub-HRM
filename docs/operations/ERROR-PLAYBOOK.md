@@ -13,6 +13,8 @@
 
 - Kết quả chạy riêng bằng Edge ở 390px: exit 0, luồng mở/lưu và giữ dữ liệu khi xung đột đều đạt.
 
+- ERR-026 tái diễn: `npm run build` chạy riêng qua `tsc -b`, Vite dừng tiến độ ở `transforming...` và được ngắt. Esbuild transform thành công cả 19 tệp CSS trong commit, Edge fixture qua desktop/mobile. Cần đo thời gian và tài nguyên Vite trước khi lặp lại build toàn bộ.
+
 ## ERR-094 rg regex trong PowerShell dùng dấu ngoặc kép bị parse sai —30/11/2026
 
 - Loại/trạng thái: thao tác tra cứu; đã xử lý.
