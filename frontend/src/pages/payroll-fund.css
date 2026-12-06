@@ -122,6 +122,16 @@
   font-size: 20px;
   border-radius: 10px;
   margin-top: 18px;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .payroll-fund-page textarea {
   resize: vertical;

@@ -1,5 +1,18 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### Rà giao diện duyệt lịch — 06/12/2026
+
+- [ERR-017](#err-017-sai-working-directory-hoặc-tool-flags) tái diễn: PowerShell không hỗ trợ brace expansion khi tra CSS, và tùy chọn `rg -g` đặt sau `--` bị hiểu là đường dẫn. Đã tra đường dẫn tường minh và dùng Python kiểm kê CSS. Khi chạy Vite, `npm run dev -- --host ... --port ...` chuyển nhầm đối số và mở cổng mặc định. Dùng trực tiếp `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5175 --strictPort`.
+- [ERR-093](#err-093-browser-review-referral-không-chạy-được-30112026) tái diễn: Playwright Edge trong sandbox đóng khi launch với Crashpad pipe 0x6D trước assertion. Chạy fixture với Edge ngoài sandbox.
+- [ERR-088](#err-088-git-diff--check-coi-crlf-là-khoảng-trắng-cuối-dòng-30112026): `git diff --check` báo CRLF trên các dòng tài liệu đang sửa từ lượt khác. Dùng `git -c core.whitespace=cr-at-eol diff --cached --check` cho phạm vi commit.
+- Git sandbox báo `index.lock: Permission denied` khi stage. Dùng quyền mở rộng cho Git và chọn riêng hunk của lượt này để giữ các chỉnh sửa khác trong workspace.
+- [ERR-025](#err-025-cua-mở-tab-localhost-hết-thời-gian) tái diễn: Edge ngoài sandbox mở được nhưng `page.goto` timeout 30 giây khi Vite đang transform. Dùng bản build production cho lượt chạy kế tiếp.
+
+- Lượt Edge chạy Vite đã nóng qua các bước desktop đến lưu và mở lại, nhưng lượt 390px không dựng được trang trong thời gian chờ. Cùng thời điểm Git báo `malloc failed` và PowerShell báo `OutOfMemoryException`; dừng build song song và server thử dư để chạy mobile riêng. Chưa xác nhận nguyên nhân lỗi render trên mobile.
+- Prettier báo hai tệp CSS. Định dạng phần mới và giữ nguyên khối CSS cuối tệp employee-mobile vốn đã lệch định dạng trước lượt này.
+
+- Kết quả chạy riêng bằng Edge ở 390px: exit 0, luồng mở/lưu và giữ dữ liệu khi xung đột đều đạt.
+
 ## ERR-094 rg regex trong PowerShell dùng dấu ngoặc kép bị parse sai —30/11/2026
 
 - Loại/trạng thái: thao tác tra cứu; đã xử lý.

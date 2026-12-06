@@ -46,6 +46,16 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .weekly-attendance .button.secondary {
   background: #f3f4f6;
@@ -466,6 +476,16 @@
   border-radius: 6px;
   padding: 10px 16px;
   font-size: 14px;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .modal:has(.work-addition) .button.secondary,
 .modal:has(.registration-policy) .button.secondary {

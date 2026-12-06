@@ -133,6 +133,16 @@
   background: #0867aa;
   border-color: #0867aa;
   color: #fff;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .security-password-help {
   margin-left: 240px;

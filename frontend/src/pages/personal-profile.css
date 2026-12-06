@@ -295,6 +295,16 @@
 .personal-editor .form-footer button[type="submit"] {
   background: #086aaf;
   color: white;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .personal-editor-note {
   font-size: 15px;
@@ -414,6 +424,16 @@
   border: 1px solid transparent;
   background: #086aaf;
   color: #fff;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .modal.personal-editor .form-footer > .button.secondary {
   background: #f0f0f0;
@@ -610,6 +630,16 @@
   min-height: 45px;
   padding: 12px 22px;
   border-radius: 7px;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .personal-identity-status {
   margin-top: 20px;

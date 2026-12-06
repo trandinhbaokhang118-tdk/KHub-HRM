@@ -273,6 +273,23 @@
     background: #12649a;
     border-color: #12649a;
     color: white;
+
+    &:not(:disabled, .danger, .approval-decision-modal.is-reject .button):is(
+        :hover,
+        :active
+      ) {
+      background: var(--blue-button-hover);
+      border-color: var(--blue-button-hover);
+    }
+
+    &:not(
+        :disabled,
+        .danger,
+        .approval-decision-modal.is-reject .button
+      ):active {
+      background: var(--blue-button-active);
+      border-color: var(--blue-button-active);
+    }
   }
   html[data-hrm-appearance="black"]
     body

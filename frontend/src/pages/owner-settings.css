@@ -62,6 +62,16 @@
   border-color: #0869af;
   color: #fff;
   border-radius: 6px;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .os-body {
   max-width: 1000px;
@@ -334,6 +344,16 @@
   background: #0869af;
   border-color: #0869af;
   color: #fff;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 /* Desktop keeps the primary navigation, followed by the settings navigation. */
 @media (min-width: 701px) {

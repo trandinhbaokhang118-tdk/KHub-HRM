@@ -1,5 +1,15 @@
 ## Bộ chọn ngôn ngữ tài khoản —30/11/2026
 
+## Duyệt lịch gọn hơn và màu tương tác nút xanh — 06/12/2026
+
+Theo plan 47, cửa sổ cấu hình giữ bố cục hai cột trên desktop và xếp một cột trên mobile. Tiêu đề 20px, nhãn 15px, mô tả 13px và khoảng cách gọn hơn. Các nhóm nút nền xanh dùng xanh đậm khi rê chuột và đậm hơn khi nhấn. Thay đổi chỉ ở CSS, giữ API và dữ liệu đăng ký.
+- Edge 1920px với fixture API đã kiểm tra màu hover/active của nút mở và lưu, nhãn 15px, ba kiểu đăng ký, chọn giờ, sao chép ca, lưu và mở lại. Ảnh ở `.run/registration-ui-2026-12-06/weekly-1920.png`. Lượt 390px chạy chung dừng ở bước mở trang khi máy thiếu bộ nhớ. Build đã qua `tsc -b` rồi dừng ở bước Vite transform trong lượt chạy song song.
+
+- Edge chạy riêng 390px exit 0, gồm đổi màu hover/active, chọn giờ, sao chép ca, lưu và mở lại, thử lại sau 409, không tràn ngang hoặc lỗi JS. Đã xem ảnh hai kích thước. Kết quả tại `.run/registration-ui-2026-12-06/results.json`.
+
+- Kiểm tra khoảng trắng `git -c core.whitespace=cr-at-eol diff --check` exit 0. Lỗi chạy công cụ xem [nhật ký duyệt lịch](../docs/operations/ERROR-PLAYBOOK.md#rà-giao-diện-duyệt-lịch--06122026).
+
+
 Theo ảnh: panel ngôn ngữ chỉ còn lựa chọn Tiếng Việt/English, bỏ câu mô tả. Hai lựa chọn dùng radio input cùng `name`, hiển thị cờ/nhãn, trạng thái chọn xanh, focus-visible; đổi lựa chọn vẫn đi qua `useLocale`, đồng bộ trang đăng nhập và localStorage hiện tại. Prettier check, ESLint `MobileAccount.tsx`, `npm run typecheck` và `git diff --check` đều exit0. Không đổi persistence/locale contract.
 
 ## Tài khoản mobile: ba trang trượt ngang —30/11/2026

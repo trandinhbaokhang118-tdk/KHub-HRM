@@ -138,6 +138,16 @@
   border: 0;
   border-radius: 7px;
   color: white;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .identity-editor .form-footer .button.secondary {
   background: #eee;

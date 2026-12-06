@@ -14,6 +14,8 @@
   font-synthesis: none;
   --primary: #b63d1c;
   --primary-hover: #923015;
+  --blue-button-hover: #07558b;
+  --blue-button-active: #06436e;
   --cream: #f7ebdc;
   --paper: #fff;
   --muted: #75675f;

@@ -649,6 +649,16 @@ html[data-hrm-appearance="black"] :is(.ma-profile small, .ma-muted) {
   color: white;
   border: 0;
   border-radius: 7px;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .ma-detail-feedback form > .button {
   width: 100%;
@@ -1025,6 +1035,16 @@ html[data-hrm-appearance="black"] :is(.ma-profile small, .ma-muted) {
   background: #0d5f9d;
   border-color: #0d5f9d;
   color: #fff;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .ma-basic-editor .form-footer .button.secondary {
   background: #edf0f2;
@@ -1481,6 +1501,16 @@ html[data-hrm-appearance="black"] :is(.ma-profile small, .ma-muted) {
   background: #1267a7;
   border-color: #1267a7;
   color: white;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .ma-update-notice [role="alert"] {
   flex-basis: 100%;

@@ -300,11 +300,31 @@
   background: #0b68aa;
   color: white;
   border-color: #0b68aa;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .modal .wifi-notice-actions .button {
   background: #0b68aa;
   color: white;
   border: 1px solid #0b68aa;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .modal .wifi-notice-actions .button.secondary {
   background: #f0f1f3;
@@ -617,6 +637,16 @@
     font-size: 16px;
     font-weight: 600;
     background: #1065a3;
+
+    &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+      background: var(--blue-button-hover);
+      border-color: var(--blue-button-hover);
+    }
+
+    &:not(:disabled, .secondary, .danger):active {
+      background: var(--blue-button-active);
+      border-color: var(--blue-button-active);
+    }
   }
   .owner-wifi-notice .wifi-notice-actions .button.secondary {
     color: #000;

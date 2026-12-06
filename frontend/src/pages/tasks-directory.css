@@ -490,6 +490,16 @@
   background: #0669ac;
   color: white;
   border: 1px solid #0669ac;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .modal:has(.tc-assignment-grid) .form-footer .button.secondary {
   background: #f0f1f3;

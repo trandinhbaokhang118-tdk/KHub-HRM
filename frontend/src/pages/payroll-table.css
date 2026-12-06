@@ -239,6 +239,16 @@
   background: #0869af;
   border-color: #0869af;
   color: white;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .payroll-branch .payroll-filters > .button:last-child {
   background: #797b8e;
@@ -397,6 +407,16 @@
   background: #0869af;
   border-color: #0869af;
   color: white;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .payroll-reference-modal .button.secondary {
   background: #eee;

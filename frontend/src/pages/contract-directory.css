@@ -214,6 +214,16 @@
   border-radius: 6px;
   padding: 11px 14px;
   white-space: nowrap;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .modal .contract-form-footer .contract-print-button {
   background: #399d42;

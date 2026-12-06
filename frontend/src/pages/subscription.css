@@ -328,6 +328,16 @@
   border-radius: 6px;
   min-height: 46px;
   font-size: 16px;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .subscription-wizard .button:disabled {
   opacity: 0.5;

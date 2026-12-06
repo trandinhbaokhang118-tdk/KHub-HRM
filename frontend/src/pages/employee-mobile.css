@@ -2682,6 +2682,16 @@ html[data-hrm-appearance="black"] .employee-shell .hrm-bottom-nav {
   justify-content: center;
   background: #176db4;
   color: white;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .hrm-request-kind-options label {
   display: flex;
@@ -2798,6 +2808,16 @@ html[data-hrm-appearance="black"] .employee-shell .hrm-bottom-nav {
     background: #135f99;
     border-color: #135f99;
     color: #fff;
+
+    &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+      background: var(--blue-button-hover);
+      border-color: var(--blue-button-hover);
+    }
+
+    &:not(:disabled, .secondary, .danger):active {
+      background: var(--blue-button-active);
+      border-color: var(--blue-button-active);
+    }
   }
   .hrm-messages-index .hrm-message-actions > .button.secondary:not(:hover) {
     background: #f6f9fc;
@@ -3066,6 +3086,16 @@ html[data-hrm-appearance="black"] .employee-shell .hrm-bottom-nav {
 .hrm-clock-sheet .hrm-sheet-submit > .button {
   background: #125d97;
   color: white;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 
 .hrm-nav-icon {

@@ -1018,6 +1018,16 @@
   background: #0869af;
   color: #fff;
   border-color: #0869af;
+
+  &:not(:disabled, .secondary, .danger):is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:not(:disabled, .secondary, .danger):active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .attendance-approval-modal .form-footer .button.secondary {
   background: #f0f1f3;
@@ -1128,6 +1138,19 @@
   background: #0869af;
   border-color: #0869af;
   color: white;
+}
+.approval-decision-modal:not(.is-reject)
+  .form-footer
+  .button:not(.secondary, :disabled) {
+  &:is(:hover, :active) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:active {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
 }
 .approval-decision-modal .form-footer .secondary {
   background: #f0f2f5;
