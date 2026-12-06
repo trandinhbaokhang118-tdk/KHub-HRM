@@ -3135,6 +3135,10 @@ td strong {
   flex-shrink: 0;
 }
 @media (max-width: 700px) {
+  html {
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
   .main-content {
     padding-left: max(16px, env(safe-area-inset-left));
     padding-right: max(16px, env(safe-area-inset-right));

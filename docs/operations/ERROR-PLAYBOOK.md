@@ -2534,3 +2534,14 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - Runner Edge đầu dừng ở Vite React Babel vì Cannot find module @babel/helper-validator-identifier. Package manifest hiện có khi đối chiếu; đang kiểm tra resolve và chỉ chạy lại khi resolve được.
 - ERR-164 Edge chạy lại qua Vite nhưng fixture dùng nhầm /employee/requests (trang dịch vụ). Đối chiếu App.tsx để dùng route Trung tâm yêu cầu thực.
 - ERR-164 xác nhận Edge mobile fixture trên đúng route: lọc Đã duyệt/Đã hủy, trạng thái rỗng, sang trang 2 và quay về trang 1 khi đổi lọc đều qua. Vite Babel resolve được khi chạy lại, không đổi dependency.
+
+## ERR-165 Website bị tràn ngang trên điện thoại — 06/12/2026
+
+- Triệu chứng người dùng báo: trang rộng hơn màn hình và kéo được sang trái/phải. Viewport meta đã dùng width=device-width. Đang đo document/client/visual viewport trên trình duyệt mobile, tìm phần tử làm tràn trước khi sửa.
+- Tiêu chí: trang vừa viewport 320–430px, kể cả khi bảng có dữ liệu. Bảng rộng giữ cuộn trong khung riêng, trang không dịch ngang khi chạm kéo.
+
+- Tái hiện xác minh: Edge emulation 320px, /settings/wifi với tên chi nhánh dài có document scrollWidth 367px và innerWidth 367px. Label trong hàng flex giữ min-width nội tại của select, đẩy cả layout ngang. Rà fixture nhân viên lần đầu có 3 trang báo lỗi vì payload giả thiếu dữ liệu; các route đó cần chạy lại bằng fixture đúng trước khi dùng làm bằng chứng.
+
+- ERR-123 tái diễn: runner Edge trước khi Vite nóng timeout 15s ở route công khai / trên lượt 320px. Không coi lượt timeout là pass; chạy lại riêng route sau khi Vite sẵn sàng. Fixture cũng ghi proxy 8002 ECONNREFUSED trong lúc đổi trang; không dùng các yêu cầu proxy đó để kiểm chứng backend.
+- ERR-123 lượt chạy riêng / ở 320px vẫn timeout DOMContentLoaded sau 45s khi là navigation đầu. Thử làm nóng Vite từ /login rồi đo route landing chính thức theo h1.
+- ERR-165 xác nhận WiFi 320–430px vừa viewport và kéo ngang không dịch trang. Bảng tuyển dụng giữ cuộn nội bộ. ERR-123 lượt làm nóng để kiểm lại landing 320px dừng vì h1 của /login không hiện trong 45s; chưa xác nhận lại landing 320px sau bản sửa. Landing 360/390/430px đã đo vừa viewport.

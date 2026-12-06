@@ -1933,3 +1933,10 @@ Giới hạn guard: BrowserRouter hiện tại chưa có blocker cho popstate/na
 - ERR-164: giao diện lọc loại/trạng thái ở API trước khi giới hạn, phân trang 30 yêu cầu và về trang đầu khi áp dụng. Có tùy chọn Đã hủy, trạng thái rỗng theo bộ lọc và giữ nhóm Chờ phê duyệt. Tài liệu API tại [kế hoạch mobile](43-KHUB-HRM-MOBILE.md#lọc-lịch-sử-trung-tâm-yêu-cầu--06122026).
 - PostgreSQL test riêng: 2 passed, 7 deselected, 2 cảnh báo dependency. Ca mới kiểm 62 bản ghi, kết quả cũ ngoài 50 dòng nguồn, 3 trang theo thứ tự và quyền riêng tư. Ruff qua.
 - Edge 390px với fixture API qua trạng thái Đã duyệt/Đã hủy, rỗng, phân trang và đặt lại trang. TypeScript và ESLint EmployeeRequestCenter exit 0. Không chạy với dữ liệu production.
+
+## Vừa chiều rộng màn hình điện thoại — 06/12/2026
+
+- [ERR-165](../docs/operations/ERROR-PLAYBOOK.md#err-165-website-bị-tràn-ngang-trên-điện-thoại--06122026): Edge mobile 320px tái hiện trang Cấu hình WiFi rộng 367px với tên chi nhánh dài. Sửa .wifi-branch-filter label co theo hàng, select không vượt khung và giữ vùng chạm 44px. CSS chung chặn tràn và overscroll ngang cấp document trong breakpoint mobile, vẫn cho bảng rộng cuộn trong vùng riêng.
+
+- Edge/Vite mobile với fixture API: 79 lượt trang ở 320/360/390/430px cho document.scrollWidth bằng viewport, không có pageerror trong các lượt đo. Kéo chạm ngang WiFi và bảng Tin tuyển dụng ở cả bốn cỡ giữ window.scrollX và visualViewport.offsetLeft bằng 0; bảng tuyển dụng vẫn cuộn nội bộ. Runner chính exit 1 do lượt mở / ở 320px timeout lần đầu, kiểm lại riêng. Prettier hai CSS và diff whitespace exit 0.
+- Landing 360/390/430px vừa viewport. Lượt kiểm lại landing 320px dừng ở timeout của Vite/Edge; chưa xác nhận sau sửa ở kích cỡ đó. Bản sửa nằm trong workspace local.
