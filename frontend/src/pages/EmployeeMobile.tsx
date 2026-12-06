@@ -1,3 +1,4 @@
+import { KnowledgeSupportButton } from "../KnowledgeAssistant";
 import { useBranchGreeting, DEFAULT_GREETING } from "../branch-greeting";
 import { MessageUnreadBadge } from "../MessageUnreadBadge";
 import { useAppUpdate } from "../pwa";
@@ -377,7 +378,10 @@ export function MobileEmployeeHome() {
             <i className="phone-tree tree-one" />
             <i className="phone-tree tree-two" />
           </div>
-          <h1>{greeting}</h1>
+          <div className="khub-guide-home-heading">
+            <h1>{greeting}</h1>
+            <KnowledgeSupportButton />
+          </div>
           <PhoneHomeCover
             key={me.id}
             userId={me.id}

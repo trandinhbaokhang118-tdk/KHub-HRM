@@ -22,3 +22,9 @@ Chỉ corpus hướng dẫn chức năng/công dụng/thao tác/quy trình/chín
 
 ## AI API KHub theo yêu cầu mới —04/12/2026
 Tùy chỉnh SYSTEM_PROMPT candidate-order-v3 bằng chính sách phân công hiệncó, strictschema vàtestpayloadgiảdanh. Tài liệu docs/operations/KHUB-AI-API.md chỉ dành dev/vậnhành, không corpusRAG. Khôngfine-tuning/khôngprovideronline trước cấuhìnhvàsmokethật.
+
+## Bộ hỗ trợ KHub — 06/12/2026
+
+- Trợ lý AI dùng API streaming `POST /api/v1/project-knowledge/stream` và corpus KHub đã duyệt. Hiệu ứng đánh máy diễn ra ở UI sau khi nhận kết quả. Khi người dùng chọn trả lời, chỉ câu hỏi và phần tin nhắn được trích dẫn theo giới hạn hiện có được gửi. Phản hồi tài liệu giữ trích dẫn, chế độ giảm chuyển động hiện toàn bộ nội dung ngay.
+- `GET/POST /api/v1/support/feedback` là lịch sử và gửi phản hồi riêng theo người dùng/cơ sở, phân biệt góp ý và báo lỗi. Ảnh PNG/JPEG tùy chọn tối đa 700000 byte được giải mã và mã hóa lại ở backend. Migration 0072 tạo bảng support_feedback. Quản trị nền tảng có API `GET /api/v1/admin/support/feedback?code=...` và đường dẫn ảnh riêng theo ID. Lịch sử hiển thị 30 phản hồi gần đây.
+- `POST /api/v1/support/code` dùng phiên đăng nhập hiện có để lấy mã đối chiếu 15 phút. Mã không phải thông tin xác thực, chỉ dùng liên kết phản hồi do cùng người dùng/cơ sở gửi. Không cấp quyền truy cập tài khoản, không gửi ảnh hoặc nội dung báo lỗi sang RAG.

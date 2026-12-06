@@ -82,18 +82,6 @@
 .header-setup:hover {
   background: #065993;
 }
-.header-support {
-  background: #0869af;
-  color: #fff;
-}
-.header-support:hover {
-  background: #07558e;
-  color: #fff;
-}
-.header-support:active {
-  background: #064573;
-  color: #fff;
-}
 .app-shell:not(.employee-shell) .topbar-actions {
   gap: var(--header-item-gap);
   flex-shrink: 0;
@@ -154,9 +142,6 @@
   }
   .header-function-search span,
   .header-function-search kbd {
-    display: none;
-  }
-  .header-support span {
     display: none;
   }
   .topbar .header-utility-actions {

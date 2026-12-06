@@ -1,3 +1,4 @@
+import { KnowledgeSupportButton } from "../KnowledgeAssistant";
 import { OwnerHomeTotals, OwnerBranchSummary } from "./OwnerBranchSummary";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -215,6 +216,7 @@ export function Dashboard() {
       {me.role === "owner" && (
         <div className="owner-mobile-home">
           <header className="omh-hero">
+            <KnowledgeSupportButton className="khub-guide-owner-home" />
             <h2>Chào buổi sáng</h2>
             <div className="omh-person">
               <span>👤</span>

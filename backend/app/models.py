@@ -856,6 +856,20 @@ class Audit(Identity, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class SupportFeedback(Identity, Base):
+    __tablename__ = "support_feedback"
+    branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    client_key: Mapped[str] = mapped_column(String(80))
+    kind: Mapped[str] = mapped_column(String(16))
+    description: Mapped[str] = mapped_column(Text)
+    image: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    image_hash: Mapped[str | None] = mapped_column(String(64))
+    support_code: Mapped[str | None] = mapped_column(String(10))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("branch_id", "user_id", "client_key"),)
+
+
 class Idempotency(Base):
     __tablename__ = "idempotency"
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)

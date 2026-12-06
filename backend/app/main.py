@@ -6,6 +6,7 @@ from .owner_email_verification import router as owner_email_router
 from .owner_settings import router as owner_settings_router
 from .platform_settings import router as platform_settings_router
 from .employee_mobile import router as employee_mobile_router
+from .support import router as support_router, admin_router as admin_support_router
 from .admin_backup import router as admin_backup_router
 from .admin_revenue import router as admin_revenue_router
 from .admin_operations import router as admin_operations_router
@@ -126,6 +127,8 @@ app.include_router(attendance_router)
 app.include_router(payroll_delivery_router)
 app.include_router(payroll_router)
 app.include_router(employee_mobile_router)
+app.include_router(support_router)
+app.include_router(admin_support_router)
 app.include_router(platform_settings_router)
 app.include_router(admin_operations_router)
 app.include_router(public_metrics_router)

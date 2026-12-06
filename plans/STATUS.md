@@ -1941,3 +1941,14 @@ Giới hạn guard: BrowserRouter hiện tại chưa có blocker cho popstate/na
 
 - Edge/Vite mobile với fixture API: 79 lượt trang ở 320/360/390/430px cho document.scrollWidth bằng viewport, không có pageerror trong các lượt đo. Kéo chạm ngang WiFi và bảng Tin tuyển dụng ở cả bốn cỡ giữ window.scrollX và visualViewport.offsetLeft bằng 0; bảng tuyển dụng vẫn cuộn nội bộ. Runner chính exit 1 do lượt mở / ở 320px timeout lần đầu, kiểm lại riêng. Prettier hai CSS và diff whitespace exit 0.
 - Landing 360/390/430px vừa viewport. Lượt kiểm lại landing 320px dừng ở timeout của Vite/Edge; chưa xác nhận sau sửa ở kích cỡ đó. Bản sửa nằm trong workspace local.
+
+## Nút Hỗ trợ AI trên đầu trang — 06/12/2026
+
+- Chuyển launcher nổi của Trợ lý KHub lên thanh tiện ích chủ cơ sở và header nhân viên. Trang chủ mobile dùng header riêng; đặt nút tại phần chào, còn thanh chung mobile dùng biểu tượng gọn với tên truy cập Hỗ trợ AI. Tia sáng trắng và quầng xanh dùng CSS tĩnh.
+- Dùng chung panel và phiên chat cho các nút. Panel mở từ trên, co theo viewport, Escape/nút đóng trả focus về nút mở. Liên kết Hướng dẫn trong panel mở hộp hỗ trợ cơ sở hiện có. Một số màn mobile có header riêng chưa gắn nút, truy cập trợ lý từ trang chủ. API và luồng hỏi đáp giữ nguyên.
+- Edge/Vite fixture 5 ca qua: chủ cơ sở /tasks 1440, /app 320, /employees 390; nhân viên /employee 320 và 1440. Kiểm một nút hiện, quầng CSS, panel vừa viewport, Escape/tiêu điểm, mở Hướng dẫn cho chủ cơ sở. Đã xem ảnh .run/support-ai-1440.png và .run/support-ai-320.png. TypeScript, ESLint, Prettier và diff whitespace exit 0. Fixture đầu timeout ca nhân viên; chạy lại sau khi bổ sung response shape đúng, xem ERR-166. Bản sửa local, chưa push/deploy.
+
+## Bộ hỗ trợ KHub — trợ lý, góp ý và mã đối chiếu — 06/12/2026
+
+- Panel theo nhận diện KHub có ba mục. Trợ lý dùng API RAG hiện có, hiện phản hồi theo kiểu đánh máy, giữ nguồn và cho trích dẫn tin của mình hoặc trợ lý khi gửi câu hỏi tiếp. Góp ý/Báo lỗi lưu lịch sử riêng, có ảnh tùy chọn và chống gửi trùng. Mã do backend phát hành có thời hạn 15 phút, dùng gắn phản hồi, không tham gia xác thực. API quản trị chỉ dành cho platform admin theo cơ chế MFA hiện có. [Hợp đồng API](49-PROJECT-KNOWLEDGE-ACCEPTANCE.md#bộ-hỗ-trợ-khub--06122026).
+- PostgreSQL test riêng: 18 ca project knowledge qua; ca mới hỗ trợ qua sau chuẩn hóa UTC, gồm lịch sử riêng, gửi lặp, hết hạn, xem ảnh admin và 403 người dùng khác. Migration 0072 chạy qua fixture. Edge fixture 1440/320px qua đánh máy/giảm chuyển động, trích dẫn, tạo mã, gửi báo lỗi, lịch sử, Escape và khung vừa màn hình. TypeScript, ESLint, Ruff, Prettier và git diff check qua. Chưa gọi model production, chưa triển khai production.

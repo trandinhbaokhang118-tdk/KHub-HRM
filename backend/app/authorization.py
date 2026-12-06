@@ -375,6 +375,8 @@ def route_policy(method, path):
         and method == "POST"
     ):
         return Policy(personal=True)
+    if p in {"/support/feedback", "/support/code"}:
+        return Policy(personal=True)
     # Owner-only and future endpoints fail closed for all employee grants.
     return Policy(("__owner_only__",))
 

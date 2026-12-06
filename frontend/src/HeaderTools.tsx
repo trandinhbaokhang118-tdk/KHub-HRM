@@ -1,7 +1,8 @@
+import { KnowledgeSupportButton } from "./KnowledgeAssistant";
 import { HeaderMessages } from "./HeaderMessages";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, ListChecks, Headphones } from "lucide-react";
+import { Search, ListChecks } from "lucide-react";
 import { FunctionSearch } from "./FunctionSearch";
 import { Modal } from "./components";
 import { catalogLinks } from "./catalog-links";
@@ -147,10 +148,7 @@ export function HeaderTools() {
             <b className="header-setup-count">{done.length}/4</b>
           </button>
         )}
-        <button className="header-support" onClick={() => setPanel("support")}>
-          <Headphones size={17} />
-          <span>Hỗ trợ</span>
-        </button>
+        <KnowledgeSupportButton />
         <HeaderMessages />
       </div>
       {panel === "search" && (

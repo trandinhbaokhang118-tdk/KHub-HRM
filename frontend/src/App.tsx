@@ -1,5 +1,8 @@
 import { PrivacyConsentHost } from "./PrivacyConsent";
-import { KnowledgeAssistant } from "./KnowledgeAssistant";
+import {
+  KnowledgeAssistant,
+  KnowledgeSupportButton,
+} from "./KnowledgeAssistant";
 import { OwnerWifiSetupGate } from "./pages/AttendanceWifi";
 
 import { MessageUnreadBadge } from "./MessageUnreadBadge";
@@ -777,6 +780,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
               <NavLink to="/employee/messages">Tin nhắn</NavLink>
             </nav>
             <div className="topbar-actions employee-header-tools">
+              <KnowledgeSupportButton />
               <Notifications />
               <EmployeeAccountMenu
                 name={me.name}
@@ -1187,6 +1191,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
             </div>
             <HeaderTools />
             <div className="topbar-actions">
+              <KnowledgeSupportButton className="khub-guide-mobile-header" />
               <Notifications />
               <EmployeeAccountMenu
                 name={me.name}
@@ -2227,16 +2232,18 @@ export default function App() {
               logout={<LogoutControl onLogout={logout} admin />}
             />
           ) : (
-            <Shell key={me.data.branch.id} me={me.data} onLogout={logout} />
+            <KnowledgeAssistant
+              key={me.data.id + me.data.branch.id}
+              branchHelp={me.data.can_manage_branch}
+            >
+              <Shell key={me.data.branch.id} me={me.data} onLogout={logout} />
+            </KnowledgeAssistant>
           )
         ) : (
           <Loading variant="profile" label="Đang tải hồ sơ tài khoản…" />
         )}
       </PublicGateway>
       {authenticated && welcome && <WelcomeTransition />}
-      {authenticated && me.data && me.data.role !== "admin" && (
-        <KnowledgeAssistant key={me.data.id + me.data.branch.id} />
-      )}
       <ConnectionStatus />
     </BrowserRouter>
   );

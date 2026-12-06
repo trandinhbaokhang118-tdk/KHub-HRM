@@ -2547,3 +2547,15 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - ERR-123 tái diễn: runner Edge trước khi Vite nóng timeout 15s ở route công khai / trên lượt 320px. Không coi lượt timeout là pass; chạy lại riêng route sau khi Vite sẵn sàng. Fixture cũng ghi proxy 8002 ECONNREFUSED trong lúc đổi trang; không dùng các yêu cầu proxy đó để kiểm chứng backend.
 - ERR-123 lượt chạy riêng / ở 320px vẫn timeout DOMContentLoaded sau 45s khi là navigation đầu. Thử làm nóng Vite từ /login rồi đo route landing chính thức theo h1.
 - ERR-165 xác nhận WiFi 320–430px vừa viewport và kéo ngang không dịch trang. Bảng tuyển dụng giữ cuộn nội bộ. ERR-123 lượt làm nóng để kiểm lại landing 320px dừng vì h1 của /login không hiện trong 45s; chưa xác nhận lại landing 320px sau bản sửa. Landing 360/390/430px đã đo vừa viewport.
+
+## ERR-166 Fixture Hỗ trợ AI không dựng trang chủ nhân viên — 06/12/2026
+- Edge chạy qua ba ca chủ cơ sở 1440/320/390px. Ca nhân viên timeout khi tìm nút vì fixture đầu chưa trả cấu trúc items/total cho /internal-posts, trong khi home đọc items. Chạy lại các ca nhân viên với đúng shape và ghi pageerror nếu có.
+- Đọc lại component: lỗi /internal-posts là giả thuyết fixture, bộ đếm dùng total. AttendanceCapture đọc sessions.data.items.length, nên lượt sau bổ sung shape items/total cho cả hai endpoint.
+- ERR-166 runner tạm báo Invalid regular expression flags vì slash trong đường dẫn sessions chưa escape, đã sửa và node --check qua.
+- ERR-166 xác nhận Edge chạy riêng 320/1440px nhân viên đều qua sau khi sửa fixture. Không sửa dữ liệu API để né lỗi fixture.
+
+## ERR-167 Phản hồi mã hỗ trợ khác offset khi đọc lại — 06/12/2026
+
+- PostgreSQL `pytest backend/tests/test_support.py backend/tests/test_project_knowledge.py`: 18 ca RAG qua, ca mới dừng ở so sánh payload mã trùng vì row mới dùng +00:00 còn row đọc từ DB dùng +07:00 dù cùng thời điểm. Chuẩn hóa dấu thời gian trả qua API về UTC trước khi chạy lại.
+- Rà ảnh chat sau fixture phát hiện câu hỏi trích dẫn gửi đúng vào API nhưng bong bóng tin nhắn mới chưa lưu quote để hiển thị. Đã lưu quote cùng tin nhắn và thêm assertion phần trích dẫn.
+- ERR-167 xác nhận PostgreSQL test hỗ trợ 1 passed gồm đọc admin/ảnh và chống đọc chéo; Edge 1440/320 fixture pass sau khi bổ sung hiển thị trích dẫn.

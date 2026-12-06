@@ -1,77 +1,125 @@
-import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import { MessageSquareText, ShieldCheck, Sparkles, X } from "lucide-react";
 import { ProjectKnowledge } from "./pages/ProjectKnowledge";
+import {
+  SupportCodePanel,
+  SupportFeedback,
+  type SupportCode,
+} from "./SupportFeatures";
 import "./knowledge-assistant.css";
 
-function BotIcon() {
+const AssistantContext = createContext<{
+  open: boolean;
+  panelId: string;
+  toggle: (trigger: HTMLButtonElement) => void;
+} | null>(null);
+
+export function KnowledgeSupportButton({
+  className = "",
+}: {
+  className?: string;
+}) {
+  const assistant = useContext(AssistantContext);
+  if (!assistant) return null;
   return (
-    <svg
-      className="khub-bot-icon"
-      viewBox="0 0 48 48"
-      fill="none"
-      aria-hidden="true"
+    <button
+      type="button"
+      className={`khub-guide-trigger ${className}`}
+      aria-label="Hỗ trợ AI"
+      aria-haspopup="dialog"
+      aria-expanded={assistant.open}
+      aria-controls={assistant.panelId}
+      onClick={(event) => assistant.toggle(event.currentTarget)}
     >
-      <path
-        d="M24 12V7"
-        stroke="#9158df"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <circle cx="24" cy="5" r="3" fill="#ffbc42" />
-      <rect x="7" y="13" width="34" height="27" rx="11" fill="#8359e8" />
-      <path
-        d="M24 13h6a11 11 0 0 1 11 11v5a11 11 0 0 1-11 11h-6V13Z"
-        fill="#39bfe5"
-      />
-      <rect x="12" y="18" width="24" height="15" rx="7" fill="#fff" />
-      <circle cx="19" cy="25" r="2.5" fill="#6c4fd0" />
-      <circle cx="29" cy="25" r="2.5" fill="#078eae" />
-      <rect x="2" y="22" width="5" height="10" rx="2.5" fill="#fa8674" />
-      <rect x="41" y="22" width="5" height="10" rx="2.5" fill="#ffbc42" />
-      <path
-        d="M21 36h6"
-        stroke="white"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-    </svg>
+      <Sparkles size={19} aria-hidden="true" />
+      <span>Hỗ trợ</span>
+    </button>
   );
 }
 
-export function KnowledgeAssistant() {
+export function KnowledgeAssistant({
+  children,
+  branchHelp,
+}: {
+  children: ReactNode;
+  branchHelp: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<"chat" | "feedback" | "code">("chat");
+  const [code, setCode] = useState<SupportCode | null>(null);
+  const views = [
+    { key: "chat", label: "Trợ lý AI", icon: Sparkles },
+    { key: "feedback", label: "Góp ý", icon: MessageSquareText },
+    { key: "code", label: "Mã hỗ trợ", icon: ShieldCheck },
+  ] as const;
+  const panelId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (open) close.current?.focus();
   }, [open]);
+
   function dismiss() {
     setOpen(false);
     trigger.current?.focus();
   }
+
   return (
-    <aside className="khub-guide-widget" aria-label="Trợ lý hướng dẫn KHub">
-      {
+    <AssistantContext.Provider
+      value={{
+        open,
+        panelId,
+        toggle: (button) => {
+          if (open) dismiss();
+          else {
+            trigger.current = button;
+            setOpen(true);
+          }
+        },
+      }}
+    >
+      {children}
+      {createPortal(
         <section
           hidden={!open}
-          id="khub-guide-panel"
+          id={panelId}
           className="khub-guide-panel"
           role="dialog"
-          aria-label="Hỏi AI KHub"
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              e.stopPropagation();
+          aria-label="Trợ lý AI KHub"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.stopPropagation();
               dismiss();
             }
           }}
         >
           <header>
             <span className="khub-guide-mark">
-              <BotIcon />
+              <Sparkles size={20} aria-hidden="true" />
             </span>
-            <div>
-              <strong>Trợ lý KHub</strong>
-            </div>
+            <strong>Trợ lý AI KHub</strong>
+            {branchHelp && (
+              <button
+                type="button"
+                className="khub-guide-help"
+                onClick={() => {
+                  dismiss();
+                  window.dispatchEvent(new Event("khub:open-support"));
+                }}
+              >
+                Hướng dẫn
+              </button>
+            )}
             <button
               ref={close}
               type="button"
@@ -82,21 +130,32 @@ export function KnowledgeAssistant() {
             </button>
           </header>
           <div className="khub-guide-body">
-            <ProjectKnowledge compact />
+            <div hidden={view !== "chat"}>
+              <ProjectKnowledge compact />
+            </div>
+            <div hidden={view !== "feedback"}>
+              <SupportFeedback code={code} />
+            </div>
+            {view === "code" && (
+              <SupportCodePanel value={code} onChange={setCode} />
+            )}
           </div>
-        </section>
-      }
-      <button
-        ref={trigger}
-        type="button"
-        className="khub-guide-trigger"
-        aria-label={open ? "Thu gọn trợ lý KHub" : "Hỏi AI KHub"}
-        aria-expanded={open}
-        aria-controls="khub-guide-panel"
-        onClick={() => (open ? dismiss() : setOpen(true))}
-      >
-        <BotIcon />
-      </button>
-    </aside>
+          <nav className="khub-support-views" aria-label="Chức năng hỗ trợ">
+            {views.map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={view === key}
+                onClick={() => setView(key)}
+              >
+                <Icon size={17} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </nav>
+        </section>,
+        document.body,
+      )}
+    </AssistantContext.Provider>
   );
 }
