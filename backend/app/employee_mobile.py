@@ -563,7 +563,13 @@ def request_dto(db, row):
 
 
 @router.get("/my-requests")
-def my_requests(user=Depends(actor), db=Depends(get_db)):
+def my_requests(
+    kind: str = Query("all", max_length=32),
+    status: str = Query("all", max_length=32),
+    page: int | None = Query(None, ge=1),
+    user=Depends(actor),
+    db=Depends(get_db),
+):
     eligible(db, user)
     if user.role != "employee":
         raise HTTPException(403, "Danh sách này chỉ dành cho yêu cầu của nhân viên.")
@@ -584,14 +590,34 @@ def my_requests(user=Depends(actor), db=Depends(get_db)):
             )
         )
 
-    for item in db.scalars(
-        select(m.WorkCorrection)
-        .where(
+    page_size = 30
+    offset = (page - 1) * page_size if page else 0
+    limit = offset + page_size + 1 if page else 50
+    statuses = (
+        ("pending", "awaiting_recipient", "awaiting_manager")
+        if status == "pending"
+        else (status,)
+    )
+
+    def matching(stmt, model, source_kind=None):
+        if kind != "all":
+            if source_kind is None:
+                stmt = stmt.where(model.kind == kind)
+            elif source_kind != kind:
+                return ()
+        if status != "all":
+            stmt = stmt.where(model.status.in_(statuses))
+        return db.scalars(
+            stmt.order_by(model.created_at.desc(), model.id.desc()).limit(limit)
+        )
+
+    for item in matching(
+        select(m.WorkCorrection).where(
             m.WorkCorrection.branch_id == user.branch_id,
             m.WorkCorrection.employee_id == employee.id,
-        )
-        .order_by(m.WorkCorrection.created_at.desc())
-        .limit(50)
+        ),
+        m.WorkCorrection,
+        "attendance_correction",
     ):
         add(
             "correction:" + item.id,
@@ -603,14 +629,13 @@ def my_requests(user=Depends(actor), db=Depends(get_db)):
             item.created_at,
             "/attendance?tab=requests",
         )
-    for item in db.scalars(
-        select(m.LeaveRequest)
-        .where(
+    for item in matching(
+        select(m.LeaveRequest).where(
             m.LeaveRequest.branch_id == user.branch_id,
             m.LeaveRequest.employee_id == employee.id,
-        )
-        .order_by(m.LeaveRequest.created_at.desc())
-        .limit(50)
+        ),
+        m.LeaveRequest,
+        "leave",
     ):
         add(
             "leave:" + item.id,
@@ -622,14 +647,13 @@ def my_requests(user=Depends(actor), db=Depends(get_db)):
             item.created_at,
             "/leave",
         )
-    for item in db.scalars(
-        select(m.Swap)
-        .where(
+    for item in matching(
+        select(m.Swap).where(
             m.Swap.branch_id == user.branch_id,
             m.Swap.requester_id == employee.id,
-        )
-        .order_by(m.Swap.created_at.desc())
-        .limit(50)
+        ),
+        m.Swap,
+        "swap",
     ):
         source = db.get(m.Assignment, item.source_id)
         target = db.get(m.Assignment, item.target_id)
@@ -645,14 +669,13 @@ def my_requests(user=Depends(actor), db=Depends(get_db)):
             item.created_at,
             "/swaps",
         )
-    for item in db.scalars(
-        select(m.ProfileRequest)
-        .where(
+    for item in matching(
+        select(m.ProfileRequest).where(
             m.ProfileRequest.branch_id == user.branch_id,
             m.ProfileRequest.employee_id == employee.id,
-        )
-        .order_by(m.ProfileRequest.created_at.desc())
-        .limit(50)
+        ),
+        m.ProfileRequest,
+        "profile",
     ):
         add(
             "profile:" + item.id,
@@ -674,14 +697,12 @@ def my_requests(user=Depends(actor), db=Depends(get_db)):
         "shift_cover": "Nhờ làm thay",
         "shift_rotation": "Xoay ca",
     }
-    for item in db.scalars(
-        select(m.StaffServiceRequest)
-        .where(
+    for item in matching(
+        select(m.StaffServiceRequest).where(
             m.StaffServiceRequest.branch_id == user.branch_id,
             m.StaffServiceRequest.user_id == user.id,
-        )
-        .order_by(m.StaffServiceRequest.created_at.desc())
-        .limit(50)
+        ),
+        m.StaffServiceRequest,
     ):
         summary = (
             " · ".join(str(value) for value in item.details.values())
@@ -701,7 +722,12 @@ def my_requests(user=Depends(actor), db=Depends(get_db)):
             "/employee/requests",
         )
     rows.sort(key=lambda item: (item["created_at"], item["id"]), reverse=True)
-    return rows[:200]
+    if page is None:
+        return rows[:200]
+    return {
+        "items": rows[offset : offset + page_size],
+        "has_more": len(rows) > offset + page_size,
+    }
 
 
 @router.get("/requests")

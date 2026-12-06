@@ -40,3 +40,7 @@ Yêu cầu trực tiếp mở rộng shell owner mobile: notice WiFi lần vào 
 Theo4ảnh: tại /approvals <=700px, hai chế độ tổng quát theo loại (số lượng, >) và chi tiết từng item. Bộ lọc bottomsheet theo web: chi nhánh hiện tại/chờ duyệt/loại/tên/ngày gửi, draft→Apply, cancel giữ filters. Không bịa phòng ban hoặc status khác khi API chưa hỗ trợ. Mutation giữ confirmation và version backend. Desktop giữ bảng. Evidence thực tế STATUS và owner-approvals-2026-12-02.
 02/12: Tài khoản mobile manager shell phủ cả3route con security/notifications/bulletins; header mobile chung backaccount/home cho owner/employee, ẩn legacychrome. Panel account vẫn dùng chung, scope profile owner giữ nguyên. Acceptance và kiểm chứng ERR107/STATUS.
 02/12 badge messages: aggregate scoped server unread + readreceipts/migration0053, chungroleemployee/manager/owner. Mobile menu đếm unreadchat và noticevậnhành,0hide,99+,trắng/redorange. Poll10s; readchat explicit loadedIDs; khôngghi read bằng GET. Adminplatform ngoài messaging. Acceptance/check/legacy hạnchế STATUS.
+
+### Lọc lịch sử Trung tâm yêu cầu — 06/12/2026
+
+Giao diện gọi GET `/mobile/my-requests` với `kind`, `status` và `page` (bắt đầu từ 1). API lọc theo quyền, loại và trạng thái trước khi giới hạn từng nguồn, hợp nhất theo thời điểm gửi và trả tối đa 30 dòng cùng `has_more`. Chờ phê duyệt gồm pending, awaiting_recipient và awaiting_manager. Gọi không có `page` vẫn trả mảng tương thích với client cũ.

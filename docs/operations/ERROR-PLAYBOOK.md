@@ -2484,3 +2484,40 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - 06/12/2026 ERR-156 tái diễn trong lượt sửa logic UI: ảnh fixture cho thấy PageNavigation Sự cố chưa có wrapper list-pagination nên nút mất style và footer cũ còn hiện. Đã bọc footer chung và thêm tổng bản ghi; cần rerun fixture sau sửa. Không dùng typecheck làm chứng nhận giao diện.
 - ERR-159: đã nối refetch ở hai ErrorBox, fixture Edge xác nhận lỗi 503 → bấm Thử lại → tải được danh sách và lựa chọn nhân viên. Verifier scripts/verify-ui-consistency.mjs; kết quả .run/ui-consistency/results.json. ERR-156: thêm khoảng trống tránh widget trên desktop và vùng bấm 44px mobile cho phân trang Sự cố; kiểm tra chuyển trang đang chạy lại sau patch cuối.
 - ERR-156 xác nhận cuối: verifier chuyển Trang cuối/Trang đầu thành công cả1440/390px không force-click; ảnh desktop đã chừa vùng trợ lý nổi, mobile nút44px. ERR-159 đã xử lý theo fixture API giả lập, không tuyên bố backend/UAT thật.
+
+## ERR-162 Bộ lọc tin tuyển dụng không đồng bộ — 06/12/2026
+
+- Triệu chứng: chọn Đã xóa vẫn hiện danh sách hiện hành. Qua đọc Recruitment.tsx, thay đổi chỉ cập nhật giá trị nháp; query chờ nút Lọc. Chi nhánh và kênh đăng không tham gia truy vấn.
+- Trạng thái: đang xử lý. Kiểm tra lọc trước phân trang và trạng thái rỗng.
+- Tra cứu bổ sung: lệnh rg với danh sách file dạng brace expansion bị PowerShell báo Missing argument; dùng glob riêng hoặc thư mục với -g.
+
+## ERR-163 Bộ lọc cấu hình lương chỉ xét trang đang mở — 06/12/2026
+
+- Triệu chứng xác minh trong PayrollPolicy.tsx và payroll_policy.py: API phân trang trước, sau đó giao diện mới lọc 30 bản ghi. Kết quả ở các trang khác bị bỏ sót khi xem trang hiện tại.
+- Trạng thái: đang sửa lọc trước phân trang và lấy riêng phiên bản mới nhất để bảo vệ luồng tạo phiên bản.
+
+06/12 ERR-025/ERR-093 tái diễn khi chạy fixture bộ lọc: Edge đóng lúc mở, crashpad pipe 0x6D; HTTP localhost:5173 từ sandbox báo EACCES. Đang thử runner browser ngoài sandbox.
+06/12 PostgreSQL suite tuyển dụng dừng ở Alembic setup khi chạy trong sandbox; đang đối chiếu kết nối native trước khi xác nhận nguyên nhân.
+
+- ERR-162 bổ sung: Approvals.tsx có select cố định Chưa duyệt với onChange rỗng. API /approvals là hộp thư chờ duyệt, nên đổi thành nhãn phạm vi.
+- ERR-025/ERR-080 bổ sung: Vite trong sandbox không phản hồi qua localhost từ runner đã nâng quyền. Runner tự bật Vite cùng tiến trình thì Node báo Zone out of memory lần đầu; đã dừng Vite thử nghiệm riêng trước khi chạy lại.
+- Kết nối PostgreSQL 55432 trong sandbox báo Permission denied 10013; pg_isready ngoài sandbox accepting connections. Đã chuyển runner test ra ngoài sandbox.
+
+- ERR-163 kiểm thử PostgreSQL lần đầu: 8 test cũ qua; test mới trả 422 vì HTTPX thay query trong URL khi truyền params, làm mất kind. Sửa fixture truyền kind cùng bộ lọc; không sửa API để né lỗi.
+
+- ERR-162 runner trình duyệt: tuyển dụng chạy qua trên Edge 1600/390, gồm rỗng ngay khi chọn Đã xóa trước thao tác xóa, và hiện đúng tin sau xóa. Fixture duyệt cũ dừng trước kiểm tra lọc vì sidebar scrollbarWidth mới là auto, kỳ vọng cũ none. Đang dùng fixture tập trung vào hành vi lọc.
+- ERR-088 tái diễn khi dùng git diff --check mặc định trên STATUS có dòng CRLF. Lệnh chuẩn git -c core.whitespace=cr-at-eol diff --check exit 0.
+- ERR-163 test hồi quy riêng sau sửa fixture: 1 passed, 4 deselected. Test đối chiếu lịch sử 31 phiên bản, lọc theo từng trường và trường hợp rỗng, phiên bản mới nhất vẫn là v31.
+
+- ERR-162 xác nhận bổ sung: chạy Edge fixture tập trung qua Duyệt yêu cầu (tìm kiếm, từ ngày/đến ngày, đặt lại, nhãn Chưa duyệt), Nhân viên và Hợp đồng. Công việc và đổi chi nhánh bảng lương cũng qua. Lần chạy cũ lỗi assertion CSS ngoài phạm vi, không dùng lượt đó để kết luận logic duyệt. Phòng lặp: kiểm thử các ô lọc phải xác nhận query, kết quả khớp/rỗng và đặt lại; đối chiếu trạng thái thực API trước khi thêm select.
+- ERR-163 phòng lặp: đặt điều kiện lọc trước offset/limit và kiểm tra bằng dữ liệu có ít nhất hai trang; dữ liệu khởi tạo phiên bản mới lấy từ truy vấn lịch sử theo loại và cơ sở, độc lập với kết quả lọc.
+
+## ERR-164 Trung tâm yêu cầu chỉ lọc dữ liệu gần đây — 06/12/2026
+
+- Triệu chứng qua source: frontend lọc sau khi API lấy tối đa 50 dòng mỗi nguồn và 200 dòng tổng. Yêu cầu cũ còn phù hợp có thể bị bỏ khỏi kết quả.
+- Tiêu chí: lọc trước giới hạn theo loại/trạng thái, duyệt được các trang, giữ quyền riêng tư và nhóm trạng thái chờ.
+
+- ERR-164 kiểm thử trên PostgreSQL test riêng: 2 passed, gồm yêu cầu đã duyệt nằm sau 61 yêu cầu mới, 3 trang không trùng và không có quyền đọc chéo.
+- Runner Edge đầu dừng ở Vite React Babel vì Cannot find module @babel/helper-validator-identifier. Package manifest hiện có khi đối chiếu; đang kiểm tra resolve và chỉ chạy lại khi resolve được.
+- ERR-164 Edge chạy lại qua Vite nhưng fixture dùng nhầm /employee/requests (trang dịch vụ). Đối chiếu App.tsx để dùng route Trung tâm yêu cầu thực.
+- ERR-164 xác nhận Edge mobile fixture trên đúng route: lọc Đã duyệt/Đã hủy, trạng thái rỗng, sang trang 2 và quay về trang 1 khi đổi lọc đều qua. Vite Babel resolve được khi chạy lại, không đổi dependency.

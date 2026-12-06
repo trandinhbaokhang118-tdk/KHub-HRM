@@ -20,7 +20,15 @@ import {
 import "./approvals-inbox.css";
 import { api, ApiError } from "../api";
 import type { Approval, ApprovalInbox, ApprovalKind } from "../types";
-import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
+import {
+  Badge,
+  Button,
+  ErrorBox,
+  Field,
+  Form,
+  Loading,
+  Modal,
+} from "../components";
 import { date, toISO } from "../time";
 import { useWorkspace } from "../workspace";
 
@@ -179,14 +187,7 @@ export function ApprovalsPage() {
             <span className="sr-only">Chi nhánh hiện tại</span>
             <BranchFilter label="Chi nhánh hiện tại" />
           </label>
-          <select
-            className="approval-status"
-            aria-label="Trạng thái yêu cầu"
-            value="pending"
-            onChange={() => {}}
-          >
-            <option value="pending">Chưa duyệt</option>
-          </select>
+          <Badge tone="amber">Chưa duyệt</Badge>
           <input
             aria-label="Tìm nhân viên"
             placeholder="Tìm nhân viên"

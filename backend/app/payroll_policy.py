@@ -8,7 +8,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import Field, model_validator, ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 
 from . import models as m, services as svc
 from .attendance import HCM
@@ -170,18 +170,53 @@ def effective_policy(db, branch_id, kind, day):
 
 @router.get("")
 def policies(
-    kind: Kind, page: int = Query(1, ge=1), user=Depends(owner), db=Depends(get_db)
+    kind: Kind,
+    page: int = Query(1, ge=1),
+    q: str = Query("", max_length=120),
+    active: bool | None = None,
+    user=Depends(owner),
+    db=Depends(get_db),
 ):
-    rows = db.scalars(
-        select(m.PayrollPolicy)
-        .where(
-            m.PayrollPolicy.branch_id == user.branch_id, m.PayrollPolicy.kind == kind
+    policy = m.PayrollPolicy
+    employee = m.Employee
+    history = (
+        select(policy)
+        .where(policy.branch_id == user.branch_id, policy.kind == kind)
+        .order_by(policy.version.desc())
+    )
+    results = history
+    if active is not None:
+        results = results.where(policy.active == active)
+    if q := q.strip():
+        matching_recipient = (
+            select(employee.id)
+            .where(
+                employee.branch_id == policy.branch_id,
+                employee.name.icontains(q, autoescape=True),
+                policy.config["employee_ids"].contains(
+                    func.jsonb_build_array(employee.id)
+                ),
+            )
+            .exists()
         )
-        .order_by(m.PayrollPolicy.version.desc())
-        .offset((page - 1) * 30)
-        .limit(31)
-    ).all()
-    return {"items": [output(row, db) for row in rows[:30]], "has_more": len(rows) > 30}
+        results = results.where(
+            or_(
+                policy.reference.icontains(q, autoescape=True),
+                policy.reason.icontains(q, autoescape=True),
+                matching_recipient,
+            )
+        )
+    rows = db.scalars(results.offset((page - 1) * 30).limit(31)).all()
+    latest = (
+        db.scalar(history.limit(1))
+        if q or active is not None or page != 1
+        else (rows[0] if rows else None)
+    )
+    return {
+        "items": [output(row, db) for row in rows[:30]],
+        "has_more": len(rows) > 30,
+        "latest": output(latest, db) if latest else None,
+    }
 
 
 @router.post("", status_code=201)

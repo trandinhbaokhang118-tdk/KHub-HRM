@@ -166,6 +166,19 @@ try {
       .locator(".recruitment-list")
       .evaluate((el) => el.scrollWidth > el.clientWidth),
   ).toBe(false);
+  const recordState = page.getByRole("combobox", {
+    name: "Trạng thái tin tuyển dụng",
+    exact: true,
+  });
+  await page
+    .getByRole("button", { name: "Bộ lọc bổ sung", exact: true })
+    .click();
+  await recordState.selectOption("deleted");
+  await expect(page.getByText("Không có tin đã xóa phù hợp.")).toBeVisible();
+  await expect(page.getByText("Tuyển Thu ngân", { exact: true })).toHaveCount(
+    0,
+  );
+  await recordState.selectOption("active");
   await page
     .getByRole("button", {
       name: "Xóa tin Tuyển Nhân viên phục vụ",
@@ -179,13 +192,7 @@ try {
       exact: true,
     }),
   ).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Bộ lọc bổ sung", exact: true })
-    .click();
-  await page
-    .getByRole("combobox", { name: "Trạng thái tin tuyển dụng", exact: true })
-    .selectOption("deleted");
-  await page.getByRole("button", { name: "Lọc", exact: true }).click();
+  await recordState.selectOption("deleted");
   await expect(
     page.getByRole("button", {
       name: "Xem tin Tuyển Nhân viên phục vụ",
@@ -198,10 +205,7 @@ try {
       exact: true,
     }),
   ).toHaveCount(0);
-  await page
-    .getByRole("combobox", { name: "Trạng thái tin tuyển dụng", exact: true })
-    .selectOption("active");
-  await page.getByRole("button", { name: "Lọc", exact: true }).click();
+  await recordState.selectOption("active");
   await page.screenshot({ path: ".run/recruitment-list-1600.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page

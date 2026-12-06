@@ -423,22 +423,22 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
   const [error, setError] = useState<unknown>(null);
   const [message, setMessage] = useState("");
   const query = useQuery({
-    queryKey: ["payroll-policy", kind, page],
+    queryKey: ["payroll-policy", me.branch.id, kind, page, filters],
     enabled: me.role === "owner",
-    queryFn: () =>
-      api<{ items: PayrollPolicy[]; has_more: boolean }>(
-        `/payroll-policies?kind=${kind}&page=${page}`,
-      ),
+    queryFn: () => {
+      const params = new URLSearchParams({ kind, page: String(page) });
+      if (filters.search) params.set("q", filters.search);
+      if (filters.status !== "all")
+        params.set("active", String(filters.status === "active"));
+      return api<{
+        items: PayrollPolicy[];
+        has_more: boolean;
+        latest: PayrollPolicy | null;
+      }>(`/payroll-policies?${params}`);
+    },
   });
-  const latest = page === 1 ? query.data?.items[0] : undefined;
-  const rows = (query.data?.items || []).filter(
-    (row) =>
-      (filters.status === "all" ||
-        row.active === (filters.status === "active")) &&
-      `${row.reference} ${row.reason} ${row.recipients.map((e) => e.name).join(" ")}`
-        .toLocaleLowerCase("vi")
-        .includes(filters.search.trim().toLocaleLowerCase("vi")),
-  );
+  const latest = query.data?.latest ?? undefined;
+  const rows = query.data?.items || [];
   if (me.role !== "owner")
     return (
       <Empty
@@ -472,9 +472,9 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
           <strong>
             {latest
               ? `v${latest.version}`
-              : page === 1
+              : query.data
                 ? "Chưa có cấu hình"
-                : "Xem ở trang 1"}
+                : "—"}
           </strong>
         </div>
         <div>
@@ -489,6 +489,7 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
         <Field label="Tìm mã căn cứ, lý do hoặc người nhận">
           <input
             value={search}
+            maxLength={120}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Nhập nội dung cần tìm…"
           />
@@ -500,22 +501,28 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
             <option value="inactive">Tắt từ ngày hiệu lực</option>
           </select>
         </Field>
-        <Button onClick={() => setFilters({ search, status })}>Lọc</Button>
+        <Button
+          onClick={() => {
+            setFilters({ search: search.trim(), status });
+            setPage(1);
+          }}
+        >
+          Lọc
+        </Button>
         <Button
           variant="secondary"
           onClick={() => {
             setSearch("");
             setStatus("all");
+            if (page === 1 && !filters.search && filters.status === "all")
+              void query.refetch();
             setFilters({ search: "", status: "all" });
-            void query.refetch();
+            setPage(1);
           }}
         >
           Đặt lại và tải lại
         </Button>
-        <p>
-          Bộ lọc áp dụng các phiên bản trên trang hiện tại. Lịch sử cũ được giữ
-          nguyên; thay đổi cấu hình tạo phiên bản mới.
-        </p>
+        <p>Bộ lọc áp dụng cho toàn bộ lịch sử cấu hình của cơ sở.</p>
       </section>
       {message && (
         <p className="success-note" role="status">
@@ -564,9 +571,9 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
                 {!rows.length && (
                   <tr>
                     <td colSpan={7} className="sidebar-list-empty">
-                      {!query.data?.items.length
-                        ? "Chưa cấu hình"
-                        : "Không có phiên bản phù hợp bộ lọc"}
+                      {latest
+                        ? "Không có phiên bản phù hợp bộ lọc"
+                        : "Chưa cấu hình"}
                     </td>
                   </tr>
                 )}

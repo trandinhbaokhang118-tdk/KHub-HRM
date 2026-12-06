@@ -1,5 +1,5 @@
 import { EmployeeBackButton } from "../EmployeeBackButton";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -239,24 +239,26 @@ export function EmployeeRequestCenter() {
   >(null);
   const [choosing, setChoosing] = useState(false);
   const [selected, setSelected] = useState<Category | null>(null);
+  const [page, setPage] = useState(1);
   const query = useQuery({
-    queryKey: ["employee-request-center", me.branch.id],
-    queryFn: () => api<RequestItem[]>("/mobile/my-requests"),
+    queryKey: [
+      "employee-request-center",
+      me.branch.id,
+      kindFilter,
+      filter,
+      page,
+    ],
+    queryFn: () =>
+      api<{ items: RequestItem[]; has_more: boolean }>(
+        `/mobile/my-requests?${new URLSearchParams({
+          kind: kindFilter,
+          status: filter,
+          page: String(page),
+        })}`,
+      ),
     refetchInterval: 15000,
   });
-  const rows = useMemo(() => {
-    const items = query.data || [];
-    return items.filter(
-      (item) =>
-        (kindFilter === "all" || item.kind === kindFilter) &&
-        (filter === "all" ||
-          (filter === "pending"
-            ? ["pending", "awaiting_recipient", "awaiting_manager"].includes(
-                item.status,
-              )
-            : item.status === filter)),
-    );
-  }, [filter, kindFilter, query.data]);
+  const rows = query.data?.items || [];
   const groups = [...new Set(categories.map((item) => item.group))];
   return (
     <div className="hrm-page hrm-request-center">
@@ -292,7 +294,7 @@ export function EmployeeRequestCenter() {
             title={
               filter === "pending"
                 ? "Không có yêu cầu đang chờ"
-                : "Bạn chưa gửi yêu cầu"
+                : "Không có yêu cầu phù hợp"
             }
             description="Yêu cầu mới và trạng thái xử lý sẽ hiển thị tại đây."
           />
@@ -336,6 +338,25 @@ export function EmployeeRequestCenter() {
             ))}
           </section>
         )}
+        {query.data && (page > 1 || query.data.has_more) && (
+          <nav className="page-navigation" aria-label="Phân trang yêu cầu">
+            <Button
+              variant="secondary"
+              disabled={page === 1}
+              onClick={() => setPage(page - 1)}
+            >
+              Trang trước
+            </Button>
+            <span aria-live="polite">Trang {page}</span>
+            <Button
+              variant="secondary"
+              disabled={!query.data.has_more}
+              onClick={() => setPage(page + 1)}
+            >
+              Trang sau
+            </Button>
+          </nav>
+        )}
       </div>
       <div className="hrm-request-create-bar">
         <Button onClick={() => setChoosing(true)}>
@@ -358,6 +379,7 @@ export function EmployeeRequestCenter() {
               const status = values.get("status");
               if (typeof kind === "string") setKindFilter(kind);
               if (typeof status === "string") setFilter(status);
+              setPage(1);
               setFilterSheet(null);
             }}
           >
@@ -399,6 +421,7 @@ export function EmployeeRequestCenter() {
                   <option value="pending">Chờ phê duyệt</option>
                   <option value="approved">Đã duyệt</option>
                   <option value="rejected">Từ chối</option>
+                  <option value="cancelled">Đã hủy</option>
                   <option value="all">Tất cả</option>
                 </select>
               </Field>

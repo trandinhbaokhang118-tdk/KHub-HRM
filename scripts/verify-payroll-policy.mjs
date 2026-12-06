@@ -19,7 +19,18 @@ try {
    else if(p === '/me') body = { id:'actor', name:'Chủ cơ sở kiểm chứng', role:'owner', can_manage_branch:true, branch, mfa_enabled:true, mfa_verified:true };
    else if(p === '/branches') body = [branch];
    else if(p === '/employees') body = { items:[{ id:'e', code:'NV01', name:'Nhân viên kiểm chứng', active:true, has_account:true }], total:1 };
-   else if(p === '/payroll-policies' && method === 'GET') { if(failed) { status=503; body={message:'Lỗi tải cấu hình kiểm chứng'}; } else body = {items:policies.filter(i => i.kind === u.searchParams.get('kind')).slice().reverse(),has_more:false}; }
+   else if(p === '/payroll-policies' && method === 'GET') { if(failed) { status=503; body={message:'Lỗi tải cấu hình kiểm chứng'}; } else {
+     const versions = policies.filter(i => i.kind === u.searchParams.get('kind')).reverse();
+     const q = (u.searchParams.get('q') || '').toLocaleLowerCase('vi');
+     const active = u.searchParams.get('active');
+     const items = versions.filter(i =>
+       (active === null || String(i.active) === active) &&
+       [i.reference, i.reason, ...i.recipients.map(e => e.name)].some(value =>
+         value.toLocaleLowerCase('vi').includes(q),
+       ),
+     );
+     body = { items, has_more: false, latest: versions[0] ?? null };
+   } }
    else if(p === '/payroll-policies' && method === 'POST') { expect(r.headers()['idempotency-key']).toBeTruthy(); body = { ...d, version:d.expected_version+1, id:`policy-${d.kind}-${d.expected_version+1}`, recipients:d.config.employee_ids ? [{id:'e',name:'Nhân viên kiểm chứng'}] : [], created_at:new Date().toISOString() }; policies.push(body); status=201; }
    else if(p.endsWith('/preview')) { const row=policies.find(i => i.id===p.split('/')[2]); body={policy_id:row.id,version:row.version,kind:row.kind,month:u.searchParams.get('month'),fingerprint:'a'.repeat(64),items:[{employee_id:'e',name:'Nhân viên kiểm chứng',before:row.kind==='raises'?30000:0,amount_vnd:row.kind==='raises'?33000:10000}]}; }
    else if(p.endsWith('/apply')) { if(conflict) {conflict=false;status=409;body={message:'Nguồn đã đổi; cần xem trước lại'};} else {applied++;body={results:[{id:'created'}],replayed:false};} }

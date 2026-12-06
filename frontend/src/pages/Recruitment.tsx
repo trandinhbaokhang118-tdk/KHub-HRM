@@ -500,11 +500,8 @@ export function RecruitmentPostsPage() {
   const [status, setStatus] = useState("");
   const [draftQ, setDraftQ] = useState("");
   const [draftStatus, setDraftStatus] = useState("");
-  const [branch, setBranch] = useState("");
-  const [channel, setChannel] = useState("");
   const [moreFilters, setMoreFilters] = useState(false);
   const [recordState, setRecordState] = useState("active");
-  const [appliedRecordState, setAppliedRecordState] = useState("active");
   const [deleting, setDeleting] = useState<RecruitmentPost | null>(null);
   const [viewing, setViewing] = useState<RecruitmentPost | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -518,12 +515,13 @@ export function RecruitmentPostsPage() {
       q,
       status,
       page,
-      appliedRecordState,
+      me.branch.id,
+      recordState,
       pageSize,
     ],
     queryFn: () =>
       api<List<RecruitmentPost>>(
-        `/recruitment/posts?q=${encodeURIComponent(q)}&page=${page}&page_size=${pageSize}&deleted=${appliedRecordState === "deleted"}${status ? `&status=${status}` : ""}`,
+        `/recruitment/posts?q=${encodeURIComponent(q)}&page=${page}&page_size=${pageSize}&deleted=${recordState === "deleted"}${status ? `&status=${status}` : ""}`,
       ),
   });
   return (
@@ -536,19 +534,10 @@ export function RecruitmentPostsPage() {
             event.preventDefault();
             setQ(draftQ.trim());
             setStatus(draftStatus);
-            setAppliedRecordState(recordState);
             setPage(1);
             setSelected([]);
           }}
         >
-          <select
-            aria-label="Chi nhánh"
-            value={branch}
-            onChange={(event) => setBranch(event.target.value)}
-          >
-            <option value="">Tất cả chi nhánh</option>
-            <option value={me.branch.id}>{me.branch.name}</option>
-          </select>
           <select
             aria-label="Trạng thái tin"
             value={draftStatus}
@@ -560,14 +549,6 @@ export function RecruitmentPostsPage() {
                 {label}
               </option>
             ))}
-          </select>
-          <select
-            aria-label="Kênh đăng"
-            value={channel}
-            onChange={(event) => setChannel(event.target.value)}
-          >
-            <option value="">Tất cả kênh đăng</option>
-            <option value="unset">Chưa thiết lập</option>
           </select>
           <input
             aria-label="Tìm kiếm tin"
@@ -611,9 +592,13 @@ export function RecruitmentPostsPage() {
               <select
                 aria-label="Trạng thái tin tuyển dụng"
                 value={recordState}
-                onChange={(event) => setRecordState(event.target.value)}
+                onChange={(event) => {
+                  setRecordState(event.target.value);
+                  setPage(1);
+                  setSelected([]);
+                }}
               >
-                <option value="active">Đang hoạt động</option>
+                <option value="active">Chưa xóa</option>
                 <option value="deleted">Đã xóa</option>
               </select>
             </div>
@@ -677,8 +662,9 @@ export function RecruitmentPostsPage() {
               {!query.data?.items.length && (
                 <tr>
                   <td colSpan={9}>
-                    Chưa có tin tuyển dụng phù hợp. Thêm tin mới hoặc thay đổi
-                    bộ lọc.
+                    {recordState === "deleted"
+                      ? "Không có tin đã xóa phù hợp."
+                      : "Không có tin tuyển dụng phù hợp."}
                   </td>
                 </tr>
               )}
@@ -766,7 +752,7 @@ export function RecruitmentPostsPage() {
           </table>
         </div>
       )}
-      {!!selected.length && appliedRecordState !== "deleted" && (
+      {!!selected.length && recordState !== "deleted" && (
         <div className="recruitment-selection-summary" role="status">
           Đã chọn {selected.length} tin{" "}
           <Button variant="secondary" onClick={() => setSelected([])}>

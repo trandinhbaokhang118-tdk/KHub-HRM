@@ -358,3 +358,41 @@ def test_group_privacy_settings_avatar_and_branch_scope(fixture):
         == 404
     )
     assert bob.get(f"{path}/messages").status_code == 200
+
+
+def test_request_center_filters_old_rows_and_paginates(fixture):
+    alice, bob, manager = [fixture["clients"][k] for k in ("alice", "bob", "manager")]
+    url = "/api/v1/mobile/my-requests"
+    with SessionLocal.begin() as db:
+        rows = [
+            m.StaffServiceRequest(
+                branch_id=fixture["branch"],
+                user_id=fixture["users"][1],
+                kind="late_arrival",
+                reason="Lịch sử yêu cầu đi muộn",
+                status="approved" if i == 0 else "pending",
+                client_key=f"history-test-{i}",
+                created_at=m.now() + timedelta(seconds=i),
+            )
+            for i in range(62)
+        ]
+        db.add_all(rows)
+        db.flush()
+        ids = [f"service:{row.id}" for row in rows]
+
+    legacy = alice.get(url).json()
+    assert len(legacy) == 50
+    assert all(item["id"] != ids[0] for item in legacy)
+
+    filters = {"kind": "late_arrival", "status": "approved", "page": 1}
+    response = alice.get(url, params=filters)
+    assert response.status_code == 200, response.text
+    assert [item["id"] for item in response.json()["items"]] == ids[:1]
+    assert bob.get(url, params=filters).json() == {"items": [], "has_more": False}
+    assert manager.get(url, params=filters).status_code == 403
+
+    for page, expected in enumerate((ids[32:62], ids[2:32], ids[1:2]), start=1):
+        result = alice.get(url, params={**filters, "status": "pending", "page": page})
+        assert result.status_code == 200, result.text
+        assert [item["id"] for item in result.json()["items"]] == expected[::-1]
+        assert result.json()["has_more"] is (page < 3)

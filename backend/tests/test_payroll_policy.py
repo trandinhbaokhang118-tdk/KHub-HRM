@@ -222,3 +222,43 @@ def test_policy_safe_kinds_and_cross_scope(fixture):
         config={"amount_vnd": 1000, "employee_ids": [eid]},
     )
     assert post(owner, "/payroll-policies", data).status_code == 404
+
+
+def test_history_filters_before_pagination(fixture):
+    first, _ = policy(fixture, active=False)
+    owner = fixture["clients"]["manager"]
+    with SessionLocal.begin() as db:
+        original = db.get(m.PayrollPolicy, first["id"])
+        for version in range(2, 32):
+            db.add(
+                m.PayrollPolicy(
+                    branch_id=original.branch_id,
+                    kind=original.kind,
+                    version=version,
+                    effective_day=original.effective_day,
+                    active=True,
+                    config={},
+                    reference=f"NEW-{version}",
+                    reason="New configuration version",
+                    created_by=original.created_by,
+                    idempotency_key=str(uuid4()),
+                )
+            )
+
+    url = "/api/v1/payroll-policies?kind=allowance"
+    response = owner.get(url)
+    assert response.status_code == 200, response.text
+    assert response.json()["has_more"] is True
+    assert all(row["id"] != first["id"] for row in response.json()["items"])
+    for term in (first["reference"], first["reason"], first["recipients"][0]["name"]):
+        response = owner.get(
+            url, params={"kind": "allowance", "q": term, "active": "false"}
+        )
+        assert response.status_code == 200, response.text
+        history = response.json()
+        assert [row["id"] for row in history["items"]] == [first["id"]]
+        assert history["has_more"] is False
+        assert history["latest"]["version"] == 31
+    empty = owner.get(url, params={"kind": "allowance", "q": "NO-SUCH-POLICY"}).json()
+    assert empty["items"] == []
+    assert empty["latest"]["version"] == 31
