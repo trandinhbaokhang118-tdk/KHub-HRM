@@ -5,7 +5,6 @@ import { useWorkspace } from "../workspace";
 import type { Employee } from "../types";
 import {
   Button,
-  Empty,
   ErrorBox,
   Field,
   Form,
@@ -13,6 +12,8 @@ import {
   Modal,
   PageHeading,
 } from "../components";
+import { PageNavigation } from "../PageNavigation";
+import "./incidents.css";
 import { toISO } from "../time";
 
 type Incident = {
@@ -93,100 +94,127 @@ export function IncidentsPage() {
       {query.isPending ? (
         <Loading />
       ) : query.error ? (
-        <ErrorBox error={query.error} />
-      ) : !query.data.items.length ? (
-        <Empty title="Chưa có hồ sơ sự cố" />
+        <ErrorBox error={query.error} retry={() => query.refetch()} />
       ) : (
-        <div className="card-grid">
-          {query.data.items.map((item) => (
-            <section className="panel" key={item.id}>
-              <h2>{item.title}</h2>
-              <p>
-                {item.name} · {labels[item.status]}
-              </p>
-              <p>{item.description}</p>
-              <p>
-                Ước tính: {money(item.estimated_vnd)} · Xác minh:{" "}
-                {money(item.verified_vnd)}
-              </p>
-              <p>
-                {item.status === "proposed" ? "Đề xuất" : "Số xác nhận"}:{" "}
-                {money(item.agreed_vnd)} · Đã thu: {money(item.collected_vnd)}
-              </p>
-              {!!item.payroll_reserved_vnd && (
-                <p className="muted">
-                  Đã phân bổ vào phiếu khấu trừ lương:{" "}
-                  {money(item.payroll_reserved_vnd)}. Số này không được thu thêm
-                  lần nữa.
-                </p>
+        <div
+          className="sidebar-list-table-scroll"
+          role="region"
+          aria-label="Hồ sơ sự cố"
+          tabIndex={0}
+        >
+          <table className="sidebar-list-table">
+            <thead>
+              <tr>
+                <th>Sự cố</th>
+                <th>Nhân viên</th>
+                <th>Trạng thái</th>
+                <th>Chi tiết và xử lý</th>
+              </tr>
+            </thead>
+            <tbody>
+              {!query.data.items.length && (
+                <tr>
+                  <td colSpan={4} className="sidebar-list-empty">
+                    Chưa có hồ sơ sự cố
+                  </td>
+                </tr>
               )}
-              <div className="actions">
-                {(me.role === "owner"
-                  ? item.status === "reported"
-                    ? ["request_response", "no_liability"]
-                    : item.status === "responded"
-                      ? ["propose", "no_liability"]
-                      : ["awaiting_response", "proposed", "disputed"].includes(
-                            item.status,
-                          )
-                        ? ["no_liability"]
-                        : []
-                  : item.status === "awaiting_response"
-                    ? ["respond"]
-                    : item.status === "proposed"
-                      ? ["accept", "dispute"]
-                      : []
-                ).map((action) => (
-                  <Button
-                    key={action}
-                    onClick={() => setSelected({ item, action })}
-                  >
-                    {actions[action]}
-                  </Button>
-                ))}
-                {me.role === "owner" &&
-                  item.status === "resolved" &&
-                  item.collected_vnd + (item.payroll_reserved_vnd || 0) <
-                    item.agreed_vnd && (
-                    <Button
-                      onClick={() => {
-                        setReceiptKey(crypto.randomUUID());
-                        setSelected({ item, action: "collect" });
-                      }}
-                    >
-                      Ghi nhận đã thu
-                    </Button>
-                  )}
-              </div>
-              <details>
-                <summary>Lịch sử và chứng từ</summary>
-                {item.history.map((e) => (
-                  <p key={e.version}>
-                    {e.version}. {actions[e.action] || e.action}: {e.reason}
-                  </p>
-                ))}
-                {item.receipts.map((r) => (
-                  <p key={r.id}>
-                    {r.reference}: {money(r.amount_vnd)}
-                  </p>
-                ))}
-              </details>
-            </section>
-          ))}
+              {query.data.items.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.title}</td>
+                  <td>{item.name}</td>
+                  <td>{labels[item.status] || item.status}</td>
+                  <td>
+                    <p>{item.description}</p>
+                    <p>
+                      Ước tính: {money(item.estimated_vnd)} · Xác minh:{" "}
+                      {money(item.verified_vnd)}
+                    </p>
+                    <p>
+                      {item.status === "proposed" ? "Đề xuất" : "Số xác nhận"}:{" "}
+                      {money(item.agreed_vnd)} · Đã thu:{" "}
+                      {money(item.collected_vnd)}
+                    </p>
+                    {!!item.payroll_reserved_vnd && (
+                      <p className="muted">
+                        Đã phân bổ vào phiếu khấu trừ lương:{" "}
+                        {money(item.payroll_reserved_vnd)}. Số này không được
+                        thu thêm lần nữa.
+                      </p>
+                    )}
+                    <div className="actions">
+                      {(me.role === "owner"
+                        ? item.status === "reported"
+                          ? ["request_response", "no_liability"]
+                          : item.status === "responded"
+                            ? ["propose", "no_liability"]
+                            : [
+                                  "awaiting_response",
+                                  "proposed",
+                                  "disputed",
+                                ].includes(item.status)
+                              ? ["no_liability"]
+                              : []
+                        : item.status === "awaiting_response"
+                          ? ["respond"]
+                          : item.status === "proposed"
+                            ? ["accept", "dispute"]
+                            : []
+                      ).map((action) => (
+                        <Button
+                          key={action}
+                          onClick={() => setSelected({ item, action })}
+                        >
+                          {actions[action]}
+                        </Button>
+                      ))}
+                      {me.role === "owner" &&
+                        item.status === "resolved" &&
+                        item.collected_vnd + (item.payroll_reserved_vnd || 0) <
+                          item.agreed_vnd && (
+                          <Button
+                            onClick={() => {
+                              setReceiptKey(crypto.randomUUID());
+                              setSelected({ item, action: "collect" });
+                            }}
+                          >
+                            Ghi nhận đã thu
+                          </Button>
+                        )}
+                    </div>
+                    <details>
+                      <summary>Lịch sử và chứng từ</summary>
+                      {item.history.map((e) => (
+                        <p key={e.version}>
+                          {e.version}. {actions[e.action] || e.action}:{" "}
+                          {e.reason}
+                        </p>
+                      ))}
+                      {item.receipts.map((r) => (
+                        <p key={r.id}>
+                          {r.reference}: {money(r.amount_vnd)}
+                        </p>
+                      ))}
+                    </details>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
-      <div className="actions list-pagination">
-        <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-          Trước
-        </Button>
-        <span>Trang {page}</span>
-        <Button
-          disabled={!query.data || page * 20 >= query.data.total}
-          onClick={() => setPage(page + 1)}
-        >
-          Tiếp
-        </Button>
-      </div>
+      <footer
+        className="list-pagination incidents-pagination"
+        aria-label="Phân trang sự cố"
+      >
+        <span>Tổng {query.data?.total || 0}</span>
+        <PageNavigation
+          page={page}
+          pages={Math.max(1, Math.ceil((query.data?.total || 0) / 20))}
+          onChange={setPage}
+          busy={query.isFetching}
+        />
+      </footer>
       {creating && (
         <Modal open title="Ghi nhận sự cố" onClose={() => setCreating(false)}>
           <Form
@@ -233,7 +261,10 @@ export function IncidentsPage() {
               </Button>
             </div>
             {employees.error ? (
-              <ErrorBox error={employees.error} />
+              <ErrorBox
+                error={employees.error}
+                retry={() => employees.refetch()}
+              />
             ) : (
               <Field label="Nhân viên">
                 <select name="employee_id" required>

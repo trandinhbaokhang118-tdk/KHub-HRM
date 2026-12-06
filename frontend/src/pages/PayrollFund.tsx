@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ChevronLeft, Headphones, Home } from "lucide-react";
 import { api } from "../api";
 import { useWorkspace } from "../workspace";
 import { Form, ErrorBox, Loading } from "../components";
 import "./payroll-fund.css";
+import { useConfirmAction, useUnsavedChanges } from "../useConfirmAction";
 export type FundData = {
   scope: "branch" | "company";
   branch_ids: string[];
@@ -17,11 +18,13 @@ export type FundData = {
 export type FundResponse = { data: FundData | null; version: number };
 export function PayrollFundPage() {
   const { me } = useWorkspace();
-  const navigate = useNavigate();
+  const [savedNotice, setSavedNotice] = useState(false);
   const client = useQueryClient();
   const query = useQuery({
     queryKey: ["payroll-fund", me.id],
     queryFn: () => api<FundResponse>("/payroll-policies/fund/configuration"),
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   const branches = useQuery({
     queryKey: ["branches"],
@@ -41,27 +44,36 @@ export function PayrollFundPage() {
       />
     );
   return (
-    <FundEditor
-      key={`${me.id}:${query.data?.version}`}
-      initial={query.data!}
-      branches={branches.data || []}
-      saved={async () => {
-        await client.invalidateQueries({ queryKey: ["payroll-fund"] });
-        navigate("/app");
-      }}
-    />
+    <>
+      {savedNotice && <p role="status">Đã lưu cấu hình quỹ lương.</p>}
+      <FundEditor
+        key={`${me.id}:${query.data?.version}`}
+        initial={query.data!}
+        branches={branches.data || []}
+        changed={() => setSavedNotice(false)}
+        saved={async () => {
+          await client.invalidateQueries({ queryKey: ["payroll-fund"] });
+          setSavedNotice(true);
+        }}
+      />
+    </>
   );
 }
 function FundEditor({
   initial,
   branches,
   saved,
+  changed,
 }: {
   initial: FundResponse;
   branches: { id: string; name: string; active?: boolean }[];
   saved: () => Promise<void>;
+  changed: () => void;
 }) {
   const { me } = useWorkspace();
+  const [dirty, setDirty] = useState(false);
+  const { confirm, confirmation } = useConfirmAction();
+  useUnsavedChanges(dirty, confirm);
   const [scope, setScope] = useState(initial.data?.scope || "branch");
   const [cycle, setCycle] = useState(initial.data?.cycle || "weekly");
   const [selected, setSelected] = useState(
@@ -70,7 +82,14 @@ function FundEditor({
   const active = branches.filter((b) => b.active !== false);
   const [expanded, setExpanded] = useState(false);
   return (
-    <div className="payroll-fund-page">
+    <div
+      className="payroll-fund-page"
+      onChangeCapture={() => {
+        setDirty(true);
+        changed();
+      }}
+    >
+      {confirmation}
       <header>
         <Link to="/app" aria-label="Quay lại">
           <ChevronLeft />
@@ -102,6 +121,7 @@ function FundEditor({
             amount_vnd: Number(form.get("amount")),
             note: String(form.get("note") || ""),
           });
+          setDirty(false);
           await saved();
         }}
       >

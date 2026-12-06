@@ -20,6 +20,7 @@ import { readCompanyWifi, type NativeWifi } from "../native-wifi";
 import { useWorkspace } from "../workspace";
 import { Button, ErrorBox, Form, Loading, Modal } from "../components";
 import "./attendance-wifi.css";
+import { useConfirmAction, useUnsavedChanges } from "../useConfirmAction";
 
 type WifiSetup = {
   branch_id: string;
@@ -177,15 +178,9 @@ export function AttendanceWifiPage() {
   const [selected, setSelected] = useState(me.branch.id);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  const { confirm, confirmation } = useConfirmAction();
+  const [help, setHelp] = useState(false);
+  useUnsavedChanges(dirty, confirm, busy);
   const branches = useQuery({
     queryKey: ["branches"],
     queryFn: () =>
@@ -200,6 +195,19 @@ export function AttendanceWifiPage() {
     );
   return (
     <div className="attendance-wifi-page">
+      {confirmation}
+      <Modal
+        open={help}
+        title="Hướng dẫn WiFi"
+        onClose={() => setHelp(false)}
+        description={null}
+      >
+        <p>
+          Kết nối WiFi của cơ sở, lấy thông tin mạng trên ứng dụng hoặc nhập thủ
+          công trên trình duyệt, kiểm tra rồi lưu cấu hình.
+        </p>
+        <Button onClick={() => setHelp(false)}>Đã hiểu</Button>
+      </Modal>
       <header className="wifi-page-heading">
         <Link
           to={
@@ -209,12 +217,7 @@ export function AttendanceWifiPage() {
           }
           aria-label="Quay lại Cài đặt"
           onClick={(e) => {
-            if (
-              busy ||
-              (dirty &&
-                !window.confirm("Bỏ thay đổi WiFi chưa lưu và quay lại?"))
-            )
-              e.preventDefault();
+            if (busy) e.preventDefault();
           }}
         >
           <ArrowLeft size={22} />
@@ -226,11 +229,7 @@ export function AttendanceWifiPage() {
             <button
               type="button"
               aria-label="Hướng dẫn WiFi"
-              onClick={() =>
-                window.alert(
-                  "Kết nối WiFi của cơ sở, lấy thông tin mạng và lưu cấu hình.",
-                )
-              }
+              onClick={() => setHelp(true)}
             >
               <Headphones size={22} />
             </button>
@@ -248,14 +247,15 @@ export function AttendanceWifiPage() {
           <select
             aria-label="Chi nhánh cấu hình WiFi"
             value={selected}
-            onChange={(e) => {
+            onChange={async (e) => {
+              const next = e.target.value;
               if (
                 dirty &&
-                !window.confirm("Bỏ thay đổi WiFi chưa lưu và đổi chi nhánh?")
+                !(await confirm("Bỏ thay đổi WiFi chưa lưu và đổi chi nhánh?"))
               )
                 return;
               setDirty(false);
-              setSelected(e.target.value);
+              setSelected(next);
             }}
             disabled={!branches.data || busy}
           >
@@ -307,6 +307,7 @@ function WifiForm({
     refetchOnWindowFocus: false,
   });
   const [autoInfo, setAutoInfo] = useState(false);
+  const { confirm, confirmation } = useConfirmAction();
   const [capturing, setCapturing] = useState(false);
   const native = Capacitor.isNativePlatform();
   const [captured, setCaptured] = useState<NativeWifi | null>(null);
@@ -321,6 +322,7 @@ function WifiForm({
   if (!query.data) return null;
   return (
     <>
+      {confirmation}
       <div className="wifi-information">
         <Info size={23} />
         <p>
@@ -408,7 +410,7 @@ function WifiForm({
           variant="ghost"
           disabled={reloading}
           onClick={async () => {
-            if (!window.confirm("Tải lại và bỏ thay đổi WiFi chưa lưu?"))
+            if (!(await confirm("Tải lại và bỏ thay đổi WiFi chưa lưu?")))
               return;
             setReloading(true);
             setReloadError(null);

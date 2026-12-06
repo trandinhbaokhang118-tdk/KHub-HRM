@@ -2470,3 +2470,17 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 06/12 kiểm tra trước khi push: runner PostgreSQL dừng trước pytest tại cổng native 55432 với ConnectionTimeout. Docker engine đã chạy và DB container accepting connections nội bộ nhưng không publish cổng ra host. Đối chiếu cluster native và dùng start-db.ps1 với dữ liệu hiện có trước khi thử lại. Xem ERR-125 và ERR-001.
 06/12 ERR-125: start-db.ps1 hết thời gian chờ nhưng tiến trình vẫn chạy phục hồi. Log xác nhận redo và checkpoint hoàn tất, pg_isready 55432 nhận kết nối. Dùng database kiểm thử mới, không khởi động lại hay sửa dữ liệu hiện có.
 06/12 kiểm tra trước push: script verify-privacy.mjs còn kỳ vọng checkbox ở đăng nhập và vào thẳng form đăng ký. Đồng bộ fixture theo hành vi mới, kiểm tra hủy/xác nhận Google và chọn Tạo công ty mới trước khi kiểm tra đăng ký. Edge 1440/390 px exit 0. Git diff thường xem CRLF là trailing whitespace ở script; diff với cr-at-eol exit 0 (ERR-088).
+
+## ERR-159 Sự cố thiếu thao tác thử lại khi tải lỗi —06/12/2026
+- Trạng thái: xác nhận qua source, chưa sửa/chưa tái hiện browser.
+- Bằng chứng: Incidents.tsx:96 và nhánh employees.error truyền ErrorBox không có retry; components.tsx chỉ render nút Thử lại khi có prop này.
+- Nguyên nhân xác nhận: thiếu callback refetch ở hai call site. Hướng sửa: nối refetch đúng query, kiểm tra lỗi mạng rồi thử lại ở danh sách và modal. Chưa chạy runtime.
+- Tránh lặp: rà loading/error/recovery cùng luồng chính.
+
+### ERR-017 tái diễn —06/12/2026, rà UI
+Đọc nhầm sidebar-list.css không tồn tại; rg inventory xác nhận sidebar-lists.css và đọc lại thành công. Apply_patch docs lượt đầu không khớp heading STATUS; không thay đổi file từ patch thất bại, đã ghi bổ sung bằng Add-Content. Tránh đoán tên file/anchor chưa đọc.
+- 06/12/2026 ERR-092 tái diễn: script Python sửa Incidents dùng path frontend/src từ cwd frontend nên FileNotFoundError, chưa sửa sản phẩm từ script đó. Chạy lại tại root thành công; Prettier dùng cwd frontend. Không suy exit tổng PowerShell thành pass khi command trước lỗi.
+- 06/12/2026 ERR-017: tra nhầm payroll-links.ts không tồn tại, inventory tìm payroll-policy-links.ts; sửa script browser dùng read_text mặc định cp1252 gây UnicodeDecodeError, đã chuyển UTF-8. Không thay file khi decode thất bại; dừng lượt verifier để cập nhật script trước chạy lại.
+- 06/12/2026 ERR-156 tái diễn trong lượt sửa logic UI: ảnh fixture cho thấy PageNavigation Sự cố chưa có wrapper list-pagination nên nút mất style và footer cũ còn hiện. Đã bọc footer chung và thêm tổng bản ghi; cần rerun fixture sau sửa. Không dùng typecheck làm chứng nhận giao diện.
+- ERR-159: đã nối refetch ở hai ErrorBox, fixture Edge xác nhận lỗi 503 → bấm Thử lại → tải được danh sách và lựa chọn nhân viên. Verifier scripts/verify-ui-consistency.mjs; kết quả .run/ui-consistency/results.json. ERR-156: thêm khoảng trống tránh widget trên desktop và vùng bấm 44px mobile cho phân trang Sự cố; kiểm tra chuyển trang đang chạy lại sau patch cuối.
+- ERR-156 xác nhận cuối: verifier chuyển Trang cuối/Trang đầu thành công cả1440/390px không force-click; ảnh desktop đã chừa vùng trợ lý nổi, mobile nút44px. ERR-159 đã xử lý theo fixture API giả lập, không tuyên bố backend/UAT thật.

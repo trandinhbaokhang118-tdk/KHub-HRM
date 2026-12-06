@@ -29,6 +29,7 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
   );
   const [draftMonth, setDraftMonth] = useState(month);
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [page, setPage] = useState(1);
   const query = useQuery({
     queryKey: ["hr-reports", kind, month],
@@ -59,7 +60,7 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
       Object.values(row).some((value) =>
         String(value ?? "")
           .toLocaleLowerCase("vi")
-          .includes(search.trim().toLocaleLowerCase("vi")),
+          .includes(appliedSearch.toLocaleLowerCase("vi")),
       ),
     ) || [];
   const visible = filtered.slice((page - 1) * 30, page * 30);
@@ -102,11 +103,20 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
             }
             onClick={download}
           >
-            Xuất CSV
+            Xuất CSV kết quả đã lọc
           </Button>
         }
       />
-      <section className="panel padded report-filter-bar">
+      <form
+        className="panel padded report-filter-bar"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!draftMonth) return;
+          setMonth(draftMonth);
+          setAppliedSearch(search.trim());
+          setPage(1);
+        }}
+      >
         <Field label="Tháng báo cáo">
           <input
             type="month"
@@ -115,14 +125,8 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
             onChange={(e) => setDraftMonth(e.target.value)}
           />
         </Field>
-        <Button
-          disabled={!draftMonth}
-          onClick={() => {
-            setMonth(draftMonth);
-            setPage(1);
-          }}
-        >
-          Lọc tháng
+        <Button disabled={!draftMonth} type="submit">
+          Lọc
         </Button>
         <Field label="Tìm trong kết quả báo cáo">
           <input
@@ -130,7 +134,6 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setPage(1);
             }}
           />
         </Field>
@@ -141,6 +144,7 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
             setMonth(current);
             setDraftMonth(current);
             setSearch("");
+            setAppliedSearch("");
             setPage(1);
           }}
         >
@@ -153,7 +157,7 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
         >
           Tải lại báo cáo
         </Button>
-      </section>
+      </form>
       {query.isLoading ? (
         <Loading variant="report" />
       ) : query.error ? (
