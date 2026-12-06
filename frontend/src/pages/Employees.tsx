@@ -1,3 +1,4 @@
+import { EmployeeTerminationDialog } from "./EmployeeTerminationDialog";
 import { Link } from "react-router-dom";
 import { useRef, useState } from "react";
 import { EmployeeActions } from "./EmployeeActions";
@@ -66,8 +67,6 @@ function LegacyEmployeesPage({
   const [skill, setSkill] = useState("");
   const editingDialog = useRef(0);
   const [editingGeneration, setEditingGeneration] = useState(0);
-  const archiveDialog = useRef(0);
-  const [archiveGeneration, setArchiveGeneration] = useState(0);
   const [q, setQ] = useState(""),
     [page, setPage] = useState(1),
     [editing, setEditing] = useState<Employee | null | undefined>(undefined),
@@ -82,12 +81,9 @@ function LegacyEmployeesPage({
     setEditing(undefined);
   }
   function openArchive(employee: Employee) {
-    archiveDialog.current += 1;
-    setArchiveGeneration(archiveDialog.current);
     setArchive(employee);
   }
   function closeArchive() {
-    archiveDialog.current += 1;
     setArchive(null);
   }
   const query = useQuery({
@@ -669,33 +665,13 @@ function LegacyEmployeesPage({
           </Form>
         )}
       </Modal>
-      <Modal
-        open={!!archive}
-        onClose={closeArchive}
-        title="Lưu trữ nhân viên"
-        description="Hồ sơ và lịch sử được giữ lại. Nhân viên có lịch công bố cần được thay thế trước."
-      >
-        {archive && (
-          <Form
-            key={archiveGeneration}
-            label="Xác nhận lưu trữ"
-            onSubmit={async () => {
-              const generation = archiveGeneration;
-              await api(
-                "/employees/" + archive.id + "?version=" + archive.version,
-                "DELETE",
-              );
-              await refresh();
-              if (archiveDialog.current === generation) closeArchive();
-            }}
-          >
-            <p>
-              Lưu trữ <strong>{archive.name}</strong> và khóa tài khoản liên
-              kết?
-            </p>
-          </Form>
-        )}
-      </Modal>
+      {archive && (
+        <EmployeeTerminationDialog
+          employee={archive}
+          onClose={closeArchive}
+          onSaved={refresh}
+        />
+      )}
     </>
   );
 }

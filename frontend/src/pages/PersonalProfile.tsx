@@ -1,3 +1,4 @@
+import { EmployeeTerminationDialog } from "./EmployeeTerminationDialog";
 import { IdentityEditor } from "./IdentityEditor";
 import { EmployeeRecordForm } from "./EmployeeRecordForm";
 import { useState, createContext, useContext, type ReactNode } from "react";
@@ -16,7 +17,7 @@ import {
   Plus,
   ArrowLeft,
 } from "lucide-react";
-import { Avatar, ErrorBox, Loading, Button, Form, Modal } from "../components";
+import { Avatar, ErrorBox, Loading, Button, Modal } from "../components";
 import { useWorkspace } from "../workspace";
 import { api } from "../api";
 import "./personal-profile.css";
@@ -641,33 +642,16 @@ export function PersonalProfilePage({
             onSaved={refreshProfile}
           />
         )}
-        {terminating && employeeId && (
-          <Modal
-            open
-            title="Cho nhân viên nghỉ việc"
+        {terminating && employeeId && data && (
+          <EmployeeTerminationDialog
+            employee={{
+              id: employeeId,
+              name: displayedName,
+              version: data.version,
+            }}
             onClose={() => setTerminating(false)}
-          >
-            <Form
-              label="Xác nhận nghỉ việc"
-              onSubmit={async () => {
-                await api(
-                  `/employees/${employeeId}?version=${data?.version}`,
-                  "DELETE",
-                );
-                setTerminating(false);
-                await refreshProfile();
-              }}
-            >
-              <p>
-                Ngừng sử dụng hồ sơ {displayedName}. Các tham chiếu lịch sử được
-                giữ lại; hệ thống kiểm tra các lịch đang liên quan trước khi
-                thực hiện.
-              </p>
-              <label>
-                <input type="checkbox" required /> Tôi xác nhận thao tác này.
-              </label>
-            </Form>
-          </Modal>
+            onSaved={refreshProfile}
+          />
         )}
         {branchNotice && (
           <Modal

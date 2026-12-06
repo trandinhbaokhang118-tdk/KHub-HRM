@@ -1,21 +1,14 @@
 import { TaskRuleEditor as RuleEditor } from "./TaskRuleEditor";
 import "./task-rules.css";
 import { useState } from "react";
-import { Pencil, History, Play } from "lucide-react";
+import { Pencil, History, Play, Plus, RotateCcw, Search } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TaskOccurrence, TaskRule } from "../types";
 import { api } from "../api";
-import {
-  Badge,
-  Button,
-  Empty,
-  ErrorBox,
-  Form,
-  Loading,
-  Modal,
-  PageHeading,
-} from "../components";
+import { Button, Empty, ErrorBox, Form, Loading, Modal } from "../components";
+import { PageNavigation } from "../PageNavigation";
 import { clock, date } from "../time";
+import { useWorkspace } from "../workspace";
 
 const weekdays = [
   "Thứ hai",
@@ -31,15 +24,34 @@ const fullDate = (value: string) =>
 
 export function TaskRulesPage() {
   const client = useQueryClient();
+  const { me } = useWorkspace();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [editing, setEditing] = useState<TaskRule | null | undefined>();
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [running, setRunning] = useState<TaskRule | null>(null);
   const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filtered, setFiltered] = useState("");
+  const [priority, setPriority] = useState("");
+  const [filteredPriority, setFilteredPriority] = useState("");
   const query = useQuery({
-    queryKey: ["task-rules", page],
-    queryFn: () =>
-      api<{ items: TaskRule[]; total: number }>(`/task-rules?page=${page}`),
+    queryKey: ["task-rules", me.id, me.branch.id],
+    queryFn: async ({ signal }) => {
+      const listPage = (number: number) =>
+        api<{ items: TaskRule[]; total: number }>(`/task-rules?page=${number}`);
+      const first = await listPage(1);
+      const rules = new Map(first.items.map((item) => [item.id, item]));
+      for (
+        let number = 2;
+        !signal.aborted && number <= Math.ceil(first.total / 30);
+        number++
+      ) {
+        const result = await listPage(number);
+        result.items.forEach((item) => rules.set(item.id, item));
+      }
+      return [...rules.values()];
+    },
     refetchInterval: 15000,
   });
   const history = useQuery({
@@ -57,21 +69,73 @@ export function TaskRulesPage() {
           "notifications",
         ].includes(String(entry.queryKey[0])),
     });
+  const matching = (query.data ?? []).filter(
+    (item) =>
+      (!filteredPriority || filteredPriority === "medium") &&
+      item.title.toLocaleLowerCase("vi").includes(filtered),
+  );
+  const pages = Math.max(1, Math.ceil(matching.length / pageSize));
+  const currentPage = Math.min(page, pages);
+  const offset = (currentPage - 1) * pageSize;
+  const visibleItems = matching.slice(offset, offset + pageSize);
   return (
-    <div className="task-rules-page">
-      <PageHeading
-        eyebrow="CÔNG VIỆC"
-        title="Giao việc tự động"
-        description="Đặt người nhận, ngày và giờ để tạo việc lặp. Theo dõi kết quả từng lượt; quy tắc tạm dừng khi quyền hoặc người nhận không còn hợp lệ."
-        action={<Button onClick={() => setEditing(null)}>Thêm quy tắc</Button>}
-      />
-      <Button
-        variant="secondary"
-        disabled={query.isFetching}
-        onClick={() => query.refetch()}
-      >
-        Tải lại quy tắc
-      </Button>
+    <div className="task-rules-page sidebar-list-page">
+      <h1 className="sr-only">Giao việc tự động</h1>
+      <div className="task-rules-toolbar">
+        <form
+          className="task-rules-filters"
+          aria-label="Lọc cấu hình giao việc"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setFiltered(search.trim().toLocaleLowerCase("vi"));
+            setFilteredPriority(priority);
+            setPage(1);
+          }}
+        >
+          <select aria-label="Cơ sở" value={me.branch.id} disabled>
+            <option value={me.branch.id}>{me.branch.name}</option>
+          </select>
+          <select
+            aria-label="Độ ưu tiên"
+            value={priority}
+            onChange={(event) => setPriority(event.target.value)}
+          >
+            <option value="">Tất cả độ ưu tiên</option>
+            <option value="medium">Trung bình</option>
+          </select>
+          <div className="task-rules-search">
+            <Search size={17} aria-hidden="true" />
+            <input
+              aria-label="Tìm kiếm theo tên"
+              placeholder="Tìm kiếm theo tên"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+          <Button className="task-rules-filter" type="submit">
+            Lọc
+          </Button>
+          <Button
+            className="task-rules-reset"
+            variant="secondary"
+            aria-label="Đặt lại bộ lọc"
+            title="Đặt lại bộ lọc"
+            onClick={() => {
+              setSearch("");
+              setFiltered("");
+              setPriority("");
+              setFilteredPriority("");
+              setPage(1);
+              void query.refetch();
+            }}
+          >
+            <RotateCcw size={17} />
+          </Button>
+        </form>
+        <Button className="task-rules-add" onClick={() => setEditing(null)}>
+          <Plus size={18} /> Thêm mới
+        </Button>
+      </div>
       {query.isLoading ? (
         <Loading variant="list" label="Đang tải quy tắc giao việc…" />
       ) : query.error ? (
@@ -88,12 +152,11 @@ export function TaskRulesPage() {
               <tr>
                 {[
                   "#",
-                  "Quy tắc",
-                  "Nhân viên",
-                  "Lịch lặp",
-                  "Lượt kế tiếp",
-                  "Trạng thái",
-                  "Kết quả gần nhất",
+                  "Tên cấu hình",
+                  "Danh sách công việc",
+                  "Giao việc theo",
+                  "Chu kỳ",
+                  "Độ ưu tiên",
                   "Thao tác",
                 ].map((label) => (
                   <th key={label}>{label}</th>
@@ -101,35 +164,44 @@ export function TaskRulesPage() {
               </tr>
             </thead>
             <tbody>
-              {!query.data?.items.length && (
+              {!visibleItems.length && (
                 <tr>
-                  <td colSpan={8} className="sidebar-list-empty">
-                    Chưa có quy tắc giao việc
+                  <td colSpan={7} className="sidebar-list-empty">
+                    {filtered
+                      ? "Không tìm thấy cấu hình phù hợp"
+                      : "Chưa có dữ liệu"}
                   </td>
                 </tr>
               )}
-              {query.data?.items.map((item, index) => (
+              {visibleItems.map((item, index) => (
                 <tr key={item.id}>
-                  <td>{(page - 1) * 30 + index + 1}</td>
+                  <td>{offset + index + 1}</td>
                   <td>
                     <strong>{item.title}</strong>
+                    <small>{item.active ? "Đang bật" : "Tạm dừng"}</small>
+                    {item.last_result && <small>{item.last_result}</small>}
                   </td>
-                  <td>{item.name}</td>
+                  <td>{item.checklist.join(", ")}</td>
                   <td>
-                    {item.weekdays.map((day) => weekdays[day]).join(", ")}
-                    <br />
-                    {item.run_time}
-                  </td>
-                  <td>
-                    {fullDate(item.next_run_at)} {clock(item.next_run_at)}
-                    <small>Hạn sau {item.due_minutes} phút</small>
+                    Nhân viên<small>{item.name}</small>
                   </td>
                   <td>
-                    <Badge tone={item.active ? "green" : ""}>
-                      {item.active ? "Đang bật" : "Tạm dừng"}
-                    </Badge>
+                    {item.weekdays.length === 7
+                      ? "Hằng ngày"
+                      : item.weekdays.map((day) => weekdays[day]).join(", ")}
+                    <small>
+                      {item.run_time} · Hạn sau {item.due_minutes} phút
+                    </small>
+                    {item.active && (
+                      <small>
+                        Lượt tới {fullDate(item.next_run_at)}{" "}
+                        {clock(item.next_run_at)}
+                      </small>
+                    )}
                   </td>
-                  <td>{item.last_result || "Chưa chạy lần nào"}</td>
+                  <td>
+                    <span className="task-rules-priority">Trung bình</span>
+                  </td>
                   <td>
                     <div className="branch-card-actions">
                       <Button
@@ -165,24 +237,28 @@ export function TaskRulesPage() {
           </table>
         </div>
       )}
-      {query.data && query.data.total > 30 && (
-        <div className="pagination list-pagination">
-          <Button
-            variant="secondary"
-            disabled={page === 1 || query.isFetching}
-            onClick={() => setPage(page - 1)}
+      {query.data && !query.error && (
+        <footer
+          className="task-rules-pagination list-pagination"
+          aria-label="Phân trang cấu hình"
+        >
+          <select
+            aria-label="Số cấu hình mỗi trang"
+            value={pageSize}
+            onChange={(event) => {
+              setPageSize(Number(event.target.value));
+              setPage(1);
+            }}
           >
-            Trước
-          </Button>
-          <span>Trang {page}</span>
-          <Button
-            variant="secondary"
-            disabled={page * 30 >= query.data.total || query.isFetching}
-            onClick={() => setPage(page + 1)}
-          >
-            Sau
-          </Button>
-        </div>
+            {[10, 20, 50, 100].map((size) => (
+              <option key={size} value={size}>
+                {size} / trang
+              </option>
+            ))}
+          </select>
+          <span>Tổng {matching.length}</span>
+          <PageNavigation page={currentPage} pages={pages} onChange={setPage} />
+        </footer>
       )}
       <Modal
         open={editing !== undefined}
@@ -191,7 +267,12 @@ export function TaskRulesPage() {
         }}
         className="task-rule-editor-modal"
         hideHeader
-        title={editing ? "Sửa quy tắc giao việc" : "Thêm quy tắc giao việc"}
+        description={null}
+        title={
+          editing
+            ? "Sửa cấu hình giao việc tự động"
+            : "Thêm cấu hình giao việc tự động"
+        }
         wide
       >
         {editing !== undefined && (

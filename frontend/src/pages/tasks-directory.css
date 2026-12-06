@@ -288,10 +288,70 @@
   text-align: center;
   font-size: 14px;
 }
-.td-caption {
-  color: #778598;
-  font-size: 12px;
-  margin-top: 15px;
+.td-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 80px 12px 0;
+}
+.td-pagination > select {
+  width: 120px;
+}
+.task-directory .td-blue {
+  background: #0868ab;
+  color: white;
+}
+.task-directory .td-blue:hover {
+  background: #07518b;
+}
+.task-directory .td-reset:hover {
+  background: #606477;
+}
+.task-directory .td-views button[aria-pressed="true"] {
+  background: #0868ab;
+  color: white;
+}
+.task-directory .td-views button:hover:not([aria-pressed="true"]),
+.task-directory .td-advanced-toggle:hover {
+  background: #eaf4ff;
+  color: #0868ab;
+}
+.main-content:has(.task-directory) > .app-footer {
+  display: none;
+}
+@media (min-width: 701px) {
+  .main-content:has(.task-directory) > .route-scene {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 110px);
+  }
+  .task-directory {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .task-directory > .td-pagination {
+    margin-top: auto;
+    padding-right: 80px;
+  }
+  .task-directory > .td-table-scroll {
+    flex: 1 0 auto;
+  }
+}
+@media (max-width: 700px) {
+  .task-directory {
+    padding-bottom: 140px;
+  }
+  .td-pagination {
+    justify-content: flex-start;
+    padding-right: 0;
+  }
+  .td-pagination .page-navigation > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 .td-cancelled {
   margin-top: 14px;

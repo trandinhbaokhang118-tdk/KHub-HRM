@@ -133,8 +133,8 @@ export function PrivacyPolicyContent() {
                 </td>
                 <td>Xác minh chấm công theo chính sách đã thông báo riêng.</td>
                 <td>
-                  Không được coi checkbox đăng nhập là chấp thuận xử lý sinh
-                  trắc học hoặc theo dõi vị trí cho mọi mục đích.
+                  Không được coi xác nhận chính sách tài khoản là chấp thuận xử
+                  lý sinh trắc học hoặc theo dõi vị trí cho mọi mục đích.
                 </td>
               </tr>
               <tr>
@@ -157,10 +157,10 @@ export function PrivacyPolicyContent() {
         <h2>3. Xác nhận và lựa chọn</h2>
         <p>
           Checkbox mặc định chưa được chọn. Bạn có thể đọc chính sách trong tab
-          mới trước khi quyết định tiếp tục. Khi đăng nhập hoặc đăng ký, xác
-          nhận chỉ gắn với việc xử lý cần thiết cho tài khoản. Trước thao tác
-          gửi email, xác nhận áp dụng cho thư dịch vụ và người nhận của thao tác
-          đó.
+          mới trước khi quyết định tiếp tục. Khi đăng ký hoặc tiếp tục với
+          Google có thể tạo tài khoản, xác nhận chỉ gắn với việc xử lý cần thiết
+          cho tài khoản. Trước thao tác gửi email, xác nhận áp dụng cho thư dịch
+          vụ và người nhận của thao tác đó.
         </p>
         <p>
           Xác nhận đã đọc chính sách không thay thế căn cứ xử lý hợp pháp cho

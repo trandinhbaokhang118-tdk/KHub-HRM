@@ -3,7 +3,7 @@ from sqlalchemy import select, func
 from backend.app.main import app
 from backend.app.db import SessionLocal
 from backend.app.models import PrivacyAcknowledgement
-from backend.app.privacy import POLICY_VERSION, purpose
+from backend.app.privacy import purpose
 from conftest import PASSWORD
 
 
@@ -20,14 +20,6 @@ def test_missing_old_and_false_ack_block_before_auth_or_email(fixture, monkeypat
     with TestClient(app) as client:
         for header in [None, "false", "2025-01-01", "true"]:
             headers = {"X-Privacy-Acknowledgement": header} if header else {}
-            assert (
-                client.post(
-                    "/api/v1/auth/login",
-                    json={"login": "manager", "password": PASSWORD},
-                    headers=headers,
-                ).status_code
-                == 428
-            )
             assert (
                 client.post(
                     "/api/v1/auth/register-owner",
@@ -51,35 +43,22 @@ def test_missing_old_and_false_ack_block_before_auth_or_email(fixture, monkeypat
     assert not calls
 
 
-def test_receipt_same_transaction_login_and_failure(fixture):
+def test_existing_account_login_needs_no_new_acknowledgement(fixture):
     before = count()
     with TestClient(app) as client:
-        headers = {"X-Privacy-Acknowledgement": POLICY_VERSION}
         failed = client.post(
             "/api/v1/auth/login",
             json={"login": "alice", "password": "wrong"},
-            headers=headers,
         )
-        assert failed.status_code == 401 and count() == before
+        assert failed.status_code == 401
         response = client.post(
             "/api/v1/auth/login",
             json={"login": "alice", "password": PASSWORD},
-            headers=headers,
         )
-        assert response.status_code == 200, response.text
-        assert response.headers.get("X-Privacy-Receipt")
-        assert count() == before + 1
-        with SessionLocal() as db:
-            row = db.get(PrivacyAcknowledgement, response.headers["X-Privacy-Receipt"])
-            assert (
-                row.policy_version == POLICY_VERSION and row.purpose == "authentication"
-            )
-            assert set(row.__table__.columns.keys()) == {
-                "id",
-                "created_at",
-                "purpose",
-                "policy_version",
-            }
+        assert response.status_code == 200
+        assert "X-Privacy-Receipt" not in response.headers
+        assert count() == before
+    assert purpose("/api/v1/auth/google/mfa", "POST") is None
 
 
 def test_email_endpoints_ack_and_read_only_exempt(fixture):

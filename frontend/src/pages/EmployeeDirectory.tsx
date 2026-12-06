@@ -1,3 +1,4 @@
+import { EmployeeTerminationDialog } from "./EmployeeTerminationDialog";
 import { DateInput } from "../DateInput";
 import { PersonalProfilePage } from "./PersonalProfile";
 import { PageNavigation } from "../PageNavigation";
@@ -14,7 +15,7 @@ import {
 } from "lucide-react";
 import { EmployeeActions, EmployeeDevices } from "./EmployeeActions";
 import { api, setActiveBranch } from "../api";
-import { Avatar, Button, ErrorBox, Form, Loading, Modal } from "../components";
+import { Avatar, Button, ErrorBox, Loading, Modal } from "../components";
 import { useWorkspace } from "../workspace";
 import type { Employee } from "../types";
 import type { BranchOption } from "./Branches";
@@ -544,28 +545,11 @@ export function EmployeeDirectory({
         />
       )}
       {archiving && (
-        <Modal
-          open
-          title="Lưu trữ nhân viên"
+        <EmployeeTerminationDialog
+          employee={archiving}
           onClose={() => setArchiving(null)}
-        >
-          <Form
-            label="Xác nhận lưu trữ"
-            onSubmit={async () => {
-              await api(
-                `/employees/${archiving.id}?version=${archiving.version}`,
-                "DELETE",
-              );
-              setArchiving(null);
-              await refresh();
-            }}
-          >
-            <p>
-              Lưu trữ {archiving.name}? Hồ sơ và lịch sử được giữ. Backend kiểm
-              tra lại lịch công bố trước khi thực hiện.
-            </p>
-          </Form>
-        </Modal>
+          onSaved={refresh}
+        />
       )}
     </div>
   );

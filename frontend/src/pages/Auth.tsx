@@ -327,7 +327,9 @@ export function AuthPage({
         true,
         undefined,
         undefined,
-        PRIVACY_VERSION,
+        path === "/auth/login" || path === "/auth/google/mfa"
+          ? undefined
+          : PRIVACY_VERSION,
       );
       if (companyDraft?.companyFlow === true) stageCompanyInvitation("");
       setToken(result.access_token);
@@ -486,9 +488,9 @@ export function AuthPage({
           )}
           {mode === "login" &&
             (mfaRequired ? (
-              <AccountForm
-                privacyAccepted={policyAccepted}
-                onPrivacyChange={setPolicyAccepted}
+              <Form
+                pendingLabel={t("Đang xử lý…")}
+                formatError={(error) => accountError(error, locale)}
                 key="mfa"
                 label={t("Xác nhận")}
                 onSubmit={(f) => {
@@ -523,11 +525,11 @@ export function AuthPage({
                 >
                   {t("Quay lại đăng nhập")}
                 </button>
-              </AccountForm>
+              </Form>
             ) : (
-              <AccountForm
-                privacyAccepted={policyAccepted}
-                onPrivacyChange={setPolicyAccepted}
+              <Form
+                pendingLabel={t("Đang xử lý…")}
+                formatError={(error) => accountError(error, locale)}
                 key="password"
                 label={t("Đăng nhập")}
                 onSubmit={(f) =>
@@ -543,7 +545,7 @@ export function AuthPage({
                 <Link className="portal-forgot" to={route("/forgot-password")}>
                   {t("Quên mật khẩu?")}
                 </Link>
-              </AccountForm>
+              </Form>
             ))}
           {mode === "register" &&
             emailVerification &&
@@ -597,7 +599,7 @@ export function AuthPage({
                   name="login"
                   type="email"
                   autoComplete="username"
-                  placeholder={t("Nhập email")}
+                  placeholder={t("Nhập email" as AuthMessage)}
                   minLength={3}
                   maxLength={120}
                   pattern="[A-Za-z0-9._@+\-]+"
@@ -639,12 +641,27 @@ export function AuthPage({
               <button
                 type="button"
                 className="portal-google-button"
-                disabled={!policyAccepted}
-                aria-disabled={!googleAvailable || !policyAccepted}
+                disabled={mode === "register" && !policyAccepted}
+                aria-disabled={
+                  !googleAvailable || (mode === "register" && !policyAccepted)
+                }
                 aria-describedby="google-status"
                 onClick={async () => {
                   setGoogleNotice(true);
-                  if (!policyAccepted || !googleAvailable || inFlight.current)
+                  if (
+                    !googleAvailable ||
+                    inFlight.current ||
+                    (mode === "register" && !policyAccepted)
+                  )
+                    return;
+                  if (
+                    mode === "login" &&
+                    !window.confirm(
+                      locale === "vi"
+                        ? "Google có thể tạo tài khoản mới. Bạn đã đọc và đồng ý với Chính sách bảo mật chưa?"
+                        : "Google may create a new account. Have you read and agreed to the Privacy Policy?",
+                    )
+                  )
                     return;
                   inFlight.current = true;
                   setGoogleError("");

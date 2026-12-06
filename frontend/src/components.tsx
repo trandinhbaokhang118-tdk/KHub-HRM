@@ -2,6 +2,7 @@ import {
   type ReactNode,
   type ReactElement,
   type FormEvent,
+  type RefObject,
   useState,
   useRef,
   useId,
@@ -126,6 +127,7 @@ export function Modal({
   hideHeader = false,
   overlayClassName = "",
   focusContainerOnOpen = false,
+  initialFocusRef,
   dismissible = true,
 }: {
   open: boolean;
@@ -139,6 +141,7 @@ export function Modal({
   hideHeader?: boolean;
   overlayClassName?: string;
   focusContainerOnOpen?: boolean;
+  initialFocusRef?: RefObject<HTMLElement | null>;
   dismissible?: boolean;
 }) {
   const openingElement = useRef<HTMLElement | null>(null);
@@ -174,7 +177,10 @@ export function Modal({
               document.activeElement instanceof HTMLElement
                 ? document.activeElement
                 : null;
-            if (focusContainerOnOpen) {
+            if (initialFocusRef?.current) {
+              event.preventDefault();
+              initialFocusRef.current.focus({ preventScroll: true });
+            } else if (focusContainerOnOpen) {
               event.preventDefault();
               contentRef.current?.focus({ preventScroll: true });
             }

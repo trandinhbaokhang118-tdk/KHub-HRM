@@ -1,20 +1,208 @@
-import { createRequire } from 'node:module';import fs from 'node:fs/promises';
-const require=createRequire(new URL('../frontend/package.json',import.meta.url));const {chromium,expect}=require('@playwright/test');
-const dir='docs/verification/automatic-task-editor-2026-12-02';await fs.mkdir(dir,{recursive:true});const browser=await chromium.launch({channel:'msedge',headless:true});const results=[];
-try{for(const kind of ['owner'])for(const width of [360,390,1440]){const page=await browser.newPage({viewport:{width,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));const calls=[];
-await page.route('**/api/**',async route=>{const path=new URL(route.request().url()).pathname.replace('/api/v1','');calls.push(path);let body=[];
-if(path==='/auth/refresh')body={access_token:'fixture'};
-else if(path==='/me')body={id:kind,name:'Test Account',login:'account@example.test',role:kind==='owner'?'owner':'employee',can_manage_branch:kind!=='employee',employee_id:kind==='owner'?null:'emp',mfa_enabled:true,mfa_verified:true,branch:{id:'b',name:'Test Branch',revision:1}};
-else if(path==='/task-rules')body=route.request().method()==='POST'?{id:'rule1'}:{items:[],total:0};
-else if(path==='/employees')body={items:[{id:'emp1',name:'Test Employee',code:'E01',active:true}],total:1};
-else if(path==='/approvals')body={items:[],total:0,counts:{},category_counts:{}};
-else if(path==='/account/profile')body={personal:{},version:0};
-else if(path==='/account/profile-history')body={items:[],total:0};
-else if(path==='/mobile/own-profile')body={name:'Test Account',code:'TEST',position:'Test',personal:{}};
-await route.fulfill({json:body});});
-await page.goto('http://localhost:5173/tasks/automatic');await page.getByRole('button',{name:'Thêm quy tắc',exact:true}).click();const editor=page.locator('.task-rule-editor');await expect(editor).toBeVisible();await expect(editor.getByRole('heading',{name:'1. Nội dung'})).toBeVisible();await editor.getByLabel('Tên cấu hình',{exact:true}).fill('Kiểm tra đầu ca');await editor.getByRole('button',{name:'Thêm công việc',exact:true}).click();await editor.getByPlaceholder('Công việc 1').fill('Kiểm tra dụng cụ đầu ca');await page.screenshot({path:`${dir}/content-${width}.png`});
-await editor.getByRole('button',{name:/Nhân viên/}).click();await editor.getByRole('radio',{name:/Test Employee/}).check();await expect(editor.getByRole('button',{name:/Nhân viên/})).toHaveAttribute('aria-expanded','true');await page.screenshot({path:`${dir}/recipient-${width}.png`});
-await editor.getByRole('button',{name:/Chu kỳ áp dụng/}).click();await editor.getByRole('checkbox',{name:'Chủ nhật',exact:true}).uncheck();await editor.getByRole('button',{name:/Khung giờ phải hoàn thành/}).click();await editor.getByLabel('Giờ giao việc (Việt Nam)').fill('09:00');await editor.getByLabel('Hoàn thành sau (phút)').fill('90');await page.screenshot({path:`${dir}/schedule-${width}.png`});
-const response=page.waitForRequest(r=>r.method()==='POST'&&new URL(r.url()).pathname.endsWith('/task-rules'));await editor.getByRole('button',{name:'Lưu',exact:true}).click();const req=await response;expect(req.postDataJSON()).toMatchObject({employee_id:'emp1',title:'Kiểm tra đầu ca',checklist:['Kiểm tra dụng cụ đầu ca'],weekdays:[0,1,2,3,4,5],run_time:'09:00',due_minutes:90});await expect(editor).toHaveCount(0);
-await page.getByRole('button',{name:'Thêm quy tắc',exact:true}).click();await page.getByRole('button',{name:'Mẫu công việc',exact:true}).click();await page.getByRole('button',{name:'Mở ca',exact:true}).click();await expect(page.locator('.tre-item')).toHaveCount(3);await expect(editor.getByRole('radio',{name:/Checklist/})).toBeChecked();await editor.getByRole('button',{name:'Quay lại',exact:true}).click();await expect(editor).toHaveCount(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);results.push({kind,width,savedPayload:true,inlinePickers:true,templates:true,errors});await page.close();}
-}finally{await browser.close();}await fs.writeFile(`${dir}/results.json`,JSON.stringify(results,null,2));console.log(JSON.stringify(results));
+import { createRequire } from "node:module";
+import fs from "node:fs/promises";
+
+const require = createRequire(
+  new URL("../frontend/package.json", import.meta.url),
+);
+const { chromium, expect } = require("@playwright/test");
+const origin = process.env.KHUB_TEST_ORIGIN || "http://localhost:5173";
+const output = ".run/automatic-task-editor";
+await fs.mkdir(output, { recursive: true });
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+const fixtures = Array.from({ length: 32 }, (_, index) => ({
+  id: String(index),
+  title: index === 31 ? "Quy tắc cuối ca" : "Quy tắc " + index,
+  name: "Test Employee",
+  employee_id: "emp1",
+  description: "",
+  checklist: ["Kiểm tra quầy"],
+  weekdays: [0, 1, 2, 3, 4, 5, 6],
+  run_time: "08:00",
+  due_minutes: 60,
+  next_run_at: "2026-12-07T01:00:00Z",
+  active: true,
+  version: 1,
+}));
+const results = [];
+try {
+  for (const width of [1440, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    const errors = [];
+    let rows = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.route("**/api/**", async (route) => {
+      const url = new URL(route.request().url());
+      const path = url.pathname.replace("/api/v1", "");
+      let body = [];
+      if (path === "/auth/refresh") body = { access_token: "fixture" };
+      if (path === "/me")
+        body = {
+          id: "owner",
+          name: "Test Account",
+          role: "owner",
+          can_manage_branch: true,
+          employee_id: null,
+          mfa_enabled: true,
+          mfa_verified: true,
+          branch: { id: "b", name: "Test Branch", revision: 1 },
+        };
+      if (path === "/task-rules") {
+        const offset = 30 * (Number(url.searchParams.get("page") || "1") - 1);
+        body =
+          route.request().method() === "POST"
+            ? { id: "new" }
+            : {
+                items: rows.slice(offset, offset + 30),
+                total: rows.length,
+              };
+      }
+      if (path === "/employees")
+        body = {
+          items: [
+            { id: "emp1", name: "Test Employee", code: "E01", active: true },
+          ],
+          total: 1,
+        };
+      if (path === "/approvals")
+        body = { items: [], total: 0, counts: {}, category_counts: {} };
+      if (path === "/account/profile") body = { personal: {}, version: 0 };
+      if (path === "/account/profile-history") body = { items: [], total: 0 };
+      if (path === "/mobile/own-profile")
+        body = {
+          name: "Test Account",
+          code: "TEST",
+          position: "Test",
+          personal: {},
+        };
+      await route.fulfill({ json: body });
+    });
+    await page.goto(origin + "/tasks/automatic");
+    const list = page.locator(".task-rules-page");
+    await expect(list.getByText("Chưa có dữ liệu")).toBeVisible({
+      timeout: 30000,
+    });
+    await expect(list.getByRole("columnheader")).toHaveCount(7);
+    await expect(list.getByLabel("Cơ sở", { exact: true })).toHaveValue("b");
+    await page.screenshot({ path: output + "/list-" + width + ".png" });
+    rows = fixtures;
+    const reset = list.getByRole("button", { name: "Đặt lại bộ lọc" });
+    await reset.click();
+    await expect(list.getByText("Tổng 32")).toBeVisible();
+    await list.getByRole("button", { name: "Trang sau" }).click();
+    await expect(list.getByText("2 / 2")).toBeVisible();
+    const search = list.getByRole("textbox", { name: "Tìm kiếm theo tên" });
+    await search.fill("CUỐI CA");
+    await search.press("Enter");
+    await expect(list.getByText("Tổng 1", { exact: true })).toBeVisible();
+    await expect(list.getByText("Quy tắc cuối ca")).toBeVisible();
+    const add = list.getByRole("button", { name: "Thêm mới", exact: true });
+    await add.click();
+    const editor = page.getByRole("dialog", {
+      name: "Thêm cấu hình giao việc tự động",
+    });
+    await editor
+      .getByLabel("Tên cấu hình", { exact: true })
+      .fill("Kiểm tra đầu ca");
+    await page.screenshot({
+      path: output + "/configuration-" + width + ".png",
+    });
+    const addItem = editor.getByRole("button", { name: "Thêm công việc mới" });
+    await addItem.click();
+    const item = page.getByRole("dialog", {
+      name: "Thêm công việc",
+      exact: true,
+    });
+    await expect(
+      item.getByRole("textbox", { name: "Tên công việc" }),
+    ).toBeFocused();
+    await item
+      .getByRole("textbox", { name: "Tên công việc" })
+      .fill("Mục hủy thử");
+    await item.getByRole("button", { name: "Quay lại" }).click();
+    await expect(editor.locator(".tre-item")).toHaveCount(0);
+    await expect(addItem).toBeFocused();
+    await addItem.click();
+    await item
+      .getByRole("textbox", { name: "Tên công việc" })
+      .fill("Kiểm tra dụng cụ");
+    await item
+      .getByRole("textbox", { name: "Nội dung công việc" })
+      .fill("Kiểm tra khu vực trước khi mở cửa.");
+    await page.screenshot({ path: output + "/item-" + width + ".png" });
+    await item.getByRole("button", { name: "Lưu", exact: true }).click();
+    await expect(item).toHaveCount(0);
+    await expect(editor.getByPlaceholder("Công việc 1")).toHaveValue(
+      "Kiểm tra dụng cụ",
+    );
+    await editor
+      .locator(".tre-progress")
+      .getByRole("button", { name: /Đối tượng áp dụng/ })
+      .click();
+    await editor.getByRole("button", { name: /Chọn nhân viên/ }).click();
+    await editor.getByRole("radio", { name: /Test Employee/ }).check();
+    await page.screenshot({ path: output + "/target-" + width + ".png" });
+    await editor
+      .locator(".tre-progress")
+      .getByRole("button", { name: /Đặt lịch/ })
+      .click();
+    await editor.getByRole("button", { name: /Chu kỳ áp dụng/ }).click();
+    await editor.getByRole("checkbox", { name: "Chủ nhật" }).uncheck();
+    await editor.getByLabel("Giờ bắt đầu").fill("23:30");
+    await editor.getByLabel("Giờ kết thúc").fill("01:00");
+    await editor
+      .locator(".tre-progress")
+      .getByRole("button", { name: /Thông báo/ })
+      .click();
+    await expect(
+      editor.getByRole("button", { name: /Thông báo/, exact: false }).first(),
+    ).toHaveAttribute("aria-current", "step");
+    await page.screenshot({ path: output + "/schedule-" + width + ".png" });
+    const posted = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname.endsWith("/task-rules"),
+    );
+    await editor.getByRole("button", { name: "Lưu", exact: true }).click();
+    expect((await posted).postDataJSON()).toMatchObject({
+      employee_id: "emp1",
+      title: "Kiểm tra đầu ca",
+      checklist: ["Kiểm tra dụng cụ"],
+      description: "Kiểm tra khu vực trước khi mở cửa.",
+      weekdays: [0, 1, 2, 3, 4, 5],
+      run_time: "23:30",
+      due_minutes: 90,
+    });
+    await expect(editor).toHaveCount(0);
+    await add.click();
+    await editor.getByRole("button", { name: "Mẫu công việc" }).click();
+    await page
+      .getByRole("dialog", { name: "Mẫu công việc" })
+      .getByRole("button", { name: "Mở ca" })
+      .click();
+    await expect(editor.locator(".tre-item")).toHaveCount(3);
+    await expect(
+      editor.getByRole("radio", { name: /Checklist/ }),
+    ).toBeChecked();
+    await editor.getByRole("button", { name: "Quay lại" }).click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(errors).toEqual([]);
+    results.push({
+      width,
+      pagination: true,
+      filterAcrossPages: true,
+      nestedDialog: true,
+      overnightPayload: true,
+      templates: true,
+      errors,
+    });
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
+await fs.writeFile(output + "/results.json", JSON.stringify(results, null, 2));
+console.log(JSON.stringify(results));

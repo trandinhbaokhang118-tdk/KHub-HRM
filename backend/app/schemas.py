@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 import re
 from typing import Annotated, ClassVar
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -229,3 +229,8 @@ class PolicyUpdate(Schema):
 class RecommendationInput(Schema):
     schedule_id: str
     requirement_id: str
+
+
+class EmployeeTermination(Schema):
+    leave_date: date
+    note: str = Field(default="", max_length=1000)

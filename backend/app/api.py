@@ -1,5 +1,6 @@
 from .config import ORIGIN
 from datetime import date, timedelta
+from zoneinfo import ZoneInfo
 from hashlib import sha256
 import json
 import secrets
@@ -693,7 +694,13 @@ def employee_update(
 
 
 @router.delete("/employees/{eid}")
-def employee_archive(eid: str, version: int, user=Depends(manager), db=Depends(get_db)):
+def employee_archive(
+    eid: str,
+    version: int,
+    data: s.EmployeeTermination | None = None,
+    user=Depends(manager),
+    db=Depends(get_db),
+):
     branch = svc.lock_branch(db, user)
     emp = svc.scoped(db, m.Employee, eid, user.branch_id)
     if emp.user_id and db.get(m.User, emp.user_id).role != "employee":
@@ -702,6 +709,15 @@ def employee_archive(eid: str, version: int, user=Depends(manager), db=Depends(g
     from .profiles import snapshot as profile_snapshot, record as record_profile
 
     before = profile_snapshot(emp)
+    if data:
+        today = m.now().astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+        if data.leave_date != today:
+            raise HTTPException(422, "Hiện chỉ hỗ trợ nghỉ việc ngay trong ngày.")
+        emp.profile_data = {
+            **(emp.profile_data or {}),
+            "termination_date": data.leave_date.isoformat(),
+            "termination_note": data.note,
+        }
     emp.active = False
     emp.version += 1
     record_profile(db, user, emp, before, "Ngừng hoạt động hồ sơ")

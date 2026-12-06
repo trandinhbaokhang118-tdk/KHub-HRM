@@ -42,7 +42,9 @@ def test_employee_crud_persistence_and_stale(fixture):
     c = fixture["clients"]["manager"]
     rows = c.get("/api/v1/employees").json()["items"]
     assert any(row["account_role"] == "employee" for row in rows)
-    assert all(row["account_role"] in {None, "owner", "admin", "employee"} for row in rows)
+    assert all(
+        row["account_role"] in {None, "owner", "admin", "employee"} for row in rows
+    )
     body = {
         "code": "NEW",
         "name": "Nhân viên mới",
@@ -58,7 +60,29 @@ def test_employee_crud_persistence_and_stale(fixture):
     updated = {**body, "name": "Đã cập nhật", "version": emp["version"], "active": True}
     assert c.patch("/api/v1/employees/" + emp["id"], json=updated).status_code == 200
     assert c.patch("/api/v1/employees/" + emp["id"], json=updated).status_code == 409
-    assert c.delete("/api/v1/employees/" + emp["id"] + "?version=2").status_code == 200
+    from zoneinfo import ZoneInfo
+
+    today = m.now().astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    endpoint = f"/api/v1/employees/{emp['id']}?version=2"
+    details = {"leave_date": today.isoformat(), "note": "Synthetic handover"}
+    assert (
+        fixture["clients"]["alice"]
+        .request("DELETE", endpoint, json=details)
+        .status_code
+        == 403
+    )
+    tomorrow = (today + timedelta(days=1)).isoformat()
+    assert (
+        c.request(
+            "DELETE", endpoint, json={**details, "leave_date": tomorrow}
+        ).status_code
+        == 422
+    )
+    assert c.request("DELETE", endpoint, json=details).status_code == 200
+    with SessionLocal() as db:
+        profile = db.get(m.Employee, emp["id"]).profile_data
+        assert profile["termination_date"] == today.isoformat()
+        assert profile["termination_note"] == details["note"]
     assert not c.get("/api/v1/employees?q=NEW").json()["items"][0]["active"]
 
 

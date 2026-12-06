@@ -4,8 +4,8 @@
   color: #202124;
 }
 .modal.task-rule-editor-modal {
-  width: min(760px, calc(100% - 32px));
-  max-width: 760px;
+  width: min(1430px, calc(100% - 16px));
+  max-width: 1430px;
   padding: 0;
   background: #fff;
 }
@@ -292,6 +292,32 @@
 .tre-picker svg.is-open {
   transform: rotate(180deg);
 }
+.tre-target-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #e9eceb;
+}
+.tre-target-tabs button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6e7b90;
+  font-size: 15px;
+}
+.tre-target-tabs button[aria-selected="true"] {
+  background: white;
+  color: #394253;
+  box-shadow: 0 2px 5px #293b501c;
+  font-weight: 600;
+}
+.tre-target-tabs button:disabled {
+  opacity: 1;
+  cursor: default;
+}
 .tre-options {
   border-top: 1px solid #e8edf1;
   padding: 12px;
@@ -377,11 +403,20 @@
   bottom: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
   background: white;
   border-top: 1px solid #e9ecef;
   padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+}
+.tre-footer-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.tre-footer-content > .button:first-child {
+  margin-right: auto;
 }
 .task-rule-editor .form-footer .button {
   min-height: 46px;
@@ -405,6 +440,143 @@
   display: grid;
   gap: 12px;
 }
+.task-rules-page {
+  min-width: 0;
+}
+.task-rules-toolbar {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+}
+.task-rules-search {
+  height: 46px;
+  border: 1px solid #cad3df;
+  border-radius: 8px;
+  background: #fff;
+  color: #3f4a5c;
+  font: 400 15px/1.4 var(--font-sans);
+}
+.task-rules-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 250px;
+  padding: 0 12px;
+  color: #718096;
+}
+.task-rules-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #273246;
+  font: inherit;
+}
+.task-rules-filter,
+.task-rules-add {
+  min-height: 46px;
+  border-radius: 8px;
+  background: #0869af;
+  border-color: #0869af;
+  color: #fff;
+  font-weight: 600;
+}
+.task-rules-filter {
+  padding-inline: 22px;
+}
+.task-rules-reset {
+  min-width: 46px;
+  min-height: 46px;
+  padding: 0;
+  background: #747b8e;
+  border-color: #747b8e;
+  color: white;
+}
+.task-rules-add {
+  margin-left: auto;
+  padding-inline: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.task-rules-page .sidebar-list-table-scroll {
+  margin-top: 0;
+  border-radius: 10px;
+}
+.task-rules-page .sidebar-list-table {
+  min-width: 1060px;
+}
+.task-rules-page .sidebar-list-table th {
+  color: #111827;
+  font-size: 16px;
+  padding: 17px 14px;
+}
+.task-rules-page .sidebar-list-table td {
+  color: #525d6e;
+  font-size: 14px;
+}
+.task-rules-page .sidebar-list-table th:first-child {
+  width: 60px;
+}
+.task-rules-page .sidebar-list-table th:nth-child(2) {
+  width: 220px;
+}
+.task-rules-page .sidebar-list-table th:nth-child(3) {
+  width: 310px;
+}
+.task-rules-page .sidebar-list-table th:nth-child(4) {
+  width: 180px;
+}
+.task-rules-page .sidebar-list-table th:nth-child(5) {
+  width: 170px;
+}
+.task-rules-page .sidebar-list-table th:nth-child(6) {
+  width: 120px;
+}
+.task-rules-priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #6c737d;
+}
+.task-rules-priority::before {
+  content: "⚑";
+  color: #1376b8;
+  font-size: 20px;
+}
+.tre-progress {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 20px 12px 24px 20px;
+  border-right: 1px solid #e1e6ec;
+  background: #fff;
+}
+.tre-progress b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #8da1b9;
+  color: #fff;
+}
+.task-rule-editor-modal .task-rule-editor > .tre-header {
+  margin: 0;
+  padding: 18px 25px;
+  border-bottom: 1px solid #e1e6ec;
+}
+.task-rule-editor-modal .tre-header h1 {
+  font-size: 23px;
+  color: #171b24;
+}
+.task-rule-editor-modal .tre-header button {
+  margin-left: auto;
+  color: #171b24;
+  font-size: 31px;
+  line-height: 1;
+}
 @media (max-width: 700px) {
   .modal.task-rule-editor-modal {
     inset: 0;
@@ -424,10 +596,361 @@
   .task-rule-editor-modal .tre-header h1 {
     font-size: 17px;
   }
+  .tre-progress {
+    display: flex;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid #e1e6ec;
+    padding: 8px 10px;
+  }
+  .tre-target-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tre-progress b {
+    width: 26px;
+    height: 26px;
+  }
+  .task-rule-editor-modal .task-rule-editor > .tre-header {
+    padding: 13px 16px;
+  }
 }
 .task-rule-editor .tre-kinds {
   border: 0;
   padding: 0;
   margin: 0;
   background: transparent;
+}
+
+.task-rules-toolbar,
+.task-rules-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.task-rules-filters {
+  padding: 7px;
+  border-radius: 9px;
+  background: #f3f5f7;
+}
+.task-rules-toolbar {
+  padding: 0;
+  margin-bottom: 14px;
+}
+.task-rules-filters > select {
+  width: clamp(155px, 14vw, 250px);
+  min-height: 44px;
+  background-color: white;
+  color: #273246;
+  border-color: #cad3df;
+}
+.task-rules-search:focus-within {
+  outline: 2px solid #0869af;
+  outline-offset: -2px;
+}
+.task-rules-search input {
+  padding: 0;
+  box-shadow: none;
+}
+.task-rules-search input:focus {
+  outline: none;
+  box-shadow: none;
+}
+.task-rules-toolbar .task-rules-filter,
+.task-rules-toolbar .task-rules-add,
+.task-rule-editor .form-footer > button,
+.modal.task-item-modal .form-footer > button[type="submit"] {
+  background: #0868ab;
+  border-color: #0868ab;
+  color: white;
+}
+.task-rules-toolbar .task-rules-reset {
+  background: #656d80;
+  border-color: #656d80;
+  color: white;
+}
+.task-rules-toolbar .button:hover:not(:disabled),
+.task-rule-editor .form-footer > button:hover:not(:disabled),
+.modal.task-item-modal
+  .form-footer
+  > button[type="submit"]:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+.task-rules-page .sidebar-list-table-scroll {
+  min-height: max(350px, calc(100dvh - 216px));
+}
+.app-shell .main-content .task-rules-page table .sidebar-list-empty {
+  height: max(295px, calc(100dvh - 271px));
+}
+.task-rules-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 60px 16px 0;
+}
+.owner-shell:has(.task-rules-page) .app-footer {
+  display: none;
+}
+.modal.task-rule-editor-modal {
+  height: min(900px, calc(100dvh - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
+}
+.task-rule-editor,
+.task-rule-editor > .form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.task-rule-editor > .form > .form-fields {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(175px, 20%) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  padding: 18px 22px;
+}
+.tre-sections {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+.tre-progress {
+  position: sticky;
+  top: 0;
+  padding: 0 16px 0 0;
+  align-self: start;
+}
+.tre-progress button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #4b5e74;
+  font: inherit;
+  text-align: left;
+}
+.tre-progress button[aria-current="step"] {
+  background: #eaf1f8;
+  color: #085e99;
+  font-weight: 600;
+}
+.tre-progress button b {
+  flex: 0 0 28px;
+  height: 28px;
+  background: #5f738d;
+}
+.tre-progress button:nth-child(1) b {
+  background: #0868ab;
+}
+.tre-progress button:nth-child(2) b {
+  background: #08795a;
+}
+.tre-progress button:nth-child(4) b {
+  background: #6b29b5;
+}
+.task-rule-editor .tre-section {
+  padding: clamp(15px, 2vw, 26px);
+}
+.task-rule-editor .tre-field,
+.modal.task-item-modal .tre-field {
+  padding: 0;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #263346;
+  font-size: 15px;
+}
+.task-rule-editor .tre-field :is(input, textarea, select),
+.task-rule-editor .tre-field :is(input, textarea, select):focus,
+.modal.task-item-modal .tre-field :is(input, textarea) {
+  min-width: 0;
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid #cbd4df;
+  border-radius: 7px;
+  background-color: white;
+  color: #273246;
+  padding: 9px 12px;
+}
+.task-rule-editor .tre-field :is(input, textarea, select):focus-visible,
+.modal.task-item-modal .tre-field :is(input, textarea):focus-visible {
+  outline: 2px solid #0868ab;
+  outline-offset: 1px;
+}
+.task-rule-editor .tre-kinds,
+.tre-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.tre-task-items {
+  border: 0;
+  padding: 0;
+}
+.tre-task-items > .tre-add {
+  border: 1px dashed #86a0ba;
+  border-radius: 8px;
+}
+.tre-task-items > .tre-add:hover:not(:disabled) {
+  background: #e6f0f8;
+}
+.tre-priority button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.tre-priority button:nth-child(3) svg {
+  color: #a5500b;
+}
+.tre-priority button:nth-child(4) svg {
+  color: #ab273d;
+}
+.task-rule-editor .tre-switch-row,
+.task-item-modal .tre-switch-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  justify-content: start;
+  min-height: 43px;
+}
+.tre-switch-row > span {
+  grid-column: 2;
+  grid-row: 1;
+}
+.task-rule-editor .tre-switch-row input,
+.modal.task-item-modal .tre-switch-row input {
+  grid-column: 1;
+  grid-row: 1;
+  appearance: none;
+  width: 38px;
+  height: 23px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #cbd4df;
+  border-radius: 20px;
+  background: #dfe2e6;
+  position: relative;
+  opacity: 1;
+}
+.task-rule-editor .tre-switch-row:has(input:checked) input {
+  background: #0868ab;
+}
+.tre-switch-row input:checked::before {
+  left: 18px;
+}
+.task-rule-editor .form-footer {
+  position: static;
+  flex-shrink: 0;
+}
+.task-rule-editor .tre-footer-content > .button:first-child {
+  background: #e6f0f8;
+  color: #085e99;
+  border-color: transparent;
+}
+.task-rule-editor .tre-footer-content > .button:last-child,
+.modal.task-item-modal .form-footer > .button.secondary {
+  background: #eef0f2;
+  color: #263346;
+  border-color: transparent;
+}
+.modal-overlay.task-item-overlay {
+  z-index: 1002;
+}
+.modal.task-item-modal {
+  width: min(960px, calc(100% - 24px));
+  max-width: 960px;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 1003;
+}
+.task-item-modal > .modal-heading {
+  padding: 16px 20px;
+  margin: 0;
+  border-bottom: 1px solid #e1e6ec;
+}
+.task-item-modal > .form {
+  min-height: 0;
+  gap: 0;
+}
+.task-item-modal .form-fields {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  overflow: auto;
+}
+.modal.task-item-modal .tre-field textarea {
+  min-height: min(320px, 38dvh);
+}
+.task-item-modal .form-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid #e1e6ec;
+}
+.task-item-modal .error-box {
+  margin: 0 20px 10px;
+}
+@media (max-width: 700px) {
+  .task-rules-filters {
+    width: 100%;
+  }
+  .task-rules-filters > select {
+    width: calc(50% - 4px);
+    min-width: 0;
+  }
+  .task-rules-search {
+    flex: 1;
+    width: auto;
+  }
+  .task-rules-pagination {
+    padding: 12px 0 76px;
+  }
+  .modal.task-rule-editor-modal {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+  .task-rule-editor > .form > .form-fields {
+    display: block;
+    padding: 0 12px 18px;
+  }
+  .tre-progress {
+    margin-inline: -12px;
+    padding: 6px 10px;
+    z-index: 2;
+  }
+  .tre-progress button {
+    flex: 0 0 auto;
+    font-size: 13px;
+  }
+  .tre-sections {
+    padding-top: 12px;
+  }
+  .task-rule-editor .tre-kinds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .task-rule-editor .form-footer {
+    padding-inline: 9px;
+    gap: 6px;
+  }
+  .tre-footer-content {
+    gap: 6px;
+  }
+  .task-rule-editor .form-footer .button {
+    padding-inline: 9px;
+  }
 }

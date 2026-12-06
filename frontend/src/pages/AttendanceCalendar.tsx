@@ -232,7 +232,6 @@ export function AttendanceCalendar() {
                     {addDay(week, i).slice(8)}/{addDay(week, i).slice(5, 7)}
                   </th>
                 ))}
-                <th>Tổng giờ đã duyệt</th>
               </tr>
             </thead>
             <tbody>
@@ -257,19 +256,7 @@ export function AttendanceCalendar() {
                               setPhoto(null);
                             }}
                           >
-                            {clock(r.start_at)} → {clock(r.end_at)}
-                            <small>
-                              {r.status === "approved"
-                                ? "Đã duyệt"
-                                : r.status === "pending"
-                                  ? "Chờ duyệt"
-                                  : r.status === "rejected"
-                                    ? "Từ chối"
-                                    : "Đã hủy"}
-                              {r.flags.forgot_in || r.flags.forgot_out
-                                ? " · Cần xem xét"
-                                : ""}
-                            </small>
+                            {clock(r.start_at)} - {clock(r.end_at)}
                           </button>
                         ))
                       )}
@@ -282,7 +269,6 @@ export function AttendanceCalendar() {
                       </button>
                     </td>
                   ))}
-                  <td>{hours(person.seconds)}h</td>
                 </tr>
               ))}
             </tbody>

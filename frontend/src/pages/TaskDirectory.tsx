@@ -11,7 +11,8 @@ import {
 import { api, setActiveBranch } from "../api";
 import { useWorkspace } from "../workspace";
 import { hasPermission } from "../access";
-import { Button, ErrorBox, Loading } from "../components";
+import { PageNavigation } from "../PageNavigation";
+import { ErrorBox, Loading } from "../components";
 import { dayKey, date, clock } from "../time";
 import type { Task } from "../task-types";
 import "./tasks-directory.css";
@@ -301,7 +302,9 @@ export function TaskDirectory({
             >
               <option value="">Tất cả người nhận</option>
               {[
-                ...new Map(tasks.map((t) => [t.employee_id, t.name])).entries(),
+                ...new Map(
+                  (query.data || []).map((t) => [t.employee_id, t.name]),
+                ).entries(),
               ].map(([id, name]) => (
                 <option key={id} value={id}>
                   {name}
@@ -404,55 +407,29 @@ export function TaskDirectory({
               {tasks.filter((t) => t.status === "cancelled").map(taskCard)}
             </details>
           )}
-          <nav className="pagination list-pagination" aria-label="Phân trang công việc">
+          <footer
+            className="td-pagination list-pagination"
+            aria-label="Phân trang công việc"
+          >
             <select
               aria-label="Số công việc mỗi trang"
               value={pageSize}
               onChange={(e) => setPageSize(Number(e.target.value))}
             >
-              {[20, 50, 100].map((n) => (
+              {[10, 20, 50, 100].map((n) => (
                 <option key={n} value={n}>
                   {n} / trang
                 </option>
               ))}
             </select>
             <span>Tổng {total}</span>
-            <Button
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => setPage(1)}
-            >
-              Đầu
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              Trước
-            </Button>
-            <span>
-              {page} / {pageCount}
-            </span>
-            <Button
-              variant="secondary"
-              disabled={page >= pageCount}
-              onClick={() => setPage(page + 1)}
-            >
-              Sau
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={page >= pageCount}
-              onClick={() => setPage(pageCount)}
-            >
-              Cuối
-            </Button>
-          </nav>
-          <p className="td-caption">
-            {tasks.length} công việc · Chờ kiểm tra nằm trong nhóm Đang thực
-            hiện. Công việc hoàn thành sau khi được duyệt.
-          </p>
+            <PageNavigation
+              page={page}
+              pages={pageCount}
+              busy={query.isFetching}
+              onChange={setPage}
+            />
+          </footer>
         </>
       )}
       {query.isFetching && !query.isLoading && (

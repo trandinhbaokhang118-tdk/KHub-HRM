@@ -1,0 +1,42 @@
+.modal.employee-termination {
+  width: min(625px, calc(100vw - 32px));
+  padding: 20px;
+  border-radius: 12px;
+}
+.employee-termination .form-fields {
+  display: grid;
+  gap: 18px;
+}
+.employee-termination-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fdf1f1;
+  color: #a52323;
+}
+.employee-termination-warning svg {
+  flex-shrink: 0;
+}
+.employee-termination .form-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #e8edf3;
+}
+.employee-termination .form-footer .button {
+  width: auto;
+  min-height: 44px;
+}
+.employee-termination .form-footer .button[type="submit"] {
+  background: #0868ab;
+  border-color: #0868ab;
+  color: white;
+}
+.employee-termination .form-footer .button[type="submit"]:hover:not(:disabled) {
+  background: #075589;
+  border-color: #075589;
+}

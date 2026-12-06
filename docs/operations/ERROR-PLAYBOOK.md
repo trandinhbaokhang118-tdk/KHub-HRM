@@ -2378,18 +2378,95 @@ XácminhHTTP/branding/khub-wordmark.png403; runtimeweb logo+iconroot600, nginxer
 
 05/12 ERR080 tái diễn kiểm tra invitation consent: Vitest startup ERR_WORKER_INIT_FAILED/EINVAL; lượt sau worker MemoryChunk allocation failed, không có test chạy. tsc --noEmit Zone out of memory. Không coi exit0 của chuỗi lệnh là test pass; chưa xác nhận nguyên nhân hệ thống. Không sửa OS hoặc hạ validation.
 
-05/12 passwordreset ERR092: frontend lint/tsc chạy nhầm root, backend chạy nhầm frontend; rerun đúng cwd. ERR017 guessed source paths/positional glob sai, inventory lại. PG test đầu verify_password đảo tham số và client concurrency thiếu Origin; sửa test, giữ backend. Guard test fixture mặc định có privacy header, override rỗng để kiểm missing428. Final4passed17.74s. VPS SMTPconfiguredFalse, chưa claim gửi mã thật; API503 thật khi chưa cấu hình. Evidence docs/verification/core-acceptance-2026-12-04/pytest.xml.
+- ERR-092 auth back button: ESLint run from root did not resolve frontend config; rerun in frontend package.
 
-05/12 communications ERR017 guessed workspace.tsx absent; inventory workspace.ts fixed. TypeScript TS6133 unused Badge after table conversion removed before rerun.
+- ERR-025 auth back verifier: previous Vite port 5193 had no listener; restart isolated Vite and check routes.
+
+- Auth back verifier: /register first renders AccountType rather than AuthPage; check its own back link then select an account type before verifying the form header.
+05/12 chọn công ty: session kiểm thử cũ không còn trong exec sau khi lượt bị ngắt. Chạy lại bộ Google với session mới để xác minh.
+
+- Auth back verification resolved: Edge 1440/360 passed account chooser plus owner/employee registration, forgot-password and activation return links.
+
+05/12 passwordreset ERR092 kiểmlint/tsc/backendchạynhầmcwd: frontendcommandchạyrootthiếueslintconfig/tsconfig; backendcommandtừfrontendkhôngthấy. RerunđúngcwdpassRuff/pycompile/TypeScripttrướcresend. ERR017 đoánauth-language/auth-copyvàglobpages/*.tsxkhôngcó; dùnginventory. Nhiềulượtinterruptedkhôngcoisessionmấtlàcheckpass.
+05/12 Google: runner 8 pass 2 fail vì constraint google_flows không chấp nhận stage company. Dùng stage complete với payload xác minh mã hóa, subject và cookie đã ràng buộc; callback đã dùng không chạy lại. Fixture sau unlink đặt email khớp tài khoản đã có để kiểm đúng đăng nhập.
+
+## ERR-155 Quên mật khẩu test fixture và SMTP VPS chưa sẵn sàng —05/12/2026
+PG lượtđầu2fail1pass: verify_passwordtestđảoargument(encoded,password), concurrentclientthiếuOrigin403. Sửa testgiữcontractbackend; rerun3passed18.27s/2warnings. VPSread-onlysettingsconfiguredFalse, khônggửimailthật/chưacredential. Frontendphảihiện503thậtchoSMTPchưasẵnsàng, khôngclaimOTPđãgửi. Lệnhsourcehelperđoánauth-copykhôngcó/lặprg-HeadinvalidthuộcERR017; dùnginventory. Khôngnhậpmậtkhẩumailtrongchat.
+
+05/12 ERR155 guardtest kỳvọng428nhưngfixtureglobalđãcóheaderpolicy nên201: overrideheadertrốngtườngminhđểtestmissing, khôngđổibackendgate. Rerunđầuscriptreplacekhôngkhớpformatvàprocessđãloadtesttrướcpatchnênvẫnbảncũ; apply_patchđúngdòngrồiđợiPGfullrunmới, khônglấykếtquảcũclaimpass.
+
+05/12 passwordreset ERR092: frontend lint/tsc chạy nhầm root, backend chạy nhầm frontend; rerun đúng cwd. ERR017 guessed source paths/positional glob sai, inventory lại. PG test đầu verify_password đảo tham số và client concurrency thiếu Origin; sửa test, giữ backend. Guard test fixture mặc định có privacy header, override rỗng để kiểm missing428. Final4passed17.74s. VPS SMTPconfiguredFalse, chưa claim gửi mã thật; API503 thật khi chưa cấu hình. Evidence docs/verification/core-acceptance-2026-12-04/pytest.xml.
+05/12 push: git branch -sb không hợp lệ. Dùng git status -sb để xác nhận main theo origin/main.
+
+- 05/12 Web loading: CoffeeLoading already rendered RibbonLoadingMark; WelcomeTransition still rendered CoffeeCup, visible after login. Reused the ribbon mark in welcome and verified both components in Edge (two ribbon marks, zero coffee cups).
+
+05/12 communication ERR017: workspace.tsx guessed path absent; inventory confirms workspace.ts. Read correct context before implementation. No runtime impact.
+
+05/12 communications: TypeScript TS6133 unused Badge after table conversion; remove import and rerun typecheck/lint.
 
 05/12 payroll UI ERR017: positional glob backend/app/payroll* lỗi123 trên PowerShell; tìm lại bằng rg backend/app -g *payroll*. Không ảnh hưởng dữ liệu.
+
+05/12 communication followup ERR017: guessed frontend/src/main.css absent; use tracked feature CSS plus rg inventory. Static route /greeting moved before dynamic PUT /{pid} during review to prevent path collision before tests. Prior generic four-table layout did not match reference for policies/messages; replacing with distinct layouts and scoped blue states.
+
+05/12 communications followup TypeScript TS2304 Empty: replacing list empty state removed import also used by receipts modal. Restore shared Empty import; keep new centered list empty state; rerun typecheck.
+
+05/12 communications browser verifier: first run timed out waiting 7-column header (0 elements) while Vite live edits/typecheck running. Cause not yet verified; add pageerror/console diagnostics before rerun, do not claim pass.
+
+05/12 communications verifier confirmed pageerror Empty undefined: attempted import patch matched old multiline form after Prettier had collapsed it, so no import restored. Patch exact current import and inspect file; then rerun browser/typecheck. No product fixture assertion relaxed.
+
+05/12 communications hover check observed intermediate rgb(8,101,169) during CSS transition. Await final computed colour via expect.poll, retaining exact expected blue. Fast-refresh hook export lint warning: move shared greeting query/type/default into branch-greeting.ts, both page and employee home import it.
+
+05/12 communications mobile verifier found document width396 at390 after new filter (table wrapper itself370). Inspect descendant geometry; do not hide document overflow to mask. ERR017 followup guessed run-local-api.py/route-motion.css/owner-shell.css absent; inventory finds run-local.ps1 and relevant CSS via rg directory scope.
+
+05/12 communications overflow confirmed: shared mobile-account-route-header kept -16px horizontal margin against new10px page padding, rendering402px at390px. Scope its margins to -10px on communications pages; retain visible content/table horizontal scroll, rerun width assertion.
+
+05/12 communications mobile save verifier attempted unchanged text from desktop iteration; update button correctly disabled. Use distinct per-viewport text, keeping no-op disabled guard. TypeScript/ESLint rerun after actual Empty import and extracted hook exit0.
+
 05/12 payroll push ERR017: guessed deploy.yml absent; rg inventory confirms check.yml only, deployment uses existing VPS release service. Read inventory before workflow lookup.
 05/12 payroll push ERR088: scoped staged diffcheck caught extra EOF blank line in verifier; Prettier normalized script before retry.
-05/12 communications followup: generic layout replaced per reference. TS2304/runtime Empty fixed exact current import; mobile396px overflow traced old -16px header margin with new10pxpadding, scoped -10px fixed; hover transition assertion waits final exact blue; no-op save fixture uses different text perviewport; employeehome mock required shifts/devices/sessionitems. Browser final1920/390pass; TypeScript/ESLint/Ruffpass, PG8pass plus whitespaceguardrerun1pass. No constraints weakened.
+
+05/12 communications browser employee-home fixture: attendance status/session list mocks omitted required shifts/devices/items arrays, causing unrelated AttendanceCapture undefined.find/length. Add actual response shape; product code unchanged.
+
+05/12 sidebar lists ERR017: rg positional path {x} parsed as file type and guessed StaffRecords.tsx absent; inventory rg --files and explicit paths resolved lookup. No runtime impact.
 
 - ERR-017 tái diễn 05/12 (thu gọn Cài đặt): rg dùng đường dẫn đoán index.css và positional frontend/src/*.css báo file không tồn tại/error123. Đã tra theo thư mục với -g *.css thành công; không dùng glob positional trên PowerShell. Không ảnh hưởng sản phẩm.
+05/12 sidebar audit ERR025: sampling lazy routes after250ms incorrectly saw no tables; wait for table readiness10s then rerun. ERR092 logging from frontend cwd missed docs path; append from root. No product workaround.
+
+05/12 sidebar inventory ERR017: guessed Shifts.tsx/Manager.tsx absent; App lazy import confirms Schedule.tsx exports ShiftsPage. Read route imports before guessing page names.
 
 ## ERR-156 Danh sách sidebar lệch font và mất header khi rỗng —05/12/2026
 Triệu chứng/kiểm chứng: rà soát UI fixture scripts/verify-sidebar-lists.mjs cho thấy ContractTemplates, lời mời, ca làm, PayrollFinance/Policy/HrReports dùng nhánh Empty thay cả table; TaskRules/AccessRoles dùng card, font payroll18px khác Employee14px; /tasks owner mobile render tiện ích thay danh sách. Nguyên nhân đã xác minh từ source: stylesheet feature override và conditional render riêng theo trang, TasksPage ghép OwnerTasks cho owner. Sửa scope sidebar-list-page14px/secondary12px, header22px, giữ header khi0dòng, tabledomain cho rule/roles/grants, /tasks giữTaskDirectory. Không đổi API/RBAC/schema. Kiểm chứng86+viewport checks qua audit và targeted final reruns, có seed editor; evidence docs/verification/sidebar-lists-2026-12-05/results.json. Không claim backend/liveUAT. Tránh lặp: verifier assertcomputedfont/header/noerrors/nooverflow và giữ exception form/calendar thật.
 
+## ERR-156 bổ sung —06/12/2026: Công việc còn footer và phân trang riêng
+Triệu chứng người dùng: Công việc còn chữ cuối trang, phân trang và màu nút lệch các danh sách. Source xác nhận TaskDirectory giữ td-caption, nút Đầu/Trước/Sau/Cuối riêng, wrapper lồng khiến quy tắc footer chung không áp dụng; employee filter lấy từ tasks đã slice nên thiếu người nhận ở trang khác. Đang sửa scoped TaskDirectory/CSS, dùng PageNavigation chung; chờ xác nhận browser.
+- ERR-017 tái diễn06/12: đọc guessed RecruitmentChannels.tsx/backend/app/tasks.py và glob positional Recruitment*.tsx thất bại; đã đọc Recruitment.tsx, tra thư mục thực. Tránh đoán file và truyền glob positional trên PowerShell.
+06/12 ERR-156 browser phát hiện phân trang Công việc bị nút AI/thanh điều hướng mobile che khi cuộn tới cuối: Playwright click Trang sau timeout do intercept pointer. Thêm khoảng trống phải desktop và dưới mobile theo vùng nổi thực tế; chờ rerun, không force click để che lỗi.
+
+06/12 ERR156 tái diễn Mẫu hợp đồng: footer riêng ct-pagination chưa dùng PageNavigation; buttons kế thừa cam, record-table baseCSS không import trực tiếp. Dùng bộ phân trang chung/page clamped, style bảng scoped tự đầy đủ/màu xanh. Đang verify direct-load/page2/filter/shrink và computed style. ERR017 tra recruitment.css không tồn tại; dùng path đã inventory.
+
+06/12 ERR-156 xác nhận sửa: Edge .run/verify-tasks-footer.mjs pass1440/390 với45việc/2trangAPI, chuyển sau/cuối, đổi10dòng resettrang1/5, đủ45ngườinhận, footerẩn, nútxanh rgb(8,104,171), nooverflow/no pageerrors. Click thường không còn bị che. TypeScript heap2048/ESLint/Prettier/scoped diffcheck exit0. Tránh lặp: kiểm tra footer bằng click thường ở cả desktop/mobile có widget và bottomnav.
+
 06/12 ERR156 verifier retry resolved: first direct-load test click was intercepted by guide widget; DOM click used for pagination controls. Second run passed desktop/mobile filter/pagination/preview/copy/archive/library/nooverflow. Widget is test obstruction, not product defect.
+- 06/12/2026: Người dùng yêu cầu đồng bộ trực quan báo cáo KHub với tài liệu mẫu người dùng cung cấp. Lượt đầu dùng sai path đường dẫn tài liệu khác, đã xác minh file đúng tồn tại. Đọc mẫu đúng cho thấy A4/lề3.5/2/2.5/3cm, Times New Roman13, Heading1 14pt bold line1.3 before6 after10, Heading2 line1.5 before5 after2, Heading3 line1.5 before3 after2, Caption9pt bold line1.0. Chưa gọi đây là lỗi sản phẩm.
+- 06/12/2026, chỉnh sơ đồ báo cáo: CUA Edge báo không cấp browser và không đọc được cửa sổ (ERR-093); dùng ảnh browser fixture đã lưu, ghi nguồn trong báo cáo. Lưu đè DOCX báo PermissionError khi Word mở, lệnh thay thế kèm xóa bị policy chặn; xuất bản mới _SoDo.docx và kiểm tra bằng Word. Tránh chỉnh trực tiếp file đang mở.
+
+## ERR-157 Attendance summary thiếu hàm hours —06/12/2026
+- Triệu chứng: `npm run typecheck` báo AttendanceCalendar.tsx TS2304 Cannot find name hours sau chỉnh giao diện; nguyên nhân xác minh là bỏ helper trong khi chế độ summary vẫn gọi.
+- Sửa: khôi phục helper định dạng số giờ, giữ chế độ tổng quan. Typecheck chạy lại không còn diagnostic; browser fixture attendance-only 1440/360 chuyển tổng quan/chi tiết, chọn tuần/lọc và POST thêm công thành công, zero pageerrors. Evidence `.run/attendance-buttons-2026-12-06/results.json`.
+- Tránh lặp: kiểm tra tất cả call site và chạy typecheck sau thay đổi cuối.
+- Kiểm thử liên quan: verify-weekly-operations cũ qua phần attendance nhưng fail ở registration renderer đã thay đổi (không tìm registration-week-table); chưa kết luận lỗi sản phẩm đăng ký. verify-attendance-no-pagination chưa tới assertions do server5188 từ chối kết nối rồi load timeout; chưa chứng nhận pass. ERR-025/ERR-123 tái diễn server/forwarding: dùng Vite CLI trực tiếp thay npm forwarding. ERR-092 tái diễn đọc frontend/package.json khi cwd đã ở frontend; đã đọc đúng từ root, không ảnh hưởng sản phẩm.
+
+ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2warnings706.74s. Fixture mở rộng lỗi ở mở lịch sử do mock status [] thiếu shifts/devices, chưa phải bằng chứng lỗi sản phẩm; sửa mock nhưng chưa thu được exit code cuối. Không báo tất cả nút pass.
+
+## ERR-158 Focus khi mở hộp thoại thêm công việc — 06/12/2026
+
+- Trình kiểm thử `node scripts/verify-automatic-task-editor.mjs` dừng ở assertion focus ô tên. Header của Modal đặt nút đóng trước ô tên. Đặt focus vào ô tên từ callback mở của Modal sau khi ghi nhớ nút mở. Chạy lại Edge ở 1440 và 390 px đều đạt assertion focus khi mở và khi bấm Quay lại. Tránh lặp bằng kiểm thử focus hai chiều. CUA không có browser provider trong phiên này (ERR-093), dùng trình kiểm thử Edge cục bộ.
+- ERR-017 tái diễn khi tra nhầm thư mục visualization, dùng glob positional `components*` và áp patch theo JSX cũ. Đọc đúng file ở `D:\KLTN` và áp theo source hiện hành. Prettier kiểm lại đạt sau khi format hai TSX.
+- ERR-157: typecheck đầu báo TS2304 với `hours` trong AttendanceCalendar. Thay đổi ngoài phạm vi đã bổ sung hàm hiện tại. Chạy lại `npm run typecheck` với heap 2048 MB, exit 0.
+
+06/12/2026 ERR-001 tai dien khi ho tro pgAdmin: anh bao connection timeout expired; Get-NetTCPConnection -LocalPort 55432 khong tra listener; docker ps exit1 bao thieu dockerDesktopLinuxEngine pipe. Engine chua san sang; chua xac minh nguyen nhan sau, khong ket luan socket stale. Huong tiep: mo Docker Desktop va xac nhan engine/container PostgreSQL, khong reset volume/database.
+
+06/12 kiểm tra push toàn repo: diff check với cr-at-eol báo thêm dòng trống cuối ERROR-PLAYBOOK và STATUS. Đã bỏ dòng cuối dư, giữ nguyên nội dung và định dạng còn lại. Xem ERR-088.
+06/12 kiểm tra trước khi push: runner PostgreSQL dừng trước pytest tại cổng native 55432 với ConnectionTimeout. Docker engine đã chạy và DB container accepting connections nội bộ nhưng không publish cổng ra host. Đối chiếu cluster native và dùng start-db.ps1 với dữ liệu hiện có trước khi thử lại. Xem ERR-125 và ERR-001.
+06/12 ERR-125: start-db.ps1 hết thời gian chờ nhưng tiến trình vẫn chạy phục hồi. Log xác nhận redo và checkpoint hoàn tất, pg_isready 55432 nhận kết nối. Dùng database kiểm thử mới, không khởi động lại hay sửa dữ liệu hiện có.
+06/12 kiểm tra trước push: script verify-privacy.mjs còn kỳ vọng checkbox ở đăng nhập và vào thẳng form đăng ký. Đồng bộ fixture theo hành vi mới, kiểm tra hủy/xác nhận Google và chọn Tạo công ty mới trước khi kiểm tra đăng ký. Edge 1440/390 px exit 0. Git diff thường xem CRLF là trailing whitespace ở script; diff với cr-at-eol exit 0 (ERR-088).
