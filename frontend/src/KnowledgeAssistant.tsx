@@ -94,6 +94,7 @@ export function KnowledgeAssistant({
           hidden={!open}
           id={panelId}
           className="khub-guide-panel"
+          data-view={view}
           role="dialog"
           aria-label="Trợ lý AI KHub"
           onKeyDown={(event) => {
@@ -104,11 +105,19 @@ export function KnowledgeAssistant({
           }}
         >
           <header>
-            <span className="khub-guide-mark">
-              <Sparkles size={20} aria-hidden="true" />
-            </span>
-            <strong>Trợ lý AI KHub</strong>
-            {branchHelp && (
+            {view === "chat" && (
+              <span className="khub-guide-mark">
+                <Sparkles size={20} aria-hidden="true" />
+              </span>
+            )}
+            <strong>
+              {view === "feedback"
+                ? "Góp ý, báo lỗi"
+                : view === "code"
+                  ? "Mã hỗ trợ"
+                  : "Trợ lý AI KHub"}
+            </strong>
+            {view === "chat" && branchHelp && (
               <button
                 type="button"
                 className="khub-guide-help"

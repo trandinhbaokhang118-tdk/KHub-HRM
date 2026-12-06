@@ -1952,3 +1952,9 @@ Giới hạn guard: BrowserRouter hiện tại chưa có blocker cho popstate/na
 
 - Panel theo nhận diện KHub có ba mục. Trợ lý dùng API RAG hiện có, hiện phản hồi theo kiểu đánh máy, giữ nguồn và cho trích dẫn tin của mình hoặc trợ lý khi gửi câu hỏi tiếp. Góp ý/Báo lỗi lưu lịch sử riêng, có ảnh tùy chọn và chống gửi trùng. Mã do backend phát hành có thời hạn 15 phút, dùng gắn phản hồi, không tham gia xác thực. API quản trị chỉ dành cho platform admin theo cơ chế MFA hiện có. [Hợp đồng API](49-PROJECT-KNOWLEDGE-ACCEPTANCE.md#bộ-hỗ-trợ-khub--06122026).
 - PostgreSQL test riêng: 18 ca project knowledge qua; ca mới hỗ trợ qua sau chuẩn hóa UTC, gồm lịch sử riêng, gửi lặp, hết hạn, xem ảnh admin và 403 người dùng khác. Migration 0072 chạy qua fixture. Edge fixture 1440/320px qua đánh máy/giảm chuyển động, trích dẫn, tạo mã, gửi báo lỗi, lịch sử, Escape và khung vừa màn hình. TypeScript, ESLint, Ruff, Prettier và git diff check qua. Chưa gọi model production, chưa triển khai production.
+
+## Chỉnh lại bố cục ba mục Hỗ trợ — 06/12/2026
+
+- Chiều cao chung của panel giữ nguyên khi đổi giữa Trợ lý, Góp ý, Mã hỗ trợ; thân cuộn độc lập. Góp ý có phân đoạn Ý kiến/Báo lỗi, ghi chú, ô ảnh riêng và nút Gửi sát đáy. Mã hỗ trợ giải thích đúng vai trò quản trị viên chỉ đối chiếu phản hồi từ trang quản trị.
+- Chat thêm nút tệp văn bản, nút ảnh và mũi tên xuống khi chưa ở tin mới nhất. Tệp gửi trích đoạn có giới hạn vào API RAG hiện hữu; ảnh chỉ xem trong chat và có thể gửi qua Góp ý. Acceptance tại kế hoạch 49, ERR-168 ghi lỗi chiều cao/CTA.
+- Edge/Vite fixture 1440/320 pass: file chooser và nội dung tệp đến API, image chooser và gỡ ảnh, cuộn lên rồi nhảy về cuối, chiều cao panel nhất quán, CTA Góp ý sát thanh dưới, lấy mã và gửi/lịch sử phản hồi. Đã xem ảnh .run/khub-support-feedback-320.png. TypeScript, ESLint, Prettier, scoped git diff check exit 0. Chưa push/deploy.

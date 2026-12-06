@@ -361,3 +361,237 @@ body:has([role="dialog"][data-state="open"]) .khub-guide-panel {
   display: block;
   font-size: 12px;
 }
+.khub-guide-panel {
+  height: min(780px, calc(100dvh - 84px));
+  max-height: none;
+  width: 480px;
+}
+.khub-guide-panel > header {
+  flex: 0 0 auto;
+}
+.khub-guide-panel:not([data-view="chat"]) > header {
+  background: #fff;
+  color: #26364c;
+}
+.khub-guide-panel:not([data-view="chat"]) > header > button {
+  color: #52657f;
+}
+.khub-guide-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.khub-guide-body > div,
+.khub-guide-body > div > .khub-support-content,
+.khub-guide-body > .khub-support-content {
+  height: 100%;
+  min-height: 0;
+}
+.khub-guide-body > div[hidden] {
+  display: none;
+}
+.khub-guide-body .knowledge-chat.is-compact {
+  height: 100%;
+  min-height: 0;
+}
+.knowledge-log-frame {
+  flex: 1 1 0;
+  position: relative;
+  min-height: 0;
+}
+.knowledge-log-frame .knowledge-chat-log {
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  display: block;
+}
+.knowledge-chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.knowledge-jump-latest {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #d5e5f5;
+  border-radius: 50%;
+  background: #fff;
+  color: #225a86;
+  box-shadow: 0 4px 14px #16395129;
+}
+.knowledge-compose-tools {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+.knowledge-chat-compose .knowledge-compose-tools button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  background: transparent;
+  color: #264364;
+}
+.knowledge-message-attachment {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+.knowledge-message-attachment img {
+  max-width: min(100%, 210px);
+  max-height: 118px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+.knowledge-attachment-error {
+  margin: 4px 12px;
+  color: #9b2e20;
+}
+.khub-support-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px 16px;
+}
+.khub-support-heading {
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.khub-support-heading h2 {
+  margin-right: auto;
+}
+.khub-support-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+.khub-support-form > .khub-support-primary {
+  margin-top: auto;
+}
+.khub-support-form fieldset {
+  gap: 14px;
+}
+.khub-feedback-kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #edf2f7;
+}
+.khub-feedback-kinds label {
+  position: relative;
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  border-radius: 8px;
+  padding: 5px;
+  color: #465971;
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+}
+.khub-feedback-kinds label:has(:checked) {
+  background: #fff;
+  color: #194e82;
+  font-weight: 650;
+  box-shadow: 0 2px 7px #173b641a;
+}
+.khub-feedback-kinds input,
+.khub-support-image input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.khub-feedback-kinds label:focus-within,
+.khub-support-image:focus-within {
+  outline: 2px solid #2669ac;
+  outline-offset: -2px;
+}
+.khub-feedback-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #e9f3fc;
+  color: #22466c;
+}
+.khub-feedback-note svg {
+  flex: 0 0 auto;
+}
+.khub-support-description {
+  gap: 6px;
+  color: #27364c;
+  font-weight: 600;
+}
+.khub-support-description textarea {
+  display: block;
+  min-height: 116px;
+  resize: vertical;
+  border: 1px solid #c9d8e8;
+  border-radius: 8px;
+  padding: 10px;
+  font-weight: 400;
+}
+.khub-support-image-field {
+  display: grid;
+  gap: 7px;
+  justify-items: start;
+}
+.khub-support-image {
+  position: relative;
+  display: grid;
+  width: 86px;
+  height: 78px;
+  place-items: center;
+  border: 1px dashed #b9cadb;
+  border-radius: 10px;
+  background: #f7faff;
+  color: #326594;
+  cursor: pointer;
+}
+.khub-image-filename {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.khub-guide-body > .khub-support-content {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.khub-code-note {
+  margin: 0;
+}
+@media (max-width: 700px) {
+  .khub-guide-panel {
+    width: calc(100% - 20px);
+    height: calc(
+      100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+  }
+  .khub-support-content {
+    padding-inline: 12px;
+  }
+  .knowledge-chat-compose {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .knowledge-chat-compose .knowledge-compose-tools button {
+    width: 44px;
+  }
+}

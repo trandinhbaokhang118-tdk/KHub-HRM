@@ -2559,3 +2559,8 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - PostgreSQL `pytest backend/tests/test_support.py backend/tests/test_project_knowledge.py`: 18 ca RAG qua, ca mới dừng ở so sánh payload mã trùng vì row mới dùng +00:00 còn row đọc từ DB dùng +07:00 dù cùng thời điểm. Chuẩn hóa dấu thời gian trả qua API về UTC trước khi chạy lại.
 - Rà ảnh chat sau fixture phát hiện câu hỏi trích dẫn gửi đúng vào API nhưng bong bóng tin nhắn mới chưa lưu quote để hiển thị. Đã lưu quote cùng tin nhắn và thêm assertion phần trích dẫn.
 - ERR-167 xác nhận PostgreSQL test hỗ trợ 1 passed gồm đọc admin/ảnh và chống đọc chéo; Edge 1440/320 fixture pass sau khi bổ sung hiển thị trích dẫn.
+
+## ERR-168 Panel hỗ trợ đổi chiều cao và nút góp ý lệch vị trí — 06/12/2026
+- Panel chỉ dùng max-height nên chiều cao phụ thuộc từng tab; tab Góp ý có wrapper làm form không lấp hết phần nội dung, nút Gửi nằm lửng. Đặt chiều cao chung theo viewport và cho cả section Góp ý lấp phần thân; kiểm lại CTA với ảnh Edge.
+- Prettier phát hiện line ending CSS sau patch CTA, chạy formatter trước đo lại.
+- ERR-168 đã xác nhận Edge 1440/320px: chiều cao ba mục bằng nhau, nút gửi nằm cách thanh chọn mục dưới 28 px ở dữ liệu fixture.

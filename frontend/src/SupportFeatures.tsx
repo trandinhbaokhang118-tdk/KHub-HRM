@@ -1,6 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clipboard, History, ImagePlus, ShieldCheck } from "lucide-react";
+import {
+  Clipboard,
+  History,
+  ImagePlus,
+  Lightbulb,
+  ShieldCheck,
+} from "lucide-react";
 import { api } from "./api";
 import { ErrorBox } from "./components";
 
@@ -84,7 +90,7 @@ export function SupportFeedback({ code }: { code: SupportCode | null }) {
   return (
     <section className="khub-support-content" aria-label="Góp ý và báo lỗi">
       <div className="khub-support-heading">
-        <h2>{showHistory ? "Lịch sử phản hồi" : "Góp ý và báo lỗi"}</h2>
+        {showHistory && <h2>Lịch sử phản hồi</h2>}
         <button
           type="button"
           disabled={busy}
@@ -123,7 +129,7 @@ export function SupportFeedback({ code }: { code: SupportCode | null }) {
       ) : (
         <form className="khub-support-form" onSubmit={submit}>
           <fieldset disabled={busy}>
-            <legend>Nội dung phản hồi</legend>
+            <legend className="sr-only">Nội dung phản hồi</legend>
             <div className="khub-feedback-kinds">
               <label>
                 <input
@@ -150,8 +156,16 @@ export function SupportFeedback({ code }: { code: SupportCode | null }) {
                 Báo lỗi
               </label>
             </div>
+            <p className="khub-feedback-note">
+              <Lightbulb size={20} aria-hidden="true" />
+              {kind === "bug"
+                ? "Mô tả các bước và kết quả gặp lỗi để KHub kiểm tra."
+                : "Gợi ý thay đổi giúp bạn sử dụng KHub thuận tiện hơn."}
+            </p>
             <label className="khub-support-description">
-              Mô tả
+              <span>
+                Mô tả <span aria-hidden="true">*</span>
+              </span>
               <textarea
                 required
                 minLength={10}
@@ -169,31 +183,36 @@ export function SupportFeedback({ code }: { code: SupportCode | null }) {
                 }}
               />
             </label>
-            <label className="khub-support-image">
-              <ImagePlus size={20} aria-hidden="true" /> Ảnh minh họa (tùy chọn)
-              <input
-                key={fileVersion}
-                type="file"
-                accept="image/jpeg,image/png"
-                onChange={(event) => {
-                  edit();
-                  const selected = event.currentTarget.files?.[0] ?? null;
-                  if (
-                    selected &&
-                    (selected.size > 700000 ||
-                      !["image/jpeg", "image/png"].includes(selected.type))
-                  ) {
-                    event.currentTarget.value = "";
-                    setFile(null);
-                    setError(
-                      new Error(
-                        "Chọn ảnh JPEG hoặc PNG dung lượng tối đa 700 KB.",
-                      ),
-                    );
-                  } else setFile(selected);
-                }}
-              />
-            </label>
+            <div className="khub-support-image-field">
+              <span>Hình ảnh (nếu có)</span>
+              <label className="khub-support-image">
+                <ImagePlus size={26} aria-hidden="true" />
+                <span className="sr-only">Thêm ảnh minh họa</span>
+                <input
+                  key={fileVersion}
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  onChange={(event) => {
+                    edit();
+                    const selected = event.currentTarget.files?.[0] ?? null;
+                    if (
+                      selected &&
+                      (selected.size > 700000 ||
+                        !["image/jpeg", "image/png"].includes(selected.type))
+                    ) {
+                      event.currentTarget.value = "";
+                      setFile(null);
+                      setError(
+                        new Error(
+                          "Chọn ảnh JPEG hoặc PNG dung lượng tối đa 700 KB.",
+                        ),
+                      );
+                    } else setFile(selected);
+                  }}
+                />
+              </label>
+              {file && <span className="khub-image-filename">{file.name}</span>}
+            </div>
             {file && (
               <button
                 type="button"
@@ -260,11 +279,14 @@ export function SupportCodePanel({
   }
   return (
     <section className="khub-support-content" aria-label="Mã hỗ trợ">
-      <h2>Mã hỗ trợ</h2>
       <p className="khub-code-note">
-        <ShieldCheck size={21} aria-hidden="true" /> Mã đối chiếu phản hồi trong
-        15 phút. Bạn có thể đính kèm mã khi báo lỗi. Mã không cho phép truy cập
-        tài khoản.
+        <ShieldCheck size={21} aria-hidden="true" />
+        <span>
+          Đính kèm mã khi báo lỗi để quản trị viên KHub đối chiếu phản hồi trong
+          trang quản trị. Mã có hiệu lực 15 phút và không cho phép đăng nhập vào
+          tài khoản của bạn. Khi gửi nội dung hoặc ảnh, hãy che thông tin cá
+          nhân.
+        </span>
       </p>
       {value && (
         <>
