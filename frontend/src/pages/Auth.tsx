@@ -902,11 +902,6 @@ export function AuthPage({
               <Link to={route("/register")}>{t("Đăng ký ngay")}</Link>
             </p>
           )}
-          {mode === "forgot" && !recovered && (
-            <div className="portal-secondary reset-return">
-              <Link to={route("/login")}>Quay lại đăng nhập</Link>
-            </div>
-          )}
           {mode === "activate" && (
             <div className="portal-secondary">
               {mode === "activate" ? (
