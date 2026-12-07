@@ -16,9 +16,14 @@ import {
 } from "lucide-react";
 import { api } from "../api";
 import { Capacitor } from "@capacitor/core";
-import { readCompanyWifi, type NativeWifi } from "../native-wifi";
+import { readCompanyWifi } from "../native-wifi";
+import {
+  parseWindowsWifi,
+  WINDOWS_WIFI_COMMAND,
+  type WifiFieldsValue,
+} from "../windows-wifi";
 import { useWorkspace } from "../workspace";
-import { Button, ErrorBox, Form, Loading, Modal } from "../components";
+import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
 import "./attendance-wifi.css";
 import { useConfirmAction, useUnsavedChanges } from "../useConfirmAction";
 
@@ -324,6 +329,9 @@ function WifiForm({
     refetchOnWindowFocus: false,
   });
   const [autoInfo, setAutoInfo] = useState(false);
+  const [wifiPaste, setWifiPaste] = useState("");
+  const [wifiImportError, setWifiImportError] = useState("");
+  const [commandCopied, setCommandCopied] = useState(false);
   const { confirm, confirmation } = useConfirmAction();
   const [refreshing, setRefreshing] = useState<"capture" | "reload" | null>(
     null,
@@ -331,10 +339,37 @@ function WifiForm({
   const [saving, setSaving] = useState(false);
   const working = Boolean(refreshing) || saving;
   const native = Capacitor.isNativePlatform();
-  const [captured, setCaptured] = useState<NativeWifi | null>(null);
+  const windowsWeb = !native && /Windows/i.test(navigator.userAgent);
+  const [captured, setCaptured] = useState<WifiFieldsValue | null>(null);
   const [refreshError, setRefreshError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
   const [reloadVersion, setReloadVersion] = useState(0);
+  function applyWindowsWifi(text: string) {
+    const network = parseWindowsWifi(text);
+    setCaptured(network);
+    setSaved(false);
+    setDirty(true);
+    setWifiPaste("");
+    setAutoInfo(false);
+  }
+
+  async function importWindowsWifi() {
+    setWifiImportError("");
+    try {
+      applyWindowsWifi(
+        wifiPaste.trim() ? wifiPaste : await navigator.clipboard.readText(),
+      );
+    } catch (error) {
+      setWifiImportError(
+        error instanceof DOMException || error instanceof TypeError
+          ? "Không đọc được bộ nhớ tạm. Hãy dán kết quả vào ô rồi bấm Điền cấu hình."
+          : error instanceof Error
+            ? error.message
+            : "Không đọc được thông tin WiFi.",
+      );
+    }
+  }
+
   async function refreshWifi(action: "capture" | "reload") {
     if (working) return;
     setRefreshing(action);
@@ -378,7 +413,9 @@ function WifiForm({
         <p>
           {native
             ? "Kết nối WiFi tại cơ sở, bấm Tải lại cấu hình để điền thông tin mạng, rồi kiểm tra và lưu."
-            : "Nhập SSID và BSSID từ trang quản trị router. Trên web, Tải lại cấu hình điền lại thông tin đã lưu của chi nhánh."}
+            : windowsWeb
+              ? "Kết nối WiFi tại cơ sở, rồi dùng Windows để điền tên WiFi và BSSID vào biểu mẫu."
+              : "Nhập SSID và BSSID từ trang quản trị router. Trên web, Tải lại cấu hình điền lại thông tin đã lưu của chi nhánh."}
         </p>
       </div>
       <Button
@@ -388,6 +425,9 @@ function WifiForm({
         aria-busy={refreshing === "capture"}
         onClick={() => {
           if (!native) {
+            setWifiPaste("");
+            setWifiImportError("");
+            setCommandCopied(false);
             setAutoInfo(true);
             return;
           }
@@ -399,7 +439,9 @@ function WifiForm({
           ? "Đang đọc WiFi…"
           : native
             ? "Lấy thông tin WiFi hiện tại"
-            : "Hướng dẫn nhập WiFi thủ công"}
+            : windowsWeb
+              ? "Lấy thông tin WiFi từ Windows"
+              : "Hướng dẫn nhập WiFi thủ công"}
       </Button>
       {!!refreshError && <ErrorBox error={refreshError} />}
       <WifiFields
@@ -451,19 +493,72 @@ function WifiForm({
         title="Lấy thông tin WiFi hiện tại"
         onClose={() => setAutoInfo(false)}
       >
-        <div className="wifi-browser-notice">
-          <Info size={22} />
-          <p>
-            Trình duyệt trên điện thoại và máy tính không cung cấp tên WiFi hoặc
-            địa chỉ MAC của điểm phát. Hãy xem thông tin trong cài đặt mạng hoặc
-            trang quản trị router, rồi nhập vào biểu mẫu.
-          </p>
-        </div>
-        <p className="muted">
-          Không dùng địa chỉ MAC riêng tư của điện thoại thay cho MAC điểm phát
-          WiFi.
-        </p>
-        <Button onClick={() => setAutoInfo(false)}>Đã hiểu</Button>
+        {windowsWeb ? (
+          <div className="wifi-windows-import">
+            <ol>
+              <li>
+                Sao chép lệnh, dán vào PowerShell trên máy đang kết nối WiFi của
+                cơ sở rồi nhấn Enter.
+              </li>
+              <li>
+                Quay lại đây và bấm Điền cấu hình. Kiểm tra lại chi nhánh và
+                mạng trước khi lưu.
+              </li>
+            </ol>
+            <textarea
+              readOnly
+              rows={3}
+              value={WINDOWS_WIFI_COMMAND}
+              aria-label="Lệnh lấy WiFi Windows"
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(WINDOWS_WIFI_COMMAND);
+                  setCommandCopied(true);
+                  setWifiImportError("");
+                } catch {
+                  setWifiImportError("Hãy chọn và sao chép lệnh trong ô trên.");
+                }
+              }}
+            >
+              Sao chép lệnh
+            </Button>
+            {commandCopied && <p role="status">Đã sao chép lệnh.</p>}
+            <Field label="Dán kết quả nếu không đọc được bộ nhớ tạm">
+              <textarea
+                rows={2}
+                maxLength={512}
+                value={wifiPaste}
+                onChange={(event) => setWifiPaste(event.target.value)}
+              />
+            </Field>
+            {!!wifiImportError && (
+              <ErrorBox error={new Error(wifiImportError)} />
+            )}
+            <Button onClick={() => void importWindowsWifi()}>
+              Điền cấu hình
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="wifi-browser-notice">
+              <Info size={22} />
+              <p>
+                Trình duyệt trên điện thoại và máy tính không cung cấp tên WiFi
+                hoặc địa chỉ MAC của điểm phát. Hãy xem thông tin trong cài đặt
+                mạng hoặc trang quản trị router, rồi nhập vào biểu mẫu.
+              </p>
+            </div>
+            <p className="muted">
+              Không dùng địa chỉ MAC riêng tư của điện thoại thay cho MAC điểm
+              phát WiFi.
+            </p>
+            <Button onClick={() => setAutoInfo(false)}>Đã hiểu</Button>
+          </>
+        )}
       </Modal>
     </>
   );
@@ -480,7 +575,7 @@ function WifiFields({
   saved,
   changed,
 }: {
-  captured: NativeWifi | null;
+  captured: WifiFieldsValue | null;
   setup: WifiSetup;
   active: boolean;
   working: boolean;

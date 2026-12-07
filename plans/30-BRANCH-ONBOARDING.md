@@ -36,3 +36,7 @@ Acceptance: PG quyền403/foreign404/revoked/stale/concurrency/MACvalidation/leg
 ## Danh mục địa chỉ khi tạo chi nhánh — 07/12/2026
 
 Yêu cầu mới thay trường địa danh nhập tự do ở bước tạo bằng danh sách hai cấp. Bản chụp [Province Open API v2](https://provinces.open-api.vn/) theo [Quyết định 19/2025/QĐ-TTg](https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/19ttg.signed.pdf) gồm 34 tỉnh/thành phố và 3.321 đơn vị cấp xã, lưu trong frontend để không phụ thuộc vào API bên ngoài lúc mở form. Dùng mã để chọn và lọc, gửi tên đầy đủ qua hợp đồng API hiện tại. Đổi tỉnh phải xóa xã đã chọn. Áp dụng cho thao tác tạo mới và hoàn tất chi nhánh chờ khởi tạo.
+
+### Đọc mạng đang kết nối trên Windows — 07/12/2026
+
+Trên website Windows, nút Lấy thông tin WiFi từ Windows mở hướng dẫn sao chép lệnh PowerShell. Lệnh chỉ truy vấn SSID và BSSID của mạng hiện tại và chép hai dòng vào bộ nhớ tạm. Nút Điền cấu hình đọc kết quả hoặc dùng nội dung khách dán, kiểm tra định dạng, hiển thị lại trước khi người có quyền xác nhận Lưu. Không gửi mật khẩu WiFi, không đổi cơ chế ghi công hoặc quyền chi nhánh.

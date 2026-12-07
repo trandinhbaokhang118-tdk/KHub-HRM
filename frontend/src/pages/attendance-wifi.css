@@ -896,3 +896,16 @@
     text-align: center;
   }
 }
+.wifi-windows-import {
+  display: grid;
+  gap: 10px;
+}
+.wifi-windows-import ol {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.wifi-windows-import textarea {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

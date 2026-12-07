@@ -1,5 +1,10 @@
 ## Bộ chọn ngôn ngữ tài khoản —30/11/2026
 
+## Triển khai nút nổi về đầu trang — 07/12/2026
+
+Main đã có bbcbdef. VPS cursor khớp commit, khub-release.service Result=success lúc 22:42 giờ Việt Nam; HTTPS /api/health trả ok. Edge public exit 0 ở 390px và 1440px, nút hiện khi cuộn xuống và đưa về đầu trang khi bấm. Trong lượt theo dõi, GitHub REST giới hạn quota nên xác minh bản phát hành qua journal và cursor VPS.
+
+
 ## Thu gọn form cấu hình WiFi — 07/12/2026
 
 Form Tổng quan và Cài đặt dùng footer chung, Tải lại cấu hình bên trái và Lưu bên phải. Web điền cấu hình chi nhánh đã lưu; app đọc SSID/BSSID đang kết nối qua bridge rồi điền nháp. Lỗi tải giữ giá trị đang nhập, nút Lưu là thao tác gửi PUT. Edge fixture 1440/390/320px và bridge Android giả lập 390px đều đạt, gồm đo footer, xác nhận khi có nháp, giữ bản nháp lúc lỗi và đúng một PUT sau Lưu. TypeScript, ESLint, Vitest 25 tests và Ruff đạt. Ảnh tại `.run/wifi-compact`. Xem [nhật ký](../docs/operations/ERROR-PLAYBOOK.md#thu-gọn-biểu-mẫu-wifi--07122026).
@@ -2026,3 +2031,17 @@ Kiểm tra tĩnh bằng Python `ast.parse`, `pathlib` và `json.loads` đạt đ
 Commit 5d554df thay hai ô nhập địa danh bằng danh sách hai cấp, phù hợp cả chi nhánh mới và chi nhánh chờ khởi tạo. Kiểm kê 34 tỉnh/thành phố, 3.321 mã cấp xã duy nhất. Typecheck, ESLint scoped và kiểm tra khoảng trắng exit 0. `node scripts/verify-branch-onboarding.mjs` exit 0 ở 1440 và 360px với API giả lập: xã bị khóa ban đầu, được xóa khi đổi tỉnh, bộ lựa chọn đúng tỉnh, tên địa danh đầy đủ trong POST, một lần tạo, không lỗi JS hoặc tràn ngang. Kết quả `.run/onboarding-address-2026-12-07/ui-results.json`. Đang theo dõi CI 47849206743 và VPS. Xử lý fixture và SSH xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bộ-chọn-địa-chỉ-chi-nhánh--07122026).
 - Fixture bổ sung cho chi nhánh chờ khởi tạo exit 0 ở 1440 và 360px, PUT mang tên tỉnh/phường và version đúng, đúng một PUT và không có POST. Kết quả `.run/onboarding-address-pending-2026-12-07/ui-results.json`.
 - VPS hoàn tất lúc 22:14:40 giờ Việt Nam. CI 47849206743 thành công cả backend, frontend và images. Cursor khớp 5d554df, release service success, web/worker và hai API healthy, HTTPS /branches và /api/health đều 200. Edge nạp tài nguyên từ khub.io.vn ở 1440/360, API giả lập để xác minh dropdown và payload mà không tạo dữ liệu production. Kết quả `.run/onboarding-address-live-2026-12-07/ui-results.json`.
+
+## Nghiệm thu nút về đầu landing trên VPS — 07/12/2026
+
+Cursor a08ad63, GitHub CI 47852307342 success, release service success và health OK lúc 22:28:17. `node .run/verify-landing-back-to-start-live.mjs` exit 0 trên khub.io.vn, Edge 390/1440px: liên kết trong chân trang hiện khi cuộn xuống, bấm chuột hoặc Enter trả về đầu trang, focus vào main, tiêu đề trở lại viewport; trang Liên hệ không có nút. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#nút-về-đầu-landing-trên-vps--07122026).
+
+## Mũi tên nổi về đầu landing — 07/12/2026
+
+Commit bbcbdef: bỏ dòng ghi chú dự án trong footer công khai, thay liên kết trong footer landing bằng mũi tên cố định ở góc phải dưới sau 160px cuộn. Edge 390/1440px local exit 0: footer bỏ dòng, vị trí cố định từ giữa tới cuối, quay lại đầu bằng bấm chuột và Enter, focus vào main. Ảnh `.run/landing-floating-local-390.png` và `.run/landing-floating-local-1440.png`. Formatter theo CRLF, ESLint và kiểm tra khoảng trắng đạt. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#mũi-tên-nổi-về-đầu-landing--07122026). Đang theo dõi VPS.
+
+## Điền cấu hình WiFi từ máy Windows của khách — 07/12/2026
+
+- KHub web Windows thêm nút hướng dẫn lấy WiFi bằng PowerShell, sao chép lệnh, nhập hai dòng kết quả qua clipboard hoặc dán. Xác nhận trước lưu; giữ scope/kiểm tra API và luồng native hiện có.
+- Edge fixture pass copy/paste, lỗi thiếu BSSID, điền đủ và không PUT trước khi bấm Lưu. Lệnh sinh ra được chạy trên Windows hiện tại với ghi clipboard bị thay bằng xuất nội bộ để kiểm parser; qua đọc mạng và loại MAC rỗng. Không lưu SSID/BSSID thật vào nhật ký hoặc thay đổi chi nhánh thật. Chưa push/deploy.
+- VPS đã cập nhật bbcbdef lúc 22:42:27, release success và API health ok. Edge kiểm tra trực tiếp bằng `node .run/verify-landing-floating.mjs --live` exit 0 tại 390 và 1440px. Ảnh `.run/landing-floating-live-390.png` và `.run/landing-floating-live-1440.png`.

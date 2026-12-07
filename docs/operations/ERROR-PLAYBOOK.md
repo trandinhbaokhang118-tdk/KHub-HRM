@@ -1,5 +1,10 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### Theo dõi phát hành nút về đầu trang — 07/12/2026
+
+- GitHub REST jobs của run 47855083349 trả rate limit ở lượt kiểm tra không xác thực. Chuyển sang quan sát journal và cursor của khub-release; dịch vụ vẫn đọc được kết quả CI và đã bắt đầu build. Không tiếp tục poll GitHub API khi quota bị chặn.
+
+
 ### Thu gọn biểu mẫu WiFi — 07/12/2026
 
 - ERR-081 tái diễn: Prettier báo AttendanceWifi.tsx sau sửa câu hướng dẫn. Đã định dạng lại tệp, diff whitespace đạt.
@@ -2629,3 +2634,17 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - Fixture esbuild dừng vì không resolve CSS public `/home-covers/*` và cảnh báo import.meta.env.VITE_KHUB_MAINTENANCE trong IIFE. Đưa nhóm asset public vào external và định nghĩa biến môi trường fixture để giống cách Vite cung cấp giá trị mặc định. Đang chạy lại.
 - Fixture esbuild chạy lại exit 0, Edge 1440/360 qua luồng tạo và thiết lập. Không còn lỗi resolve home-covers hoặc cảnh báo biến maintenance.
 - 07/12 ERR-017 tra WiFi: rg glob đường dẫn frontend/src/*wifi* báo Windows lỗi 123, đọc tệp AttendanceWifi.tsx trực tiếp. netsh wlan show interfaces đọc được SSID/AP BSSID; không lưu địa chỉ mạng vào nhật ký.
+
+### Nút về đầu landing trên VPS — 07/12/2026
+
+- Tái diễn ERR-148 về chênh lệch mã đã push và bản đang phục vụ. Edge trên HTTPS thật thấy 0 liên kết “Về đầu trang” tại 390 và 1440px khi cursor VPS còn ở 5d554df. Commit a08ad63 đã qua CI 47852307342, VPS đang build. Công cụ web không mở được URL; Edge và PowerShell HTTPS mở được, dùng để nghiệm thu.
+- Edge trả ERR_HTTP_RESPONSE_CODE_FAILURE khi thử mở trang đúng lúc Compose đang recreate API và web; chờ release healthy rồi chạy lại cùng URL. Chưa suy diễn nguyên nhân từ lỗi trình duyệt.
+- Chạy lại sau khi release healthy exit 0. Edge xác nhận liên kết xuất hiện và hoạt động trên HTTPS thật ở 390 và 1440px.
+
+### Mũi tên nổi về đầu landing — 07/12/2026
+
+- ERR-088/ERR-081 tái diễn: Prettier kiểm Public.tsx sau patch báo lệch định dạng trong tệp CRLF. Chạy formatter theo CRLF và xem diff trước khi commit.
+- Prettier định dạng lại Public.tsx theo CRLF, Prettier CSS, ESLint scoped và diff whitespace đều đạt; Edge 390/1440px local đều đạt.
+- 07/12 ERR-017 mini-test WiFi: Node 22 hiện tại cần --experimental-strip-types để import .ts. Kiểm tra thấy chuỗi PowerShell nhả escape; dùng String.raw và kiểm chứng lệnh tạo ra trực tiếp.
+- GitHub REST từ máy local báo rate limit khi theo dõi CI 47855083349. Chuyển sang xem nhật ký release và cursor qua SSH, nơi quy trình VPS tự kiểm CI trước khi build.
+- Quy trình VPS nhận CI thành công, triển khai bbcbdef và health OK. Kiểm tra Edge HTTPS thật exit 0; không cần retry GitHub REST local.
