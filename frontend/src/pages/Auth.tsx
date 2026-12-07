@@ -22,7 +22,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { api, ApiError, setToken, setActiveBranch } from "../api";
-import { ErrorBox, Field, Form } from "../components";
+import { ErrorBox, Field, Form, Modal } from "../components";
 import {
   readCompanyInvitation,
   registrationLink,
@@ -101,11 +101,17 @@ const copy = {
   },
 };
 
-function LoginCredential({ password = false }: { password?: boolean }) {
+function LoginCredential({
+  password = false,
+  initialEmail = "",
+}: {
+  password?: boolean;
+  initialEmail?: string;
+}) {
   const { t } = useAccountLanguage();
   const [visible, setVisible] = useState(false);
   const [caps, setCaps] = useState(false);
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(password ? "" : initialEmail);
   const input = useRef<HTMLInputElement>(null);
   const label = password ? t("Mật khẩu") : "Email";
   return (
@@ -242,6 +248,8 @@ export function AuthPage({
 }) {
   const navigate = useNavigate();
   const companyDraft = useLocation().state;
+  const suggestedEmail =
+    typeof companyDraft?.authEmail === "string" ? companyDraft.authEmail : "";
   const { locale, setLocale, t } = useAccountLanguage();
   useEffect(() => {
     const previousTitle = document.title;
@@ -278,6 +286,8 @@ export function AuthPage({
   }, [resetWaitUntil]);
   const [emailVerification, setEmailVerification] =
     useState<EmailVerification | null>(null);
+  const [registeredEmail, setRegisteredEmail] = useState("");
+  const [registrationEmail, setRegistrationEmail] = useState("");
   const [googleNotice, setGoogleNotice] = useState(false);
   const [policyAccepted, setPolicyAccepted] = useState(false);
   useEffect(() => setPolicyAccepted(false), [mode, employeeRegistration]);
@@ -542,7 +552,7 @@ export function AuthPage({
                   })
                 }
               >
-                <LoginCredential />
+                <LoginCredential initialEmail={suggestedEmail} />
                 <LoginCredential password />
                 <Link className="portal-forgot" to={route("/forgot-password")}>
                   {t("Quên mật khẩu?")}
@@ -555,9 +565,21 @@ export function AuthPage({
               <OwnerEmailCode
                 pending={emailVerification}
                 onBack={() => setEmailVerification(null)}
-                onVerify={(body) =>
-                  authenticate("/auth/register-owner/verify", body)
-                }
+                onVerify={async (body) => {
+                  try {
+                    await authenticate("/auth/register-owner/verify", body);
+                  } catch (error) {
+                    if (
+                      error instanceof ApiError &&
+                      error.code === "OWNER_EMAIL_ALREADY_REGISTERED"
+                    ) {
+                      setRegisteredEmail(emailVerification.email);
+                      setEmailVerification(null);
+                      return;
+                    }
+                    throw error;
+                  }
+                }}
               />
             )}
           {mode === "register" && !emailVerification && (
@@ -592,6 +614,7 @@ export function AuthPage({
                     undefined,
                     PRIVACY_VERSION,
                   );
+                  setRegistrationEmail(result.email);
                   setEmailVerification(result);
                 }
               }}
@@ -600,6 +623,7 @@ export function AuthPage({
                 <input
                   name="login"
                   type="email"
+                  defaultValue={registrationEmail}
                   autoComplete="username"
                   placeholder={t("Nhập email" as AuthMessage)}
                   minLength={3}
@@ -814,6 +838,7 @@ export function AuthPage({
                 <Field label="Email">
                   <input
                     name="email"
+                    defaultValue={suggestedEmail}
                     type="email"
                     required
                     autoComplete="email"
@@ -855,8 +880,14 @@ export function AuthPage({
                     autoComplete="one-time-code"
                   />
                 </Field>
-                <PasswordField label={t("Mật khẩu mới" as AuthMessage)} fresh showStrength={false} />
-                <p className="reset-password-hint">Ít nhất 12 ký tự, có chữ, số và ký tự đặc biệt.</p>
+                <PasswordField
+                  label={t("Mật khẩu mới" as AuthMessage)}
+                  fresh
+                  showStrength={false}
+                />
+                <p className="reset-password-hint">
+                  Ít nhất 12 ký tự, có chữ, số và ký tự đặc biệt.
+                </p>
                 <PasswordField
                   label={t("Nhập lại mật khẩu mới" as AuthMessage)}
                   name="confirm"
@@ -918,6 +949,36 @@ export function AuthPage({
             </div>
           )}
         </section>
+        {mode === "register" && registeredEmail && (
+          <Modal
+            open
+            title="Email này đã được đăng ký"
+            onClose={() => setRegisteredEmail("")}
+          >
+            <p className="portal-registered-message">
+              Hãy đăng nhập bằng <strong>{registeredEmail}</strong> hoặc đặt lại
+              mật khẩu để tiếp tục.
+            </p>
+            <div className="portal-registered-actions">
+              <Link
+                className="button secondary"
+                to={route("/forgot-password")}
+                state={{ authEmail: registeredEmail }}
+                onClick={() => setRegisteredEmail("")}
+              >
+                Quên mật khẩu
+              </Link>
+              <Link
+                className="button"
+                to={route("/login")}
+                state={{ authEmail: registeredEmail }}
+                onClick={() => setRegisteredEmail("")}
+              >
+                Đăng nhập
+              </Link>
+            </div>
+          </Modal>
+        )}
       </main>
     </div>
   );

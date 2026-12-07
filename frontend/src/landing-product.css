@@ -17,6 +17,20 @@
 .public-site:has(.hrm-landing) .public-nav {
   gap: 24px;
 }
+.public-site:has(.hrm-landing) #public-main {
+  scroll-margin-top: 100px;
+}
+.public-footer nav > .public-back-to-start {
+  width: fit-content;
+  min-height: 44px;
+  gap: 6px;
+  color: #923015;
+  font-weight: 600;
+}
+.public-footer nav > .public-back-to-start:hover {
+  color: #923015;
+  text-decoration: underline;
+}
 .public-site:has(.hrm-landing) .public-nav-login {
   background: #b63d1c;
 }

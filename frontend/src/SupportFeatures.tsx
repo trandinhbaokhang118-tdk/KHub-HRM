@@ -29,7 +29,13 @@ function imageData(file: File): Promise<string> {
   });
 }
 
-export function SupportFeedback({ code }: { code: SupportCode | null }) {
+export function SupportFeedback({
+  code,
+  humanRequest = false,
+}: {
+  code: SupportCode | null;
+  humanRequest?: boolean;
+}) {
   const client = useQueryClient();
   const [kind, setKind] = useState<Feedback["kind"]>("suggestion");
   const [description, setDescription] = useState("");
@@ -42,6 +48,7 @@ export function SupportFeedback({ code }: { code: SupportCode | null }) {
   const [attempt, setAttempt] = useState<{
     key: string;
     code: string | null;
+    humanRequest: boolean;
   } | null>(null);
   const history = useQuery({
     queryKey: ["support-feedback"],
@@ -61,15 +68,24 @@ export function SupportFeedback({ code }: { code: SupportCode | null }) {
     setBusy(true);
     setMessage("");
     setError(null);
-    const current = attempt ?? {
-      key: crypto.randomUUID(),
-      code: code && Date.parse(code.expires_at) > Date.now() ? code.code : null,
-    };
+    const current =
+      attempt?.humanRequest === humanRequest
+        ? attempt
+        : {
+            humanRequest,
+            key: crypto.randomUUID(),
+            code:
+              code && Date.parse(code.expires_at) > Date.now()
+                ? code.code
+                : null,
+          };
     setAttempt(current);
     try {
       await api<Feedback>("/support/feedback", "POST", {
         kind,
-        description: description.trim(),
+        description: humanRequest
+          ? `Yêu cầu nhân viên hỗ trợ: ${description.trim()}`
+          : description.trim(),
         client_key: current.key,
         image_base64: file ? await imageData(file) : null,
         support_code: current.code,
@@ -158,9 +174,11 @@ export function SupportFeedback({ code }: { code: SupportCode | null }) {
             </div>
             <p className="khub-feedback-note">
               <Lightbulb size={20} aria-hidden="true" />
-              {kind === "bug"
-                ? "Mô tả các bước và kết quả gặp lỗi để KHub kiểm tra."
-                : "Gợi ý thay đổi giúp bạn sử dụng KHub thuận tiện hơn."}
+              {humanRequest
+                ? "Gửi yêu cầu để đội hỗ trợ KHub xem và xử lý. Không có phiên trò chuyện trực tiếp ở bước này."
+                : kind === "bug"
+                  ? "Mô tả các bước và kết quả gặp lỗi để KHub kiểm tra."
+                  : "Gợi ý thay đổi giúp bạn sử dụng KHub thuận tiện hơn."}
             </p>
             <label className="khub-support-description">
               <span>
@@ -169,7 +187,7 @@ export function SupportFeedback({ code }: { code: SupportCode | null }) {
               <textarea
                 required
                 minLength={10}
-                maxLength={2000}
+                maxLength={humanRequest ? 1960 : 2000}
                 rows={5}
                 value={description}
                 placeholder={
@@ -233,7 +251,11 @@ export function SupportFeedback({ code }: { code: SupportCode | null }) {
             type="submit"
             disabled={busy || description.trim().length < 10}
           >
-            {busy ? "Đang gửi…" : "Gửi phản hồi"}
+            {busy
+              ? "Đang gửi…"
+              : humanRequest
+                ? "Gửi yêu cầu hỗ trợ"
+                : "Gửi phản hồi"}
           </button>
         </form>
       )}

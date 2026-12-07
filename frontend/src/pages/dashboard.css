@@ -424,3 +424,43 @@
     font-size: 12px;
   }
 }
+.od-payroll:has(.od-payroll-open) {
+  padding-inline-end: 46px;
+}
+.od-payroll-open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline: 12px;
+  border-radius: inherit;
+  color: white;
+}
+.od-payroll-open:hover {
+  background: #ffffff10;
+}
+.od-payroll-open:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -4px;
+}
+.od-schedule-panel .od-empty-art {
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.od-payroll-summary {
+  width: min(880px, calc(100vw - 24px));
+}
+.od-payroll-summary .table-scroll {
+  margin: 10px 0 16px;
+}
+.od-payroll-summary table {
+  min-width: 560px;
+}
+.od-payroll-summary-note {
+  color: #52657a;
+  margin-block: 8px 14px;
+}

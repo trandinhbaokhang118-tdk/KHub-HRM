@@ -16,104 +16,75 @@ import {
 import { api, setActiveBranch } from "../api";
 import { useWorkspace } from "../workspace";
 import { hasPermission, routeAllowed } from "../access";
-import { ErrorBox, Loading } from "../components";
+import { ErrorBox, Loading, Modal } from "../components";
 import { dayKey, clock, hours } from "../time";
 import type { Schedule, Shift } from "../types";
 import type { Task } from "../task-types";
 import "./dashboard.css";
 import { WifiAttendanceAction } from "./AttendanceWifi";
 
-function CafeScene({ empty = false }: { empty?: boolean }) {
+function CafeScene() {
   return (
     <svg
       viewBox="0 0 420 260"
       fill="none"
       aria-hidden="true"
-      className={empty ? "od-empty-art" : "od-cafe-art"}
+      className="od-cafe-art"
     >
-      <ellipse
-        cx="216"
-        cy="227"
-        rx="170"
-        ry="26"
-        fill={empty ? "#dce5f7" : "#a0cedf"}
-      />
-      {!empty && (
-        <>
-          <path
-            d="M40 210V80a52 52 0 0 1 104 0v130M270 210V80a52 52 0 0 1 104 0v130"
-            fill="#e1f4fa"
-            stroke="#9dd7e9"
-            strokeWidth="6"
-          />
-          <path
-            d="M92 29v181M40 105h104M322 29v181M270 105h104"
-            stroke="#a6dcea"
-            strokeWidth="4"
-          />
-          <path d="M112 0v29m96-29v29m97-29v29" stroke="#8191a5" />
-          <path
-            d="m91 33 21-14 21 14m54 0 21-14 21 14m55 0 21-14 21 14"
-            fill="#68788d"
-          />
-        </>
-      )}
+      <ellipse cx="216" cy="227" rx="170" ry="26" fill="#a0cedf" />
+      <>
+        <path
+          d="M40 210V80a52 52 0 0 1 104 0v130M270 210V80a52 52 0 0 1 104 0v130"
+          fill="#e1f4fa"
+          stroke="#9dd7e9"
+          strokeWidth="6"
+        />
+        <path
+          d="M92 29v181M40 105h104M322 29v181M270 105h104"
+          stroke="#a6dcea"
+          strokeWidth="4"
+        />
+        <path d="M112 0v29m96-29v29m97-29v29" stroke="#8191a5" />
+        <path
+          d="m91 33 21-14 21 14m54 0 21-14 21 14m55 0 21-14 21 14"
+          fill="#68788d"
+        />
+      </>
+
       <path d="M97 199h236v15H97z" fill="#819bbd" />
       <path d="M118 214v32m191-32v32" stroke="#778db0" strokeWidth="10" />
-      {empty ? (
-        <>
-          <path d="M267 192v-54q0-12 13-12h31q13 0 13 13v61" fill="#879ed0" />
-          <path d="m206 183 30-39 50 17-10 36z" fill="#79c6c4" />
-          <circle cx="249" cy="151" r="22" fill="#f4c1a9" />
-          <path d="M230 143q-1-27 29-20l15 17-19 4-13-8z" fill="#354a78" />
-          <path d="m168 195-17-56h-72l18 56" fill="#a4b6e0" />
-          <circle cx="117" cy="165" r="6" fill="white" />
-          <path
-            d="M276 92h18l-18 20h18M307 65h23l-23 26h23"
-            stroke="#6e83ae"
-            strokeWidth="3"
-          />
-          <path
-            d="M64 194v-37m0 13-15-18m15 10 14-20"
-            stroke="#69aeb7"
-            strokeWidth="7"
-          />
-          <path d="M49 182h30l-6 18H55" fill="#e8a4af" />
-        </>
-      ) : (
-        <>
-          <path d="M181 194v-75q0-24 26-24h20q25 0 25 24v75" fill="#fcfcfd" />
-          <path d="m198 100 19 26 19-26 8 94h-53z" fill="#3d4d69" />
-          <circle cx="218" cy="77" r="20" fill="#f2c4ad" />
-          <path d="M198 74q-3-31 24-22l13 16-14-4-4 14-9-6z" fill="#66546a" />
-          <path
-            d="M188 119 160 145l-34-15m120-10 24 25 35-20"
-            stroke="#f4c9b0"
-            strokeWidth="12"
-            strokeLinecap="round"
-          />
-          <path
-            d="M106 126h42M286 121h47"
-            stroke="#637994"
-            strokeWidth="5"
-            strokeLinecap="round"
-          />
-          <path d="M111 123a16 16 0 0 1 32 0" fill="#b0bdcc" />
-          <path d="M294 118q14-22 31 0" fill="#f3bf77" />
-          <path d="M191 166h57v32h-57z" fill="#ba8e7a" />
-          <path d="M194 205v41m47-41v41" stroke="#46546e" strokeWidth="11" />
-          <path
-            d="M53 222q-17-45-21-68m21 55 14-35m-22 4-20-20"
-            stroke="#69ac9f"
-            strokeWidth="8"
-          />
-          <path
-            d="M369 223q6-42 23-69m-20 43-15-25"
-            stroke="#69ac9f"
-            strokeWidth="8"
-          />
-        </>
-      )}
+      <>
+        <path d="M181 194v-75q0-24 26-24h20q25 0 25 24v75" fill="#fcfcfd" />
+        <path d="m198 100 19 26 19-26 8 94h-53z" fill="#3d4d69" />
+        <circle cx="218" cy="77" r="20" fill="#f2c4ad" />
+        <path d="M198 74q-3-31 24-22l13 16-14-4-4 14-9-6z" fill="#66546a" />
+        <path
+          d="M188 119 160 145l-34-15m120-10 24 25 35-20"
+          stroke="#f4c9b0"
+          strokeWidth="12"
+          strokeLinecap="round"
+        />
+        <path
+          d="M106 126h42M286 121h47"
+          stroke="#637994"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+        <path d="M111 123a16 16 0 0 1 32 0" fill="#b0bdcc" />
+        <path d="M294 118q14-22 31 0" fill="#f3bf77" />
+        <path d="M191 166h57v32h-57z" fill="#ba8e7a" />
+        <path d="M194 205v41m47-41v41" stroke="#46546e" strokeWidth="11" />
+        <path
+          d="M53 222q-17-45-21-68m21 55 14-35m-22 4-20-20"
+          stroke="#69ac9f"
+          strokeWidth="8"
+        />
+        <path
+          d="M369 223q6-42 23-69m-20 43-15-25"
+          stroke="#69ac9f"
+          strokeWidth="8"
+        />
+      </>
     </svg>
   );
 }
@@ -124,6 +95,9 @@ export function Dashboard() {
   const today = dayKey(new Date().toISOString());
   const [draftDay, setDraftDay] = useState(today);
   const [selectedDay, setSelectedDay] = useState(today);
+  const [payrollSummaryOpen, setPayrollSummaryOpen] = useState(false);
+  const canViewPayroll = routeAllowed(me, "/payroll");
+  const canViewWork = hasPermission(me, "attendance.read");
   const period = periods?.find(
     (p) => dayKey(p.start_at) <= selectedDay && dayKey(p.end_at) > selectedDay,
   );
@@ -158,10 +132,15 @@ export function Dashboard() {
       selectedDay.slice(0, 7),
     ],
     queryFn: () =>
-      api<{ days: { employee_id: string; day: string; seconds: number }[] }>(
-        `/attendance/work?month=${selectedDay.slice(0, 7)}`,
-      ),
-    enabled: hasPermission(me, "attendance.read"),
+      api<{
+        days: {
+          employee_id: string;
+          name: string;
+          day: string;
+          seconds: number;
+        }[];
+      }>(`/attendance/work?month=${selectedDay.slice(0, 7)}`),
+    enabled: canViewWork,
   });
   const current = schedules.data?.find((s) => s.state === "published");
   const start = Date.parse(selectedDay + "T00:00:00+07:00"),
@@ -471,16 +450,84 @@ export function Dashboard() {
               <strong>—</strong>
               <span>Tổng lương ngày tới thời điểm hiện tại</span>
             </div>
-            {routeAllowed(me, "/payroll") && (
-              <Link to="/payroll" aria-label="Xem bảng lương">
-                <ChevronRight size={25} />
-              </Link>
+            {canViewPayroll && (
+              <button
+                className="od-payroll-open"
+                type="button"
+                aria-label="Mở tóm tắt lương trong ngày"
+                aria-haspopup="dialog"
+                onClick={() => setPayrollSummaryOpen(true)}
+              >
+                <ChevronRight size={25} aria-hidden="true" />
+              </button>
             )}
             <small>
               Chưa có dữ liệu lương theo ngày. Giờ phân công chưa phải giờ công
               tính lương.
             </small>
           </section>
+          {canViewPayroll && payrollSummaryOpen && (
+            <Modal
+              open
+              title="Tóm tắt lương trong ngày"
+              description={null}
+              className="od-payroll-summary"
+              onClose={() => setPayrollSummaryOpen(false)}
+            >
+              <p className="od-payroll-summary-note">
+                {me.branch.name} · {selectedDay.split("-").reverse().join("/")}
+              </p>
+              <div
+                className="table-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label="Chi tiết tổng hợp trong ngày"
+              >
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">#</th>
+                      <th scope="col">Nhân viên</th>
+                      <th scope="col">Công đã duyệt</th>
+                      <th scope="col">Lương ngày dự kiến</th>
+                      <th scope="col">Lương ngày thực nhận</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {workDay.map((record, index) => (
+                      <tr key={record.employee_id}>
+                        <td>{index + 1}</td>
+                        <td>{record.name}</td>
+                        <td>{hours(record.seconds / 60)} giờ</td>
+                        <td>—</td>
+                        <td>—</td>
+                      </tr>
+                    ))}
+                    {!workDay.length && (
+                      <tr>
+                        <td colSpan={5}>
+                          {work.isLoading
+                            ? "Đang tải công đã duyệt…"
+                            : work.error
+                              ? "Không tải được công đã duyệt."
+                              : !canViewWork
+                                ? "Tài khoản chưa có quyền xem công đã duyệt."
+                                : "Chưa có công đã duyệt cho ngày này."}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <p className="od-payroll-summary-note">
+                KHub chưa có số liệu lương theo ngày. Bảng chỉ hiển thị công
+                thực đã được duyệt.
+              </p>
+              <Link className="button secondary" to="/payroll">
+                Mở bảng lương theo kỳ
+              </Link>
+            </Modal>
+          )}
           <section className="od-schedule-panel">
             {loading ? (
               <Loading variant="calendar" />
@@ -488,7 +535,14 @@ export function Dashboard() {
               <p>Chưa tải được lịch làm việc.</p>
             ) : !staffed.length ? (
               <>
-                <CafeScene empty />
+                <img
+                  className="od-empty-art"
+                  src="/dashboard/cafe-schedule-empty.webp"
+                  width={540}
+                  height={360}
+                  alt=""
+                  decoding="async"
+                />
                 <p>
                   {selectedDay === today ? "Hôm nay" : "Ngày đã chọn"} chưa có
                   lịch làm việc được công bố

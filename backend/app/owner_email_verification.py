@@ -189,7 +189,17 @@ def verify(data: Verify, request: Request, response: Response, db=Depends(get_db
         db.commit()
         raise HTTPException(422, "Mã xác thực không đúng. Kiểm tra email và nhập lại.")
     if db.scalar(select(m.User.id).where(func.lower(m.User.login) == row.email)):
-        raise HTTPException(409, "Email đã được sử dụng. Vui lòng đăng nhập.")
+        row.consumed_at = m.now()
+        row.password_hash = ""
+        row.code_hash = ""
+        db.commit()
+        raise HTTPException(
+            409,
+            {
+                "code": "OWNER_EMAIL_ALREADY_REGISTERED",
+                "message": "Email này đã được đăng ký. Vui lòng đăng nhập hoặc đặt lại mật khẩu.",
+            },
+        )
     user = provision_owner(
         db,
         row.email,

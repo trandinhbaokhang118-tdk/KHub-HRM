@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowDown, ImagePlus, Paperclip, Reply, Send, X } from "lucide-react";
+import { ChatRating } from "../ChatRating";
 import { guideEvents } from "../api";
 import "../knowledge-chat.css";
 
@@ -60,6 +61,8 @@ function TypedAnswer({ text, active }: { text: string; active: boolean }) {
 
 export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
   const [question, setQuestion] = useState("");
+  const [lastAnswer, setLastAnswer] = useState(0);
+  const [ratingFor, setRatingFor] = useState(0);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   const [attachmentError, setAttachmentError] = useState("");
@@ -78,6 +81,16 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
   const started = useRef(0);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (!compact || !lastAnswer || pending || question.trim()) return;
+    const timer = window.setTimeout(
+      () => {
+        setRatingFor(lastAnswer);
+      },
+      3 * 60 * 1000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [compact, lastAnswer, pending, question]);
   useEffect(() => {
     if (!pending) return;
     const timer = setInterval(
@@ -175,6 +188,8 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
       ? Array.from(`${value}\n\n${notes}`).slice(0, 1000).join("")
       : value;
     jumpToLatest();
+    setRatingFor(0);
+    setLastAnswer(0);
     busy.current = true;
     setPending(true);
     setStage("connecting");
@@ -203,10 +218,12 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
         setStage,
         controller.current.signal,
       );
+      const answerId = ++sequence.current;
+      setLastAnswer(answerId);
       setMessages((rows) => [
         ...rows,
         {
-          id: ++sequence.current,
+          id: answerId,
           role: "assistant",
           text: result.answer,
           sources: result.sources,
@@ -353,6 +370,16 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
                 )}
               </article>
             ))}
+            {ratingFor > 0 && ratingFor === lastAnswer && !pending && (
+              <ChatRating
+                key={ratingFor}
+                onContinue={() => {
+                  setRatingFor(0);
+                  setLastAnswer(0);
+                  input.current?.focus({ preventScroll: true });
+                }}
+              />
+            )}
             {pending && (
               <div className="knowledge-typing" role="status">
                 {stage === "retrieving"

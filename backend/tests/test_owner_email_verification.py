@@ -87,14 +87,30 @@ def test_owner_is_created_only_after_email_verification(fixture, monkeypatch):
     existing = begin(client)
     assert existing.status_code == 201
     assert existing.json().keys() == data.keys()
+    otp = code(messages)
+    duplicate_payload = {"challenge": existing.json()["challenge"], "code": otp}
+    wrong = "000000" if otp != "000000" else "000001"
     assert (
         post(
-            client,
-            "/auth/register-owner/verify",
-            {"challenge": existing.json()["challenge"], "code": code(messages)},
+            client, "/auth/register-owner/verify", {**duplicate_payload, "code": wrong}
         ).status_code
-        == 409
+        == 422
     )
+    duplicate = post(client, "/auth/register-owner/verify", duplicate_payload)
+    assert duplicate.status_code == 409
+    assert duplicate.json()["code"] == "OWNER_EMAIL_ALREADY_REGISTERED"
+    assert "access_token" not in duplicate.json()
+    assert (
+        post(client, "/auth/register-owner/verify", duplicate_payload).status_code
+        == 422
+    )
+    with SessionLocal() as db:
+        pending = db.scalar(
+            select(m.OwnerEmailVerification).where(
+                m.OwnerEmailVerification.email == data["email"]
+            )
+        )
+        assert pending.consumed_at and pending.code_hash == pending.password_hash == ""
 
 
 def test_resend_cooldown_expiry_attempts_and_delivery_failure(fixture, monkeypatch):

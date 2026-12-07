@@ -34,3 +34,7 @@ Tùy chỉnh SYSTEM_PROMPT candidate-order-v3 bằng chính sách phân công hi
 - Ba mục Trợ lý, Góp ý và Mã hỗ trợ chia sẻ chiều cao theo viewport. Thân mỗi mục tự cuộn, điều hướng giữ ở đáy. Chat có nút về tin nhắn mới nhất và hai nút chọn tệp/ảnh bên ngoài ô nhập.
 - Chat đọc tệp TXT/MD/CSV/LOG do người dùng chọn và nộp trích đoạn có giới hạn vào câu hỏi hiện tại. Ảnh được xem trong phiên chat trên trình duyệt; API RAG không phân tích ảnh. Muốn đính kèm ảnh gửi bộ phận quản trị, dùng luồng Góp ý có kiểm tra ảnh phía server.
 - Mã hỗ trợ chỉ dùng đối chiếu phản hồi trong API quản trị. Mã không mở phiên truy cập tài khoản. Nội dung/ảnh do người dùng gửi có thể chứa thông tin cá nhân, nên giao diện nhắc che trước khi gửi.
+
+### Đánh giá trợ lý và yêu cầu hỗ trợ — 06/12/2026
+
+Sau câu trả lời thành công, panel hiển thị thẻ 1–5 sao nếu 3 phút không có tin mới và không có câu hỏi đang soạn. Đánh giá và yêu cầu nhân viên hỗ trợ đi qua API góp ý hiện có để quản trị viên xử lý. Chỉ gửi điểm/lời góp ý hoặc mô tả do người dùng nhập, không tự gửi lịch sử chat. Nút Gặp nhân viên hỗ trợ mở biểu mẫu yêu cầu; không có kênh trực tiếp.

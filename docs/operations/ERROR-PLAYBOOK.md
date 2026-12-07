@@ -1,5 +1,30 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### Thu gọn biểu mẫu WiFi — 07/12/2026
+
+- ERR-081 tái diễn: Prettier báo AttendanceWifi.tsx sau sửa câu hướng dẫn. Đã định dạng lại tệp, diff whitespace đạt.
+- ERR-013 tái diễn: fixture Edge lần đầu dừng ở locator nút Lưu khi đo hai nút. Đọc cây accessibility để xác định nguyên nhân trước khi thay assertion hoặc mã.
+
+
+- Cây accessibility xác nhận có nút Lưu; lượt chẩn đoán thấy nút Tải lại bị detach khi trang tiếp tục tải. Bổ sung shape API báo cáo, lương, tác vụ và chấm công theo fixture trang Tổng quan. Edge chạy lại exit 0 trên ba kích thước và một lượt bridge Android giả lập. CSS gỡ padding/border fieldset toàn cục bằng selector theo trang.
+
+### Kiểm tra menu ảnh đại diện trên VPS — 07/12/2026
+
+- ERR-013 tái diễn: Edge fixture live lần đầu tìm thấy nút mở nhưng timeout khi tìm Đăng xuất sau click. Cursor VPS đúng commit và HTTPS health OK. Đang đối chiếu CSS public và trạng thái trigger khi chạy lại để phân biệt lỗi fixture với lỗi giao diện.
+
+
+- Lượt thêm chờ dashboard cũng timeout ở trigger. Chạy lại fixture với service worker bị chặn, mở trực tiếp từ trigger và kiểm aria-expanded, exit 0 ở cả ba viewport. CSS public và release cursor đã xác nhận. Chưa xác nhận lý do cụ thể của hai lượt timeout.
+
+### Nút về đầu landing page — 07/12/2026
+
+- ERR-088 tái diễn ở Prettier: kiểm mặc định yêu cầu LF trong Public.tsx vốn dùng CRLF ở HEAD. So sánh nội dung với formatter không có khác biệt ngoài ký tự xuống dòng. Prettier kiểm với --end-of-line crlf và git diff check với cr-at-eol đều đạt.
+
+
+### Gradient logo đăng nhập mobile — 06/12/2026
+
+- ERR-017 tái diễn: `rg` nhận glob vị trí và đường dẫn CSS sai; đổi sang tra từ thư mục rồi đọc `frontend/src/pages/mobile-company.css`. Công cụ tóm tắt từ chối nhãn ban đầu; gọi lại với nhãn ngắn và xác nhận cập nhật.
+- ERR-081 tái diễn: Prettier và `git diff --check` báo dòng trống cuối `brand.css` khi chèn biến gradient. Đưa biến dùng chung lên đầu tệp và chạy lại Prettier/kiểm tra khoảng trắng theo phạm vi.
+
 ### Rà giao diện duyệt lịch — 06/12/2026
 
 - [ERR-017](#err-017-sai-working-directory-hoặc-tool-flags) tái diễn: PowerShell không hỗ trợ brace expansion khi tra CSS, và tùy chọn `rg -g` đặt sau `--` bị hiểu là đường dẫn. Đã tra đường dẫn tường minh và dùng Python kiểm kê CSS. Khi chạy Vite, `npm run dev -- --host ... --port ...` chuyển nhầm đối số và mở cổng mặc định. Dùng trực tiếp `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5175 --strictPort`.
@@ -461,6 +486,8 @@ Nếu chính cluster workspace mình vừa mở chạy sai cổng, dùng cùng c
 - **Lần gặp13/10/2026:** 13/10 rebrand: build đầu pass11m29s nhưng có sửa brand tiếp. Hai build trung gian bị chủ động dừng sau khi QA phát hiện palette/sidebar cần sửa; chỉ build cuối sau mọi sửa nguồn dùng nghiệm thu. Xem KHUB-BRAND-2026-10-13.md.
 
 ## ERR-017 Sai working directory hoặc tool flags
+
+- 06/12/2026, khi soạn thiết kế hệ thống, `Get-ChildItem backend/alembic/versions` báo thiếu đường dẫn và `rg` với glob vị trí `backend/app/*.py` báo lỗi 123 trên Windows. Đã tìm đúng `backend/migrations/versions` và dùng bộ lọc `-g '*.py'` hoặc duyệt file qua pathlib. Bộ kiểm tra route ban đầu ghép tiền tố nghiệp vụ vào cả health check. Đã đọc decorator trên cả `router` và `app`, kiểm lại 48 cặp phương thức/đường dẫn đạt. Trước khi tra, liệt kê thư mục thực và giữ đường dẫn tuyệt đối của endpoint cấp ứng dụng.
 
 - 30/11 rà tiêu chí: đọc nhầm `frontend/tsconfig.app.json` không tồn tại; `frontend/tsconfig.json` đã đọc được. Không đổi config sản phẩm; dùng file thực tế cho review, tránh suy tên theo template Vite.
 
@@ -2500,6 +2527,14 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - ERR-159: đã nối refetch ở hai ErrorBox, fixture Edge xác nhận lỗi 503 → bấm Thử lại → tải được danh sách và lựa chọn nhân viên. Verifier scripts/verify-ui-consistency.mjs; kết quả .run/ui-consistency/results.json. ERR-156: thêm khoảng trống tránh widget trên desktop và vùng bấm 44px mobile cho phân trang Sự cố; kiểm tra chuyển trang đang chạy lại sau patch cuối.
 - ERR-156 xác nhận cuối: verifier chuyển Trang cuối/Trang đầu thành công cả1440/390px không force-click; ảnh desktop đã chừa vùng trợ lý nổi, mobile nút44px. ERR-159 đã xử lý theo fixture API giả lập, không tuyên bố backend/UAT thật.
 
+## ERR-160 Lệnh Windows vượt giới hạn khi tạo tài liệu thiết kế
+
+06/12/2026. Lệnh truyền toàn bộ nội dung Markdown vào PowerShell để gọi Python bị CreateProcess từ chối với mã 206 trước khi Python khởi chạy. Đã tách việc đọc model qua AST khỏi việc ghi nội dung bằng patch. File đọc lại bằng UTF-8, đối chiếu đủ 112 bảng và 903 cột. Khi tạo tài liệu dài, truyền nội dung qua công cụ ghi file, dùng lệnh ngắn cho kiểm tra.
+
+## ERR-161 Mô tả giả danh trong tài liệu AI khác payload của adapter
+
+06/12/2026. Đọc `backend/app/api.py` và `backend/app/ai.py` cho thấy endpoint gợi ý lấy mã, tên nhân viên và adapter thêm hai trường này khi có dữ liệu nhận diện. Hướng dẫn tích hợp mô tả payload giả danh. Test `backend/tests/test_ai_dual_provider.py` dùng nhận diện mẫu. Đã ghi rõ khác biệt tại mục 7 của [thiết kế hệ thống](../architecture/SYSTEM-DESIGN.md#toi-uu). Xác nhận bằng đọc mã, chưa kiểm nội dung một request provider thật. Cần đối chiếu chính sách dữ liệu được phép gửi với hợp đồng provider khi đồng bộ hướng dẫn hoặc sửa mã.
+
 ## ERR-162 Bộ lọc tin tuyển dụng không đồng bộ — 06/12/2026
 
 - Triệu chứng: chọn Đã xóa vẫn hiện danh sách hiện hành. Qua đọc Recruitment.tsx, thay đổi chỉ cập nhật giá trị nháp; query chờ nút Lọc. Chi nhánh và kênh đăng không tham gia truy vấn.
@@ -2559,15 +2594,38 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - PostgreSQL `pytest backend/tests/test_support.py backend/tests/test_project_knowledge.py`: 18 ca RAG qua, ca mới dừng ở so sánh payload mã trùng vì row mới dùng +00:00 còn row đọc từ DB dùng +07:00 dù cùng thời điểm. Chuẩn hóa dấu thời gian trả qua API về UTC trước khi chạy lại.
 - Rà ảnh chat sau fixture phát hiện câu hỏi trích dẫn gửi đúng vào API nhưng bong bóng tin nhắn mới chưa lưu quote để hiển thị. Đã lưu quote cùng tin nhắn và thêm assertion phần trích dẫn.
 - ERR-167 xác nhận PostgreSQL test hỗ trợ 1 passed gồm đọc admin/ảnh và chống đọc chéo; Edge 1440/320 fixture pass sau khi bổ sung hiển thị trích dẫn.
+- 06/12 ERR-017 tra file backend/app/mail.py trả file không tồn tại; theo import dùng backend/app/employee_mail.py. ERR-088 tránh diff toàn Auth.tsx do Prettier đổi CRLF, đã giữ lại line ending của bản gốc.
+- 06/12 ERR-115 kiểm SMTP readiness chỉ đọc: dotenv không có trong venv, probe dừng ModuleNotFoundError trước khi đọc cấu hình. Dùng cách nạp .env của dự án, chỉ in boolean.
+- 06/12 ERR-115: probe SMTP boolean local .env true, .env.docker false, không in giá trị. PostgreSQL OTP 3 pass với SMTP fixture, Edge 1440/390 kiểm hai nút email trùng. Chưa kiểm SMTP thật.
+- 06/12 ERR-088: diff toàn workspace báo blank line EOF ở brand.css đang sửa ngoài phạm vi, kiểm riêng file đăng ký. Prettier mặc định yêu cầu LF với Auth.tsx vốn CRLF, kiểm --end-of-line auto để giữ định dạng Git.
+- 06/12 ERR-017 khi sửa hỗ trợ: script thay thế tìm const end nhưng ref nằm trong khai báo nhiều biến. Script dừng trước ghi file; dùng đoạn khớp thực tế rồi chạy lại.
 
 ## ERR-168 Panel hỗ trợ đổi chiều cao và nút góp ý lệch vị trí — 06/12/2026
 - Panel chỉ dùng max-height nên chiều cao phụ thuộc từng tab; tab Góp ý có wrapper làm form không lấp hết phần nội dung, nút Gửi nằm lửng. Đặt chiều cao chung theo viewport và cho cả section Góp ý lấp phần thân; kiểm lại CTA với ảnh Edge.
 - Prettier phát hiện line ending CSS sau patch CTA, chạy formatter trước đo lại.
 - ERR-168 đã xác nhận Edge 1440/320px: chiều cao ba mục bằng nhau, nút gửi nằm cách thanh chọn mục dưới 28 px ở dữ liệu fixture.
 
+## ERR-169 Fixture tóm tắt lương không đưa dữ liệu công — 06/12/2026
+- Edge mở modal và thấy tiêu đề/cột đúng, nhưng fixture có hai nhánh /attendance/work. Nhánh mảng rỗng chạy trước nên assertion tên nhân viên sai. Bỏ nhánh trùng và chạy lại; không đổi dữ liệu lương để né lỗi test.
+- ERR-169 xác nhận fixture sau khi bỏ nhánh độ ưu tiên sai: Edge 1440px hiển thị tên và 1,5 giờ công mẫu, lương ngày giữ —; fixture 320px qua luồng đánh giá và yêu cầu hỗ trợ.
+- 07/12 ERR-017 tra cứu đăng nhập VPS chỉ đọc: probe đầu import google_config không tồn tại và dừng trước truy vấn. Bỏ import dư, không sử dụng mật khẩu từ ảnh.
+- 07/12 ERR-017 SMTP VPS: TLS/xác thực provider cổng 587 đạt. Bước lưu đầu lỗi SyntaxError trong script lồng do newline bị nội suy, dừng trước ghi file. Dùng raw string rồi chạy lại.
 - 07/12 ERR-017 cập nhật fixture quên mật khẩu: Python mặc định cp1252 báo UnicodeDecodeError khi đọc script có tiếng Việt. Đọc/ghi UTF-8 rõ ràng rồi chạy lại.
 
 ## ERR-170 Màn xác nhận quên mật khẩu vượt chiều cao mobile — 07/12/2026
 - Fixture Edge 1440×720 qua, 390×670 còn scroll dọc ở bước nhập mã. Tăng độ ưu tiên CSS chỉ trên route Quên mật khẩu và giảm khoảng đệm header/form.
 - ERR-125 tái diễn: pytest dừng ở Alembic setup do PostgreSQL local ConnectionTimeout. Kiểm tra cluster native trước khi thử lại; không dùng DB VPS cho test.
 - ERR-170 kiểm lại Edge 1440×720 và 390×670 đã qua. TypeScript lần đầu báo TS6133 do import Button thừa sau khi bỏ Đổi email, xóa import trong bản làm việc và patch dành riêng cho commit.
+- 07/12 ERR-017: VPS /opt/khub là bản giải nén release, git log báo not a git repository. Dùng nội dung source và image Compose để đối chiếu bản đang chạy.
+- 07/12 ERR-170 đã kiểm trên khub.io.vn sau ảnh báo lỗi: live HTML trả no-cache và asset Auth chứa reset-resend-link. Edge phiên mới 1916×882 và 390×670 đều qua hai bước, không thấy checkbox hoặc Đổi email, không cuộn dọc. Bước gửi được mô phỏng để không gửi email thật; API VPS chạy purpose(reset start, POST)=None. Không tái cài image đang hoạt động.
+- 07/12 ERR-017 tra CI cho commit bỏ liên kết Quên mật khẩu: gh không có trong PATH. Dùng GitHub REST chỉ đọc; trên VPS timer release hoạt động, journal báo checks: None.
+- 07/12 ERR-017 kiểm nhãn Docker VPS: docker inspect --format lỗi template vì PowerShell quote. Dùng bash script qua stdin và truy vấn JSON cho nhãn cụ thể.
+- 07/12 ERR-170 tái hiện ảnh dùng web image trước d24922b. Dừng build web riêng do VPS đã có lượt build release 36756bc, theo dõi tới khi image chuyển. Kiểm trực tiếp hai viewport qua, không đổi DB hoặc gửi mail.
+
+### Bộ chọn địa chỉ chi nhánh — 07/12/2026
+
+- [ERR-148](#err-148): SSH BatchMode không chỉ định identity trả `Permission denied (publickey,password)`. Dùng identity triển khai đã cấu hình và `IdentitiesOnly=yes`; kiểm tra chỉ đọc xác nhận timer active, checkout đang ở 36756bc. Dùng identity này cho các lần kiểm tra tiếp theo.
+- ERR-017 tái diễn khi tra tên tệp tsconfig và thư mục script đoán trước, và khi thay chuỗi test không khớp CRLF. Xác định tệp thực là frontend/tsconfig.json và scripts/ ở root, sửa fixture bằng patch và kiểm tra diff. gh CLI vẫn vắng như ghi nhận 05/12, tiếp tục bằng Git, SSH và HTTPS.
+- Fixture esbuild dừng vì không resolve CSS public `/home-covers/*` và cảnh báo import.meta.env.VITE_KHUB_MAINTENANCE trong IIFE. Đưa nhóm asset public vào external và định nghĩa biến môi trường fixture để giống cách Vite cung cấp giá trị mặc định. Đang chạy lại.
+- Fixture esbuild chạy lại exit 0, Edge 1440/360 qua luồng tạo và thiết lập. Không còn lỗi resolve home-covers hoặc cảnh báo biến maintenance.
+- 07/12 ERR-017 tra WiFi: rg glob đường dẫn frontend/src/*wifi* báo Windows lỗi 123, đọc tệp AttendanceWifi.tsx trực tiếp. netsh wlan show interfaces đọc được SSID/AP BSSID; không lưu địa chỉ mạng vào nhật ký.

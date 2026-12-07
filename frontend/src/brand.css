@@ -1,3 +1,9 @@
+:root {
+  --khub-account-gradient:
+    radial-gradient(ellipse at 94% 5%, #fa8a46 0%, transparent 66%),
+    linear-gradient(125deg, #104d91 12%, #087cbb 53%, #d66238 100%);
+}
+
 .khub-logo {
   display: inline-flex;
   align-items: center;

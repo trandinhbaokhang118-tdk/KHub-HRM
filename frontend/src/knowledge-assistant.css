@@ -595,3 +595,65 @@ body:has([role="dialog"][data-state="open"]) .khub-guide-panel {
     width: 44px;
   }
 }
+.khub-chat-rating {
+  align-self: center;
+  display: grid;
+  width: min(100%, 380px);
+  gap: 10px;
+  padding: 15px;
+  margin: 3px 0 8px;
+  border: 1px solid #ecdbc0;
+  border-radius: 14px;
+  background: #fbf0dd;
+  color: #483b2b;
+  text-align: center;
+}
+.khub-rating-stars {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.khub-rating-stars label {
+  position: relative;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 8px;
+  color: #866a43;
+  cursor: pointer;
+}
+.khub-rating-stars label:focus-within {
+  outline: 2px solid currentColor;
+}
+.khub-rating-stars .is-filled svg {
+  fill: #e8ab48;
+  color: #805725;
+}
+.khub-chat-rating textarea {
+  width: 100%;
+  border: 1px solid #dfd0b8;
+  border-radius: 10px;
+  background: white;
+  padding: 8px 10px;
+  font-size: 16px;
+}
+.khub-rating-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+.khub-rating-actions button {
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 6px 11px;
+  background: #efe2c8;
+  color: #473924;
+  font-size: 13px;
+  font-weight: 650;
+}
+.khub-rating-actions button[type="submit"] {
+  background: #225a86;
+  color: white;
+}

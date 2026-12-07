@@ -140,9 +140,7 @@
 
 .kh-company-hero {
   padding-top: max(16px, env(safe-area-inset-top));
-  background:
-    radial-gradient(ellipse at 94% 5%, #fa8a46 0%, transparent 66%),
-    linear-gradient(125deg, #104d91 12%, #087cbb 53%, #d66238 100%);
+  background: var(--khub-account-gradient);
 }
 .kh-company-hero .kh-company-bar > a {
   flex: 0 0 auto;

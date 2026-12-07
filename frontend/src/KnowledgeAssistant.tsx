@@ -8,7 +8,13 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { MessageSquareText, ShieldCheck, Sparkles, X } from "lucide-react";
+import {
+  Headset,
+  MessageSquareText,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { ProjectKnowledge } from "./pages/ProjectKnowledge";
 import {
   SupportCodePanel,
@@ -46,15 +52,10 @@ export function KnowledgeSupportButton({
   );
 }
 
-export function KnowledgeAssistant({
-  children,
-  branchHelp,
-}: {
-  children: ReactNode;
-  branchHelp: boolean;
-}) {
+export function KnowledgeAssistant({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"chat" | "feedback" | "code">("chat");
+  const [humanRequest, setHumanRequest] = useState(false);
   const [code, setCode] = useState<SupportCode | null>(null);
   const views = [
     { key: "chat", label: "Trợ lý AI", icon: Sparkles },
@@ -112,21 +113,24 @@ export function KnowledgeAssistant({
             )}
             <strong>
               {view === "feedback"
-                ? "Góp ý, báo lỗi"
+                ? humanRequest
+                  ? "Yêu cầu nhân viên hỗ trợ"
+                  : "Góp ý, báo lỗi"
                 : view === "code"
                   ? "Mã hỗ trợ"
                   : "Trợ lý AI KHub"}
             </strong>
-            {view === "chat" && branchHelp && (
+            {view === "chat" && (
               <button
                 type="button"
-                className="khub-guide-help"
+                aria-label="Gặp nhân viên hỗ trợ"
+                title="Gặp nhân viên hỗ trợ"
                 onClick={() => {
-                  dismiss();
-                  window.dispatchEvent(new Event("khub:open-support"));
+                  setHumanRequest(true);
+                  setView("feedback");
                 }}
               >
-                Hướng dẫn
+                <Headset size={20} aria-hidden="true" />
               </button>
             )}
             <button
@@ -143,7 +147,7 @@ export function KnowledgeAssistant({
               <ProjectKnowledge compact />
             </div>
             <div hidden={view !== "feedback"}>
-              <SupportFeedback code={code} />
+              <SupportFeedback code={code} humanRequest={humanRequest} />
             </div>
             {view === "code" && (
               <SupportCodePanel value={code} onChange={setCode} />
@@ -155,7 +159,10 @@ export function KnowledgeAssistant({
                 key={key}
                 type="button"
                 aria-pressed={view === key}
-                onClick={() => setView(key)}
+                onClick={() => {
+                  setHumanRequest(false);
+                  setView(key);
+                }}
               >
                 <Icon size={17} aria-hidden="true" />
                 {label}

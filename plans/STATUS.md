@@ -1,5 +1,34 @@
 ## Bộ chọn ngôn ngữ tài khoản —30/11/2026
 
+## Thu gọn form cấu hình WiFi — 07/12/2026
+
+Form Tổng quan và Cài đặt dùng footer chung, Tải lại cấu hình bên trái và Lưu bên phải. Web điền cấu hình chi nhánh đã lưu; app đọc SSID/BSSID đang kết nối qua bridge rồi điền nháp. Lỗi tải giữ giá trị đang nhập, nút Lưu là thao tác gửi PUT. Edge fixture 1440/390/320px và bridge Android giả lập 390px đều đạt, gồm đo footer, xác nhận khi có nháp, giữ bản nháp lúc lỗi và đúng một PUT sau Lưu. TypeScript, ESLint, Vitest 25 tests và Ruff đạt. Ảnh tại `.run/wifi-compact`. Xem [nhật ký](../docs/operations/ERROR-PLAYBOOK.md#thu-gọn-biểu-mẫu-wifi--07122026).
+
+
+## Thông báo thiết lập WiFi chấm công — 07/12/2026
+
+Popup bắt buộc trên trang Tổng quan chủ cơ sở hiển thị tên chi nhánh, trạng thái WiFi và giải thích mục đích chấm công qua WiFi. Dùng xanh KHub cho khung và nút với hover xanh đậm. CSS scoped ở bước thông báo, giữ form và điều kiện mở hiện có. Edge fixture 1440/390/320px exit 0, xác nhận nội dung, màu nút, focus trong dialog, mở form và lưu đúng một lần, popup không hiện lại sau lưu. Đã xem ảnh desktop/mobile tại `.run/wifi-notice-khub`. Prettier, ESLint và kiểm tra khoảng trắng theo phạm vi đạt.
+
+
+## Triển khai menu ảnh đại diện lên VPS — 07/12/2026
+
+Commit 36756bc push main, GitHub Actions 47846469152 frontend/backend/images success. Cursor VPS khớp commit và khub-release.service Result=success lúc 22:00 theo giờ Việt Nam. HTTPS /api/health trả ok, CSS public index-BNk-A5M2.css chứa kích thước mới. Edge fixture trên URL public exit 0 ở 1440×900, 1024×600 và 390×700, menu không tràn và Escape trả focus về ảnh đại diện. Kiểm tra dùng dữ liệu giả lập, không đăng nhập bằng tài khoản thật. Xem [nhật ký](../docs/operations/ERROR-PLAYBOOK.md#kiểm-tra-menu-ảnh-đại-diện-trên-vps--07122026).
+
+
+## Thu gọn menu ảnh đại diện — 07/12/2026
+
+Menu trên thanh đầu trang dùng khung 320px, giảm padding phần nhận diện và giữ hàng 40px desktop, 44px trên màn hình hẹp. Edge fixture trang /app exit 0 ở 1440×900, 1024×600 và 390×700. Tất cả mục gồm Đăng xuất nằm trong viewport, scrollHeight bằng clientHeight, Escape đóng và đưa focus về ảnh đại diện. Đã xem ảnh tại `.run/avatar-menu-1024x600.png`. Prettier CSS và git diff check theo phạm vi đạt.
+
+
+## Nút về đầu landing page — 07/12/2026
+
+Chân trang landing có liên kết Về đầu trang, đưa vị trí cuộn và focus về đầu nội dung chính. Edge exit 0 ở 390 và 1440px, kiểm tra bấm chuột và Enter, tiêu đề đầu trang hiện lại, và không có nút ở trang Liên hệ. Prettier cho TSX với CRLF, CSS và diff whitespace đều đạt. Xem [ERR-088](../docs/operations/ERROR-PLAYBOOK.md#err-088-git-diff--check-coi-crlf-là-khoảng-trắng-cuối-dòng-30112026).
+
+
+## Nền logo đăng nhập mobile — 06/12/2026
+
+Dùng chung gradient xanh–cam của màn chọn loại tài khoản cho header đăng nhập ở viewport tối đa 820px. Logo giữ căn giữa, có nền sáng để chữ KHub rõ trên gradient. Prettier ba tệp CSS và kiểm tra khoảng trắng đạt. Edge fixture exit 0 ở 320, 390 và 1440px, kiểm tra gradient, căn logo, thao tác bàn phím với bộ chọn ngôn ngữ và không tràn ngang. Ảnh đã xem tại `.run/login-gradient-390.png`. Lỗi thao tác xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#gradient-logo-đăng-nhập-mobile--06122026).
+
 ## Duyệt lịch gọn hơn và màu tương tác nút xanh — 06/12/2026
 
 Theo plan 47, cửa sổ cấu hình giữ bố cục hai cột trên desktop và xếp một cột trên mobile. Tiêu đề 20px, nhãn 15px, mô tả 13px và khoảng cách gọn hơn. Các nhóm nút nền xanh dùng xanh đậm khi rê chuột và đậm hơn khi nhấn. Thay đổi chỉ ở CSS, giữ API và dữ liệu đăng ký.
@@ -1917,6 +1946,15 @@ Theo yêu cầu fix và push: Sự cố dùng bảng giữ header khi rỗng, Pa
 Giới hạn guard: BrowserRouter hiện tại chưa có blocker cho popstate/navigate bằng code; không coi guard liên kết là bao phủ nút Back/Forward hệ điều hành/trình duyệt. Lát cắt này kiểm tra liên kết nội bộ và cảnh báo unload, chưa chứng nhận mọi đường rời trang.
 - Kiểm chứng cuối UI: Edge scripts/verify-ui-consistency.mjs exit0 ở1440/390px, gồm 503/retry hai nguồn, bảng rỗng/có hồ sơ, mở/hủy giải trình, computed border phân trang, bấm Trang cuối/Trang đầu không force-click, lọc báo cáo, lưu/quay lại quỹ, modal WiFi và không pageerror. Đã xem ảnh Sự cố desktop/mobile và WiFi mobile. ESLint theo phạm vi exit0; Vitest7files/25tests pass; Prettier theo phạm vi và diff whitespace exit0. Build đang chờ kết quả, chưa ghi pass. Evidence: .run/ui-consistency/results.json; fixture API giả lập, chưa nghiệm thu DB thật. Guard Back/Forward vẫn là giới hạn đã nêu.
 - Build production `npm run build` exit0, TypeScript và Vite hoàn tất; Vite báo cảnh báo mixed static/dynamic imports và chunk >500kB. Không đổi cấu hình bundle trong lượt UI. Bộ CSS khoảng trống phân trang cuối được kiểm tra thêm bằng browser fixture. Kết quả kiểm tra đã đủ cho phạm vi frontend; không chạy DB/provider/deploy.
+## Tài liệu thiết kế hợp nhất — 06/12/2026
+
+Đã viết [SYSTEM-DESIGN](../docs/architecture/SYSTEM-DESIGN.md) từ source hiện có, plan và ADR: cấu trúc thư mục, mô hình bảng/ERD, quyền và bất biến, API FastAPI, frontend React, triển khai và acceptance. Đây là tài liệu thiết kế; không xác nhận các module đã nghiệm thu production. Đã đối chiếu `backend/app/models.py`, router `backend/app`, `frontend/src`, migration mới nhất `0071` và sửa tên bảng reversal, cấu trúc frontend cho khớp source. Kiểm tra `git diff --no-index --check -- NUL docs/architecture/SYSTEM-DESIGN.md`: không có diagnostic; exit 1 là khác biệt dự kiến của file mới so với NUL. Không chạy test ứng dụng vì chỉ thay tài liệu. Bước tiếp: rà từng module theo acceptance trước khi dùng nội dung này làm mô tả kết quả khóa luận.
+
+## Thiết kế chi tiết từ database đến frontend — 06/12/2026
+
+Tạo [tài liệu kiến trúc KHub HRM](../docs/architecture/SYSTEM-DESIGN.md) theo mã nguồn `6b38e1a`. Tài liệu nối màn hình, API và bảng dữ liệu, mô tả quyền đa cơ sở, công bố lịch, solver/AI, duyệt công, tính lương và xử lý sự cố.
+
+Kiểm tra tĩnh bằng Python `ast.parse`, `pathlib` và `json.loads` đạt đối chiếu 113 bảng, 913 cột, 51 cặp phương thức/đường dẫn HTTP và 93 lượt liên kết sau khi bổ sung migration 0072. Khi HEAD chuyển từ d2fc470 lên 6b38e1a, đối chiếu phát hiện bảng support_feedback mới. Đã đồng bộ phụ lục, API hỗ trợ và chạy lại thành công. Đã kiểm cấu trúc ba khối Mermaid và ví dụ JSON. Phạm vi lượt này là tài liệu, chưa chạy lại ứng dụng, thiết bị hoặc provider. Nhật ký thao tác và điểm cần đối chiếu tại [ERR-017](../docs/operations/ERROR-PLAYBOOK.md#err-017-sai-working-directory-hoặc-tool-flags), [ERR-160](../docs/operations/ERROR-PLAYBOOK.md#err-160-lệnh-windows-vượt-giới-hạn-khi-tạo-tài-liệu-thiết-kế) và [ERR-161](../docs/operations/ERROR-PLAYBOOK.md#err-161-mô-tả-giả-danh-trong-tài-liệu-ai-khác-payload-của-adapter). Khi thay model, migration hoặc nội dung gửi AI, cập nhật các mục tương ứng và kiểm lại hợp đồng.
 
 ## Rà soát bộ lọc trên các phân hệ — 06/12/2026
 
@@ -1953,13 +1991,38 @@ Giới hạn guard: BrowserRouter hiện tại chưa có blocker cho popstate/na
 - Panel theo nhận diện KHub có ba mục. Trợ lý dùng API RAG hiện có, hiện phản hồi theo kiểu đánh máy, giữ nguồn và cho trích dẫn tin của mình hoặc trợ lý khi gửi câu hỏi tiếp. Góp ý/Báo lỗi lưu lịch sử riêng, có ảnh tùy chọn và chống gửi trùng. Mã do backend phát hành có thời hạn 15 phút, dùng gắn phản hồi, không tham gia xác thực. API quản trị chỉ dành cho platform admin theo cơ chế MFA hiện có. [Hợp đồng API](49-PROJECT-KNOWLEDGE-ACCEPTANCE.md#bộ-hỗ-trợ-khub--06122026).
 - PostgreSQL test riêng: 18 ca project knowledge qua; ca mới hỗ trợ qua sau chuẩn hóa UTC, gồm lịch sử riêng, gửi lặp, hết hạn, xem ảnh admin và 403 người dùng khác. Migration 0072 chạy qua fixture. Edge fixture 1440/320px qua đánh máy/giảm chuyển động, trích dẫn, tạo mã, gửi báo lỗi, lịch sử, Escape và khung vừa màn hình. TypeScript, ESLint, Ruff, Prettier và git diff check qua. Chưa gọi model production, chưa triển khai production.
 
+## Đăng ký chủ cơ sở: mã 6 số và hộp thoại email trùng — 06/12/2026
+
+- Bắt lỗi OWNER_EMAIL_ALREADY_REGISTERED sau OTP hợp lệ, tiêu thụ challenge và xóa hash tạm. Hộp thoại KHub có Đăng nhập/Quên mật khẩu, điền sẵn email bằng state. Sai mã vẫn lỗi kiểm tra mã và chưa hiển thị tình trạng tài khoản. Không đổi luồng mời nhân viên.
+- PostgreSQL `pytest backend/tests/test_owner_email_verification.py -q -p no:cacheprovider --tb=short`: 3 passed, 2 cảnh báo dependency. Gồm email SMTP mô phỏng có 6 số, resend/expiry, email trùng chỉ sau mã đúng và replay bị từ chối. Vite Edge fixture 1440/390 qua lần lượt nút Đăng nhập/Quên mật khẩu, email được điền sẵn, không mang mật khẩu, hộp thoại vừa màn hình; đã xem ảnh 390. TypeScript, ESLint, Ruff, Prettier, diff check qua.
+- Cấu hình file local .env đạt kiểm tra boolean, .env.docker chưa đạt. Chưa gửi thư qua SMTP thật, chưa kiểm cấu hình website đang chạy, chưa triển khai.
+
 ## Chỉnh lại bố cục ba mục Hỗ trợ — 06/12/2026
 
 - Chiều cao chung của panel giữ nguyên khi đổi giữa Trợ lý, Góp ý, Mã hỗ trợ; thân cuộn độc lập. Góp ý có phân đoạn Ý kiến/Báo lỗi, ghi chú, ô ảnh riêng và nút Gửi sát đáy. Mã hỗ trợ giải thích đúng vai trò quản trị viên chỉ đối chiếu phản hồi từ trang quản trị.
 - Chat thêm nút tệp văn bản, nút ảnh và mũi tên xuống khi chưa ở tin mới nhất. Tệp gửi trích đoạn có giới hạn vào API RAG hiện hữu; ảnh chỉ xem trong chat và có thể gửi qua Góp ý. Acceptance tại kế hoạch 49, ERR-168 ghi lỗi chiều cao/CTA.
 - Edge/Vite fixture 1440/320 pass: file chooser và nội dung tệp đến API, image chooser và gỡ ảnh, cuộn lên rồi nhảy về cuối, chiều cao panel nhất quán, CTA Góp ý sát thanh dưới, lấy mã và gửi/lịch sử phản hồi. Đã xem ảnh .run/khub-support-feedback-320.png. TypeScript, ESLint, Prettier, scoped git diff check exit 0. Chưa push/deploy.
 
+## Đánh giá trợ lý và tóm tắt banner lương — 06/12/2026
+
+- Panel Hỗ trợ thêm nút Gặp nhân viên hỗ trợ dẫn đến biểu mẫu gửi yêu cầu. Thẻ đánh giá 1–5 sao ở cuối chat sau 3 phút im lặng kể từ phản hồi hợp lệ; không hiện khi có bản nháp hoặc đang chờ AI. Gửi qua API góp ý hiện có và không đính kèm lịch sử chat.
+- Tổng quan thay SVG lịch trống bằng ảnh quán cà phê tạo riêng cho KHub, WebP 768×512 khoảng 43 KB. Banner lương mở modal theo ngày đã lọc, tên và giờ công lấy từ công đã duyệt trong phạm vi quyền. Lương ngày hiển thị — khi chưa có nguồn, nút dưới mở bảng lương theo kỳ.
+- Edge/Vite fixture 1440/320 pass: ảnh trống tải, hộp tóm tắt desktop hiển thị công mẫu, thẻ chưa hiện trước 3 phút rồi hiện, gửi 5 sao không kèm chat, Hỗ trợ tiếp trả focus, gửi yêu cầu nhân viên. TypeScript, ESLint, scoped diff check exit 0. ERR-169 sửa nhánh fixture trùng. Chưa push hoặc triển khai.
+
+## Bật SMTP trên VPS — 07/12/2026
+
+- Dùng cấu hình SMTP đã lưu của dự án, truyền qua SSH stdin và giữ riêng trong .env VPS. Xác thực SMTP và TLS cổng 587 thành công từ container API trước ghi. Recreate đúng hai API và worker từ image đang chạy, cả ba qua healthcheck; API trả smtp_configured=True và public /api/health thành công. Chưa gửi thư thực hoặc dùng mã OTP của tài khoản.
+
 ## Rút gọn màn Quên mật khẩu — 07/12/2026
 
 - Bỏ checkbox ở gửi mã, gửi lại và xác nhận; API chỉ miễn header chính sách cho hai endpoint đặt lại mật khẩu. Rút chữ, bỏ Đổi email, đưa Gửi lại mã thành liên kết xanh căn giữa. Giữ giới hạn 60 giây, mã 6 số và điều kiện bảo mật của OTP.
 - Edge/Vite fixture 1440×720 và 390×670 đều vừa hai bước nhập dữ liệu, qua gửi/gửi lại, mật khẩu không khớp, lỗi OTP và hoàn tất. Ruff và Prettier exit 0. PostgreSQL lượt đầu dừng do cluster local đang khôi phục, xem ERR-170.
+- 07/12 bổ sung nghiệm thu website: khub.io.vn tải asset Auth mới. Edge live 1916×882/390×670 qua hai bước Quên mật khẩu, không checkbox/Đổi email, Gửi lại mã hiển thị, chiều cao vừa viewport. API gửi mã được fixture chặn để không gửi thư. VPS kiểm trực tiếp route không yêu cầu header đồng ý, health OK.
+- 07/12 bỏ liên kết Quay lại đăng nhập thừa dưới hai bước Quên mật khẩu; giữ nút đầu trang và liên kết sau khi đặt lại thành công. Edge fixture 1440×720/390×670 qua cả hai bước, kiểm liên kết dưới không xuất hiện và nút đầu trang còn.
+- 07/12 liên kết Quay lại đăng nhập dưới biểu mẫu được bỏ trong d24922b; VPS cập nhật release 36756bc. Edge live 1916×882 và 390×670 xác nhận ở hai bước: không liên kết dưới form, không checkbox, không nút Đổi email, không cuộn dọc, còn Gửi lại mã. API health OK, không gửi thư thật trong fixture.
+
+## Bộ chọn địa chỉ chi nhánh — 07/12/2026
+
+Commit 5d554df thay hai ô nhập địa danh bằng danh sách hai cấp, phù hợp cả chi nhánh mới và chi nhánh chờ khởi tạo. Kiểm kê 34 tỉnh/thành phố, 3.321 mã cấp xã duy nhất. Typecheck, ESLint scoped và kiểm tra khoảng trắng exit 0. `node scripts/verify-branch-onboarding.mjs` exit 0 ở 1440 và 360px với API giả lập: xã bị khóa ban đầu, được xóa khi đổi tỉnh, bộ lựa chọn đúng tỉnh, tên địa danh đầy đủ trong POST, một lần tạo, không lỗi JS hoặc tràn ngang. Kết quả `.run/onboarding-address-2026-12-07/ui-results.json`. Đang theo dõi CI 47849206743 và VPS. Xử lý fixture và SSH xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bộ-chọn-địa-chỉ-chi-nhánh--07122026).
+- Fixture bổ sung cho chi nhánh chờ khởi tạo exit 0 ở 1440 và 360px, PUT mang tên tỉnh/phường và version đúng, đúng một PUT và không có POST. Kết quả `.run/onboarding-address-pending-2026-12-07/ui-results.json`.
+- VPS hoàn tất lúc 22:14:40 giờ Việt Nam. CI 47849206743 thành công cả backend, frontend và images. Cursor khớp 5d554df, release service success, web/worker và hai API healthy, HTTPS /branches và /api/health đều 200. Edge nạp tài nguyên từ khub.io.vn ở 1440/360, API giả lập để xác minh dropdown và payload mà không tạo dữ liệu production. Kết quả `.run/onboarding-address-live-2026-12-07/ui-results.json`.

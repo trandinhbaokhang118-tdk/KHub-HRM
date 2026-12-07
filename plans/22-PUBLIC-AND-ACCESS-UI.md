@@ -58,3 +58,7 @@ Theo yêu cầu user thay explicit-link: ADR030 verifiedemail đăng nhập exis
 ## Mật khẩu đăng ký —04/12/2026
 Theo yêu cầu trực tiếp: đăng ký owner/employee tối thiểu8, tốiđa128, bắtbuộc chữ/số/kýtựđặcbiệt (space khôngtính ký tựđặcbiệt). Checklist4điều kiện và meter đỏ/cam/vàng/xanh cậpnhật khi nhập. Xanh chỉ đạt composition, không chứngnhận entropy/rò rỉ. Backend AccountRegister/OwnerRegister dùngvalidatorchung. Đăngnhập/passwordcũ, activation/reset/admin giữpolicyhiệnhữu. Khôngghi mật khẩu vào log/provider. KhôngschemaDBmigration.
 05/12: đăng ký công khai chọn Tạo công ty mới hoặc Gia nhập công ty. Google email mới chưa có lời mời hợp lệ giữ phiên xác minh ngắn hạn và chỉ tạo chủ cơ sở khi chọn Tạo công ty mới; Gia nhập mở form mã mời. Tài khoản đã có hoặc lui từ email mời đi thẳng luồng tương ứng; quyền và tính hợp lệ lời mời do backend kiểm tra.
+
+### Xử lý email đã đăng ký sau OTP — 06/12/2026
+
+- Đăng ký chủ cơ sở gửi mã 6 số qua SMTP hiện có. Sau khi xác minh đúng mã, API trả 409 `OWNER_EMAIL_ALREADY_REGISTERED` nếu địa chỉ đã thuộc tài khoản. Phiên xác thực được tiêu thụ và xóa các giá trị hash tạm. Giao diện mở hộp thoại có Đăng nhập và Quên mật khẩu, chuyển email qua navigation state để điền sẵn. Quy trình mời nhân viên vẫn đi theo API riêng.

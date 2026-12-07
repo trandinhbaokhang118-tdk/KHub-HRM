@@ -2232,10 +2232,7 @@ export default function App() {
               logout={<LogoutControl onLogout={logout} admin />}
             />
           ) : (
-            <KnowledgeAssistant
-              key={me.data.id + me.data.branch.id}
-              branchHelp={me.data.can_manage_branch}
-            >
+            <KnowledgeAssistant key={me.data.id + me.data.branch.id}>
               <Shell key={me.data.branch.id} me={me.data} onLogout={logout} />
             </KnowledgeAssistant>
           )

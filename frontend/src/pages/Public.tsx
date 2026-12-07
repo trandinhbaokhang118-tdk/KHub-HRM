@@ -12,6 +12,7 @@ import {
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  ArrowUp,
   ArrowUpRight,
   Building2,
   CalendarDays,
@@ -145,6 +146,11 @@ export function PublicShell({
           <Link to="/contact">Liên hệ</Link>
           <Link to="/privacy">Chính sách bảo mật</Link>
           <Link to="/forgot-password">Khôi phục mật khẩu</Link>
+          {page === "landing" && (
+            <a className="public-back-to-start" href="#public-main">
+              Về đầu trang <ArrowUp size={16} aria-hidden="true" />
+            </a>
+          )}
         </nav>
         <small>
           Hệ thống quản lý nhân viên cho cơ sở đồ ăn & thức uống.
