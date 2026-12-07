@@ -6,7 +6,9 @@ const { chromium, expect } = require("@playwright/test");
 const b = await chromium.launch({ channel: "msedge", headless: true });
 try {
   for (const width of [1440, 390]) {
-    const p = await b.newPage({ viewport: { width, height: 1000 } });
+    const p = await b.newPage({
+      viewport: { width, height: width === 390 ? 670 : 720 },
+    });
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     let attempts = 0;
@@ -17,9 +19,9 @@ try {
       if (path === "/auth/google/status")
         return r.fulfill({ json: { configured: false } });
       if (path === "/auth/password-email/start") {
-        expect(r.request().headers()["x-privacy-acknowledgement"]).toBe(
-          "2026-12-05.1",
-        );
+        expect(
+          r.request().headers()["x-privacy-acknowledgement"],
+        ).toBeUndefined();
         return r.fulfill({
           status: 201,
           json: {
@@ -30,6 +32,9 @@ try {
         });
       }
       if (path === "/auth/password-email/confirm") {
+        expect(
+          r.request().headers()["x-privacy-acknowledgement"],
+        ).toBeUndefined();
         attempts++;
         const body = r.request().postDataJSON();
         expect(body.challenge).toBe("x".repeat(43));
@@ -49,8 +54,13 @@ try {
     await p.locator("input[name=email]").fill("test@example.test");
     await expect(
       p.getByRole("button", { name: "Gửi mã xác thực", exact: true }),
-    ).toBeDisabled();
-    await p.locator(".privacy-acknowledgement input").check();
+    ).toBeEnabled();
+    await expect(p.locator(".privacy-acknowledgement")).toHaveCount(0);
+    expect(
+      await p.evaluate(
+        () => document.documentElement.scrollHeight <= innerHeight + 1,
+      ),
+    ).toBe(true);
     await p.screenshot({ path: `.run/password-reset-email-${width}.png` });
     await p
       .getByRole("button", { name: "Gửi mã xác thực", exact: true })
@@ -58,6 +68,25 @@ try {
     await expect(
       p.getByRole("heading", { name: "Nhập mật khẩu mới", exact: true }),
     ).toBeVisible();
+    await expect(
+      p.getByRole("button", { name: /Gửi lại mã sau/ }),
+    ).toBeDisabled();
+    await expect(p.locator(".privacy-acknowledgement")).toHaveCount(0);
+    await expect(
+      p.getByRole("button", { name: "Đổi email", exact: true }),
+    ).toHaveCount(0);
+    expect(
+      await p.evaluate(
+        () => document.documentElement.scrollHeight <= innerHeight + 1,
+      ),
+    ).toBe(true);
+    await p.clock.install();
+    await p.clock.fastForward(61_000);
+    const resend = p.getByRole("button", { name: "Gửi lại mã", exact: true });
+    await expect(resend).toBeEnabled();
+    await expect(resend).toHaveCSS("color", "rgb(7, 90, 156)");
+    await expect(resend).toHaveCSS("text-decoration-line", "underline");
+    await resend.click();
     await expect(
       p.getByRole("button", { name: /Gửi lại mã sau/ }),
     ).toBeDisabled();

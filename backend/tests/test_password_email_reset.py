@@ -53,7 +53,11 @@ def test_reset_single_use_revokes_sessions_preserves_mfa(fixture, monkeypatch):
         row = db.scalar(select(m.PasswordEmailReset))
         assert row.code_hash != code
     body = {"challenge": challenge, "code": code, "password": PASSWORD}
-    response = post(client, BASE + "/confirm", body)
+    response = client.post(
+        "/api/v1" + BASE + "/confirm",
+        json=body,
+        headers={"X-Privacy-Acknowledgement": ""},
+    )
     assert response.status_code == 200, response.text
     assert "access_token" not in response.text
     assert post(client, BASE + "/confirm", body).status_code == 422
@@ -192,7 +196,9 @@ def test_reset_concurrent_confirm_only_one_wins_and_smtp_rollback(fixture, monke
         )
 
 
-def test_reset_privacy_origin_and_weak_password_guards(fixture, monkeypatch):
+def test_reset_without_acknowledgement_keeps_origin_and_password_guards(
+    fixture, monkeypatch
+):
     setup(fixture, monkeypatch)
     client = fixture["clients"]["alice"]
     assert (
@@ -201,7 +207,7 @@ def test_reset_privacy_origin_and_weak_password_guards(fixture, monkeypatch):
             json={"email": "recover@example.test"},
             headers={"X-Privacy-Acknowledgement": ""},
         ).status_code
-        == 428
+        == 201
     )
     assert (
         client.post(

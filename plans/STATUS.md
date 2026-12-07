@@ -1958,3 +1958,8 @@ Giới hạn guard: BrowserRouter hiện tại chưa có blocker cho popstate/na
 - Chiều cao chung của panel giữ nguyên khi đổi giữa Trợ lý, Góp ý, Mã hỗ trợ; thân cuộn độc lập. Góp ý có phân đoạn Ý kiến/Báo lỗi, ghi chú, ô ảnh riêng và nút Gửi sát đáy. Mã hỗ trợ giải thích đúng vai trò quản trị viên chỉ đối chiếu phản hồi từ trang quản trị.
 - Chat thêm nút tệp văn bản, nút ảnh và mũi tên xuống khi chưa ở tin mới nhất. Tệp gửi trích đoạn có giới hạn vào API RAG hiện hữu; ảnh chỉ xem trong chat và có thể gửi qua Góp ý. Acceptance tại kế hoạch 49, ERR-168 ghi lỗi chiều cao/CTA.
 - Edge/Vite fixture 1440/320 pass: file chooser và nội dung tệp đến API, image chooser và gỡ ảnh, cuộn lên rồi nhảy về cuối, chiều cao panel nhất quán, CTA Góp ý sát thanh dưới, lấy mã và gửi/lịch sử phản hồi. Đã xem ảnh .run/khub-support-feedback-320.png. TypeScript, ESLint, Prettier, scoped git diff check exit 0. Chưa push/deploy.
+
+## Rút gọn màn Quên mật khẩu — 07/12/2026
+
+- Bỏ checkbox ở gửi mã, gửi lại và xác nhận; API chỉ miễn header chính sách cho hai endpoint đặt lại mật khẩu. Rút chữ, bỏ Đổi email, đưa Gửi lại mã thành liên kết xanh căn giữa. Giữ giới hạn 60 giây, mã 6 số và điều kiện bảo mật của OTP.
+- Edge/Vite fixture 1440×720 và 390×670 đều vừa hai bước nhập dữ liệu, qua gửi/gửi lại, mật khẩu không khớp, lỗi OTP và hoàn tất. Ruff và Prettier exit 0. PostgreSQL lượt đầu dừng do cluster local đang khôi phục, xem ERR-170.

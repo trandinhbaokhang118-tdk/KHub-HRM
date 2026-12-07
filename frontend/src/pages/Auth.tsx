@@ -22,7 +22,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { api, ApiError, setToken, setActiveBranch } from "../api";
-import { Button, ErrorBox, Field, Form } from "../components";
+import { ErrorBox, Field, Form } from "../components";
 import {
   readCompanyInvitation,
   registrationLink,
@@ -160,11 +160,13 @@ function PasswordField({
   name = "password",
   fresh = false,
   registration = false,
+  showStrength = true,
 }: {
   label: string;
   name?: string;
   fresh?: boolean;
   registration?: boolean;
+  showStrength?: boolean;
 }) {
   const { t } = useAccountLanguage();
   const strengthId = useId();
@@ -184,7 +186,7 @@ function PasswordField({
               : t(fresh ? "Ít nhất 12 ký tự" : "Nhập mật khẩu của bạn")
           }
           aria-describedby={
-            (registration || fresh) && name !== "confirm"
+            showStrength && (registration || fresh) && name !== "confirm"
               ? strengthId
               : undefined
           }
@@ -212,7 +214,7 @@ function PasswordField({
       >
         {visible ? <EyeOff size={19} /> : <Eye size={19} />}
       </button>
-      {(registration || fresh) && name !== "confirm" && (
+      {showStrength && (registration || fresh) && name !== "confirm" && (
         <div id={strengthId}>
           <PasswordStrength
             value={value}
@@ -793,10 +795,8 @@ export function AuthPage({
                 </Link>
               </div>
             ) : !resetChallenge ? (
-              <AccountForm
+              <Form
                 key="reset-email"
-                privacyAccepted={policyAccepted}
-                onPrivacyChange={setPolicyAccepted}
                 label="Gửi mã xác thực"
                 onSubmit={async (data) => {
                   const result = await api<{ challenge: string }>(
@@ -804,9 +804,6 @@ export function AuthPage({
                     "POST",
                     { email: data.get("email") },
                     true,
-                    undefined,
-                    undefined,
-                    PRIVACY_VERSION,
                   );
                   setResetEmail(String(data.get("email") || ""));
                   setResetChallenge(result.challenge);
@@ -814,14 +811,6 @@ export function AuthPage({
                 }}
                 formatError={(error) => accountError(error, locale)}
               >
-                <div className="portal-info">
-                  <KeyRound size={18} />
-                  <p>
-                    {t(
-                      "Nhập địa chỉ email đã đăng ký để nhận mã xác thực." as AuthMessage,
-                    )}
-                  </p>
-                </div>
                 <Field label="Email">
                   <input
                     name="email"
@@ -831,12 +820,10 @@ export function AuthPage({
                     placeholder={t("Nhập email" as AuthMessage)}
                   />
                 </Field>
-              </AccountForm>
+              </Form>
             ) : (
-              <AccountForm
+              <Form
                 key="reset-confirm"
-                privacyAccepted={policyAccepted}
-                onPrivacyChange={setPolicyAccepted}
                 label={t("Xác nhận")}
                 onSubmit={async (data) => {
                   requireMatchingPasswords(data);
@@ -849,25 +836,13 @@ export function AuthPage({
                       password: data.get("password"),
                     },
                     true,
-                    undefined,
-                    undefined,
-                    PRIVACY_VERSION,
                   );
                   setRecovered(true);
                 }}
                 formatError={(error) => accountError(error, locale)}
               >
-                <div className="portal-info">
-                  <KeyRound size={18} />
-                  <p>
-                    {t("Mã xác thực đã được gửi về email" as AuthMessage)}
-                    <br />
-                    <strong>{resetEmail}</strong>
-                  </p>
-                </div>
                 <p className="reset-email-tip">
-                  Nếu không thấy email, hãy kiểm tra thư rác. Mã có hiệu lực 5
-                  phút và chỉ dùng một lần.
+                  Mã 6 số gửi đến <strong>{resetEmail}</strong>. Hạn 5 phút.
                 </p>
                 <Field label={t("Mã xác thực" as AuthMessage)}>
                   <input
@@ -880,7 +855,8 @@ export function AuthPage({
                     autoComplete="one-time-code"
                   />
                 </Field>
-                <PasswordField label={t("Mật khẩu mới" as AuthMessage)} fresh />
+                <PasswordField label={t("Mật khẩu mới" as AuthMessage)} fresh showStrength={false} />
+                <p className="reset-password-hint">Ít nhất 12 ký tự, có chữ, số và ký tự đặc biệt.</p>
                 <PasswordField
                   label={t("Nhập lại mật khẩu mới" as AuthMessage)}
                   name="confirm"
@@ -888,9 +864,10 @@ export function AuthPage({
                 />
                 {!!resetError && <ErrorBox error={resetError} />}
                 <div className="reset-email-actions">
-                  <Button
-                    variant="secondary"
-                    disabled={resending || resetSeconds > 0 || !policyAccepted}
+                  <button
+                    type="button"
+                    className="reset-resend-link"
+                    disabled={resending || resetSeconds > 0}
                     onClick={async () => {
                       setResending(true);
                       setResetError(null);
@@ -900,9 +877,6 @@ export function AuthPage({
                           "POST",
                           { email: resetEmail },
                           true,
-                          undefined,
-                          undefined,
-                          PRIVACY_VERSION,
                         );
                         setResetChallenge(result.challenge);
                         setResetWaitUntil(Date.now() + 60000);
@@ -918,19 +892,9 @@ export function AuthPage({
                       : resetSeconds > 0
                         ? `Gửi lại mã sau ${resetSeconds}s`
                         : "Gửi lại mã"}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={resending}
-                    onClick={() => {
-                      setResetChallenge("");
-                      setResetError(null);
-                    }}
-                  >
-                    Đổi email
-                  </Button>
+                  </button>
                 </div>
-              </AccountForm>
+              </Form>
             ))}
           {mode === "login" && (
             <p className="portal-switch">
@@ -938,8 +902,8 @@ export function AuthPage({
               <Link to={route("/register")}>{t("Đăng ký ngay")}</Link>
             </p>
           )}
-          {mode === "forgot" && (
-            <div className="portal-secondary">
+          {mode === "forgot" && !recovered && (
+            <div className="portal-secondary reset-return">
               <Link to={route("/login")}>Quay lại đăng nhập</Link>
             </div>
           )}

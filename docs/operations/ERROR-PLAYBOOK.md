@@ -2564,3 +2564,10 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - Panel chỉ dùng max-height nên chiều cao phụ thuộc từng tab; tab Góp ý có wrapper làm form không lấp hết phần nội dung, nút Gửi nằm lửng. Đặt chiều cao chung theo viewport và cho cả section Góp ý lấp phần thân; kiểm lại CTA với ảnh Edge.
 - Prettier phát hiện line ending CSS sau patch CTA, chạy formatter trước đo lại.
 - ERR-168 đã xác nhận Edge 1440/320px: chiều cao ba mục bằng nhau, nút gửi nằm cách thanh chọn mục dưới 28 px ở dữ liệu fixture.
+
+- 07/12 ERR-017 cập nhật fixture quên mật khẩu: Python mặc định cp1252 báo UnicodeDecodeError khi đọc script có tiếng Việt. Đọc/ghi UTF-8 rõ ràng rồi chạy lại.
+
+## ERR-170 Màn xác nhận quên mật khẩu vượt chiều cao mobile — 07/12/2026
+- Fixture Edge 1440×720 qua, 390×670 còn scroll dọc ở bước nhập mã. Tăng độ ưu tiên CSS chỉ trên route Quên mật khẩu và giảm khoảng đệm header/form.
+- ERR-125 tái diễn: pytest dừng ở Alembic setup do PostgreSQL local ConnectionTimeout. Kiểm tra cluster native trước khi thử lại; không dùng DB VPS cho test.
+- ERR-170 kiểm lại Edge 1440×720 và 390×670 đã qua. TypeScript lần đầu báo TS6133 do import Button thừa sau khi bỏ Đổi email, xóa import trong bản làm việc và patch dành riêng cho commit.
