@@ -24,7 +24,23 @@ import {
   PageHeading,
 } from "../components";
 import type { BranchOption } from "./Branches";
+import administrativeUnits from "./vietnam-administrative-units.json";
 import "../branch-onboarding.css";
+
+const vietnameseNames = new Intl.Collator("vi");
+const provinces = administrativeUnits
+  .map((province) => ({
+    ...province,
+    wards: [...province.wards].sort((a, b) =>
+      vietnameseNames.compare(a.name, b.name),
+    ),
+  }))
+  .sort((a, b) =>
+    vietnameseNames.compare(
+      a.name.replace(/^(Tỉnh|Thành phố) /u, ""),
+      b.name.replace(/^(Tỉnh|Thành phố) /u, ""),
+    ),
+  );
 
 type Setup = {
   branch_id: string;
@@ -48,7 +64,9 @@ export function BranchOnboarding({
   const [created, setCreated] = useState(
     branch?.onboarding_pending ? null : branch,
   );
-  const [province, setProvince] = useState("");
+  const [provinceCode, setProvinceCode] = useState("");
+  const [wardCode, setWardCode] = useState("");
+  const province = provinces.find(({ code }) => String(code) === provinceCode);
   const [guide, setGuide] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -183,10 +201,13 @@ export function BranchOnboarding({
               <Form
                 label="Tạo chi nhánh và tiếp tục →"
                 onSubmit={async (form) => {
+                  const ward = province?.wards.find(
+                    ({ code }) => String(code) === form.get("ward"),
+                  );
                   const body = {
                     name: String(form.get("name")).trim(),
-                    province: province.trim(),
-                    ward: String(form.get("ward")).trim(),
+                    province: province?.name ?? "",
+                    ward: ward?.name ?? "",
                     address_detail: String(form.get("address_detail")).trim(),
                   };
                   if (
@@ -244,29 +265,42 @@ export function BranchOnboarding({
                 </Field>
                 <div className="onboarding-address-grid">
                   <Field label="Tỉnh/thành phố *">
-                    <input
+                    <select
                       name="province"
-                      value={province}
+                      value={provinceCode}
                       required
-                      maxLength={80}
-                      autoComplete="address-level1"
-                      placeholder="Nhập tỉnh/thành phố"
-                      onChange={(e) => setProvince(e.target.value)}
-                    />
+                      onChange={(e) => {
+                        setProvinceCode(e.target.value);
+                        setWardCode("");
+                      }}
+                    >
+                      <option value="">Chọn tỉnh/thành phố</option>
+                      {provinces.map(({ code, name }) => (
+                        <option key={code} value={code}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
                   </Field>
                   <Field label="Xã/phường *">
-                    <input
+                    <select
                       name="ward"
+                      value={wardCode}
                       required
-                      maxLength={80}
-                      disabled={!province.trim()}
-                      autoComplete="address-level2"
-                      placeholder={
-                        province.trim()
-                          ? "Nhập xã/phường"
-                          : "Nhập tỉnh/thành phố trước"
-                      }
-                    />
+                      disabled={!province}
+                      onChange={(e) => setWardCode(e.target.value)}
+                    >
+                      <option value="">
+                        {province
+                          ? "Chọn xã/phường"
+                          : "Chọn tỉnh/thành phố trước"}
+                      </option>
+                      {province?.wards.map(({ code, name }) => (
+                        <option key={code} value={code}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
                   </Field>
                 </div>
                 <Field label="Địa chỉ chi tiết *">
@@ -279,7 +313,7 @@ export function BranchOnboarding({
                   />
                 </Field>
                 <p className="onboarding-field-hint">
-                  Nhập địa danh hiện tại của chi nhánh. Bạn là chủ cơ sở mới và
+                  Chọn địa danh hiện tại của chi nhánh. Bạn là chủ cơ sở mới và
                   có thể chỉnh sửa thông tin sau.
                 </p>
                 <Button type="button" variant="secondary" onClick={close}>

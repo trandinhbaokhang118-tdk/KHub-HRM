@@ -38,9 +38,11 @@
 .onboarding-section-title > span { width: 56px; height: 56px; background: #edf4ef; color: #147568; display: grid; place-items: center; flex-shrink: 0; border-radius: 16px; }
 .onboarding-section-title h2 { font-size: 22px; line-height: 1.5; margin: 0; letter-spacing: -.5px; }
 .onboarding-section-title p { overflow-wrap: anywhere; }
-.onboarding-address-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-.branch-onboarding input { min-width: 0; width: 100%; border-color: #cbd5c9; color: #293a33; }
-.branch-onboarding input:disabled { background: #f3f4ed; }
+.onboarding-address-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.branch-onboarding input,
+.branch-onboarding select { min-width: 0; width: 100%; border-color: #cbd5c9; color: #293a33; }
+.branch-onboarding input:disabled,
+.branch-onboarding select:disabled { background: #f3f4ed; }
 .branch-onboarding .field label { font-size: 14px; color: #43564a; }
 .onboarding-field-hint { font-size: 12px; line-height: 1.8; color: var(--setup-muted); margin: 0; }
 .onboarding-content > .form > .button { align-self: flex-end; }
@@ -76,4 +78,5 @@
 @media (max-width: 520px) { .onboarding-content, .onboarding-progress { padding: 18px; border-radius: 15px; }.onboarding-steps { flex-direction: column; gap: 18px; margin-top: 20px; }.onboarding-steps li { gap: 12px; }.onboarding-banner { padding: 16px; }.onboarding-section-title { gap: 12px; }.onboarding-section-title h2 { font-size: 19px; }.onboarding-address-grid { grid-template-columns: 1fr; gap: 18px; }.setup-step { gap: 10px; }.step-marker { width: 32px; height: 32px; font-size: 16px; }.onboarding-content > .form > .button, .onboarding-footer > .button { width: 100%; }.setup-step .button { width: 100%; }.setup-copy .button { width: auto; flex-shrink: 0; } }
 @media (max-width: 520px) { .setup-step:not(.setup-check)::before { left: 15px; top: 40px; } }
 .branch-onboarding :is(button, a):focus-visible { outline-color: var(--setup-accent); }
-.branch-onboarding input:focus { border-color: var(--setup-accent); box-shadow: 0 0 0 2px #1475681f; }
+.branch-onboarding input:focus,
+.branch-onboarding select:focus { border-color: var(--setup-accent); box-shadow: 0 0 0 2px #1475681f; }

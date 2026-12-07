@@ -11,13 +11,13 @@ const { chromium } = require('@playwright/test');
 const output = path.join(root, '.run/onboarding-ui');
 const live = process.argv.includes('--live');
 const origin = live ? 'http://localhost:5173' : 'http://khub.test';
-const evidence = path.join(root, 'docs/verification/branch-catalog-2026-11-29');
+const evidence = path.join(root, '.run/onboarding-address-2026-12-07');
 const production = process.argv.includes('--production');
 await fs.mkdir(evidence, { recursive: true });
 if (!production && !live && !process.argv.includes('--reuse-bundle')) await build({
   absWorkingDir: root, entryPoints: ['frontend/src/main.tsx'], outdir: output,
-  bundle: true, format: 'iife', jsx: 'automatic', define: { 'import.meta.env.PROD': 'false' },
-  external: ['/fonts/*', '/images/*'],
+  bundle: true, format: 'iife', jsx: 'automatic', define: { 'import.meta.env.PROD': 'false', 'import.meta.env.VITE_KHUB_MAINTENANCE': 'undefined' },
+  external: ['/fonts/*', '/images/*', '/home-covers/*'],
   loader: { '.woff2': 'file', '.woff': 'file', '.svg': 'file', '.png': 'file' },
   plugins: [{ name: 'test-css-without-tailwind-build', setup(build) {
     build.onLoad({ filter: /styles\.css$/ }, async ({ path: filename }) => {
@@ -58,6 +58,8 @@ try {
           body = { id: 'owner', name: 'Chủ cơ sở mẫu', role: 'owner', employee_id: null, can_manage_branch: true, mfa_enabled: false, mfa_verified: false, branch: { id: selected, name: 'Chi nhánh kiểm thử', revision: 1, demo: true, rest_minutes: 480, daily_minutes: 480 } };
         } else if (p === '/branches' && method === 'POST') {
           creates++; const input = req.postDataJSON();
+          assert.equal(input.province, 'Thành phố Hồ Chí Minh');
+          assert.equal(input.ward, 'Phường An Phú Đông');
           rows.push({ ...rows[0], ...input, id: createdId, address: [input.address_detail, input.ward, input.province].join(', ') });
           body = { id: createdId };
         } else if (p === '/branches') body = rows;
@@ -99,8 +101,18 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.screenshot({ path: path.join(evidence, `create-${width}.png`), fullPage: true });
     await page.getByLabel('Tên chi nhánh *', { exact: true }).fill('KHub · Cơ sở mới');
-    await page.getByLabel('Tỉnh/thành phố *', { exact: true }).fill('Thành phố Hồ Chí Minh');
-    await page.getByLabel('Xã/phường *', { exact: true }).fill('Phường Thủ Đức');
+    const province = page.getByLabel('Tỉnh/thành phố *', { exact: true });
+    const ward = page.getByLabel('Xã/phường *', { exact: true });
+    assert.equal(await province.locator('option').count(), 35);
+    await province.selectOption({ label: 'Thành phố Hồ Chí Minh' });
+    await ward.selectOption({ label: 'Phường An Phú Đông' });
+    await province.selectOption({ label: 'Thành phố Hà Nội' });
+    assert.equal(await ward.inputValue(), '');
+    assert.equal(await ward.getByRole('option', { name: 'Phường An Phú Đông', exact: true }).count(), 0);
+    await ward.selectOption({ label: 'Phường Hoàn Kiếm' });
+    await province.selectOption({ label: 'Thành phố Hồ Chí Minh' });
+    assert.equal(await ward.inputValue(), '');
+    await ward.selectOption({ label: 'Phường An Phú Đông' });
     await page.getByLabel('Địa chỉ chi tiết *', { exact: true }).fill('12 Đường kiểm thử');
     await page.getByRole('button', { name: 'Tạo chi nhánh và tiếp tục', exact: false }).click();
     await page.getByRole('heading', { name: 'Thiết lập Wi-Fi và chấm công' }).waitFor();

@@ -30,7 +30,7 @@ try{for(const width of [1440,360]){
  await page.getByRole('heading',{name:'Tạo chi nhánh',exact:true}).waitFor({timeout:10000}).catch(async e=>{console.log('DIAGNOSTIC',page.url(),await page.locator('body').innerText(),errors);await page.screenshot({path:`${dir}/failure.png`});throw e;});await expect(page).toHaveURL(/\/branches$/);expect(signup).toBe(1);
  // Reload before declaring the branch must reopen the same persisted setup.
  await page.reload();await page.getByRole('heading',{name:'Tạo chi nhánh',exact:true}).waitFor();
- await page.locator('[name=name]').fill('KHub · Cơ sở mới');await page.locator('[name=province]').fill('Tỉnh kiểm thử');await page.locator('[name=ward]').fill('Phường kiểm thử');await page.locator('[name=address_detail]').fill('Địa chỉ kiểm thử');
+ await page.locator('[name=name]').fill('KHub · Cơ sở mới');await page.locator('[name=province]').selectOption({label:'Thành phố Hồ Chí Minh'});await page.locator('[name=ward]').selectOption({label:'Phường An Phú Đông'});await page.locator('[name=address_detail]').fill('Địa chỉ kiểm thử');
  await page.getByRole('button',{name:'Tạo chi nhánh và tiếp tục →',exact:true}).click();
  await page.getByRole('heading',{name:'Thiết lập Wi-Fi và chấm công',exact:true}).waitFor();
  await expect(page.locator('.onboarding-setup-grid img')).toBeVisible();expect(updates).toBe(1);expect(creates).toBe(0);
