@@ -62,3 +62,7 @@ Theo yêu cầu trực tiếp: đăng ký owner/employee tối thiểu8, tốiđ
 ### Xử lý email đã đăng ký sau OTP — 06/12/2026
 
 - Đăng ký chủ cơ sở gửi mã 6 số qua SMTP hiện có. Sau khi xác minh đúng mã, API trả 409 `OWNER_EMAIL_ALREADY_REGISTERED` nếu địa chỉ đã thuộc tài khoản. Phiên xác thực được tiêu thụ và xóa các giá trị hash tạm. Giao diện mở hộp thoại có Đăng nhập và Quên mật khẩu, chuyển email qua navigation state để điền sẵn. Quy trình mời nhân viên vẫn đi theo API riêng.
+
+## Mũi tên nổi về đầu landing — 07/12/2026
+
+Bỏ dòng ghi chú dự án trong footer công khai. Landing hiển thị mũi tên cố định ở góc dưới bên phải sau khi cuộn, có nhãn truy cập và khoảng đệm vùng an toàn màn hình. Nghiệm thu tại 390px và 1440px: mũi tên giữ vị trí giữa và cuối trang, bấm chuột hoặc Enter đưa focus và nội dung về đầu, footer không còn dòng ghi chú.

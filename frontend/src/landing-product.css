@@ -20,16 +20,28 @@
 .public-site:has(.hrm-landing) #public-main {
   scroll-margin-top: 100px;
 }
-.public-footer nav > .public-back-to-start {
-  width: fit-content;
-  min-height: 44px;
-  gap: 6px;
-  color: #923015;
-  font-weight: 600;
+.public-back-to-start {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 29;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: #b63d1c;
+  color: #fff;
+  box-shadow: 0 4px 14px #252d3233;
 }
-.public-footer nav > .public-back-to-start:hover {
-  color: #923015;
-  text-decoration: underline;
+.public-back-to-start:hover,
+.public-back-to-start:focus-visible {
+  background: #923015;
+  color: #fff;
+}
+.public-back-to-start:focus-visible {
+  outline: 2px solid #923015;
+  outline-offset: 3px;
 }
 .public-site:has(.hrm-landing) .public-nav-login {
   background: #b63d1c;

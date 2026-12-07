@@ -40,8 +40,18 @@ export function PublicShell({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [showBackToStart, setShowBackToStart] = useState(false);
   const navId = useId();
   const menuToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (page !== "landing") return;
+    function updateBackToStart() {
+      setShowBackToStart(window.scrollY >= 160);
+    }
+    updateBackToStart();
+    window.addEventListener("scroll", updateBackToStart, { passive: true });
+    return () => window.removeEventListener("scroll", updateBackToStart);
+  }, [page]);
   useEffect(() => {
     if (!open) return;
     function closeOnEscape(event: KeyboardEvent) {
@@ -146,18 +156,19 @@ export function PublicShell({
           <Link to="/contact">Liên hệ</Link>
           <Link to="/privacy">Chính sách bảo mật</Link>
           <Link to="/forgot-password">Khôi phục mật khẩu</Link>
-          {page === "landing" && (
-            <a className="public-back-to-start" href="#public-main">
-              Về đầu trang <ArrowUp size={16} aria-hidden="true" />
-            </a>
-          )}
         </nav>
-        <small>
-          Hệ thống quản lý nhân viên cho cơ sở đồ ăn & thức uống.
-          <br />
-          Dự án khóa luận đang được hoàn thiện và kiểm chứng.
-        </small>
+        <small>Hệ thống quản lý nhân viên cho cơ sở đồ ăn & thức uống.</small>
       </footer>
+      {page === "landing" && showBackToStart && (
+        <a
+          className="public-back-to-start"
+          href="#public-main"
+          aria-label="Về đầu trang"
+          title="Về đầu trang"
+        >
+          <ArrowUp size={22} aria-hidden="true" />
+        </a>
+      )}
     </div>
   );
 }
