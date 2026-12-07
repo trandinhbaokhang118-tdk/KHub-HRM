@@ -130,19 +130,33 @@ export function OwnerWifiSetupGate() {
       title={
         configuring ? "Cấu hình WiFi chấm công" : "Thiết lập WiFi chấm công"
       }
-      description={null}
+      description={
+        configuring
+          ? null
+          : "Thêm mạng WiFi của chi nhánh để nhân viên có thể chấm công qua WiFi."
+      }
       wide={configuring}
-      className="owner-wifi-setup-gate"
+      hideHeader={configuring}
+      className={`owner-wifi-setup-gate${configuring ? "" : " owner-wifi-setup-notice"}`}
     >
       {configuring ? (
         <AttendanceWifiPage />
       ) : (
         <>
-          <p>
-            Chi nhánh {me.branch.name} chưa được cấu hình WiFi. Hãy hoàn tất cấu
-            hình để tiếp tục sử dụng.
-          </p>
-          <Button onClick={() => setConfiguring(true)}>Cấu hình WiFi</Button>
+          <div className="wifi-setup-branch">
+            <span className="wifi-setup-icon">
+              <Wifi size={22} aria-hidden="true" />
+            </span>
+            <div>
+              <strong>{me.branch.name}</strong>
+              <p>Chưa cấu hình WiFi chấm công</p>
+            </div>
+          </div>
+          <div className="wifi-setup-footer">
+            <Button onClick={() => setConfiguring(true)}>
+              Cấu hình WiFi <ChevronRight size={17} aria-hidden="true" />
+            </Button>
+          </div>
         </>
       )}
     </Modal>
@@ -277,6 +291,7 @@ export function AttendanceWifiPage() {
         <WifiForm
           key={selected}
           branchId={selected}
+          dirty={dirty}
           setDirty={setDirty}
           setBusy={setBusy}
           active={
@@ -291,11 +306,13 @@ export function AttendanceWifiPage() {
 function WifiForm({
   branchId,
   active,
+  dirty,
   setDirty,
   setBusy,
 }: {
   branchId: string;
   active: boolean;
+  dirty: boolean;
   setDirty: (value: boolean) => void;
   setBusy: (value: boolean) => void;
 }) {
@@ -308,14 +325,47 @@ function WifiForm({
   });
   const [autoInfo, setAutoInfo] = useState(false);
   const { confirm, confirmation } = useConfirmAction();
-  const [capturing, setCapturing] = useState(false);
+  const [refreshing, setRefreshing] = useState<"capture" | "reload" | null>(
+    null,
+  );
+  const [saving, setSaving] = useState(false);
+  const working = Boolean(refreshing) || saving;
   const native = Capacitor.isNativePlatform();
   const [captured, setCaptured] = useState<NativeWifi | null>(null);
-  const [captureError, setCaptureError] = useState<unknown>(null);
+  const [refreshError, setRefreshError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
-  const [reloading, setReloading] = useState(false);
-  const [reloadError, setReloadError] = useState<unknown>(null);
   const [reloadVersion, setReloadVersion] = useState(0);
+  async function refreshWifi(action: "capture" | "reload") {
+    if (working) return;
+    setRefreshing(action);
+    setBusy(true);
+    setRefreshError(null);
+    try {
+      if (
+        action === "reload" &&
+        dirty &&
+        !(await confirm("Tải lại và bỏ thay đổi WiFi chưa lưu?"))
+      )
+        return;
+      const fresh =
+        action === "reload"
+          ? await api<WifiSetup>(`/branches/${branchId}/attendance-setup`)
+          : null;
+      const network = native && active ? await readCompanyWifi() : null;
+      if (fresh) {
+        client.setQueryData(["attendance-wifi", branchId], fresh);
+        setReloadVersion((value) => value + 1);
+      }
+      setCaptured(network);
+      setSaved(false);
+      setDirty(Boolean(network));
+    } catch (error) {
+      setRefreshError(error);
+    } finally {
+      setRefreshing(null);
+      setBusy(false);
+    }
+  }
   if (query.isLoading) return <Loading label="Đang tải cấu hình WiFi…" />;
   if (query.error)
     return <ErrorBox error={query.error} retry={() => query.refetch()} />;
@@ -327,53 +377,46 @@ function WifiForm({
         <Info size={23} />
         <p>
           {native
-            ? "Kết nối WiFi tại cơ sở, bấm Lấy thông tin WiFi hiện tại, kiểm tra rồi Lưu. Bạn cũng có thể nhập thủ công bên dưới."
-            : "Nhập thủ công tên WiFi (SSID) và MAC điểm phát (BSSID) từ trang quản trị router, rồi bấm Lưu. Safari không tự đọc được thông tin WiFi đang kết nối."}
+            ? "Kết nối WiFi tại cơ sở, bấm Tải lại cấu hình để điền thông tin mạng, rồi kiểm tra và lưu."
+            : "Nhập SSID và BSSID từ trang quản trị router. Trên web, Tải lại cấu hình điền lại thông tin đã lưu của chi nhánh."}
         </p>
       </div>
       <Button
         className="wifi-capture-button"
         variant="secondary"
-        disabled={capturing || !active}
-        aria-busy={capturing}
-        onClick={async () => {
+        disabled={working || !active}
+        aria-busy={refreshing === "capture"}
+        onClick={() => {
           if (!native) {
             setAutoInfo(true);
             return;
           }
-          setCaptureError(null);
-          setCapturing(true);
-          setBusy(true);
-          try {
-            setCaptured(await readCompanyWifi());
-            setDirty(true);
-          } catch (error) {
-            setCaptureError(error);
-          } finally {
-            setCapturing(false);
-            setBusy(false);
-          }
+          void refreshWifi("capture");
         }}
       >
         <Wifi size={20} />
-        {capturing
+        {refreshing === "capture"
           ? "Đang đọc WiFi…"
           : native
             ? "Lấy thông tin WiFi hiện tại"
             : "Hướng dẫn nhập WiFi thủ công"}
       </Button>
-      {!!captureError && <ErrorBox error={captureError} />}
+      {!!refreshError && <ErrorBox error={refreshError} />}
       <WifiFields
         captured={captured}
         key={`${branchId}:${query.data.version}:${reloadVersion}`}
         setup={query.data}
         active={active}
+        working={working}
+        reloading={refreshing === "reload"}
+        onReload={() => void refreshWifi("reload")}
         saved={saved}
         changed={() => {
           setSaved(false);
           setDirty(true);
         }}
         onSave={async (ssid, bssid) => {
+          setSaving(true);
           setBusy(true);
           try {
             const response = await api<
@@ -387,6 +430,7 @@ function WifiForm({
               ...query.data,
               ...response,
             });
+            setCaptured(null);
             setSaved(true);
             setDirty(false);
             await Promise.all([
@@ -397,42 +441,11 @@ function WifiForm({
             if (window.matchMedia("(max-width: 700px)").matches)
               nav("/app", { state: { wifiSaved: true } });
           } finally {
+            setSaving(false);
             setBusy(false);
           }
         }}
       />
-      <div className="wifi-footer-note">
-        <p>
-          Tên WiFi và MAC được lưu để quản lý cấu hình. Việc lưu không xác minh
-          bạn đang kết nối đúng mạng và không tự tạo giờ công.
-        </p>
-        <Button
-          variant="ghost"
-          disabled={reloading}
-          onClick={async () => {
-            if (!(await confirm("Tải lại và bỏ thay đổi WiFi chưa lưu?")))
-              return;
-            setReloading(true);
-            setReloadError(null);
-            try {
-              const fresh = await api<WifiSetup>(
-                `/branches/${branchId}/attendance-setup`,
-              );
-              client.setQueryData(["attendance-wifi", branchId], fresh);
-              setSaved(false);
-              setReloadVersion((v) => v + 1);
-              setDirty(false);
-            } catch (e) {
-              setReloadError(e);
-            } finally {
-              setReloading(false);
-            }
-          }}
-        >
-          Tải lại cấu hình
-        </Button>
-      </div>
-      {!!reloadError && <ErrorBox error={reloadError} />}
       <Modal
         open={autoInfo}
         title="Lấy thông tin WiFi hiện tại"
@@ -460,6 +473,9 @@ function WifiFields({
   captured,
   setup,
   active,
+  working,
+  reloading,
+  onReload,
   onSave,
   saved,
   changed,
@@ -467,6 +483,9 @@ function WifiFields({
   captured: NativeWifi | null;
   setup: WifiSetup;
   active: boolean;
+  working: boolean;
+  reloading: boolean;
+  onReload: () => void;
   onSave: (ssid: string, bssid: string) => Promise<void>;
   saved: boolean;
   changed: () => void;
@@ -482,7 +501,17 @@ function WifiFields({
   return (
     <Form
       label="Lưu"
-      disabled={!active}
+      disabled={!active || working}
+      footer={
+        <Button
+          variant="secondary"
+          disabled={working}
+          aria-busy={reloading}
+          onClick={onReload}
+        >
+          {reloading ? "Đang tải cấu hình…" : "Tải lại cấu hình"}
+        </Button>
+      }
       onSubmit={async () => {
         const name = ssid.trim();
         const mac = bssid.trim().replace(/-/g, ":").toUpperCase();
@@ -496,7 +525,7 @@ function WifiFields({
         await onSave(name, mac);
       }}
     >
-      <div className="wifi-form-fields">
+      <fieldset className="wifi-form-fields" disabled={working}>
         <div className="wifi-config-field">
           <label htmlFor="wifi-name">
             Tên WiFi <b>*</b>
@@ -554,11 +583,10 @@ function WifiFields({
             <XCircle size={20} />
           </button>
         </div>
-      </div>
+      </fieldset>
       <p id="wifi-mac-help" className="muted">
-        Dùng BSSID của điểm phát WiFi đúng băng tần đang sử dụng; không dùng MAC
-        WAN/LAN trên router hoặc Địa chỉ WiFi riêng tư của iPhone. Hãy nhờ người
-        quản lý mạng cung cấp BSSID nếu chưa xác định được.
+        Dùng BSSID của đúng điểm phát và băng tần, không dùng MAC của điện
+        thoại.
       </p>
       {!active && (
         <p role="alert">Chi nhánh đang tạm khóa, không thể lưu cấu hình.</p>

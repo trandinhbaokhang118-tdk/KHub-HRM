@@ -47,14 +47,14 @@
   background: white;
   border: 1px solid #e8edf3;
   border-radius: 12px;
-  padding: 26px;
+  padding: 16px;
   color: #2c3b4b;
 }
 .wifi-page-heading {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding-bottom: 22px;
+  padding-bottom: 10px;
   border-bottom: 1px solid #e7edf4;
 }
 .wifi-page-heading h1 {
@@ -71,9 +71,9 @@
   display: flex;
   align-items: center;
   gap: 15px;
-  padding: 20px 0;
+  padding: 10px 0;
   border-bottom: 1px solid #e7edf4;
-  margin-bottom: 22px;
+  margin-bottom: 12px;
 }
 .wifi-branch-filter > svg {
   color: #1367a5;
@@ -99,7 +99,7 @@
   align-items: center;
   gap: 16px;
   background: #e6f1f6;
-  padding: 22px;
+  padding: 12px;
   border-radius: 10px;
   color: #4b6573;
   line-height: 1.7;
@@ -117,8 +117,8 @@
   display: flex;
   justify-content: center;
   width: 100%;
-  min-height: 58px;
-  margin: 22px 0;
+  min-height: 44px;
+  margin: 12px 0;
   color: #0866a8;
   border: 1px solid #d8e0e7;
   background: white;
@@ -130,7 +130,63 @@
   color: #07558a;
 }
 .attendance-wifi-page > .form {
-  gap: 18px;
+  gap: 10px;
+}
+.attendance-wifi-page .form-fields > #wifi-mac-help {
+  margin: 8px 0 0;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.attendance-wifi-page .form-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.attendance-wifi-page .form-footer > .button {
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.attendance-wifi-page .form-footer > button[type="submit"] {
+  min-width: 90px;
+  background: #0b68aa;
+  border-color: #0b68aa;
+
+  &:hover:not(:disabled) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
+}
+.attendance-wifi-page .form-footer > .button.secondary {
+  background: #edf5fb;
+  color: #0866a8;
+  border-color: #d2e3ef;
+
+  &:hover:not(:disabled) {
+    background: #dcecf8;
+    color: #07558b;
+    border-color: #b8d4e8;
+  }
+}
+.modal.owner-wifi-setup-gate.wide {
+  padding: clamp(12px, 3vw, 20px);
+}
+.modal.owner-wifi-setup-gate.wide:focus-visible {
+  outline-color: #0869af;
+}
+.owner-wifi-setup-gate .attendance-wifi-page {
+  min-height: 0;
+  padding-bottom: 12px;
+}
+.attendance-wifi-page fieldset.wifi-form-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .wifi-form-fields {
   display: grid;
@@ -141,7 +197,7 @@
   position: relative;
   border: 1px solid #dce2e9;
   border-radius: 10px;
-  padding: 13px 42px 10px 16px;
+  padding: 8px 42px 7px 12px;
   min-width: 0;
 }
 .wifi-config-field label {
@@ -176,40 +232,16 @@
 .wifi-config-field button {
   position: absolute;
   right: 12px;
-  bottom: 17px;
+  bottom: 10px;
   color: #9aa5b0;
   background: transparent;
   display: grid;
   place-items: center;
   padding: 4px;
 }
-.attendance-wifi-page > .form > .button {
-  align-self: flex-end;
-  width: 180px;
-  min-height: 46px;
-  margin-top: 18px;
-  background: #0b68aa;
-  color: white;
-  border: 1px solid #0b68aa;
-  border-radius: 8px;
-}
-.attendance-wifi-page > .form > .button:hover:not(:disabled) {
-  background: #08558b;
-}
 .wifi-save-success {
   color: #267344;
   font-size: 14px;
-}
-.wifi-footer-note {
-  border-top: 1px solid #edf0f4;
-  margin-top: 22px;
-  padding-top: 16px;
-  font-size: 12px;
-  color: #6d7e8e;
-  line-height: 1.6;
-}
-.wifi-footer-note button {
-  font-size: 12px;
 }
 @media (max-width: 700px) {
   .attendance-wifi-page {
@@ -239,13 +271,6 @@
   .wifi-config-field input {
     font-size: 18px;
   }
-  .attendance-wifi-page > .form > .button {
-    width: 100%;
-    position: sticky;
-    bottom: 12px;
-    box-shadow: 0 3px 14px #12365820;
-    z-index: 2;
-  }
   .wifi-settings-links {
     padding: 18px;
   }
@@ -262,6 +287,74 @@
   background: #0b68aa;
   color: white;
   border-color: #0b68aa;
+}
+.modal.owner-wifi-setup-notice {
+  width: min(440px, calc(100vw - 28px));
+  padding: clamp(16px, 4vw, 24px);
+  border: 1px solid #d9e6f1;
+  border-top: 4px solid #0869af;
+  border-radius: 14px;
+  background: #fff;
+  color: #24364a;
+}
+.owner-wifi-setup-notice .modal-heading {
+  padding: 0;
+  border: 0;
+  margin-bottom: 16px;
+}
+.owner-wifi-setup-notice .modal-heading h2 {
+  font-size: 20px;
+  line-height: 1.35;
+}
+.owner-wifi-setup-notice .modal-heading p,
+.wifi-setup-branch p {
+  margin: 4px 0 0;
+  color: #516478;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.wifi-setup-branch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #dbe9f4;
+  border-radius: 9px;
+  background: #eef6fc;
+  overflow-wrap: anywhere;
+}
+.wifi-setup-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #d9ebfa;
+  color: #0869af;
+}
+.wifi-setup-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.owner-wifi-setup-notice .wifi-setup-footer .button {
+  background: #0869af;
+  border-color: #0869af;
+  border-radius: 8px;
+
+  &:hover:not(:disabled) {
+    background: var(--blue-button-hover);
+    border-color: var(--blue-button-hover);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--blue-button-active);
+    border-color: var(--blue-button-active);
+  }
+
+  &:focus-visible {
+    outline-color: #0869af;
+  }
 }
 .wifi-unconfigured {
   background: #fff3cd;
@@ -290,11 +383,6 @@
 .attendance-wifi-page .button.wifi-capture-button:hover:not(:disabled) {
   color: #07558a;
   background: #f2f8fc;
-}
-.attendance-wifi-page .wifi-footer-note .button {
-  background: #edf5fb;
-  color: #0866a8;
-  border: 1px solid #d2e3ef;
 }
 .owner-dashboard > .button.wifi-attendance-action {
   background: #0b68aa;
@@ -659,9 +747,9 @@
     border-radius: 0;
   }
   .wifi-page-heading {
-    height: 98px;
+    min-height: 52px;
     margin: 0 -14px;
-    padding: 38px 14px 15px;
+    padding: 8px 14px;
     gap: 26px;
   }
   .wifi-page-heading h1 {
@@ -736,8 +824,8 @@
     width: 16px;
   }
   .attendance-wifi-page .button.wifi-capture-button {
-    margin: 14px 0;
-    min-height: 52px;
+    margin: 10px 0;
+    min-height: 44px;
     border: 1px solid #e3e3e3;
     font-size: 16px;
     font-weight: 600;
@@ -774,26 +862,6 @@
   .wifi-config-field button svg {
     width: 16px;
     height: 16px;
-  }
-  .attendance-wifi-page > .form > .button {
-    position: fixed;
-    bottom: calc(76px + env(safe-area-inset-bottom));
-    left: 14px;
-    right: 14px;
-    width: calc(100% - 28px);
-    height: 41px;
-    min-height: 41px;
-    border-radius: 8px;
-    font-size: 16px;
-    font-weight: 600;
-    box-shadow: none;
-    background: #1065a3;
-  }
-  .wifi-footer-note {
-    display: none;
-  }
-  .attendance-wifi-page > .form {
-    padding-bottom: 90px;
   }
 }
 @media (max-width: 700px) {
