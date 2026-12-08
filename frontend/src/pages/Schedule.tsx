@@ -1039,8 +1039,13 @@ function ScheduleContent({
         current.input_revision !== optimization.draft.input_revision ||
         current.state !== "draft"),
   );
+  const emptyOptimization =
+    job.data?.status === "completed" &&
+    job.data.result?.assignments.length === 0 &&
+    optimization?.draft.assignments.length === 0;
   const canApplyOptimization =
     !draftChanged &&
+    !emptyOptimization &&
     job.data?.status === "completed" &&
     ["OPTIMAL", "FEASIBLE"].includes(job.data.result?.solver_status || "");
   const overrides = current?.staffing_overrides;
@@ -1720,7 +1725,18 @@ function ScheduleContent({
                 shifts={shifts.data ?? []}
               />
               {job.data.result?.message && <p>{job.data.result.message}</p>}
-              {!canApplyOptimization &&
+              {emptyOptimization && (
+                <div className="validation-box" role="status">
+                  <strong>Chưa xếp được nhân viên vào ca</strong>
+                  <p>
+                    Kiểm tra giờ rảnh đã lưu có phủ trọn ca, đúng kỹ năng và
+                    chức vụ. Sau khi bổ sung thông tin, chạy tối ưu lại.
+                  </p>
+                  <Link to="/schedule/review">Xem đăng ký làm việc</Link>
+                </div>
+              )}
+              {!emptyOptimization &&
+                !canApplyOptimization &&
                 !draftChanged &&
                 job.data.status !== "stale" && (
                   <p role="status" className="optimization-help">
@@ -1728,32 +1744,34 @@ function ScheduleContent({
                     rảnh bên dưới nếu có dữ liệu.
                   </p>
                 )}
-              <Form
-                label="Áp dụng vào bản nháp"
-                disabled={!canApplyOptimization}
-                onSubmit={async () => {
-                  if (!optimization || !canApplyOptimization) {
-                    throw new Error(
-                      "Hãy chạy tối ưu lại trên bản nháp hiện tại.",
+              {!emptyOptimization && (
+                <Form
+                  label="Áp dụng vào bản nháp"
+                  disabled={!canApplyOptimization}
+                  onSubmit={async () => {
+                    if (!optimization || !canApplyOptimization) {
+                      throw new Error(
+                        "Hãy chạy tối ưu lại trên bản nháp hiện tại.",
+                      );
+                    }
+                    await api(
+                      "/optimization-jobs/" + optimization.id + "/apply",
+                      "POST",
+                      {
+                        version: optimization.draft.version,
+                      },
                     );
-                  }
-                  await api(
-                    "/optimization-jobs/" + optimization.id + "/apply",
-                    "POST",
-                    {
-                      version: optimization.draft.version,
-                    },
-                  );
-                  await refresh();
-                  setValidation(null);
-                  setPreview(false);
-                }}
-              >
-                <p className="optimization-help">
-                  Áp dụng chỉ cập nhật bản nháp.
-                </p>
-                <input type="hidden" />
-              </Form>
+                    await refresh();
+                    setValidation(null);
+                    setPreview(false);
+                  }}
+                >
+                  <p className="optimization-help">
+                    Áp dụng chỉ cập nhật bản nháp.
+                  </p>
+                  <input type="hidden" />
+                </Form>
+              )}
             </>
           )
         )}
@@ -1914,8 +1932,9 @@ function OptimizationReview({
             </div>
           ) : (
             <p className="optimization-help">
-              Phương án giữ nguyên nhân viên trong từng ca. Xem mục Ca thiếu
-              người nếu lịch vẫn còn thiếu.
+              {result.assignments.length
+                ? "Phương án giữ nguyên nhân viên trong từng ca."
+                : "Không có phân công trong phương án."}
             </p>
           )}
         </>
