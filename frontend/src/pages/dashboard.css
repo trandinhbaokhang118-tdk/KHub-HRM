@@ -624,3 +624,55 @@
     max-height: 32px;
   }
 }
+
+@media (min-width: 801px) {
+  .app-content:has(.owner-dashboard) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+  .app-content:has(.owner-dashboard) > .topbar {
+    flex-shrink: 0;
+  }
+  .main-content:has(.owner-dashboard),
+  .route-scene:has(> .owner-dashboard),
+  .owner-dashboard {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .main-content:has(.owner-dashboard) {
+    width: 100%;
+    max-width: none;
+  }
+  .od-columns {
+    flex: 1;
+  }
+  .od-tasks {
+    flex: 1;
+  }
+}
+
+@media (min-width: 801px) and (min-height: 780px) {
+  .od-hero {
+    min-height: clamp(160px, 23dvh, 270px);
+    align-content: center;
+  }
+  .od-metric {
+    min-height: clamp(56px, 7.4dvh, 90px);
+  }
+  .od-payroll {
+    min-height: clamp(94px, 13dvh, 148px);
+    align-content: center;
+  }
+  .od-schedule-panel:has(.od-empty-art) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  .od-schedule-panel .od-empty-art {
+    width: min(78%, clamp(230px, 35dvh, 390px));
+  }
+}
