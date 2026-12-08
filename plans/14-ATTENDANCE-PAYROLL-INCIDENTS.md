@@ -1,5 +1,7 @@
 # Chấm công, lương và hồ sơ thiệt hại
 
+Form Bổ sung công trên Bảng chấm công nhận ghi chú ngắn, với tối đa 1.000 ký tự và yêu cầu nội dung có chữ hoặc ký hiệu. API vẫn kiểm tra giờ kết thúc đã qua và chuyển đề nghị qua luồng duyệt công.
+
 Ngày 06/10/2026. Phạm vi được người dùng mở rộng trực tiếp, thay cho loại trừ lương/chấm công ban đầu; không sửa Word nguồn. Người dùng chốt: điện thoại cá nhân, Face ID/vị trí/xác thực thiết bị; lương dựa trên thời gian check-in/out thực, tổng hợp theo ngày và tháng. Chưa triển khai module này.
 
 ## Chấm công nhiều lớp

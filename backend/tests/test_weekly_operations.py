@@ -15,9 +15,20 @@ def test_weekly_calendar_target_pending_split_and_scope(fixture):
         "employee_id": fixture["employees"][0],
         "week": "2025-01-27",
         "forgot_in": True,
+        "reason": "Quên",
     }
+    assert (
+        post(owner, "/attendance-calendar", {**data, "reason": " "}).status_code == 422
+    )
+    assert (
+        post(
+            alice, "/attendance/corrections", {**payload(), "reason": "Quên"}
+        ).status_code
+        == 422
+    )
     result = post(owner, "/attendance-calendar", data)
     assert result.status_code == 201, result.text
+    assert result.json()["reason"] == "Quên"
     cid = result.json()["id"]
     first = owner.get("/api/v1/attendance-calendar?week=2025-01-27").json()
     employee = next(x for x in first["items"] if x["id"] == data["employee_id"])

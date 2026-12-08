@@ -525,7 +525,7 @@ function WorkAddition({
                   shift_id: shift || null,
                   start_at: `${day}T${start}:00+07:00`,
                   end_at: `${next ? addDay(day, 1) : day}T${end}:00+07:00`,
-                  reason: f.get("reason"),
+                  reason: String(f.get("reason") ?? "").trim(),
                   forgot_in: f.get("forgot_in") === "on",
                   forgot_out: f.get("forgot_out") === "on",
                   image_base64: image,
@@ -596,10 +596,9 @@ function WorkAddition({
               <textarea
                 name="reason"
                 required
-                minLength={10}
                 maxLength={1000}
                 rows={4}
-                placeholder="Nhập lý do và căn cứ kiểm tra (ít nhất 10 ký tự)"
+                placeholder="Nhập lý do hoặc căn cứ kiểm tra"
               />
             </Field>
             <Field label="Ảnh chứng từ">

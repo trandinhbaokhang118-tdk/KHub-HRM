@@ -20,7 +20,7 @@ class Correction(Schema):
     end_at: datetime
     break_start: datetime | None = None
     break_end: datetime | None = None
-    reason: str = Field(min_length=10, max_length=1000)
+    reason: str = Field(min_length=1, max_length=1000)
 
     @model_validator(mode="after")
     def interval(self):
@@ -46,6 +46,10 @@ class Correction(Schema):
                 "Khoảng nghỉ phải nằm trong công và không chiếm toàn bộ công."
             )
         return self
+
+
+class CorrectionRequest(Correction):
+    reason: str = Field(min_length=10, max_length=1000)
 
 
 class Overtime(Schema):
@@ -160,7 +164,7 @@ def corrections(
 
 
 @router.post("/attendance/corrections", status_code=201)
-def create(data: Correction, user=Depends(actor), db=Depends(get_db)):
+def create(data: CorrectionRequest, user=Depends(actor), db=Depends(get_db)):
     svc.lock_branch(db, user)
     emp = own_employee(db, user)
     return create_for_employee(db, user, emp, data)
