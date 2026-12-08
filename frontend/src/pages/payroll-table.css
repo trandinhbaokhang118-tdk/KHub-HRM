@@ -253,7 +253,44 @@
 }
 .payroll-branch .payroll-filters {
   padding: 8px;
+  gap: 8px;
+  flex: 0 1 auto;
+}
+.payroll-branch .payroll-toolbar {
+  align-items: center;
   gap: 10px;
+}
+.payroll-branch .payroll-filters > .field {
+  width: clamp(125px, 12vw, 200px);
+  min-width: 0;
+}
+.payroll-branch .payroll-filters > .field :is(input, select, .calendar-field) {
+  width: 100%;
+  font-size: 14px;
+}
+.payroll-branch .payroll-filters > .field :is(input, select) {
+  height: 40px;
+}
+.payroll-branch .payroll-actions {
+  margin-inline-start: auto;
+  flex-wrap: nowrap;
+}
+.payroll-branch .payroll-filters > .button,
+.payroll-branch .payroll-advanced-filter > .button,
+.payroll-branch .payroll-actions > .button,
+.payroll-branch .payroll-bulk-controls > .button {
+  min-height: 40px;
+  padding-inline: 12px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .payroll-branch .payroll-filters > .field {
+    flex: 1 1 140px;
+  }
+  .payroll-branch .payroll-toolbar .button {
+    min-height: 44px;
+  }
 }
 .payroll-branch .button {
   min-height: 45px;
