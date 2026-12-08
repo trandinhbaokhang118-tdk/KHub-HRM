@@ -178,10 +178,39 @@ function Delta({
   );
 }
 
+function simulatedIncome(data: Analytics): Analytics {
+  const planFees = [249000, 399000, 699000, 999000];
+  const points = data.points.map((point, index) => {
+    const period = new Date(point.at);
+    const day = Math.floor(period.getTime() / 86400000);
+    const count = !point.observed
+      ? 0
+      : data.grain === "month"
+        ? 8 + (day % 13)
+        : data.grain === "day"
+          ? day % 5 === 0
+            ? 0
+            : 1 + (day % 3)
+          : index >= 8 && index <= 21 && index % 3 === 0
+            ? 1
+            : 0;
+    const gross = count * planFees[(day + index) % planFees.length];
+    const reversed = count > 2 && index % 7 === 0 ? 249000 : 0;
+    return { ...point, gross, reversed, net: gross - reversed, count };
+  });
+  const metrics = { ...data.metrics };
+  for (const key of Object.keys(metrics) as (keyof typeof metrics)[]) {
+    const current = points.reduce((total, point) => total + point[key], 0);
+    metrics[key] = { current, previous: 0, delta: 0, percent: null };
+  }
+  return { ...data, points, metrics };
+}
+
 export function AdminAnalytics() {
   const [mode, setMode] = useState("month"),
     [anchor, setAnchor] = useState(today);
   const [refresh, setRefresh] = useState(true);
+  const [simulate, setSimulate] = useState(false);
   const [year, mo] = anchor.split("-").map(Number);
   const q = useQuery({
     queryKey: ["admin-analytics", mode, anchor],
@@ -211,7 +240,7 @@ export function AdminAnalytics() {
         : mode === "quarter"
           ? `Quý ${Math.ceil(mo / 3)}/${year}`
           : `Năm ${year}`;
-  const data = q.data;
+  const data = q.data && simulate ? simulatedIncome(q.data) : q.data;
   return (
     <section
       className="aan-dashboard"
@@ -229,6 +258,22 @@ export function AdminAnalytics() {
         </button>
       </div>
       <div className="aan-filters">
+        <div role="group" aria-label="Nguồn dòng tiền">
+          <button
+            type="button"
+            aria-pressed={!simulate}
+            onClick={() => setSimulate(false)}
+          >
+            Thu thực tế
+          </button>
+          <button
+            type="button"
+            aria-pressed={simulate}
+            onClick={() => setSimulate(true)}
+          >
+            Mô phỏng
+          </button>
+        </div>
         <div role="group" aria-label="Đơn vị thời gian">
           {[
             ["day", "Ngày"],
@@ -371,6 +416,12 @@ export function AdminAnalytics() {
         </div>
       ) : data && Array.isArray(data.points) ? (
         <>
+          {simulate && (
+            <p role="status">
+              Dòng tiền mô phỏng theo kỳ đang xem. Các số tài khoản lấy từ hệ
+              thống.
+            </p>
+          )}
           <div className="aan-period-note">
             <strong>{title}</strong>
             <span>
@@ -387,7 +438,7 @@ export function AdminAnalytics() {
             </span>
           </div>
           <div className="aan-hero aan-reveal">
-            <RevenueChart key={`${mode}-${anchor}`} data={data} />
+            <RevenueChart key={`${mode}-${anchor}-${simulate}`} data={data} />
             <aside className="aan-highlight">
               <div className="aan-highlight-label">
                 <Wallet size={20} />
@@ -396,7 +447,7 @@ export function AdminAnalytics() {
               <strong>
                 <AnimatedNumber value={data.metrics.net.current} currency />
               </strong>
-              <Delta metric={data.metrics.net} />
+              {!simulate && <Delta metric={data.metrics.net} />}
               <div className="aan-breakdown">
                 <span>
                   Tổng thu <b>{money(data.metrics.gross.current)}</b>
@@ -452,7 +503,9 @@ export function AdminAnalytics() {
                 <strong>
                   <AnimatedNumber value={c.value} currency />
                 </strong>
-                <Delta metric={c.metric} inverse={c.tone === "amber"} />
+                {!simulate && (
+                  <Delta metric={c.metric} inverse={c.tone === "amber"} />
+                )}
               </article>
             ))}
             <article className="aan-card blue">
