@@ -151,6 +151,14 @@ def test_inbox_filters_decisions_and_live_permissions(fixture):
         row["status"] for row in owner.get(url + "?status=all").json()["items"]
     } == {"pending", "approved", "rejected"}
     assert alice.get(url + "?category=leave_day&status=rejected").json()["total"] == 0
+    with SessionLocal.begin() as db:
+        db.get(m.Swap, swap["id"]).status = "cancelled"
+    cancelled_rows = owner.get(url + "?category=swap&status=cancelled").json()
+    assert [
+        (row["id"], row["status"], row["workflow"]) for row in cancelled_rows["items"]
+    ] == [(swap["id"], "cancelled", None)]
+    assert cancelled_rows["counts"]["swap"] == 0
+    assert alice.get(url + "?category=swap&status=cancelled").json()["total"] == 0
     duplicate = post(
         owner,
         f"/attendance/corrections/{work['id']}/approve",

@@ -466,7 +466,7 @@ export type RecruitmentCandidateDetail = RecruitmentCandidate & {
 };
 
 export type ApprovalKind = "leave" | "attendance" | "swap" | "profile" | "task";
-export type ApprovalStatus = "pending" | "approved" | "rejected";
+export type ApprovalStatus = "pending" | "approved" | "rejected" | "cancelled";
 export type Approval = {
   status?: ApprovalStatus;
   category?: string;

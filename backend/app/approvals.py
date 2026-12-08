@@ -59,7 +59,7 @@ def approval_rows(db, user):
             query = query.join(m.LeaveType, m.LeaveType.id == model.type_id)
         return query.where(
             model.branch_id == user.branch_id,
-            model.status.in_(["pending", "approved", "rejected"]),
+            model.status.in_(["pending", "approved", "rejected", "cancelled"]),
             employee.user_id.is_distinct_from(user.id),
             or_(model.status != "pending", actionable_condition(kind, model.id, user)),
             employee_condition(
@@ -99,7 +99,9 @@ def approval_rows(db, user):
         .join(target_shift, target_shift.id == target.shift_id)
         .where(
             m.Swap.branch_id == user.branch_id,
-            m.Swap.status.in_(["awaiting_manager", "approved", "rejected"]),
+            m.Swap.status.in_(
+                ["awaiting_manager", "approved", "rejected", "cancelled"]
+            ),
             or_(
                 m.Swap.status != "awaiting_manager",
                 actionable_condition("swap", m.Swap.id, user),
@@ -138,7 +140,7 @@ def approval_rows(db, user):
             .join(employee, employee.id == model.employee_id)
             .where(
                 model.branch_id == user.branch_id,
-                status.in_(["pending", "approved", "rejected"]),
+                status.in_(["pending", "approved", "rejected", "cancelled"]),
                 employee.user_id.is_distinct_from(user.id),
                 employee_condition(
                     db, model.employee_id, capability, include_own=False
@@ -168,6 +170,7 @@ def approval_rows(db, user):
         case(
             (m.StaffTask.status == "submitted", "pending"),
             (m.StaffTask.status == "completed", "approved"),
+            (m.StaffTask.status == "cancelled", "cancelled"),
             (
                 (m.StaffTask.status == "assigned")
                 & exists(
@@ -202,7 +205,7 @@ def inbox(
         "profile",
         "task",
     ] = "all",
-    status: Literal["pending", "approved", "rejected", "all"] = "pending",
+    status: Literal["pending", "approved", "rejected", "cancelled", "all"] = "pending",
     q: str = Query("", max_length=120),
     page_size: int = Query(30, ge=1, le=100),
     date_from: date | None = None,
