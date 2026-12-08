@@ -342,41 +342,6 @@ export function Dashboard() {
             ))}
           </section>
           <p className="od-data-note">Chưa tổng hợp chấm công theo ngày.</p>
-          <section className="od-tasks">
-            <ClipboardCheck size={24} aria-hidden="true" />
-            <h2>Công việc</h2>
-            {!hasPermission(me, "tasks.read") ? (
-              <p>Bạn chưa có quyền xem công việc của cơ sở.</p>
-            ) : tasks.isLoading ? (
-              <Loading />
-            ) : tasks.error ? (
-              <ErrorBox error={tasks.error} retry={() => tasks.refetch()} />
-            ) : !tasks.data?.total ? (
-              <p>Chưa có việc đến hạn.</p>
-            ) : (
-              <>
-                <p>{tasks.data.total} công việc đến hạn trong ngày</p>
-                <ul tabIndex={0} aria-label="Công việc đến hạn">
-                  {tasks.data.items.slice(0, 3).map((t) => (
-                    <li key={t.id}>
-                      {t.title}
-                      <span>{t.name}</span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            {routeAllowed(me, "/tasks") && (
-              <Link to="/tasks">
-                Xem công việc <ChevronRight size={15} />
-              </Link>
-            )}
-            {hasPermission(me, "tasks.automation") && (
-              <Link to="/tasks/automatic">
-                Cấu hình tự động <ChevronRight size={15} />
-              </Link>
-            )}
-          </section>
         </div>
         <div className="od-right">
           <section className="od-payroll" aria-label="Tổng lương trong ngày">
@@ -532,6 +497,41 @@ export function Dashboard() {
             )}
           </section>
         </div>
+        <section className="od-tasks">
+          <ClipboardCheck size={24} aria-hidden="true" />
+          <h2>Công việc</h2>
+          {!hasPermission(me, "tasks.read") ? (
+            <p>Bạn chưa có quyền xem công việc của cơ sở.</p>
+          ) : tasks.isLoading ? (
+            <Loading />
+          ) : tasks.error ? (
+            <ErrorBox error={tasks.error} retry={() => tasks.refetch()} />
+          ) : !tasks.data?.total ? (
+            <p>Chưa có việc đến hạn.</p>
+          ) : (
+            <>
+              <p>{tasks.data.total} công việc đến hạn trong ngày</p>
+              <ul tabIndex={0} aria-label="Công việc đến hạn">
+                {tasks.data.items.slice(0, 3).map((t) => (
+                  <li key={t.id}>
+                    {t.title}
+                    <span>{t.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {routeAllowed(me, "/tasks") && (
+            <Link to="/tasks">
+              Xem công việc <ChevronRight size={15} />
+            </Link>
+          )}
+          {hasPermission(me, "tasks.automation") && (
+            <Link to="/tasks/automatic">
+              Cấu hình tự động <ChevronRight size={15} />
+            </Link>
+          )}
+        </section>
       </div>
     </div>
   );
