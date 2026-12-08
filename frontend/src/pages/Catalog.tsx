@@ -819,16 +819,16 @@ export function ApprovalWorkflowPage() {
   const [manage, setManage] = useState(false);
   return (
     <>
-      <PageHeading
-        title="Quy trình phê duyệt"
-        action={
-          me.role === "owner" && (
+      <header className="page-heading">
+        <h1>Quy trình phê duyệt</h1>
+        {me.role === "owner" && (
+          <div className="heading-action">
             <Button onClick={() => setManage(true)}>
               Quản lý người được ủy quyền
             </Button>
-          )
-        }
-      />
+          </div>
+        )}
+      </header>
       {me.role === "owner" && <ApprovalWorkflowSettings />}
       <details className="panel padded aw-guide">
         <summary>Quy tắc phê duyệt mặc định</summary>
