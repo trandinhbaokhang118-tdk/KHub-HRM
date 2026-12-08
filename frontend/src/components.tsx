@@ -11,7 +11,14 @@ import {
   Children,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { X, AlertCircle, LoaderCircle, Plus, ChevronLeft } from "lucide-react";
+import {
+  X,
+  AlertCircle,
+  LoaderCircle,
+  Plus,
+  ChevronLeft,
+  ShieldAlert,
+} from "lucide-react";
 import { ContentSkeleton, type SkeletonVariant } from "./ContentSkeleton";
 import { ApiError } from "./api";
 
@@ -84,10 +91,42 @@ export function ErrorBox({
   error: unknown;
   retry?: () => void;
 }) {
+  const [dismissed, setDismissed] = useState<unknown>(null);
+  const limit = error instanceof ApiError ? error.employeeLimit : undefined;
   const message =
     error instanceof Error ? error.message : "Không thể tải dữ liệu.";
   return (
     <div className="error-box" role="alert">
+      {limit && (
+        <Modal
+          open={dismissed !== error}
+          title="Cần nâng cấp gói dịch vụ"
+          description={message}
+          onClose={() => setDismissed(error)}
+        >
+          <div className="panel padded">
+            <ShieldAlert size={20} aria-hidden="true" />
+            <strong>{limit.branch_name}</strong>
+            <p>
+              {limit.plan_name} · {limit.used}/{limit.limit} nhân viên đang hoạt
+              động
+            </p>
+          </div>
+          <div className="row-actions">
+            <Button variant="secondary" onClick={() => setDismissed(error)}>
+              Để sau
+            </Button>
+            {limit.can_upgrade && (
+              <a
+                className="button"
+                href={`/branches/${encodeURIComponent(limit.branch_id)}/subscription`}
+              >
+                Nâng cấp gói
+              </a>
+            )}
+          </div>
+        </Modal>
+      )}
       <AlertCircle size={20} />
       <div>
         <strong>{message}</strong>

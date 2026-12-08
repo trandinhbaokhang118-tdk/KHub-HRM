@@ -114,6 +114,9 @@ def create_employee(
         or not db.get(m.Organization, branch.organization_id).active
     ):
         raise HTTPException(422, "Chọn cơ sở thuộc doanh nghiệp đang hoạt động.")
+    from .subscription_payments import check_employee_capacity
+
+    check_employee_capacity(db, branch, user)
     row = m.User(
         branch_id=branch.id,
         name=data.name,

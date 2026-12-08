@@ -69,7 +69,8 @@ def upload(rows, mode="create"):
     }
 
 
-def test_employee_excel_atomic_rates_upsert_and_scope(fixture):
+def test_employee_excel_atomic_rates_upsert_and_scope(paid_employee_capacity):
+    fixture = paid_employee_capacity
     department, position = references(fixture)
     owner = fixture["clients"]["manager"]
     body = upload(sheet_rows())
@@ -153,7 +154,8 @@ def test_employee_excel_atomic_rates_upsert_and_scope(fixture):
     assert not conflict.json()["valid"]
 
 
-def test_invalid_file_no_partial_and_foreign_branch(fixture):
+def test_invalid_file_no_partial_and_foreign_branch(paid_employee_capacity):
+    fixture = paid_employee_capacity
     references(fixture)
     owner = fixture["clients"]["manager"]
     rows = sheet_rows()
@@ -185,7 +187,8 @@ def test_invalid_file_no_partial_and_foreign_branch(fixture):
     )
 
 
-def test_concurrent_import_and_manual_auto_code(fixture):
+def test_concurrent_import_and_manual_auto_code(paid_employee_capacity):
+    fixture = paid_employee_capacity
     references(fixture)
     owner = fixture["clients"]["manager"]
     body = upload(sheet_rows()[:1])
@@ -216,7 +219,8 @@ def test_concurrent_import_and_manual_auto_code(fixture):
         )
 
 
-def test_workbook_formula_rejected(fixture):
+def test_workbook_formula_rejected(paid_employee_capacity):
+    fixture = paid_employee_capacity
     from io import BytesIO
     from zipfile import ZipFile
 
@@ -240,7 +244,8 @@ def test_workbook_formula_rejected(fixture):
     assert response.status_code == 422
 
 
-def test_manual_invitation_and_excel_invites_atomic(fixture):
+def test_manual_invitation_and_excel_invites_atomic(paid_employee_capacity):
+    fixture = paid_employee_capacity
     from backend.app.api import hash_token
 
     references(fixture)
@@ -305,7 +310,8 @@ def test_manual_invitation_and_excel_invites_atomic(fixture):
     )
 
 
-def test_probation_sheet_and_closed_payroll_rate_guard(fixture):
+def test_probation_sheet_and_closed_payroll_rate_guard(paid_employee_capacity):
+    fixture = paid_employee_capacity
     references(fixture)
     owner = fixture["clients"]["manager"]
     rows = sheet_rows()[:1]

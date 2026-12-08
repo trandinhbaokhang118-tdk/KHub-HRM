@@ -458,7 +458,8 @@ def test_role_lifecycle_scope_guard_history_and_stale_version(fixture):
     assert alice.get(f"/api/v1/access/role/{r['id']}/history").status_code == 403
 
 
-def test_invitation_claim_rechecks_exact_issuer_capability_and_department(fixture):
+def test_invitation_claim_rechecks_exact_issuer_capability_and_department(paid_employee_capacity):
+    fixture = paid_employee_capacity
     from fastapi.testclient import TestClient
     from backend.app.main import app
     from backend.app.privacy import POLICY_VERSION
@@ -526,7 +527,8 @@ def test_invitation_claim_rechecks_exact_issuer_capability_and_department(fixtur
         )
 
 
-def test_recruitment_read_write_and_hire_are_separate(fixture):
+def test_recruitment_read_write_and_hire_are_separate(paid_employee_capacity):
+    fixture = paid_employee_capacity
     from test_recruitment import setup_post, applicant, offered, hire_body
 
     f = fixture

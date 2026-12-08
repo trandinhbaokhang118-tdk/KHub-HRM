@@ -66,7 +66,8 @@ def hire_body(row, code):
     }
 
 
-def test_pipeline_hire_history_stale_and_duplicate_rollback(fixture):
+def test_pipeline_hire_history_stale_and_duplicate_rollback(paid_employee_capacity):
+    fixture = paid_employee_capacity
     owner = fixture["clients"]["manager"]
     channel, job = setup_post(fixture)
     candidate = applicant(owner, job, channel)
@@ -202,7 +203,8 @@ def test_scope_grant_revocation_closed_post_and_archived_channel(fixture):
     assert alice.get("/api/v1/recruitment/posts").status_code == 403
 
 
-def test_competing_hires_cannot_exceed_slots(fixture):
+def test_competing_hires_cannot_exceed_slots(paid_employee_capacity):
+    fixture = paid_employee_capacity
     owner = fixture["clients"]["manager"]
     channel, job = setup_post(fixture, slots=1)
     applicants = [

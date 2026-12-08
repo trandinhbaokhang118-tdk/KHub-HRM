@@ -38,7 +38,8 @@ def test_auth_logout_password_and_scope(fixture):
     )
 
 
-def test_employee_crud_persistence_and_stale(fixture):
+def test_employee_crud_persistence_and_stale(paid_employee_capacity):
+    fixture = paid_employee_capacity
     c = fixture["clients"]["manager"]
     rows = c.get("/api/v1/employees").json()["items"]
     assert any(row["account_role"] == "employee" for row in rows)

@@ -13,6 +13,15 @@ export const setActiveBranch = (value: string) => {
 };
 let refreshPromise: Promise<boolean> | null = null;
 let sessionVersion = 0;
+export type EmployeeLimit = {
+  branch_id: string;
+  branch_name: string;
+  plan_name: string;
+  limit: number;
+  used: number;
+  can_upgrade: boolean;
+};
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -20,6 +29,7 @@ export class ApiError extends Error {
     public fields: { field: string; message: string }[] = [],
     public retryAfter?: number,
     public code?: string,
+    public employeeLimit?: EmployeeLimit,
   ) {
     super(message);
   }
@@ -172,6 +182,7 @@ export async function api<T>(
       data.field_errors || [],
       retryAfter,
       data.code,
+      data.code === "EMPLOYEE_LIMIT_REACHED" ? data.employee_limit : undefined,
     );
   }
   return data;

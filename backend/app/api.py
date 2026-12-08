@@ -619,6 +619,12 @@ def employee_write(db, data, user, emp=None):
         for x in data.skills
     ):
         raise HTTPException(422, "Kỹ năng không thuộc cơ sở.")
+    if not emp or (
+        isinstance(data, s.EmployeeUpdate) and data.active and not emp.active
+    ):
+        from .subscription_payments import check_employee_capacity
+
+        check_employee_capacity(db, db.get(m.Branch, user.branch_id), user)
     if not emp:
         account = None
         if data.login:

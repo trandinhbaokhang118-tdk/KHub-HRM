@@ -30,6 +30,53 @@ PLANS = {
     "kh50": ("KH50", 50, 350000),
     "khmax": ("KH MAX", None, 550000),
 }
+FREE_EMPLOYEE_LIMIT = 1
+
+
+def active_employee_count(db, branch_id):
+    return db.scalar(
+        select(func.count())
+        .select_from(m.Employee)
+        .where(m.Employee.branch_id == branch_id, m.Employee.active)
+    )
+
+
+def check_employee_capacity(db, branch, user):
+    # Callers already hold the same branch lock used by payment confirmation.
+    grant = db.get(m.BranchSubscription, (branch.id, "production"))
+    plan = PLANS.get(grant.plan_code) if grant and grant.expires_at > m.now() else None
+    name, limit = (plan[0], plan[1]) if plan else ("Gói miễn phí", FREE_EMPLOYEE_LIMIT)
+    if limit is None:
+        return
+    count = active_employee_count(db, branch.id)
+    if count >= limit:
+        can_upgrade = (
+            user.role == "owner"
+            and db.scalar(
+                select(m.BranchOwnership.branch_id).where(
+                    m.BranchOwnership.branch_id == branch.id,
+                    m.BranchOwnership.user_id == user.id,
+                )
+            )
+            is not None
+        )
+        raise HTTPException(
+            409,
+            {
+                "code": "EMPLOYEE_LIMIT_REACHED",
+                "message": f"Gói hiện tại cho phép tối đa {limit} nhân viên đang hoạt động.",
+                "employee_limit": {
+                    "branch_id": branch.id,
+                    "branch_name": branch.name,
+                    "plan_name": name,
+                    "limit": limit,
+                    "used": count,
+                    "can_upgrade": can_upgrade,
+                },
+            },
+        )
+
+
 SIGNED_FIELDS = (
     "order_amount",
     "merchant",
@@ -184,53 +231,83 @@ def create_order(
     environment, merchant, secret, _, ready, methods = settings()
     if not ready or data.method not in methods:
         raise HTTPException(503, "Phương thức thanh toán SePay chưa được cấu hình.")
-    previous = db.scalar(
-        select(m.SubscriptionOrder).where(
-            m.SubscriptionOrder.branch_id == bid,
-            m.SubscriptionOrder.idempotency_key == idempotency_key,
-        )
-    )
-    if previous:
-        if (
-            previous.created_by,
-            previous.plan_code,
-            previous.months,
-            previous.method,
-            previous.environment,
-        ) != (user.id, data.plan_code, data.months, data.method, environment):
-            raise HTTPException(409, "Mã yêu cầu đã dùng cho nội dung khác.")
-        if previous.status != "pending" or previous.expires_at <= m.now():
-            raise HTTPException(
-                409,
-                "Đơn đã xử lý hoặc hết hạn. Kiểm tra trạng thái trước khi tạo đơn mới.",
+    from .api import idem
+
+    def choose_order():
+        previous = db.scalar(
+            select(m.SubscriptionOrder).where(
+                m.SubscriptionOrder.branch_id == bid,
+                m.SubscriptionOrder.idempotency_key == idempotency_key,
             )
-        return checkout_form(previous, merchant, secret)
-    name, limit, price = PLANS[data.plan_code]
-    count = db.scalar(
-        select(func.count())
-        .select_from(m.Employee)
-        .where(m.Employee.branch_id == bid, m.Employee.active)
+        )
+        if previous:
+            if (
+                previous.created_by,
+                previous.plan_code,
+                previous.months,
+                previous.method,
+                previous.environment,
+            ) != (user.id, data.plan_code, data.months, data.method, environment):
+                raise HTTPException(409, "Mã yêu cầu đã dùng cho nội dung khác.")
+            return {"order_id": previous.id}
+
+        name, _, price = PLANS[data.plan_code]
+        pending = db.scalar(
+            select(m.SubscriptionOrder)
+            .where(
+                m.SubscriptionOrder.branch_id == bid,
+                m.SubscriptionOrder.created_by == user.id,
+                m.SubscriptionOrder.plan_code == data.plan_code,
+                m.SubscriptionOrder.months == data.months,
+                m.SubscriptionOrder.method == data.method,
+                m.SubscriptionOrder.environment == environment,
+                m.SubscriptionOrder.merchant_id == merchant,
+                m.SubscriptionOrder.status == "pending",
+                m.SubscriptionOrder.expires_at > m.now(),
+            )
+            .order_by(m.SubscriptionOrder.created_at, m.SubscriptionOrder.id)
+            .limit(1)
+        )
+        if pending:
+            return {"order_id": pending.id}
+        item = m.SubscriptionOrder(
+            id="KH" + uuid4().hex,
+            branch_id=bid,
+            created_by=user.id,
+            idempotency_key=idempotency_key,
+            plan_code=data.plan_code,
+            plan_name=name,
+            months=data.months,
+            amount_vnd=price * data.months,
+            method=data.method,
+            environment=environment,
+            merchant_id=merchant,
+            status="pending",
+            expires_at=m.now() + timedelta(hours=24),
+        )
+        db.add(item)
+        db.flush()
+        svc.audit(db, user, "subscription.order.create", item.id)
+        return {"order_id": item.id}
+
+    checkout = idem(
+        db,
+        user,
+        idempotency_key,
+        f"subscription.checkout:{bid}",
+        {**data.model_dump(), "environment": environment},
+        choose_order,
     )
-    if limit is not None and count > limit:
+    item = db.get(m.SubscriptionOrder, checkout["order_id"])
+    if (
+        item.status != "pending"
+        or item.expires_at <= m.now()
+        or item.merchant_id != merchant
+    ):
+        raise HTTPException(409, "Đơn đã xử lý, hết hạn hoặc cần đối soát.")
+    limit = PLANS[item.plan_code][1]
+    if limit is not None and active_employee_count(db, bid) > limit:
         raise HTTPException(409, "Số nhân viên đang hoạt động vượt giới hạn gói.")
-    item = m.SubscriptionOrder(
-        id="KH" + uuid4().hex,
-        branch_id=bid,
-        created_by=user.id,
-        idempotency_key=idempotency_key,
-        plan_code=data.plan_code,
-        plan_name=name,
-        months=data.months,
-        amount_vnd=price * data.months,
-        method=data.method,
-        environment=environment,
-        merchant_id=merchant,
-        status="pending",
-        expires_at=m.now() + timedelta(hours=24),
-    )
-    db.add(item)
-    db.flush()
-    svc.audit(db, user, "subscription.order.create", item.id)
     return checkout_form(item, merchant, secret)
 
 
@@ -325,12 +402,7 @@ async def ipn(
     grant = db.get(m.BranchSubscription, (item.branch_id, environment))
     now = m.now()
     limit = PLANS[item.plan_code][1]
-    count = db.scalar(
-        select(func.count())
-        .select_from(m.Employee)
-        .where(m.Employee.branch_id == item.branch_id, m.Employee.active)
-    )
-    if limit is not None and count > limit:
+    if limit is not None and active_employee_count(db, item.branch_id) > limit:
         # Money has arrived, but the plan no longer fits. Preserve the receipt for review.
         item.status, item.paid_at, item.provider_transaction_id = (
             "review_required",

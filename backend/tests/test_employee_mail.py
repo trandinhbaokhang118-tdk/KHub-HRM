@@ -24,7 +24,8 @@ def manual(fixture):
     return response.json()
 
 
-def test_mail_encrypted_queue_then_smtp_accept(fixture, monkeypatch):
+def test_mail_encrypted_queue_then_smtp_accept(paid_employee_capacity, monkeypatch):
+    fixture = paid_employee_capacity
     references(fixture)
     config(monkeypatch)
     sent = []
@@ -73,7 +74,8 @@ def test_mail_encrypted_queue_then_smtp_accept(fixture, monkeypatch):
     )
 
 
-def test_missing_config_retry_failure_and_revoke(fixture, monkeypatch):
+def test_missing_config_retry_failure_and_revoke(paid_employee_capacity, monkeypatch):
+    fixture = paid_employee_capacity
     references(fixture)
     config(monkeypatch, False)
     result = manual(fixture)
@@ -115,7 +117,8 @@ def test_missing_config_retry_failure_and_revoke(fixture, monkeypatch):
         )
 
 
-def test_regular_import_email_flag_atomic(fixture, monkeypatch):
+def test_regular_import_email_flag_atomic(paid_employee_capacity, monkeypatch):
+    fixture = paid_employee_capacity
     references(fixture)
     config(monkeypatch)
     owner = fixture["clients"]["manager"]

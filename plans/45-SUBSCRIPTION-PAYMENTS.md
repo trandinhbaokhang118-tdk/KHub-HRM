@@ -1,5 +1,12 @@
 # Thanh toán nâng cấp gói qua SePay
 
+## Hạn mức nhân viên và chống tạo đơn trùng
+
+Gói Free cho 1 hồ sơ đang hoạt động mỗi chi nhánh. Hạn mức trả phí lấy từ gói production còn hạn. Thêm hồ sơ, nhập Excel, tuyển ứng viên và kích hoạt hồ sơ dùng cùng kiểm tra dưới khóa chi nhánh. Hồ sơ cũ không tự bị gỡ khi gói hết hạn. Sandbox không cấp hạn mức thật.
+
+Đơn pending trùng gói, kỳ, phương thức và merchant được dùng lại. Idempotency-Key của mỗi lần thử liên kết cùng mã đơn; webhook trả lại chỉ cập nhật quyền một lần. KHub dùng checkout PURCHASE một lần cho kỳ được chọn, không tự gia hạn. Việc thu và đối soát tiền vẫn tại SePay.
+
+
 Ngày 03/12/2026. Người dùng yêu cầu bắt đầu triển khai thanh toán ngân hàng và thẻ quốc tế; đã từng thanh toán thành công bằng SePay. Chưa xác định dự án/cấu hình của lần tích hợp trước. Đây là thiết kế và acceptance, chưa chứng nhận tích hợp đã chạy.
 
 ## Hiện trạng và quyết định tích hợp

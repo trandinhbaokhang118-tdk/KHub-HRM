@@ -306,3 +306,18 @@ def isolated_mfa_pause(monkeypatch, tmp_path):
     from backend.app import config
 
     monkeypatch.setattr(config, "MFA_PAUSE_FILE", tmp_path / "mfa-login-paused")
+
+
+@pytest.fixture
+def paid_employee_capacity(fixture):
+    """Existing employee-management scenarios exercise a subscribed branch."""
+    with SessionLocal.begin() as db:
+        db.add(
+            m.BranchSubscription(
+                branch_id=fixture["branch"],
+                environment="production",
+                plan_code="khmax",
+                expires_at=m.now() + timedelta(days=30),
+            )
+        )
+    return fixture

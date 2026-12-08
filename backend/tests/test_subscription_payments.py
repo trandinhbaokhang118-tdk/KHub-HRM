@@ -294,3 +294,49 @@ def test_same_transaction_across_branches_is_atomic(fixture):
             == 1
         )
         assert db.scalar(select(func.count()).select_from(m.BranchSubscription)) == 1
+
+
+def test_free_capacity_and_production_purchase(fixture, monkeypatch):
+    owner = fixture["clients"]["manager"]
+    with SessionLocal.begin() as db:
+        for employee_id in fixture["employees"]:
+            db.get(m.Employee, employee_id).active = False
+
+    def add(index):
+        return post(
+            owner, "/employees", {"code": f"LIMIT{index}", "name": f"Employee {index}"}
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = list(pool.map(add, range(2)))
+    assert sorted(response.status_code for response in first) == [201, 409]
+    blocked = next(response.json() for response in first if response.status_code == 409)
+    assert blocked["code"] == "EMPLOYEE_LIMIT_REACHED"
+    assert blocked["employee_limit"]["limit"] == 1
+    assert blocked["employee_limit"]["can_upgrade"] is True
+
+    order = checkout(fixture, plan="kh4").json()["order"]
+    assert deliver(notification(order)).status_code == 200
+    assert add(2).status_code == 409
+
+    monkeypatch.setenv("SEPAY_ENVIRONMENT", "production")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        keys = [str(uuid4()), str(uuid4())]
+        orders = list(
+            pool.map(lambda key: checkout(fixture, plan="kh4", key=key), keys)
+        )
+    assert all(response.status_code == 201 for response in orders)
+    order = orders[0].json()["order"]
+    assert orders[1].json()["order"]["id"] == order["id"]
+    event = notification(order)
+    assert deliver(event).json()["processed"] is True
+    assert deliver(event).json()["processed"] is False
+    assert all(
+        checkout(fixture, plan="kh4", key=key).status_code == 409 for key in keys
+    )
+    assert [add(index).status_code for index in (3, 4, 5, 6)] == [201, 201, 201, 409]
+    with SessionLocal.begin() as db:
+        grant = db.get(m.BranchSubscription, (fixture["branch"], "production"))
+        assert grant.plan_code == "kh4"
+        grant.expires_at = m.now()
+    assert add(7).json()["employee_limit"]["limit"] == 1

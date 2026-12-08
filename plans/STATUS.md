@@ -1,3 +1,9 @@
+## Hạn mức gói Free và thanh toán một lần
+
+Free có 1 hồ sơ đang hoạt động mỗi chi nhánh. Backend áp hạn mức từ gói production còn hạn khi tạo/kích hoạt hồ sơ, từ nhập Excel và tuyển dụng tới tạo tài khoản của quản trị. Hộp nâng cấp giữ form phía sau. Đơn chờ cùng lựa chọn được tái sử dụng ngay cả khi yêu cầu đến từ hai tab với hai khóa khác nhau. IPN đúng đơn cập nhật gói một lần; sandbox không mở hạn mức thật. Không tạo giao dịch tiền thật.
+
+Kiểm tra PostgreSQL: nhóm 61 test có hai fixture lời mời cần bổ sung gói trả phí. Rerun subscription và employee directory đạt 12, kiểm lại 2 test hạn mức/mua lặp sau thay đổi cuối đạt. TypeScript, Ruff, ESLint kiểm theo phạm vi và 16 Vitest API đạt. Edge fixture tại .run/verify-employee-limit.mjs đạt 1440/360px.
+
 ## Giữ phiên khi quay lại tab — 08/12/2026
 
 Frontend chỉ báo phiên hết hạn khi refresh trả 401, giữ phiên hiện có khi lỗi mạng/429/5xx. Lần khởi tạo lỗi có Thử lại và giữ đường dẫn. Dùng Web Locks để các tab lần lượt sử dụng cookie refresh trên trình duyệt hỗ trợ. Vitest 30 test, TypeScript, ESLint theo phạm vi, Prettier và diff check đạt. Edge fixture `.run/verify-auth-refresh-recovery.mjs` exit 0: /app phản hồi 503 khi làm mới, không hiện form đăng nhập, Thử lại mở lại /app. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#mất-phiên-khi-quay-lại-tab--08122026). Chưa kiểm bằng phiên thật của người dùng hoặc triển khai VPS.

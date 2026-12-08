@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -72,6 +72,8 @@ export function SubscriptionPage() {
     "BANK_TRANSFER",
   );
   const [paying, setPaying] = useState(false);
+  const creatingOrder = useRef(false);
+  const sendingInvoice = useRef<string | null>(null);
   const [paymentError, setPaymentError] = useState<Error | null>(null);
   const billing = useQuery({
     queryKey: ["subscription-billing", branchId],
@@ -117,7 +119,8 @@ export function SubscriptionPage() {
     }
   }, [payment.data?.status, payment.data?.id, branchId, refetchBilling]);
   async function pay() {
-    if (!selected || !branchId || paying) return;
+    if (!selected || !branchId || creatingOrder.current) return;
+    creatingOrder.current = true;
     setPaying(true);
     setPaymentError(null);
     try {
@@ -150,6 +153,7 @@ export function SubscriptionPage() {
           : new Error("Không tạo được thanh toán."),
       );
     } finally {
+      creatingOrder.current = false;
       setPaying(false);
     }
   }
@@ -168,7 +172,7 @@ export function SubscriptionPage() {
       />
     );
   function openCheckout() {
-    if (!checkout) return;
+    if (!checkout || sendingInvoice.current === checkout.order.id) return;
     if (
       ![
         "https://pay.sepay.vn/v1/checkout/init",
@@ -189,6 +193,7 @@ export function SubscriptionPage() {
       form.append(input);
     }
     document.body.append(form);
+    sendingInvoice.current = checkout.order.id;
     form.submit();
     form.remove();
   }
@@ -599,7 +604,7 @@ export function SubscriptionPage() {
                     <QrCode size={100} />
                   )}
                 </div>
-                <p>Mở cổng thanh toán để xem mã QR hoặc nhập thông tin thẻ.</p>
+                <p>Thanh toán một lần cho kỳ đã chọn. KHub không tự gia hạn.</p>
                 {checkout && order?.status === "pending" && seconds > 0 && (
                   <Button onClick={openCheckout}>Tiếp tục qua SePay</Button>
                 )}

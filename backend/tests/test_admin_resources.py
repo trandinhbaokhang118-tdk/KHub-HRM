@@ -10,7 +10,8 @@ from backend.app.authorization import resolve_access
 from backend.tests.test_admin_operations import admin_client
 
 
-def test_employee_create_update_and_metadata_guards(fixture):
+def test_employee_create_update_and_metadata_guards(paid_employee_capacity):
+    fixture = paid_employee_capacity
     client, _ = admin_client(fixture["branch"])
     payload = {
         "branch_id": fixture["branch"],

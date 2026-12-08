@@ -382,6 +382,9 @@ def hire(cid: str, data: Hire, user=Depends(manager), db=Depends(get_db)):
         )
     if hired_count(db, post.id) >= post.slots:
         raise HTTPException(409, "Tin đã đủ chỉ tiêu tuyển dụng.")
+    from .subscription_payments import check_employee_capacity
+
+    check_employee_capacity(db, branch, user)
     employee = m.Employee(
         branch_id=user.branch_id,
         name=row.name,

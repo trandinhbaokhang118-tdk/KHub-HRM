@@ -1,5 +1,11 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### Kiểm tra hạn mức nhân viên và mua gói
+
+- ERR-013: fixture trình duyệt chưa tích xác nhận của biểu mẫu nhân viên nên không gửi yêu cầu tạo hồ sơ. Cập nhật thao tác fixture, gồm xác nhận email với địa chỉ mẫu qua API giả lập. Hai test lời mời dùng helper tạo hồ sơ mới cần fixture chi nhánh đã mua gói.
+- Ruff phát hiện biến fixture thừa trong test rate-limit sau khi thêm fixture gói trả phí. Khôi phục fixture cũ cho test này.
+
+
 ### Form ca làm việc cố định
 
 - Chạy pytest test_templates.py và test_request_security.py cho 12 đạt, 1 bỏ qua vì thiếu Redis cô lập, 1 lỗi refresh HTTP 503 OperationalError tại DB local. Ca cố định đã qua bài kiểm tra. Lượt chạy lại gặp duplicate users_login_key ở setup, phù hợp với fixture dùng chung database test. Test mẫu ca đạt; đối chiếu kết quả bộ kiểm tra GitHub dùng PostgreSQL riêng.

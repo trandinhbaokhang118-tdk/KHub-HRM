@@ -30,7 +30,8 @@ def body(token, login="new.employee"):
     return {"invitation": token, "login": login, "password": PASSWORD}
 
 
-def test_registration_role_scope_session_and_single_use(fixture):
+def test_registration_role_scope_session_and_single_use(paid_employee_capacity):
+    fixture = paid_employee_capacity
     eid, token = invite(fixture)
     with SessionLocal() as db:
         row = db.scalar(
@@ -80,7 +81,8 @@ def test_registration_role_scope_session_and_single_use(fixture):
         )
 
 
-def test_invitation_permissions_reissue_and_foreign_scope(fixture):
+def test_invitation_permissions_reissue_and_foreign_scope(paid_employee_capacity):
+    fixture = paid_employee_capacity
     eid, token = invite(fixture)
     employee = fixture["clients"]["alice"]
     assert (
@@ -125,7 +127,8 @@ def test_invitation_permissions_reissue_and_foreign_scope(fixture):
         )
 
 
-def test_expired_inactive_and_conflict_do_not_consume_invitation(fixture):
+def test_expired_inactive_and_conflict_do_not_consume_invitation(paid_employee_capacity):
+    fixture = paid_employee_capacity
     eid, token = invite(fixture)
     with TestClient(
         app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"}
@@ -165,7 +168,8 @@ def test_expired_inactive_and_conflict_do_not_consume_invitation(fixture):
         )
 
 
-def test_concurrent_claim_creates_exactly_one_account(fixture):
+def test_concurrent_claim_creates_exactly_one_account(paid_employee_capacity):
+    fixture = paid_employee_capacity
     eid, token = invite(fixture)
 
     def claim(login):

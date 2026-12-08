@@ -9,7 +9,8 @@ from conftest import post
 from test_account_registration import ORIGIN, body, invite
 
 
-def test_directory_filters_before_pagination_and_scope(fixture):
+def test_directory_filters_before_pagination_and_scope(paid_employee_capacity):
+    fixture = paid_employee_capacity
     owner = fixture["clients"]["manager"]
     created = post(owner, "/employees", {"code": "NEW", "name": "New employee"})
     assert created.status_code == 201
@@ -54,7 +55,8 @@ def test_directory_filters_before_pagination_and_scope(fixture):
     )
 
 
-def test_invitation_revocation_scope_and_reissue(fixture):
+def test_invitation_revocation_scope_and_reissue(paid_employee_capacity):
+    fixture = paid_employee_capacity
     eid, token = invite(fixture)
     owner, alice = fixture["clients"]["manager"], fixture["clients"]["alice"]
     path = f"/api/v1/employees/{eid}/account-invitation"
@@ -93,7 +95,8 @@ def test_invitation_revocation_scope_and_reissue(fixture):
     )
 
 
-def test_invitation_revoke_races_claim_atomically(fixture):
+def test_invitation_revoke_races_claim_atomically(paid_employee_capacity):
+    fixture = paid_employee_capacity
     eid, token = invite(fixture)
     owner = fixture["clients"]["manager"]
 
