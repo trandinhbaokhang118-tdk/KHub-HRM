@@ -59,16 +59,20 @@
   font-size: 15px;
   margin-bottom: 14px;
 }
-.approval-filters > label select {
-  width: 200px;
-}
-.approval-filters > input {
-  width: 200px;
-}
 .approval-filters > label select,
 .approval-filters > input {
-  height: 36px;
-  min-height: 36px;
+  width: clamp(172px, 18vw, 250px);
+  max-width: 100%;
+}
+.approval-filters > .approval-status-filter {
+  width: clamp(150px, 14vw, 187px);
+  max-width: 100%;
+}
+.approval-filters > label select,
+.approval-filters > .approval-status-filter,
+.approval-filters > input {
+  height: 42px;
+  min-height: 42px;
   border: 1px solid #cbd3df;
   border-radius: 6px;
   background-color: white;
@@ -83,14 +87,14 @@
   position: relative;
 }
 .approval-content .approval-filters .button {
-  min-height: 36px;
-  height: 36px;
-  padding: 6px 10px;
+  min-height: 42px;
+  height: 42px;
+  padding: 6px 12px;
   font-size: 15px;
   border-radius: 6px;
 }
 .approval-content .approval-filters .approval-more {
-  width: 36px;
+  width: 42px;
   padding: 6px;
   border-color: #ebedf2;
   background: white;
@@ -100,7 +104,7 @@
   box-shadow: 0 2px 5px #0763a52b;
 }
 .approval-content .approval-filters .button.approval-filter-reset {
-  width: 36px;
+  width: 42px;
   background: #787b90;
   border-color: #787b90;
   color: white;

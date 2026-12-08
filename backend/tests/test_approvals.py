@@ -129,6 +129,28 @@ def test_inbox_filters_decisions_and_live_permissions(fixture):
     )
     assert approved.status_code == 200, approved.text
     assert owner.get(url).json()["counts"]["attendance"] == 0
+    history = owner.get(url + "?category=attendance&status=approved&q=Bob")
+    assert history.status_code == 200, history.text
+    assert [(row["id"], row["status"]) for row in history.json()["items"]] == [
+        (work["id"], "approved")
+    ]
+    assert history.json()["counts"]["attendance"] == 0
+    assert owner.get(url + "?status=unknown").status_code == 422
+    assert owner.get(url + "?category=attendance&status=rejected").json()["total"] == 0
+    rejected = post(
+        owner,
+        f"/leave-requests/{leave['id']}/reject",
+        {"version": 1, "reason": "Đã đối chiếu lịch làm việc"},
+    )
+    assert rejected.status_code == 200, rejected.text
+    rejected_rows = owner.get(url + "?category=leave_day&status=rejected").json()
+    assert [(row["id"], row["status"]) for row in rejected_rows["items"]] == [
+        (leave["id"], "rejected")
+    ]
+    assert {
+        row["status"] for row in owner.get(url + "?status=all").json()["items"]
+    } == {"pending", "approved", "rejected"}
+    assert alice.get(url + "?category=leave_day&status=rejected").json()["total"] == 0
     duplicate = post(
         owner,
         f"/attendance/corrections/{work['id']}/approve",

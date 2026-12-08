@@ -98,6 +98,8 @@ Header62px desktop/56pxmobile, nềnnavy#2a3042/chữsáng, têntrang thaybreadc
 29/11 menu yêu cầu con desktop nằm sát cạnhsidebar/dướiheader, không cardkhoảngtrống; mainpadding0 scoped/col230/gap0/row46/14px, contentpadding12. Mobile giữstack. Evidence STATUS.
 
 29/11 thanhfilterapproval theoảnh: font15/input36/container48/padding6; advanceddatecreated rangeHCM inclusive UI/exclusive nextday backend; chỉpendingstatus vàcurrentbranch hợpcontract. Validation/kiểmchứngSTATUS.
+Bộ lọc Trung tâm yêu cầu mặc định Chưa duyệt, có thêm Đã duyệt, Từ chối / Trả lại và Tất cả trạng thái. Mỗi lần Lọc kết hợp trạng thái, tên nhân viên và ngày gửi. Hồ sơ đã xử lý chỉ có thao tác Xem. Số đếm ở menu vẫn đếm yêu cầu chờ xử lý.
+
 29/11 dropdownnativecustomizable khi supported:pickerroundinherit/option5px/fade/reducedmotion; nativefallbackbrowsercũ. Edge158verified. ModalEscgiữformkhipickerđangmở. Nguồn https://developer.chrome.com/blog/a-customizable-select . Evidence dropdowns-2026-11-29/STATUS.
 29/11 thiết lập header: 4 nhiệm vụ đọc hướng dẫn nhân viên/lịch/chấm công/hướng dẫn chấm công, xác nhận Đã xem; localStorage version1 theo account+branch. Đủ4/4 chuyển nút Bảng giá gradient tím-hồng tới subscription cơ sở. Chưa có video, dùng nội dung chữ thật. Không coi đọc hướng dẫn là hoàn tất cấu hình nghiệp vụ.
 

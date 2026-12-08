@@ -1,3 +1,10 @@
+import {
+  ApprovalStatusFilter,
+  approvalFilterLabel,
+  approvalStatusLabel,
+  isPendingApproval,
+  type ApprovalFilterStatus,
+} from "../ApprovalStatusFilter";
 import { BranchFilter } from "../BranchFilter";
 import { useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -16,7 +23,10 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 import { api } from "../api";
-import { visibleApprovalCategories } from "../approval-categories";
+import {
+  useApprovalSummary,
+  visibleApprovalCategories,
+} from "../approval-categories";
 import { useWorkspace } from "../workspace";
 import { Button, ErrorBox, Field, Loading, Modal } from "../components";
 import type { Approval, ApprovalInbox } from "../types";
@@ -32,7 +42,9 @@ const icons = {
 };
 export function OwnerApprovalsMobile({
   onDecision,
+  onInspect,
 }: {
+  onInspect: (item: Approval) => void;
   onDecision: (item: Approval, action: "approve" | "reject") => void;
 }) {
   const { me } = useWorkspace();
@@ -44,14 +56,16 @@ export function OwnerApprovalsMobile({
   const [detail, setDetail] = useState(false);
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(1);
+  const summary = useApprovalSummary();
   const [filters, setFilters] = useState({
     category: initial,
+    status: "pending" as ApprovalFilterStatus,
     q: "",
     from: "",
     to: "",
   });
   const [draft, setDraft] = useState(filters);
-  const suffix = `&q=${encodeURIComponent(filters.q)}${filters.from ? `&date_from=${filters.from}` : ""}${filters.to ? `&date_to=${filters.to}` : ""}`;
+  const suffix = `&status=${filters.status}&q=${encodeURIComponent(filters.q)}${filters.from ? `&date_from=${filters.from}` : ""}${filters.to ? `&date_to=${filters.to}` : ""}`;
   const groups = useQueries({
     queries: categories.map((c) => ({
       queryKey: ["approvals", "mobile-count", me.branch.id, c.id, suffix],
@@ -69,9 +83,16 @@ export function OwnerApprovalsMobile({
     enabled: detail,
     refetchInterval: 15000,
   });
-  const count = groups.reduce((n, g) => n + (g.data?.total || 0), 0);
+  const count = Object.values(summary.data?.category_counts ?? {}).reduce(
+    (sum, total) => sum + total,
+    0,
+  );
   const filtered =
-    filters.q || filters.from || filters.to || filters.category !== "all";
+    filters.q ||
+    filters.from ||
+    filters.to ||
+    filters.category !== "all" ||
+    filters.status !== "pending";
   return (
     <div className="owner-approvals-mobile">
       <header className="oam-header">
@@ -135,7 +156,14 @@ export function OwnerApprovalsMobile({
           {categories.find((c) => c.id === filters.category)?.label ||
             "Tất cả loại yêu cầu"}
         </button>
-        <span>Chờ duyệt</span>
+        <button
+          onClick={() => {
+            setDraft(filters);
+            setOpen(true);
+          }}
+        >
+          {approvalFilterLabel(filters.status)}
+        </button>
       </div>
       <main className="oam-results">
         {!detail ? (
@@ -186,11 +214,7 @@ export function OwnerApprovalsMobile({
                     (filters.category === "all" ||
                       filters.category === categories[i].id) &&
                     (g.data?.total || 0) > 0,
-                ) && (
-                  <p className="oam-empty">
-                    Không có yêu cầu chờ duyệt phù hợp.
-                  </p>
-                )}
+                ) && <p className="oam-empty">Không có yêu cầu phù hợp.</p>}
               </>
             )}
           </>
@@ -221,24 +245,35 @@ export function OwnerApprovalsMobile({
                       {date(item.end_at)} {clock(item.end_at)}
                     </p>
                     <p>{item.reason || item.label}</p>
-                    <small>Chờ duyệt</small>
+                    <small>{approvalStatusLabel(item)}</small>
                     <div className="oam-actions">
-                      <Button onClick={() => onDecision(item, "approve")}>
-                        Duyệt
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        onClick={() => onDecision(item, "reject")}
-                      >
-                        {item.kind === "task" ? "Trả lại" : "Từ chối"}
-                      </Button>
+                      {isPendingApproval(item) ? (
+                        <>
+                          <Button onClick={() => onDecision(item, "approve")}>
+                            Duyệt
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            onClick={() => onDecision(item, "reject")}
+                          >
+                            {item.kind === "task" ? "Trả lại" : "Từ chối"}
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          variant="secondary"
+                          onClick={() => onInspect(item)}
+                        >
+                          Xem
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </article>
               );
             })}
             {!query.data?.items.length && (
-              <p className="oam-empty">Không có yêu cầu chờ duyệt phù hợp.</p>
+              <p className="oam-empty">Không có yêu cầu phù hợp.</p>
             )}
             <PageNavigation
               page={page}
@@ -284,9 +319,10 @@ export function OwnerApprovalsMobile({
             </select>
           </Field>
           <Field label="Trạng thái">
-            <select value="pending" disabled>
-              <option value="pending">Chờ duyệt</option>
-            </select>
+            <ApprovalStatusFilter
+              value={draft.status}
+              onChange={(status) => setDraft({ ...draft, status })}
+            />
           </Field>
           <Field label="Tìm nhân viên">
             <input
@@ -318,7 +354,13 @@ export function OwnerApprovalsMobile({
             <Button
               variant="secondary"
               onClick={() =>
-                setDraft({ category: "all", q: "", from: "", to: "" })
+                setDraft({
+                  category: "all",
+                  status: "pending",
+                  q: "",
+                  from: "",
+                  to: "",
+                })
               }
             >
               Đặt lại

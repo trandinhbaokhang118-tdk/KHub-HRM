@@ -466,7 +466,9 @@ export type RecruitmentCandidateDetail = RecruitmentCandidate & {
 };
 
 export type ApprovalKind = "leave" | "attendance" | "swap" | "profile" | "task";
+export type ApprovalStatus = "pending" | "approved" | "rejected";
 export type Approval = {
+  status?: ApprovalStatus;
   category?: string;
   workflow?: {
     case_id: string;

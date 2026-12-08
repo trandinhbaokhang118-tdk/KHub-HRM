@@ -13,6 +13,8 @@ from sqlalchemy import (
     func,
     literal,
     null,
+    or_,
+    exists,
     select,
     union_all,
 )
@@ -25,7 +27,7 @@ from .security import manager
 router = APIRouter(prefix="/api/v1")
 
 
-def pending_rows(db, user):
+def approval_rows(db, user):
     from .authorization import employee_condition
     from .approval_workflows import actionable_condition
 
@@ -51,14 +53,15 @@ def pending_rows(db, user):
             model.reason,
             model.version,
             model.created_at,
+            model.status.label("status"),
         ).join(employee, employee.id == model.employee_id)
         if kind == "leave":
             query = query.join(m.LeaveType, m.LeaveType.id == model.type_id)
         return query.where(
             model.branch_id == user.branch_id,
-            model.status == "pending",
+            model.status.in_(["pending", "approved", "rejected"]),
             employee.user_id.is_distinct_from(user.id),
-            actionable_condition(kind, model.id, user),
+            or_(model.status != "pending", actionable_condition(kind, model.id, user)),
             employee_condition(
                 db,
                 model.employee_id,
@@ -84,6 +87,9 @@ def pending_rows(db, user):
             m.Swap.reason,
             m.Swap.version,
             m.Swap.created_at,
+            case(
+                (m.Swap.status == "awaiting_manager", "pending"), else_=m.Swap.status
+            ).label("status"),
         )
         .join(employee, employee.id == m.Swap.requester_id)
         .join(recipient, recipient.id == m.Swap.recipient_id)
@@ -93,8 +99,11 @@ def pending_rows(db, user):
         .join(target_shift, target_shift.id == target.shift_id)
         .where(
             m.Swap.branch_id == user.branch_id,
-            m.Swap.status == "awaiting_manager",
-            actionable_condition("swap", m.Swap.id, user),
+            m.Swap.status.in_(["awaiting_manager", "approved", "rejected"]),
+            or_(
+                m.Swap.status != "awaiting_manager",
+                actionable_condition("swap", m.Swap.id, user),
+            ),
             employee.user_id.is_distinct_from(user.id),
             recipient.user_id.is_distinct_from(user.id),
             employee_condition(
@@ -124,23 +133,24 @@ def pending_rows(db, user):
                 else model.description.label("reason"),
                 model.version,
                 model.created_at,
+                status.label("status"),
             )
             .join(employee, employee.id == model.employee_id)
             .where(
                 model.branch_id == user.branch_id,
-                model.status == status,
+                status.in_(["pending", "approved", "rejected"]),
                 employee.user_id.is_distinct_from(user.id),
                 employee_condition(
                     db, model.employee_id, capability, include_own=False
                 ),
-                actionable_condition(kind, model.id, user),
+                or_(status != "pending", actionable_condition(kind, model.id, user)),
             )
         )
 
     profile = simple_request(
         m.ProfileRequest,
         "profile",
-        "pending",
+        m.ProfileRequest.status,
         case(
             (
                 m.ProfileRequest.basic_changes.is_not(None),
@@ -155,7 +165,21 @@ def pending_rows(db, user):
     task = simple_request(
         m.StaffTask,
         "task",
-        "submitted",
+        case(
+            (m.StaffTask.status == "submitted", "pending"),
+            (m.StaffTask.status == "completed", "approved"),
+            (
+                (m.StaffTask.status == "assigned")
+                & exists(
+                    select(m.StaffTaskEvent.id).where(
+                        m.StaffTaskEvent.task_id == m.StaffTask.id,
+                        m.StaffTaskEvent.version == m.StaffTask.version,
+                        m.StaffTaskEvent.action == "return",
+                    )
+                ),
+                "rejected",
+            ),
+        ),
         m.StaffTask.title,
         m.StaffTask.created_at,
         m.StaffTask.due_at,
@@ -178,6 +202,7 @@ def inbox(
         "profile",
         "task",
     ] = "all",
+    status: Literal["pending", "approved", "rejected", "all"] = "pending",
     q: str = Query("", max_length=120),
     page_size: int = Query(30, ge=1, le=100),
     date_from: date | None = None,
@@ -187,7 +212,7 @@ def inbox(
 ):
     if date_from and date_to and date_from > date_to:
         raise HTTPException(422, "Ngày bắt đầu không được sau ngày kết thúc.")
-    source = pending_rows(db, user)
+    source = approval_rows(db, user)
     category_column = case(
         ((source.c.kind == "leave") & source.c.label.ilike("%thai sản%"), "maternity"),
         ((source.c.kind == "leave") & source.c.label.ilike("%nghỉ ca%"), "leave_shift"),
@@ -196,15 +221,24 @@ def inbox(
     ).label("category")
     rows = select(source, category_column).subquery()
     counts = {"leave": 0, "attendance": 0, "swap": 0, "profile": 0, "task": 0}
+    pending = rows.c.status == "pending"
     counts.update(
-        dict(db.execute(select(rows.c.kind, func.count()).group_by(rows.c.kind)).all())
+        dict(
+            db.execute(
+                select(rows.c.kind, func.count()).where(pending).group_by(rows.c.kind)
+            ).all()
+        )
     )
     query = select(rows)
+    if status != "all":
+        query = query.where(rows.c.status == status)
     if kind != "all":
         query = query.where(rows.c.kind == kind)
     category_counts = dict(
         db.execute(
-            select(rows.c.category, func.count()).group_by(rows.c.category)
+            select(rows.c.category, func.count())
+            .where(pending)
+            .group_by(rows.c.category)
         ).all()
     )
     if category != "all":
@@ -250,7 +284,9 @@ def inbox(
             **dict(item),
             "workflow": progress(
                 db, item["kind"], db.get(MODELS[item["kind"]], item["id"])
-            ),
+            )
+            if item["status"] == "pending"
+            else None,
         }
         for item in items
     ]

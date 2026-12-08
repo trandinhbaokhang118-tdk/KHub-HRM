@@ -1,3 +1,9 @@
+import {
+  ApprovalStatusFilter,
+  approvalStatusLabel,
+  isPendingApproval,
+  type ApprovalFilterStatus,
+} from "../ApprovalStatusFilter";
 import { BranchFilter } from "../BranchFilter";
 import { ApprovalDetails as Details } from "./ApprovalDetails";
 import {
@@ -20,15 +26,7 @@ import {
 import "./approvals-inbox.css";
 import { api, ApiError } from "../api";
 import type { Approval, ApprovalInbox, ApprovalKind } from "../types";
-import {
-  Badge,
-  Button,
-  ErrorBox,
-  Field,
-  Form,
-  Loading,
-  Modal,
-} from "../components";
+import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
 import { date, toISO } from "../time";
 import { useWorkspace } from "../workspace";
 
@@ -71,6 +69,10 @@ export function ApprovalsPage() {
   const client = useQueryClient();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
+  const [status, setStatus] = useState<ApprovalFilterStatus>("pending");
+  const [appliedStatus, setAppliedStatus] =
+    useState<ApprovalFilterStatus>("pending");
+  const [inspected, setInspected] = useState<Approval | null>(null);
   const [advanced, setAdvanced] = useState(false);
   const [dates, setDates] = useState({ from: "", to: "" });
   const [appliedDates, setAppliedDates] = useState({ from: "", to: "" });
@@ -98,26 +100,37 @@ export function ApprovalsPage() {
       me.branch.id,
       category,
       filter,
+      appliedStatus,
       page,
       pageSize,
       appliedDates,
     ],
     queryFn: () =>
       api<ApprovalInbox>(
-        `/approvals?category=${encodeURIComponent(category)}&q=${encodeURIComponent(filter)}&page=${page}&page_size=${pageSize}${appliedDates.from ? `&date_from=${appliedDates.from}` : ""}${appliedDates.to ? `&date_to=${appliedDates.to}` : ""}`,
+        `/approvals?category=${encodeURIComponent(category)}&status=${appliedStatus}&q=${encodeURIComponent(filter)}&page=${page}&page_size=${pageSize}${appliedDates.from ? `&date_from=${appliedDates.from}` : ""}${appliedDates.to ? `&date_to=${appliedDates.to}` : ""}`,
       ),
-    enabled: !!available,
+    enabled: !!available && !mobile,
     refetchInterval: 15000,
   });
   const rows = available ? query.data?.items || [] : [];
-  const selectedItems = rows.filter(
+  const pendingRows = rows.filter(isPendingApproval);
+  const selectedItems = pendingRows.filter(
     (item) => selected[`${item.kind}:${item.id}`] === item.version,
   );
-  const allSelected = rows.length > 0 && selectedItems.length === rows.length;
+  const allSelected =
+    pendingRows.length > 0 && selectedItems.length === pendingRows.length;
   useEffect(() => {
     setSelected({});
     setBatchResult(null);
-  }, [category, me.branch.id, page, pageSize, filter, appliedDates]);
+  }, [
+    category,
+    me.branch.id,
+    page,
+    pageSize,
+    filter,
+    appliedStatus,
+    appliedDates,
+  ]);
   const counts = summary.data?.category_counts || {};
   const total = available ? query.data?.total || 0 : 0;
   const pagesCount = Math.max(1, Math.ceil(total / pageSize));
@@ -139,6 +152,7 @@ export function ApprovalsPage() {
     <div className={`approval-inbox ${mobile ? "approval-mobile-mode" : ""}`}>
       {mobile && (
         <OwnerApprovalsMobile
+          onInspect={setInspected}
           onDecision={(item, action) => {
             setStale(false);
             setDecision({ items: [item], action });
@@ -178,6 +192,7 @@ export function ApprovalsPage() {
           onSubmit={(e) => {
             e.preventDefault();
             setFilter(search.trim());
+            setAppliedStatus(status);
             setAppliedDates(dates);
             setAdvanced(false);
             setPage(1);
@@ -187,10 +202,16 @@ export function ApprovalsPage() {
             <span className="sr-only">Chi nhánh hiện tại</span>
             <BranchFilter label="Chi nhánh hiện tại" />
           </label>
-          <Badge tone="amber">Chưa duyệt</Badge>
+          <ApprovalStatusFilter
+            value={status}
+            onChange={setStatus}
+            disabled={!available}
+          />
           <input
             aria-label="Tìm nhân viên"
             placeholder="Tìm nhân viên"
+            maxLength={120}
+            disabled={!available}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -201,6 +222,7 @@ export function ApprovalsPage() {
               aria-label="Bộ lọc nâng cao"
               aria-expanded={advanced}
               aria-controls="approval-advanced-filters"
+              disabled={!available}
               onClick={() => setAdvanced(!advanced)}
             >
               <MoreHorizontal size={20} />
@@ -236,7 +258,11 @@ export function ApprovalsPage() {
               </div>
             )}
           </div>
-          <Button className="approval-filter-submit" type="submit">
+          <Button
+            className="approval-filter-submit"
+            type="submit"
+            disabled={!available}
+          >
             Lọc
           </Button>
           <Button
@@ -246,11 +272,15 @@ export function ApprovalsPage() {
             onClick={() => {
               setSearch("");
               setFilter("");
+              setStatus("pending");
+              setAppliedStatus("pending");
               setDates({ from: "", to: "" });
               setAppliedDates({ from: "", to: "" });
               setAdvanced(false);
               setPage(1);
-              if (available) void query.refetch();
+              void client.invalidateQueries({
+                queryKey: ["approvals", "inbox", me.branch.id, category],
+              });
               void summary.refetch();
             }}
           >
@@ -288,7 +318,7 @@ export function ApprovalsPage() {
             <div
               className="approval-table-scroll"
               tabIndex={0}
-              aria-label="Danh sách yêu cầu chờ duyệt"
+              aria-label="Danh sách yêu cầu"
             >
               <table>
                 <thead>
@@ -298,7 +328,7 @@ export function ApprovalsPage() {
                         type="checkbox"
                         aria-label="Chọn tất cả yêu cầu trên trang"
                         checked={allSelected}
-                        disabled={!rows.length}
+                        disabled={!pendingRows.length}
                         ref={(el) => {
                           if (el)
                             el.indeterminate =
@@ -308,7 +338,7 @@ export function ApprovalsPage() {
                           setSelected(
                             e.target.checked
                               ? Object.fromEntries(
-                                  rows.map((item) => [
+                                  pendingRows.map((item) => [
                                     `${item.kind}:${item.id}`,
                                     item.version,
                                   ]),
@@ -355,9 +385,9 @@ export function ApprovalsPage() {
                     {category !== "leave_day" && (
                       <>
                         <th>Nguồn</th>
-                        <th>Trạng thái</th>
                       </>
                     )}
+                    <th>Trạng thái</th>
                     <th className="approval-actions-sticky">Thao tác</th>
                   </tr>
                 </thead>
@@ -372,22 +402,26 @@ export function ApprovalsPage() {
                       }
                     >
                       <td className="approval-select-cell">
-                        <input
-                          type="checkbox"
-                          aria-label={`Chọn yêu cầu của ${item.name}`}
-                          checked={
-                            selected[`${item.kind}:${item.id}`] === item.version
-                          }
-                          onChange={(e) =>
-                            setSelected((current) => {
-                              const next = { ...current };
-                              if (e.target.checked)
-                                next[`${item.kind}:${item.id}`] = item.version;
-                              else delete next[`${item.kind}:${item.id}`];
-                              return next;
-                            })
-                          }
-                        />
+                        {isPendingApproval(item) && (
+                          <input
+                            type="checkbox"
+                            aria-label={`Chọn yêu cầu của ${item.name}`}
+                            checked={
+                              selected[`${item.kind}:${item.id}`] ===
+                              item.version
+                            }
+                            onChange={(e) =>
+                              setSelected((current) => {
+                                const next = { ...current };
+                                if (e.target.checked)
+                                  next[`${item.kind}:${item.id}`] =
+                                    item.version;
+                                else delete next[`${item.kind}:${item.id}`];
+                                return next;
+                              })
+                            }
+                          />
+                        )}
                       </td>
                       <td className="approval-number-sticky">
                         {(page - 1) * pageSize + i + 1}
@@ -477,51 +511,76 @@ export function ApprovalsPage() {
                           <td className="approval-source">
                             {requestSources[item.kind]}
                           </td>
-                          <td className="approval-pending-status">
-                            Chưa duyệt
-                          </td>
                         </>
                       )}
+                      <td
+                        className={
+                          isPendingApproval(item)
+                            ? "approval-pending-status"
+                            : undefined
+                        }
+                      >
+                        {approvalStatusLabel(item)}
+                      </td>
                       <td className="approval-actions-sticky">
-                        <div className="approval-row-actions">
+                        {isPendingApproval(item) ? (
+                          <div className="approval-row-actions">
+                            <Button
+                              className="approval-approve"
+                              aria-label={
+                                item.workflow
+                                  ? `Duyệt bước ${item.workflow.step}/${item.workflow.total}`
+                                  : "Duyệt"
+                              }
+                              title="Duyệt yêu cầu"
+                              onClick={() => {
+                                setStale(false);
+                                setDecision({
+                                  items: [item],
+                                  action: "approve",
+                                });
+                              }}
+                            >
+                              <Check
+                                size={17}
+                                strokeWidth={2.5}
+                                aria-hidden="true"
+                              />
+                            </Button>
+                            <Button
+                              className="approval-reject"
+                              aria-label={
+                                item.kind === "task" ? "Trả lại" : "Từ chối"
+                              }
+                              title={
+                                item.kind === "task"
+                                  ? "Trả lại yêu cầu"
+                                  : "Từ chối yêu cầu"
+                              }
+                              variant="secondary"
+                              onClick={() => {
+                                setStale(false);
+                                setDecision({
+                                  items: [item],
+                                  action: "reject",
+                                });
+                              }}
+                            >
+                              <X
+                                size={17}
+                                strokeWidth={2.5}
+                                aria-hidden="true"
+                              />
+                            </Button>
+                          </div>
+                        ) : (
                           <Button
-                            className="approval-approve"
-                            aria-label={
-                              item.workflow
-                                ? `Duyệt bước ${item.workflow.step}/${item.workflow.total}`
-                                : "Duyệt"
-                            }
-                            title="Duyệt yêu cầu"
-                            onClick={() => {
-                              setStale(false);
-                              setDecision({ items: [item], action: "approve" });
-                            }}
-                          >
-                            <Check
-                              size={17}
-                              strokeWidth={2.5}
-                              aria-hidden="true"
-                            />
-                          </Button>
-                          <Button
-                            className="approval-reject"
-                            aria-label={
-                              item.kind === "task" ? "Trả lại" : "Từ chối"
-                            }
-                            title={
-                              item.kind === "task"
-                                ? "Trả lại yêu cầu"
-                                : "Từ chối yêu cầu"
-                            }
                             variant="secondary"
-                            onClick={() => {
-                              setStale(false);
-                              setDecision({ items: [item], action: "reject" });
-                            }}
+                            onClick={() => setInspected(item)}
                           >
-                            <X size={17} strokeWidth={2.5} aria-hidden="true" />
+                            Xem
                           </Button>
-                        </div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -613,6 +672,14 @@ export function ApprovalsPage() {
           </>
         )}
       </section>
+      <Modal
+        open={!!inspected}
+        onClose={() => setInspected(null)}
+        title={"Chi tiết yêu cầu"}
+        description={inspected ? approvalStatusLabel(inspected) : null}
+      >
+        {inspected && <Details item={inspected} />}
+      </Modal>
       <Modal
         open={!!decision}
         className={`approval-decision-modal ${decision?.action === "reject" ? "is-reject" : ""} ${attendanceDecision ? "attendance-approval-modal" : ""}`}
