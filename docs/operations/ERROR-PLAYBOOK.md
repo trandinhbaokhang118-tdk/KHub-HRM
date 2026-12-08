@@ -2664,3 +2664,10 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - ERR-013 tái diễn: lượt Edge sau khi khởi động được trang tìm thấy tiêu đề nhưng chưa thấy nhóm SVG sau 5 giây. Tăng thời gian chờ riêng cho biểu đồ và ghi cây accessibility, số lượt API cùng lỗi JavaScript khi thất bại.
 - Đối chiếu AdminHeaderAlerts: fixture cũ trả mảng rỗng cho /admin/backups, trong khi widget đọc items và provider. Bổ sung shape cho /admin/backups và /admin/operations. Diagnostic chỉ ghi số request và lỗi JavaScript để không đợi DOM đã mất.
 - Xác nhận: Edge exit 0 tại 390 và 1440 px sau khi cập nhật fixture; không có lỗi JavaScript hoặc tràn ngang. Khi tái sử dụng fixture admin, trả đúng shape cho các API của thanh đầu trang. Evidence: .run/admin-compact/results.json.
+
+### Thẻ tình hình cơ sở admin — 08/12/2026
+
+- ERR-017: lượt tra cứu dùng wildcard thư mục như đường dẫn rg nên báo lỗi. Dùng đường dẫn thư mục tường minh và -g cho lọc tệp.
+- ERR-013: Edge fixture dừng ở selector strong span vì khớp cả span số cha lẫn span hiển thị con. Đổi locator sang .aan-number để đọc aria-label.
+- ERR-013: cây accessibility cho thấy bộ lọc đã chọn Ngừng hoạt động đúng, nhưng getByLabel exact không khớp label bọc select. Chuyển sang getByRole combobox theo tên hiển thị.
+- Xác nhận: Edge fixture 390/1440 px exit 0, đúng ba số trạng thái, tổng hợp và chi tiết hợp đồng nhiều cơ sở, mở đúng bộ lọc cơ sở khóa. Hai test PostgreSQL quyền/phạm vi đạt.

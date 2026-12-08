@@ -224,3 +224,43 @@ def test_admin_attention_scope_and_empty_counts(fixture):
         "contracts",
     }
     client.close()
+
+
+def test_admin_expiring_contracts_include_locked_branches(fixture):
+    branch_id = fixture["branch"]
+    client, _ = admin_client(branch_id)
+    path = "/api/v1/admin/attention?contracts_only=true"
+    assert fixture["clients"]["manager"].get(path).status_code == 403
+    assert fixture["clients"]["alice"].get(path).status_code == 403
+
+    with SessionLocal.begin() as db:
+        employee = db.scalar(
+            select(m.Employee).where(m.Employee.branch_id == branch_id)
+        )
+        db.get(m.Branch, branch_id).active = False
+        contract = m.EmploymentContract(
+            branch_id=branch_id, employee_id=employee.id, kind="main", active_revision=1
+        )
+        db.add(contract)
+        db.flush()
+        db.add(
+            m.ContractRevision(
+                contract_id=contract.id,
+                revision=1,
+                title="Fixture contract",
+                body="Fixture content",
+                start_at=m.now() - timedelta(days=10),
+                end_at=m.now() + timedelta(days=10),
+                actor_id=employee.user_id,
+            )
+        )
+
+    response = client.get(path)
+    assert response.status_code == 200
+    row = next(item for item in response.json()["branches"] if item["id"] == branch_id)
+    assert row["contracts"] == 1
+    assert not {"title", "body", "employee_id"} & row.keys()
+    assert branch_id not in {
+        item["id"] for item in client.get(path.split("?")[0]).json()["branches"]
+    }
+    client.close()

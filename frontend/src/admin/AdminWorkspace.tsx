@@ -97,7 +97,7 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
         </>
       }
       usersContent={<AdminAccounts />}
-      attentionContent={<AdminAttention />}
+      expiringContractsCard={<AdminAttention />}
       overviewContent={<AdminAccountOverview />}
       revenueSummary={<AdminAnalytics />}
       revenueContent={<AdminRevenue />}
@@ -117,7 +117,11 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
         </>
       }
       organizationContent={<OrganizationsPage admin />}
-      branchContent={<AdminBranches />}
+      branchContent={(status) => (
+        <AdminBranches
+          initialStatus={status === "paused" ? "inactive" : status}
+        />
+      )}
       extraSections={{
         "branch-staff": (
           <AdminBranchMetrics

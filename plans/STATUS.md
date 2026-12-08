@@ -1,3 +1,7 @@
+## Tổng quan tất cả cơ sở cho admin — 08/12/2026
+
+Theo AC07, dưới biểu đồ Tổng quan có bốn thẻ: tổng cơ sở, hoạt động, tạm khóa và hợp đồng sắp hết hạn. Các thẻ trạng thái mở danh sách theo đúng bộ lọc; thẻ hợp đồng mở số lượng theo cơ sở. Chế độ contracts_only của API admin dùng cùng quyền hiện có và tổng hợp cả cơ sở tạm khóa, không trả nội dung hợp đồng. TypeScript, ESLint, Ruff và Edge fixture 390/1440 px đạt. PostgreSQL qua hai test quyền/phạm vi, gồm hợp đồng ở cơ sở khóa. Ảnh và kết quả tại .run/admin-branch-overview. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thẻ-tình-hình-cơ-sở-admin--08122026).
+
 ## Bỏ tiêu đề trùng trên trang Xu hướng — 08/12/2026
 
 Trang Xu hướng và Tổng quan dùng một tiêu đề chính của khối phân tích. Bỏ dòng phụ dưới tiêu đề, mô tả đơn vị thời gian và lời hướng dẫn dưới biểu đồ. Giữ chú giải, bộ lọc và chức năng xem số liệu. Edge fixture theo `node scripts/verify-admin-analytics.mjs` exit 0 tại 390/1440 px, xác nhận một H1 và biểu đồ hiển thị sau khi điều hướng từ sidebar. Prettier và ESLint theo phạm vi đạt. Ảnh tại `.run/admin-trends-clean`.

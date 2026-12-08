@@ -29,14 +29,18 @@ type Organization = {
   owner_active: boolean;
 };
 
-export function AdminBranches() {
+export function AdminBranches({
+  initialStatus = "all",
+}: {
+  initialStatus?: string;
+}) {
   const client = useQueryClient();
   const q = useQuery({
     queryKey: ["branches"],
     queryFn: () => api<Branch[]>("/branches"),
   });
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState(initialStatus);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [editing, setEditing] = useState<Branch | null | undefined>();

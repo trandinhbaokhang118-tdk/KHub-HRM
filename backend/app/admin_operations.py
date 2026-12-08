@@ -415,7 +415,9 @@ def branch_operations(branch_id: str, user=Depends(platform_admin), db=Depends(g
 
 
 @router.get("/attention")
-def attention(user=Depends(platform_admin), db=Depends(get_db)):
+def attention(
+    contracts_only: bool = False, user=Depends(platform_admin), db=Depends(get_db)
+):
     """Branch-level counts for the operations dashboard."""
     from datetime import timedelta, timezone
 
@@ -424,11 +426,12 @@ def attention(user=Depends(platform_admin), db=Depends(get_db)):
     today = now.astimezone(hcm).replace(hour=0, minute=0, second=0, microsecond=0)
     week_end = today + timedelta(days=7)
     contract_end = today + timedelta(days=30)
-    branches = db.execute(
-        select(m.Branch.id, m.Branch.name, m.Organization.name)
-        .outerjoin(m.Organization, m.Organization.id == m.Branch.organization_id)
-        .where(m.Branch.active.is_(True))
-    ).all()
+    branch_query = select(m.Branch.id, m.Branch.name, m.Organization.name).outerjoin(
+        m.Organization, m.Organization.id == m.Branch.organization_id
+    )
+    if not contracts_only:
+        branch_query = branch_query.where(m.Branch.active.is_(True))
+    branches = db.execute(branch_query).all()
     rows = {
         bid: {
             "id": bid,
@@ -441,14 +444,6 @@ def attention(user=Depends(platform_admin), db=Depends(get_db)):
         for bid, name, org in branches
     }
     if rows:
-        for bid, count in db.execute(
-            select(m.ApprovalCase.branch_id, func.count())
-            .where(
-                m.ApprovalCase.branch_id.in_(rows), m.ApprovalCase.status == "pending"
-            )
-            .group_by(m.ApprovalCase.branch_id)
-        ):
-            rows[bid]["approvals"] = count
         contract, revision = m.EmploymentContract, m.ContractRevision
         for bid, count in db.execute(
             select(contract.branch_id, func.count())
@@ -467,6 +462,16 @@ def attention(user=Depends(platform_admin), db=Depends(get_db)):
             .group_by(contract.branch_id)
         ):
             rows[bid]["contracts"] = count
+        if contracts_only:
+            return {"branches": list(rows.values())}
+        for bid, count in db.execute(
+            select(m.ApprovalCase.branch_id, func.count())
+            .where(
+                m.ApprovalCase.branch_id.in_(rows), m.ApprovalCase.status == "pending"
+            )
+            .group_by(m.ApprovalCase.branch_id)
+        ):
+            rows[bid]["approvals"] = count
         allocated = {
             (sid, rid): count
             for sid, rid, count in db.execute(

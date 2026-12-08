@@ -2,7 +2,7 @@ import {createRequire} from "node:module";
 import fs from "node:fs/promises";
 const require=createRequire(new URL("../frontend/package.json",import.meta.url));
 const {chromium,expect}=require("@playwright/test");
-const dir=".run/admin-trends-clean";
+const dir=".run/admin-branch-overview";
 await fs.mkdir(dir,{recursive:true});
 const browser=await chromium.launch({channel:"msedge",headless:true});
 const results=[];
@@ -16,12 +16,12 @@ try {
     const req=route.request(),url=new URL(req.url()),p=url.pathname.replace("/api/v1","");let body=[],status=200;
     if(p==="/auth/refresh")body={access_token:"fixture"};
     else if(p==="/me")body={id:"admin",name:"Quản trị kiểm thử",role:"admin",mfa_enabled:true,mfa_verified:true,branch:{id:"b",name:"KHub",revision:1}};
-    else if(p==="/branches")body=[{id:"b",name:"Cơ sở thử",address:"Địa chỉ thử",active:true,owner_name:"Chủ thử",version:1}];
+    else if(p==="/branches")body=[{id:"b",name:"Cơ sở thử",address:"Địa chỉ thử",active:true,owner_name:"Chủ thử",version:1},{id:"c",name:"Cơ sở thứ hai",address:"Địa chỉ thử",active:true,owner_name:"Chủ thử",version:1},{id:"d",name:"Cơ sở khóa",address:"Địa chỉ thử",active:false,owner_name:"Chủ thử",version:1}];
     else if(p==="/organizations")body={items:[{id:"org",name:"Doanh nghiệp thử",active:true,owner_active:true,owner_name:"Chủ thử",branch_count:1}],total:1};
     else if(p==="/admin/overview")body={accounts:[{role:"employee",total:1080,active:1000,inactive:80},{role:"owner",total:120,active:100,inactive:20}],generated_at:new Date().toISOString()};
     else if(p==="/admin/operations")body={database:{status:"ok"},generated_at:new Date().toISOString()};
     else if(p==="/admin/backups")body={provider:{configured:true},items:[]};
-    else if(p==="/admin/attention")body={branches:[]};
+    else if(p==="/admin/attention"&&url.searchParams.get("contracts_only")==="true")body={branches:[{id:"b",name:"Cơ sở thử",organization:"Doanh nghiệp thử",contracts:2},{id:"c",name:"Cơ sở thứ hai",organization:"Doanh nghiệp khác",contracts:3},{id:"d",name:"Cơ sở khóa",organization:"Doanh nghiệp khác",contracts:1}]};
     else if(p==="/admin/analytics"){
       analyticsReads++;
       await new Promise(resolve=>setTimeout(resolve,350));
@@ -48,7 +48,27 @@ try {
   }
   await expect(page.locator("#admin-main > :first-child")).toHaveClass("aan-dashboard");
   await expect(page.locator(".ac-platform-kpis .ac-kpi")).toHaveCount(4);
-  await expect(page.locator(".ac-attention-kpis .ac-kpi")).toHaveCount(3);
+  const cards=page.locator(".ac-platform-kpis");
+  await expect(cards.locator(".ac-kpi-label")).toHaveText(["Tổng cơ sở","Cơ sở hoạt động","Cơ sở tạm khóa","Hợp đồng sắp hết hạn"]);
+  for(const [label,value] of [["Tổng cơ sở","3"],["Cơ sở hoạt động","2"],["Cơ sở tạm khóa","1"]]){
+    await expect(cards.getByRole("button",{name:new RegExp(label)}).locator(".aan-number")).toHaveAttribute("aria-label",value);
+  }
+  const contracts=cards.getByRole("button",{name:/Hợp đồng sắp hết hạn/});
+  await expect(contracts.locator("strong")).toHaveText("6");
+  await contracts.click();
+  const dialog=page.getByRole("dialog",{name:"Hợp đồng sắp hết hạn"});
+  await expect(dialog.getByRole("row")).toHaveCount(4);
+  await expect(dialog.getByRole("row",{name:/Cơ sở thứ hai/})).toContainText("3");
+  await expect(dialog.getByRole("row",{name:/Cơ sở thử/})).toContainText("2");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await cards.getByRole("button",{name:/Cơ sở tạm khóa/}).click();
+  await expect(page.getByRole("combobox",{name:"Trạng thái",exact:true})).toHaveValue("inactive");
+  await expect(page.getByRole("row",{name:/Cơ sở khóa/})).toBeVisible();
+  await expect(page.getByRole("row",{name:/Cơ sở thứ hai/})).toHaveCount(0);
+  if(width===390) await page.getByRole("button",{name:"Mở điều hướng"}).click();
+  await page.getByRole("button",{name:"Tổng quan",exact:true}).click();
+  await expect(page.getByRole("group",{name:/Biểu đồ tổng thu/})).toBeVisible();
   const layout=await page.evaluate(()=>({chart:document.querySelector(".aan-hero").getBoundingClientRect().top,kpis:document.querySelector(".ac-platform-kpis").getBoundingClientRect().top,cardHeight:document.querySelector(".ac-platform-kpis .ac-kpi").getBoundingClientRect().height}));
   expect(layout.chart).toBeLessThan(layout.kpis);
   expect(layout.cardHeight).toBeLessThan(120);

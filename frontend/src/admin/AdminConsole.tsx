@@ -223,7 +223,7 @@ export function AdminConsole({
   homepageContent,
   dataContent,
   overviewContent,
-  attentionContent,
+  expiringContractsCard,
   revenueContent,
   revenueSummary,
   metadataReady = true,
@@ -238,14 +238,14 @@ export function AdminConsole({
   logout?: ReactNode;
   security?: ReactNode;
   organizationContent?: ReactNode;
-  branchContent?: ReactNode;
+  branchContent?: (status: string) => ReactNode;
   usersContent?: ReactNode;
   operationsContent?: ReactNode;
   settingsContent?: ReactNode;
   homepageContent?: ReactNode;
   dataContent?: ReactNode;
   overviewContent?: ReactNode;
-  attentionContent?: ReactNode;
+  expiringContractsCard?: ReactNode;
   revenueContent?: ReactNode;
   revenueSummary?: ReactNode;
   metadataReady?: boolean;
@@ -583,7 +583,7 @@ export function AdminConsole({
           {!(section === "trends" && extraSections?.trends) && (
             <div className="ac-heading">
               {section === "overview" && revenueSummary ? (
-                <h2>Vận hành nền tảng</h2>
+                <h2>Tình hình cơ sở</h2>
               ) : (
                 <h1>{current.label}</h1>
               )}
@@ -614,7 +614,6 @@ export function AdminConsole({
           )}
           {section === "overview" && (
             <>
-              {attentionContent}
               {!metadataReady ? (
                 metadataStatus
               ) : (
@@ -622,40 +621,33 @@ export function AdminConsole({
                   <div className="ac-kpis ac-platform-kpis">
                     {[
                       {
-                        label: "Cơ sở tạm khóa",
-                        value: branches.length - active,
-                        icon: LockKeyhole,
-                        color: "amber",
-                        next: "branches" as Section,
-                      },
-                      {
-                        label: "Doanh nghiệp",
-                        value: total,
-                        icon: Building2,
-                        color: "blue",
-                        next: "organizations" as Section,
-                      },
-                      {
                         label: "Tổng cơ sở",
                         value: branches.length,
                         icon: Store,
                         color: "violet",
-                        next: "branches" as Section,
+                        filter: "all",
                       },
                       {
                         label: "Cơ sở hoạt động",
                         value: active,
                         icon: Activity,
                         color: "green",
-                        next: "branches" as Section,
+                        filter: "active",
+                      },
+                      {
+                        label: "Cơ sở tạm khóa",
+                        value: branches.length - active,
+                        icon: LockKeyhole,
+                        color: "amber",
+                        filter: "paused",
                       },
                     ].map((k) => (
                       <button
                         className="ac-kpi"
                         key={k.label}
                         onClick={() => {
-                          navigate(k.next);
-                          if (k.color === "amber") setStatus("paused");
+                          navigate("branches");
+                          setStatus(k.filter);
                         }}
                       >
                         <span className={`ac-kpi-icon ${k.color}`}>
@@ -667,6 +659,7 @@ export function AdminConsole({
                         </strong>
                       </button>
                     ))}
+                    {expiringContractsCard}
                   </div>
                   <LazyAdminRegion>
                     <AdminDataCharts
@@ -860,7 +853,7 @@ export function AdminConsole({
             <>
               {(section === "organizations"
                 ? organizationContent
-                : branchContent) || (
+                : branchContent?.(status)) || (
                 <section className="ac-panel">
                   <div className="ac-toolbar">
                     <label className="ac-search">

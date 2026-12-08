@@ -102,22 +102,16 @@
   background: #fff7e9;
   border-color: #efddb8;
 }
-.ac-root .ac-kpi:first-child {
-  border-top: 3px solid #b77b22;
-}
-.ac-root :is(.ac-platform-kpis, .ac-attention-kpis) {
+.ac-root .ac-platform-kpis {
   gap: 10px;
   margin-bottom: 16px;
 }
-.ac-root .ac-attention-kpis {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.ac-root :is(.ac-platform-kpis, .ac-attention-kpis) .ac-kpi {
+.ac-root .ac-platform-kpis .ac-kpi {
   padding: 12px;
   min-height: 76px;
   gap: 4px;
 }
-.ac-root :is(.ac-platform-kpis, .ac-attention-kpis) .ac-kpi-label {
+.ac-root .ac-platform-kpis .ac-kpi-label {
   margin: 0;
   padding: 0;
 }
@@ -125,15 +119,14 @@
   position: static;
   padding: 5px;
 }
-.ac-root :is(.ac-platform-kpis, .ac-attention-kpis) .ac-kpi > strong {
+.ac-root .ac-platform-kpis .ac-kpi > strong {
   font-size: 24px;
 }
 .ac-root .ac-heading > h2 {
   margin: 0;
 }
 @media (max-width: 540px) {
-  .ac-root .ac-platform-kpis,
-  .ac-root .ac-attention-kpis {
+  .ac-root .ac-platform-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
