@@ -115,3 +115,120 @@
     white-space: normal;
   }
 }
+.button.schedule-optimize-trigger {
+  border-color: #a5c9d7;
+  background: #eaf5fb;
+  color: #115577;
+}
+.button.schedule-optimize-trigger:hover:not(:disabled) {
+  background: #d8edf8;
+}
+.optimization-help {
+  margin: 0;
+  color: #536574;
+  font-size: 0.85rem;
+}
+.optimization-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.optimization-summary > div {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  border-radius: 10px;
+  background: #edf5f9;
+  padding: 10px 12px;
+  color: #20536a;
+}
+.optimization-summary strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 1.25rem;
+}
+.optimization-summary span {
+  font-size: 0.8rem;
+}
+.schedule-optimize-review h3 {
+  margin: 6px 0 0;
+  font-size: 1rem;
+}
+.optimization-changes {
+  display: grid;
+  gap: 8px;
+}
+.optimization-changes article {
+  min-width: 0;
+  border: 1px solid #d9e5ec;
+  border-radius: 10px;
+}
+.optimization-changes article > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #f4f8fa;
+  border-radius: 10px 10px 0 0;
+}
+.optimization-changes header span {
+  color: #465d70;
+  font-size: 0.84rem;
+}
+.optimization-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 9px 12px;
+}
+.optimization-comparison > div {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.optimization-comparison small {
+  color: #4c6070;
+  font-weight: 650;
+}
+.optimization-comparison > svg {
+  color: #63798a;
+  align-self: center;
+}
+.optimization-added,
+.optimization-removed {
+  border-radius: 5px;
+  width: fit-content;
+  padding: 2px 5px;
+}
+.optimization-added {
+  background: #e4f5ea;
+  color: #186140;
+}
+.optimization-removed {
+  background: #fcece6;
+  color: #943f2c;
+}
+@media (max-width: 560px) {
+  .optimization-summary > div {
+    padding: 8px 6px;
+  }
+  .optimization-comparison {
+    font-size: 0.82rem;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 560px) {
+  .schedule-optimize-modal .modal-heading {
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+  }
+  .schedule-optimize-review details {
+    padding-block: 5px;
+  }
+  .optimization-comparison {
+    padding-block: 6px;
+  }
+}

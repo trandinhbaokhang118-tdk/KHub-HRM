@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Plus,
   Sparkles,
+  ArrowRight,
   Send,
   CheckCheck,
   LoaderCircle,
@@ -20,6 +21,7 @@ import { hasPermission, routeAllowed } from "../access";
 import { Avatar } from "../components";
 import { ScheduleViews } from "../ScheduleViews";
 import type {
+  Assignment,
   Shift,
   Skill,
   Employee,
@@ -981,7 +983,10 @@ function ScheduleContent({
     [optimizing, setOptimizing] = useState(false),
     [validation, setValidation] = useState<Validation | null>(null),
     [rec, setRec] = useState<Recommendation | null>(null),
-    [jobId, setJobId] = useState(""),
+    [optimization, setOptimization] = useState<{
+      id: string;
+      draft: Schedule;
+    } | null>(null),
     [preview, setPreview] = useState(false);
   const shifts = useQuery({
     queryKey: ["shifts", period?.id],
@@ -1016,9 +1021,9 @@ function ScheduleContent({
     queryFn: () => api<Skill[]>("/skills"),
   });
   const job = useQuery({
-    queryKey: ["job", jobId],
-    queryFn: () => api<Job>("/optimization-jobs/" + jobId),
-    enabled: !!jobId,
+    queryKey: ["job", optimization?.id],
+    queryFn: () => api<Job>("/optimization-jobs/" + optimization!.id),
+    enabled: preview && !!optimization,
     refetchInterval: (q) =>
       ["queued", "running"].includes(q.state.data?.status || "queued")
         ? 1200
@@ -1027,6 +1032,17 @@ function ScheduleContent({
   const current =
     schedules.data?.find((s) => s.state === "draft") ||
     schedules.data?.find((s) => s.state === "published");
+  const draftChanged = Boolean(
+    optimization &&
+      (current?.id !== optimization.draft.id ||
+        current.version !== optimization.draft.version ||
+        current.input_revision !== optimization.draft.input_revision ||
+        current.state !== "draft"),
+  );
+  const canApplyOptimization =
+    !draftChanged &&
+    job.data?.status === "completed" &&
+    ["OPTIMAL", "FEASIBLE"].includes(job.data.result?.solver_status || "");
   const overrides = current?.staffing_overrides;
   const displayShifts = useMemo(() => {
     const entries = shifts.data ?? [];
@@ -1115,8 +1131,9 @@ function ScheduleContent({
     <>
       {mode !== "review" && hasPermission(me, "schedule.optimize") && (
         <Button
+          className="schedule-optimize-trigger"
           variant="secondary"
-          disabled={pending || !isDraft}
+          disabled={pending || !isDraft || !shifts.data?.length}
           onClick={() => setOptimizing(true)}
         >
           <Sparkles size={17} /> Tối ưu lịch
@@ -1614,15 +1631,18 @@ function ScheduleContent({
         <Form
           label="Tìm phương án"
           onSubmit={async (f) => {
+            const draft = current;
+            if (draft?.state !== "draft")
+              throw new Error("Hãy mở bản nháp để tối ưu.");
             const r = await api<{ id: string }>(
-              "/schedules/" + current!.id + "/optimization-jobs",
+              "/schedules/" + draft.id + "/optimization-jobs",
               "POST",
               {
-                version: current!.version,
+                version: draft.version,
                 diagnostic: f.get("require_full") !== "on",
               },
             );
-            setJobId(r.id);
+            setOptimization({ id: r.id, draft });
             setPreview(true);
             setOptimizing(false);
           }}
@@ -1636,6 +1656,10 @@ function ScheduleContent({
               nhân viên
             </span>
           </div>
+          <p className="optimization-help">
+            Ưu tiên ca thiếu người, sau đó cân bằng giờ theo mục tiêu tuần. Xem
+            trước thay đổi trước khi áp dụng.
+          </p>
           <label className="checkbox schedule-optimize-option">
             <input type="checkbox" name="require_full" /> Chỉ nhận lịch đủ người
           </label>
@@ -1650,87 +1674,53 @@ function ScheduleContent({
         wide
       >
         {job.error ? (
-          <ErrorBox error={job.error} />
+          <ErrorBox error={job.error} retry={() => job.refetch()} />
         ) : job.isLoading ||
           ["queued", "running"].includes(job.data?.status || "queued") ? (
-          <Loading variant="report" label="OR-Tools đang xử lý phương án…" />
+          <Loading variant="report" label="Đang tìm phương án xếp lịch…" />
         ) : (
           job.data && (
             <>
-              <Badge tone={job.data.status === "stale" ? "amber" : "green"}>
-                {job.data.status === "stale"
-                  ? "Dữ liệu đã đổi"
-                  : job.data.result?.solver_status === "OPTIMAL"
-                    ? "Tối ưu"
-                    : job.data.result?.solver_status === "FEASIBLE"
-                      ? "Hợp lệ"
-                      : "Chưa có phương án"}
-              </Badge>
-              <div className="preview-metrics">
-                <div>
-                  <strong>
-                    {job.data.result?.validation
-                      ? job.data.result.assignments.length
-                      : "—"}
-                  </strong>
-                  <span>Phân công đề xuất</span>
-                </div>
-                <div>
-                  <strong>
-                    {job.data.result?.validation?.shortage.reduce(
-                      (n, r) => n + r.missing,
-                      0,
-                    ) ?? "—"}
-                  </strong>
-                  <span>Vị trí còn thiếu</span>
-                </div>
-                <div>
-                  <strong>
-                    {job.data.result?.seconds == null
-                      ? "—"
-                      : `${job.data.result.seconds.toFixed(2)}s`}
-                  </strong>
-                  <span>Thời gian tìm kiếm</span>
-                </div>
-              </div>
-              {job.data.status === "stale" && (
+              {(draftChanged || job.data.status === "stale") && (
                 <ErrorBox
                   error={
                     new Error(
-                      "Dữ liệu đã thay đổi trong lúc tối ưu. Hãy chạy lại.",
+                      "Bản nháp hoặc dữ liệu xếp lịch đã thay đổi. Hãy chạy tối ưu lại.",
                     )
                   }
                 />
               )}
               <OptimizationReview
                 result={job.data.result}
+                before={optimization?.draft.assignments ?? []}
                 employees={employees.data?.items ?? []}
                 shifts={shifts.data ?? []}
               />
               {job.data.result?.message && <p>{job.data.result.message}</p>}
               <Form
                 label="Áp dụng vào bản nháp"
-                disabled={
-                  job.data.status !== "completed" ||
-                  !["OPTIMAL", "FEASIBLE"].includes(
-                    job.data.result?.solver_status || "",
-                  )
-                }
+                disabled={!canApplyOptimization}
                 onSubmit={async () => {
-                  await api("/optimization-jobs/" + jobId + "/apply", "POST", {
-                    version: current!.version,
-                  });
+                  if (!optimization || !canApplyOptimization) {
+                    throw new Error(
+                      "Hãy chạy tối ưu lại trên bản nháp hiện tại.",
+                    );
+                  }
+                  await api(
+                    "/optimization-jobs/" + optimization.id + "/apply",
+                    "POST",
+                    {
+                      version: optimization.draft.version,
+                    },
+                  );
                   await refresh();
                   setValidation(null);
                   setPreview(false);
                 }}
               >
-                {job.data.status !== "completed" ||
-                !["OPTIMAL", "FEASIBLE"].includes(
-                  job.data.result?.solver_status || "",
-                ) ? (
-                  <p>Kết quả này không thể áp dụng.</p>
-                ) : null}
+                <p className="optimization-help">
+                  Áp dụng chỉ cập nhật bản nháp.
+                </p>
                 <input type="hidden" />
               </Form>
             </>
@@ -1743,10 +1733,12 @@ function ScheduleContent({
 
 function OptimizationReview({
   result,
+  before,
   employees,
   shifts,
 }: {
   result: Job["result"];
+  before: Assignment[];
   employees: Employee[];
   shifts: Shift[];
 }) {
@@ -1761,12 +1753,145 @@ function OptimizationReview({
       ? `${shift.label} · ${date(shift.start_at)} · ${clock(shift.start_at)}–${clock(shift.end_at)}`
       : "Ca làm";
   };
+  const hasProposal = ["OPTIMAL", "FEASIBLE"].includes(result.solver_status);
+  const groups = new Map<
+    string,
+    {
+      shiftId: string;
+      requirementId: string;
+      current: Set<string>;
+      proposed: Set<string>;
+    }
+  >();
+  if (hasProposal) {
+    for (const [side, assignments] of [
+      ["current", before],
+      ["proposed", result.assignments],
+    ] as const) {
+      for (const assignment of assignments) {
+        const key = `${assignment.shift_id}:${assignment.requirement_id}`;
+        const group = groups.get(key) ?? {
+          shiftId: assignment.shift_id,
+          requirementId: assignment.requirement_id,
+          current: new Set<string>(),
+          proposed: new Set<string>(),
+        };
+        group[side].add(assignment.employee_id);
+        groups.set(key, group);
+      }
+    }
+  }
+  const changes = [...groups.values()]
+    .map((group) => ({
+      ...group,
+      added: [...group.proposed].filter((id) => !group.current.has(id)),
+      removed: [...group.current].filter((id) => !group.proposed.has(id)),
+    }))
+    .filter((group) => group.added.length || group.removed.length)
+    .sort((left, right) =>
+      (shiftById.get(left.shiftId)?.start_at ?? "").localeCompare(
+        shiftById.get(right.shiftId)?.start_at ?? "",
+      ),
+    );
+  const shortageBefore = result.current_shortage?.reduce(
+    (sum, row) => sum + row.missing,
+    0,
+  );
+  const shortageAfter = result.validation?.shortage.reduce(
+    (sum, row) => sum + row.missing,
+    0,
+  );
+  const name = (id: string) => employeeNames.get(id) || "Nhân viên";
   return (
     <div className="schedule-optimize-review">
+      {hasProposal && (
+        <>
+          <div className="optimization-summary">
+            <div>
+              <span>Ca thay đổi</span>
+              <strong>
+                {new Set(changes.map((group) => group.shiftId)).size}
+              </strong>
+            </div>
+            <div>
+              <span>Vị trí thiếu</span>
+              <strong>
+                {shortageBefore ?? "—"}{" "}
+                <ArrowRight aria-hidden="true" size={16} />{" "}
+                {shortageAfter ?? "—"}
+              </strong>
+            </div>
+            <div>
+              <span>Phân công đề xuất</span>
+              <strong>{result.assignments.length}</strong>
+            </div>
+          </div>
+          <h3>Thay đổi nhân viên theo ca</h3>
+          {changes.length ? (
+            <div className="optimization-changes">
+              {changes.map((group) => (
+                <article key={`${group.shiftId}:${group.requirementId}`}>
+                  <header>
+                    <strong>{shiftName(group.shiftId)}</strong>
+                    <span>
+                      {shiftById
+                        .get(group.shiftId)
+                        ?.requirements.find(
+                          (req) => req.id === group.requirementId,
+                        )?.label ?? "Vị trí làm việc"}
+                    </span>
+                  </header>
+                  <div className="optimization-comparison">
+                    <div>
+                      <small>Bản nháp</small>
+                      {[...group.current].map((id) => (
+                        <span
+                          key={id}
+                          className={
+                            group.removed.includes(id)
+                              ? "optimization-removed"
+                              : undefined
+                          }
+                        >
+                          {name(id)}
+                          {group.removed.includes(id) && " · Bỏ khỏi vị trí"}
+                        </span>
+                      ))}
+                      {!group.current.size && <span>Chưa có người</span>}
+                    </div>
+                    <ArrowRight aria-hidden="true" size={17} />
+                    <div>
+                      <small>Đề xuất</small>
+                      {[...group.proposed].map((id) => (
+                        <span
+                          key={id}
+                          className={
+                            group.added.includes(id)
+                              ? "optimization-added"
+                              : undefined
+                          }
+                        >
+                          {name(id)}
+                          {group.added.includes(id) && " · Thêm vào vị trí"}
+                        </span>
+                      ))}
+                      {!group.proposed.size && <span>Chưa có người</span>}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="optimization-help">
+              Phân công giữ nguyên như bản nháp.
+            </p>
+          )}
+        </>
+      )}
       {!!(
         result.current_shortage?.length || result.validation?.shortage.length
       ) && (
-        <details open>
+        <details>
           <summary>Ca thiếu người</summary>
           {[
             { label: "Bản nháp", rows: result.current_shortage },
@@ -1794,8 +1919,8 @@ function OptimizationReview({
         </details>
       )}
       {!!result.employee_hours?.length && (
-        <details open>
-          <summary>Giờ nhân viên</summary>
+        <details>
+          <summary>Đối chiếu giờ nhân viên</summary>
           <div
             className="schedule-optimize-table-scroll"
             tabIndex={0}
@@ -1838,6 +1963,10 @@ function OptimizationReview({
                             0,
                             row.target_minutes - row.proposed_minutes,
                           );
+                    const delta =
+                      row.proposed_minutes === null
+                        ? 0
+                        : row.proposed_minutes - row.current_minutes;
                     return (
                       <tr key={row.employee_id}>
                         <th scope="row">
@@ -1866,6 +1995,18 @@ function OptimizationReview({
                           {row.proposed_minutes === null
                             ? "—"
                             : `${hours(row.proposed_minutes)}h`}{" "}
+                          {delta !== 0 && (
+                            <small
+                              className={
+                                delta > 0
+                                  ? "optimization-added"
+                                  : "optimization-removed"
+                              }
+                            >
+                              {delta > 0 ? "+" : "−"}
+                              {hours(Math.abs(delta))}h
+                            </small>
+                          )}
                           {remaining ? (
                             <small>Còn thiếu {hours(remaining)}h</small>
                           ) : null}
