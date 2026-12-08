@@ -1,3 +1,66 @@
+/* Shared action dropdown colors. */
+.app-shell
+  :is(.employee-add-menu, .payroll-bulk-controls, .td-quick)
+  > button[aria-expanded]:not(:disabled):is(
+    :hover,
+    :focus-visible,
+    [aria-expanded="true"]
+  ),
+.app-shell
+  .employee-actions-trigger.button.secondary:not(:disabled):is(
+    :hover,
+    :focus-visible,
+    [aria-expanded="true"]
+  ) {
+  background: var(--blue-button-hover);
+  border-color: var(--blue-button-hover);
+  color: #fff;
+}
+:is(
+  .employee-add-menu > div,
+  .payroll-bulk-controls .payroll-action-list,
+  .td-quick .td-quick-menu,
+  .employee-actions-layer .employee-actions-popup
+) {
+  background: var(--blue-button-hover);
+  border-color: var(--blue-button-hover);
+  color: #fff;
+}
+:is(
+    .employee-add-menu > div,
+    .payroll-bulk-controls .payroll-action-list,
+    .td-quick .td-quick-menu,
+    .employee-actions-layer .employee-actions-popup
+  )
+  > button:is(button, .button.secondary, .employee-actions-terminate) {
+  background: transparent;
+  border-color: #ffffff35;
+  color: #fff;
+}
+:is(
+    .employee-add-menu > div,
+    .payroll-bulk-controls .payroll-action-list,
+    .td-quick .td-quick-menu,
+    .employee-actions-layer .employee-actions-popup
+  )
+  > button:is(button, .button.secondary, .employee-actions-terminate):not(
+    :disabled
+  ):is(:hover, :focus-visible) {
+  background: var(--blue-button-active);
+  border-color: #ffffff35;
+  color: #fff;
+}
+:is(
+    .employee-add-menu > div,
+    .payroll-bulk-controls .payroll-action-list,
+    .td-quick .td-quick-menu,
+    .employee-actions-layer .employee-actions-popup
+  )
+  > button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+
 /* Shared table actions. Toolbar buttons and text actions retain their layout. */
 .app-shell
   table

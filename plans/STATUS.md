@@ -1,3 +1,7 @@
+## Màu menu thao tác — 08/12/2026
+
+Nút xổ xuống ở Hợp đồng, Nhân viên, Bảng lương và Giao việc nhanh dùng xanh đậm khi hover/mở, menu cùng màu và chữ trắng. Edge fixture CSS 1440/390px đạt cho bốn nhóm: hover nút, trạng thái mở, nền panel, màu chữ và hover mục. Dùng token xanh hiện có, giữ các thay đổi khác ngoài bản phát hành.
+
 ## Thanh công cụ và trạng thái kiểm tra lịch — 08/12/2026
 
 Trang lịch thủ công gộp bộ lọc và thao tác vào một thanh; màn hẹp xuống dòng trong cùng khung. Tiêu đề ngày/tên ca đen đậm. Kiểm tra hiển thị Đang kiểm tra và khóa trong lúc API chạy, trả về Kiểm tra khi kết thúc. Lỗi hiển thị tên nhân viên, ca nếu có và vị trí còn thiếu; thành công đổi màu nút và thông báo cho trình đọc màn hình. Edge fixture 1440/1280/360px đạt, gồm bố cục một hàng ở 1440px, không tràn ngang, lỗi trùng giờ và thiếu người, kiểm tra lại thành công. Prettier/ESLint theo phạm vi, TypeScript và diff check đạt. Ảnh `.run/schedule-toolbar`. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thanh-công-cụ-lịch-và-kiểm-tra--08122026).

@@ -62,6 +62,7 @@ export function EmployeeActions({
     <>
       <Button
         variant="secondary"
+        className="employee-actions-trigger"
         title="Thao tác khác"
         aria-label={`Thao tác khác với ${employee.name}`}
         aria-expanded={!!anchor}
