@@ -211,6 +211,11 @@ class AssignInput(Version):
     locked: bool = False
 
 
+class AddShiftEmployees(Version):
+    requirement_id: str
+    employee_ids: set[str] = Field(min_length=1, max_length=50)
+
+
 class PublishInput(Version):
     input_revision: int = Field(ge=1)
 

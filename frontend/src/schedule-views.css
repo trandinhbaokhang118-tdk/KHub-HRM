@@ -670,6 +670,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
   width: 100%;
   min-height: 36px;
   border: 1px dashed #8795a5;

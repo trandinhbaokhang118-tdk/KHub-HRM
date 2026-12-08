@@ -1,3 +1,9 @@
+## Thêm người ngay trong ca làm việc — 08/12/2026
+
+Lịch theo ca có dấu cộng dưới nhóm nhân viên ở ca thường và ca phát sinh. Thêm người giữ nguyên ID, ngày và giờ của ca, kể cả khi đã đủ số vị trí cũ; nhu cầu tăng trong bản nháp bằng migration 0074. Ca mới trong bản điều chỉnh không thay đổi snapshot đã công bố. Bỏ nhãn Bản nháp vN khỏi thanh thao tác lịch thủ công. Edge fixture desktop 1440/mobile 360 đạt: dấu cộng ở sáng/chiều, thêm người thứ ba vào ca phát sinh vẫn một ID, loại người đã chọn và không tràn ngang. Ảnh `.run/schedule-plus-cards.png`. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#dấu-cộng-trên-ca-đã-có-nhân-viên--08122026).
+
+PostgreSQL: 15 test ca phát sinh và workflow đạt; chạy lại riêng 3 test đạt, có hai yêu cầu đồng thời cùng version cho một kết quả 200 và một 409. TypeScript, ESLint, Ruff và kiểm tra khoảng trắng đạt.
+
 ## Tổng quan tất cả cơ sở cho admin — 08/12/2026
 
 Theo AC07, dưới biểu đồ Tổng quan có bốn thẻ: tổng cơ sở, hoạt động, tạm khóa và hợp đồng sắp hết hạn. Các thẻ trạng thái mở danh sách theo đúng bộ lọc; thẻ hợp đồng mở số lượng theo cơ sở. Chế độ contracts_only của API admin dùng cùng quyền hiện có và tổng hợp cả cơ sở tạm khóa, không trả nội dung hợp đồng. TypeScript, ESLint, Ruff và Edge fixture 390/1440 px đạt. PostgreSQL qua hai test quyền/phạm vi, gồm hợp đồng ở cơ sở khóa. Ảnh và kết quả tại .run/admin-branch-overview. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thẻ-tình-hình-cơ-sở-admin--08122026).

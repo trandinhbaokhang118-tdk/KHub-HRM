@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -791,6 +791,18 @@ function ScheduleContent({
   const current =
     schedules.data?.find((s) => s.state === "draft") ||
     schedules.data?.find((s) => s.state === "published");
+  const overrides = current?.staffing_overrides;
+  const displayShifts = useMemo(() => {
+    const entries = shifts.data ?? [];
+    if (!overrides) return entries;
+    return entries.map((shift) => ({
+      ...shift,
+      requirements: shift.requirements.map((req) => ({
+        ...req,
+        headcount: overrides[req.id] ?? req.headcount,
+      })),
+    }));
+  }, [overrides, shifts.data]);
   const isDraft = current?.state === "draft";
   const canEdit =
     isDraft && mode === "manual" && hasPermission(me, "schedule.write");
@@ -838,12 +850,12 @@ function ScheduleContent({
       />
     );
   const total =
-    shifts.data?.reduce(
+    displayShifts.reduce(
       (n, s) => n + s.requirements.reduce((t, r) => t + r.headcount, 0),
       0,
     ) || 0;
   const missing =
-    shifts.data?.reduce(
+    displayShifts.reduce(
       (sum, shift) =>
         sum +
         shift.requirements.reduce(
@@ -966,13 +978,15 @@ function ScheduleContent({
             <strong>
               {date(period.start_at)} — {date(days[6])}
             </strong>
-            <Badge tone={isDraft ? "amber" : "green"}>
-              {current
-                ? (isDraft ? "Bản nháp" : "Đã công bố") +
-                  " · v" +
-                  current.revision
-                : "Chưa có bản lịch"}
-            </Badge>
+            {!manual && (
+              <Badge tone={isDraft ? "amber" : "green"}>
+                {current
+                  ? (isDraft ? "Bản nháp" : "Đã công bố") +
+                    " · v" +
+                    current.revision
+                  : "Chưa có bản lịch"}
+              </Badge>
+            )}
           </div>
           <div className="schedule-actions">
             {!isDraft && hasPermission(me, "schedule.write") && (
@@ -1051,13 +1065,15 @@ function ScheduleContent({
       </Management>
       <ScheduleViews
         key={`${me.branch.id}:${period.id}`}
-        shifts={shifts.data || []}
+        shifts={displayShifts}
         employees={employees.data?.items || []}
         schedule={current}
+        canAddEmployees={Boolean(canEdit)}
         canAddExtra={
           manual &&
           hasPermission(me, "schedule.write") &&
-          !schedules.data?.some((item) => item.state === "published")
+          (isDraft ||
+            !schedules.data?.some((item) => item.state === "published"))
         }
         onExtraSaved={async () => {
           setValidation(null);

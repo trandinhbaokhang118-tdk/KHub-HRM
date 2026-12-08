@@ -92,6 +92,7 @@ export type Schedule = {
   version: number;
   input_revision: number;
   state: "draft" | "published" | "superseded";
+  staffing_overrides?: Record<string, number>;
   assignments: Assignment[];
 };
 export type Validation = {

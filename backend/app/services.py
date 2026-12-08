@@ -182,7 +182,7 @@ def shift_dict(db, shift):
     }
 
 
-def snapshot(db, period, branch):
+def snapshot(db, period, branch, schedule=None):
     employees = db.scalars(
         select(Employee).where(Employee.branch_id == branch.id).order_by(Employee.id)
     ).all()
@@ -219,6 +219,22 @@ def snapshot(db, period, branch):
             LeaveRequest.end_at > period.start_at,
         )
     ).all()
+    frozen_shifts = (
+        (schedule.publication_snapshot or {}).get("shifts")
+        if schedule is not None and schedule.state != "draft"
+        else None
+    )
+    shift_data = (
+        frozen_shifts
+        if frozen_shifts is not None
+        else [shift_dict(db, s) for s in shifts]
+    )
+    if schedule is not None and frozen_shifts is None:
+        for shift in shift_data:
+            for req in shift["requirements"]:
+                req["headcount"] = schedule.staffing_overrides.get(
+                    req["id"], req["headcount"]
+                )
     return {
         "branch_id": branch.id,
         "period_id": period.id,
@@ -251,7 +267,7 @@ def snapshot(db, period, branch):
             }
             for e in employees
         ],
-        "shifts": [shift_dict(db, s) for s in shifts],
+        "shifts": shift_data,
         "base": [
             {
                 "employee_id": a.employee_id,
@@ -275,7 +291,7 @@ def schedule_assignments(db, schedule):
 def check_rules(db, schedule, branch, full=False, items=None):
     period = db.get(Period, schedule.period_id)
     return validate(
-        snapshot(db, period, branch),
+        snapshot(db, period, branch, schedule),
         items if items is not None else schedule_assignments(db, schedule),
         full,
     )
@@ -318,7 +334,10 @@ def draft(db, period, branch, copy=None):
         or 0
     ) + 1
     new = Schedule(
-        period_id=period.id, revision=revision, input_revision=branch.revision
+        period_id=period.id,
+        revision=revision,
+        input_revision=branch.revision,
+        staffing_overrides=dict(copy.staffing_overrides) if copy else {},
     )
     db.add(new)
     db.flush()
@@ -347,7 +366,7 @@ def publish(db, schedule, branch, user):
         raise HTTPException(409, "Chỉ công bố được bản nháp.")
     demand_valid(check_rules(db, schedule, branch, True))
     schedule.publication_snapshot = snapshot(
-        db, db.get(Period, schedule.period_id), branch
+        db, db.get(Period, schedule.period_id), branch, schedule
     )
     for old in db.scalars(
         select(Schedule).where(

@@ -72,6 +72,7 @@ export function ScheduleViews({
   employees,
   schedule,
   onChoose,
+  canAddEmployees,
   canAddExtra,
   onExtraSaved,
   showCaption,
@@ -81,6 +82,7 @@ export function ScheduleViews({
   schedule?: Schedule;
   onChoose: (shift: Shift, req: Requirement) => void;
   showCaption: boolean;
+  canAddEmployees: boolean;
   canAddExtra: boolean;
   onExtraSaved: () => Promise<void>;
 }) {
@@ -598,6 +600,19 @@ export function ScheduleViews({
                                     ))}
                                   </article>
                                 )}
+                                {canAddEmployees &&
+                                  s.requirements.length > 0 && (
+                                    <button
+                                      type="button"
+                                      className="sw-cell-add"
+                                      aria-label={`Thêm nhân viên vào ${s.label} ngày ${dayKey(day)}`}
+                                      onClick={() =>
+                                        setExtra({ day, shift: s })
+                                      }
+                                    >
+                                      <Plus size={18} aria-hidden="true" />
+                                    </button>
+                                  )}
                               </div>
                             );
                           })}
@@ -634,16 +649,19 @@ export function ScheduleViews({
                               .filter((item) => item.shift_id === shift.id)
                               .map((item) => assignmentCard(shift, item)),
                           )}
-                          {canAddExtra && (
-                            <button
-                              type="button"
-                              className="sw-cell-add"
-                              aria-label={`Thêm nhân viên vào ca ${group[0].label} ngày ${dayKey(day)}`}
-                              onClick={() => setExtra({ day, shift: group[0] })}
-                            >
-                              <Plus size={18} />
-                            </button>
-                          )}
+                          {canAddEmployees &&
+                            group[0].requirements.length > 0 && (
+                              <button
+                                type="button"
+                                className="sw-cell-add"
+                                aria-label={`Thêm nhân viên vào ca ${group[0].label} ngày ${dayKey(day)}`}
+                                onClick={() =>
+                                  setExtra({ day, shift: group[0] })
+                                }
+                              >
+                                <Plus size={18} />
+                              </button>
+                            )}
                         </div>
                       ))}
                       {canAddExtra && (
@@ -653,7 +671,8 @@ export function ScheduleViews({
                           aria-label={`Thêm ca phát sinh ngày ${dayKey(day)}`}
                           onClick={() => setExtra({ day })}
                         >
-                          <Plus size={18} />
+                          <Plus size={18} aria-hidden="true" />
+                          {groups.size > 0 && <span>Ca mới</span>}
                         </button>
                       )}
                     </td>
@@ -886,6 +905,7 @@ export function ScheduleViews({
         <ExtraShiftForm
           day={extra.day}
           shift={extra.shift}
+          schedule={schedule}
           periodId={period.id}
           employees={employees}
           assignedIds={
@@ -895,10 +915,12 @@ export function ScheduleViews({
                   const shift = shiftMap.get(assignment.shift_id);
                   return (
                     extra.shift &&
-                    shift?.is_extra &&
-                    shift.label === extra.shift.label &&
-                    shift.start_at === extra.shift.start_at &&
-                    shift.end_at === extra.shift.end_at
+                    (shift?.id === extra.shift.id ||
+                      (extra.shift.is_extra &&
+                        shift?.is_extra &&
+                        shift.label === extra.shift.label &&
+                        shift.start_at === extra.shift.start_at &&
+                        shift.end_at === extra.shift.end_at))
                   );
                 })
                 .map((assignment) => assignment.employee_id),
@@ -1015,6 +1037,7 @@ export function ScheduleViews({
 function ExtraShiftForm({
   day,
   shift,
+  schedule,
   periodId,
   employees,
   assignedIds,
@@ -1023,6 +1046,7 @@ function ExtraShiftForm({
 }: {
   day: string;
   shift?: Shift;
+  schedule?: Schedule;
   periodId: string;
   employees: Employee[];
   assignedIds: Set<string>;
@@ -1035,6 +1059,9 @@ function ExtraShiftForm({
   );
   const [end, setEnd] = useState(
     shift ? localInput(shift.end_at).slice(11) : "",
+  );
+  const [requirementId, setRequirementId] = useState(
+    shift?.requirements[0]?.id ?? "",
   );
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
@@ -1059,7 +1086,7 @@ function ExtraShiftForm({
   return (
     <Modal
       open
-      title={`Thêm ca phát sinh · ${date(day, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}`}
+      title={`${shift ? "Thêm nhân viên vào " + shift.label : "Thêm ca phát sinh"} · ${date(day, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}`}
       onClose={() => {
         if (!saving.current) onClose();
       }}
@@ -1071,7 +1098,13 @@ function ExtraShiftForm({
         className="sw-extra-form"
         onSubmit={async (event) => {
           event.preventDefault();
-          if (saving.current || !selected.length || !label.trim()) return;
+          if (
+            saving.current ||
+            !selected.length ||
+            !label.trim() ||
+            (shift && (!schedule || !requirementId))
+          )
+            return;
           saving.current = true;
           setPending(true);
           setError(null);
@@ -1080,18 +1113,28 @@ function ExtraShiftForm({
               ? dayKey(new Date(Date.parse(day) + dayMs).toISOString())
               : dayKey(day);
           try {
-            const body = {
-              label: label.trim(),
-              start_at: shift?.start_at ?? toISO(`${dayKey(day)}T${start}`),
-              end_at: shift?.end_at ?? toISO(`${endDay}T${end}`),
-              employee_ids: [...selected].sort(),
-            };
+            const employee_ids = [...selected].sort();
+            const body =
+              shift && schedule
+                ? {
+                    version: schedule.version,
+                    requirement_id: requirementId,
+                    employee_ids,
+                  }
+                : {
+                    label: label.trim(),
+                    start_at: toISO(`${dayKey(day)}T${start}`),
+                    end_at: toISO(`${endDay}T${end}`),
+                    employee_ids,
+                  };
             const payload = JSON.stringify(body);
             if (submission.current?.payload !== payload) {
               submission.current = { payload, key: crypto.randomUUID() };
             }
             await api(
-              `/periods/${periodId}/extra-shifts`,
+              shift && schedule
+                ? `/schedules/${schedule.id}/additional-assignments`
+                : `/periods/${periodId}/extra-shifts`,
               "POST",
               body,
               true,
@@ -1109,7 +1152,7 @@ function ExtraShiftForm({
       >
         <fieldset disabled={pending}>
           <label>
-            Tên ca phát sinh
+            {shift ? "Tên ca" : "Tên ca phát sinh"}
             <input
               required
               maxLength={80}
@@ -1140,6 +1183,21 @@ function ExtraShiftForm({
               />
             </label>
           </div>
+          {shift && shift.requirements.length > 1 && (
+            <label>
+              Vị trí
+              <select
+                value={requirementId}
+                onChange={(event) => setRequirementId(event.target.value)}
+              >
+                {shift.requirements.map((req) => (
+                  <option key={req.id} value={req.id}>
+                    {req.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {start && end && end < start && (
             <small>Ca kết thúc vào ngày hôm sau.</small>
           )}

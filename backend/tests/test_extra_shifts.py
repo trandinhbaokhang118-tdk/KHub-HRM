@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 from conftest import post
 
 
@@ -29,3 +31,95 @@ def test_extra_shift_multi_assign_retry_and_rollback(fixture):
     assert sorted(
         assignment["employee_id"] for assignment in draft["assignments"]
     ) == sorted(employees)
+
+
+def test_add_employee_to_existing_extra_shift(fixture):
+    manager = fixture["clients"]["manager"]
+    employees = fixture["employees"]
+    period = f"/periods/{fixture['period']}"
+    shift = post(
+        manager,
+        f"{period}/extra-shifts",
+        {
+            "label": "Ca hỗ trợ",
+            "start_at": "2030-01-07T13:00:00+07:00",
+            "end_at": "2030-01-07T13:30:00+07:00",
+            "employee_ids": employees[:2],
+        },
+    ).json()
+    req = shift["requirements"][0]["id"]
+    draft = manager.get(f"/api/v1{period}/schedules").json()[0]
+    path = f"/schedules/{draft['id']}/additional-assignments"
+    payload = {
+        "version": draft["version"],
+        "requirement_id": req,
+        "employee_ids": [employees[2]],
+    }
+    assert post(fixture["clients"]["alice"], path, payload).status_code == 403
+    duplicate = post(manager, path, {**payload, "employee_ids": employees})
+    assert duplicate.status_code == 422
+    keys = ["add-third-a", "add-third-b"]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(lambda key: post(manager, path, payload, key), keys))
+    assert sorted(response.status_code for response in responses) == [200, 409]
+    winner = next(
+        i for i, response in enumerate(responses) if response.status_code == 200
+    )
+    result = responses[winner]
+    assert post(manager, path, payload, keys[winner]).json() == result.json()
+    assert post(manager, path, payload, "stale-extra").status_code == 409
+    assert result.json()["staffing_overrides"] == {req: 3}
+    assert {a["shift_id"] for a in result.json()["assignments"]} == {shift["id"]}
+    assert len(result.json()["assignments"]) == 3
+
+
+def test_adjust_regular_shift_without_changing_published_staffing(fixture):
+    manager = fixture["clients"]["manager"]
+    employees = fixture["employees"]
+    requirements = fixture["requirements"]
+    period = f"/periods/{fixture['period']}"
+    original = f"/schedules/{fixture['schedule']}"
+    for index in range(2):
+        response = post(
+            manager,
+            f"{original}/assignments",
+            {
+                "version": index + 1,
+                "employee_id": employees[index],
+                "requirement_id": requirements[index],
+            },
+        )
+        assert response.status_code == 200, response.text
+    revision = manager.get("/api/v1/me").json()["branch"]["revision"]
+    published = post(
+        manager, f"{original}/publish", {"version": 3, "input_revision": revision}
+    )
+    assert published.status_code == 200, published.text
+    payload = {
+        "version": 1,
+        "requirement_id": requirements[0],
+        "employee_ids": [employees[2]],
+    }
+    assert (
+        post(manager, f"{original}/additional-assignments", payload).status_code == 409
+    )
+    draft = post(manager, f"{period}/schedules").json()
+    path = f"/schedules/{draft['id']}/additional-assignments"
+    changed = post(manager, path, payload)
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["staffing_overrides"] == {requirements[0]: 2}
+    extra = post(
+        manager,
+        f"{period}/extra-shifts",
+        {
+            "label": "Ca hỗ trợ",
+            "start_at": "2030-01-09T13:00:00+07:00",
+            "end_at": "2030-01-09T13:30:00+07:00",
+            "employee_ids": [employees[2]],
+        },
+    )
+    assert extra.status_code == 201, extra.text
+    assert post(manager, f"{original}/validate").json()["valid"] is True
+    assert post(manager, f"/schedules/{draft['id']}/validate").json()["valid"] is True
+    versions = manager.get(f"/api/v1{period}/schedules").json()
+    assert next(s for s in versions if s["state"] == "published") == published.json()

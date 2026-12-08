@@ -1,5 +1,10 @@
 # Thiết kế dữ liệu và API
 
+## Thêm nhân viên vào ca hiện có — 08/12/2026
+
+`POST /schedules/{sid}/additional-assignments` nhận version, requirement_id, employee_ids và Idempotency-Key. Chỉ ghi draft đúng cơ sở dưới branch lock. Số vị trí tăng theo số đã phân công nếu cần và lưu trong schedules.staffing_overrides của revision (migration 0074). Kiểm tra chung áp dụng trước commit; solver và gợi ý đọc cùng nhu cầu. Ca phát sinh mới được thêm trên bản nháp điều chỉnh khi lịch công bố trước đó có snapshot, lịch công bố vẫn dùng cấu trúc ca đã chốt.
+
+
 ## Thêm ca phát sinh từ lịch tuần
 
 POST /periods/{pid}/extra-shifts nhận tên ca, khoảng thời gian và từ 1 đến 50 nhân viên thuộc chi nhánh. Yêu cầu quyền schedule.write và Idempotency-Key. API tạo ca có is_extra, vị trí và các phân công khóa trong cùng giao dịch của lịch nháp. Mọi vi phạm quy tắc phân ca hủy toàn bộ giao dịch. Lịch đã công bố được bảo vệ theo quy tắc thêm ca hiện hành.

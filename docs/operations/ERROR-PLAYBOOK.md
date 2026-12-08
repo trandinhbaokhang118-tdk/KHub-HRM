@@ -1,5 +1,11 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### Dấu cộng trên ca đã có nhân viên — 08/12/2026
+
+- Ca cố định chỉ có nút vị trí khi còn thiếu người. Ca phát sinh bị ẩn toàn bộ nút thêm nếu tuần từng công bố dù đã có bản điều chỉnh. Dấu cộng cũ gửi POST tạo ca riêng có chung tên và giờ. Dấu cộng mới gửi yêu cầu thêm người vào ca hiện có, tăng nhu cầu riêng của bản nháp và giữ nguyên ảnh chụp lịch công bố.
+- ERR-017 tái diễn: cổng Vite 5187 đang có tiến trình khác. Dùng cổng 5199, không dừng server đang dùng.
+- ERR-013 tái diễn: fixture đầu áp danh sách ba người của ca thường vào assertion ca phát sinh trước lần thêm người thứ ba. Sửa assertion theo từng bước (2 rồi 3), giữ nguyên hành vi sản phẩm. Kiểm tra khoảng trắng dùng cr-at-eol theo ERR-088.
+
 ### Thêm ca phát sinh từ lịch làm việc — 08/12/2026
 
 - Phiên kiểm tra TypeScript đầu phát hiện lời gọi API truyền sai kiểu tại form mới. Đã đổi sang chữ ký api(path, method, body, retry, idempotencyKey) hiện có.

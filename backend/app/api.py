@@ -933,12 +933,15 @@ def extra_shift_create(
         versions = db.scalars(
             select(m.Schedule).where(m.Schedule.period_id == pid)
         ).all()
-        if any(item.state == "published" for item in versions):
-            raise HTTPException(409, "Tuần đã công bố, không thể thêm ca phát sinh.")
+        schedule = next((item for item in versions if item.state == "draft"), None)
+        published = next((item for item in versions if item.state == "published"), None)
+        if published and (
+            schedule is None or "shifts" not in (published.publication_snapshot or {})
+        ):
+            raise HTTPException(409, "Cần bản điều chỉnh hợp lệ để thêm ca phát sinh.")
         for employee_id in data.employee_ids:
             svc.scoped(db, m.Employee, employee_id, branch.id)
 
-        schedule = next((item for item in versions if item.state == "draft"), None)
         if schedule is None:
             schedule = svc.draft(db, period, branch)
             svc.audit(db, user, "schedule.draft", schedule.id)
@@ -1262,6 +1265,7 @@ def schedule_response(db, schedule):
         "version": schedule.version,
         "input_revision": schedule.input_revision,
         "state": schedule.state,
+        "staffing_overrides": schedule.staffing_overrides,
         "assignments": svc.schedule_assignments(db, schedule),
     }
 
@@ -1334,6 +1338,65 @@ def assign(sid: str, data: s.AssignInput, user=Depends(manager), db=Depends(get_
     schedule.input_revision = branch.revision
     svc.audit(db, user, "assignment.create", item.id)
     return schedule_response(db, schedule)
+
+
+@router.post("/schedules/{sid}/additional-assignments")
+def add_shift_employees(
+    sid: str,
+    data: s.AddShiftEmployees,
+    key: str = Header(default="", alias="Idempotency-Key"),
+    user=Depends(manager),
+    db=Depends(get_db),
+):
+    branch = svc.lock_branch(db, user)
+
+    def execute():
+        schedule = svc.scoped(db, m.Schedule, sid, branch.id)
+        draft_only(schedule, data.version)
+        from .owner_settings import schedule_window
+
+        schedule_window(db, branch.id, db.get(m.Period, schedule.period_id).start_at)
+        req = svc.scoped(db, m.Requirement, data.requirement_id, branch.id)
+        shift = db.get(m.Shift, req.shift_id)
+        if shift.period_id != schedule.period_id:
+            raise HTTPException(422, "Vị trí không thuộc tuần lập lịch.")
+        existing = db.scalars(
+            select(m.Assignment).where(
+                m.Assignment.schedule_id == sid, m.Assignment.shift_id == shift.id
+            )
+        ).all()
+        if data.employee_ids.intersection(a.employee_id for a in existing):
+            raise HTTPException(422, "Nhân viên đã được phân công trong ca này.")
+        for employee_id in data.employee_ids:
+            svc.scoped(db, m.Employee, employee_id, branch.id)
+        count = sum(a.requirement_id == req.id for a in existing) + len(
+            data.employee_ids
+        )
+        if count > 50:
+            raise HTTPException(422, "Mỗi vị trí nhận tối đa 50 nhân viên.")
+        overrides = schedule.staffing_overrides
+        if count > overrides.get(req.id, req.headcount):
+            schedule.staffing_overrides = {**overrides, req.id: count}
+            svc.audit(db, user, "schedule.staffing.update", schedule.id)
+        for employee_id in sorted(data.employee_ids):
+            item = m.Assignment(
+                schedule_id=sid,
+                employee_id=employee_id,
+                shift_id=shift.id,
+                requirement_id=req.id,
+                locked=True,
+            )
+            db.add(item)
+            db.flush()
+            svc.audit(db, user, "assignment.create", item.id)
+        svc.demand_valid(svc.check_rules(db, schedule, branch))
+        branch.revision += 1
+        schedule.version += 1
+        schedule.input_revision = branch.revision
+        return schedule_response(db, schedule)
+
+    payload = {**data.model_dump(), "employee_ids": sorted(data.employee_ids)}
+    return idem(db, user, key, f"additional-assignments:{sid}", payload, execute)
 
 
 @router.delete("/schedules/{sid}/assignments/{aid}")
@@ -1778,7 +1841,7 @@ def job_create(
         )
         if running >= 3:
             raise HTTPException(429, "Đang có nhiều tác vụ tối ưu. Vui lòng chờ.")
-        snap = svc.snapshot(db, db.get(m.Period, schedule.period_id), branch)
+        snap = svc.snapshot(db, db.get(m.Period, schedule.period_id), branch, schedule)
         snap["locked"] = [
             a for a in svc.schedule_assignments(db, schedule) if a["locked"]
         ]
@@ -1881,7 +1944,7 @@ def recommendations(
     )
     if count >= 100:
         raise HTTPException(429, "Đã đạt giới hạn 100 lượt gợi ý/ngày.")
-    snapshot = svc.snapshot(db, db.get(m.Period, schedule.period_id), branch)
+    snapshot = svc.snapshot(db, db.get(m.Period, schedule.period_id), branch, schedule)
     assignments = svc.schedule_assignments(db, schedule)
     requirement_id = req.id
     employee_identity = {
@@ -1905,7 +1968,9 @@ def recommendations(
     # before releasing names or advice; normal assignment validation still applies.
     branch = svc.lock_branch(db, user)
     schedule = svc.scoped(db, m.Schedule, data.schedule_id, branch.id)
-    current_snapshot = svc.snapshot(db, db.get(m.Period, schedule.period_id), branch)
+    current_snapshot = svc.snapshot(
+        db, db.get(m.Period, schedule.period_id), branch, schedule
+    )
     current_assignments = svc.schedule_assignments(db, schedule)
     if input_hash(current_snapshot, current_assignments, requirement_id) != input_hash(
         snapshot, assignments, requirement_id

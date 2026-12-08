@@ -673,6 +673,9 @@ class Schedule(Identity, Base):
     input_revision: Mapped[int] = mapped_column(Integer)
     state: Mapped[str] = mapped_column(String(20), default="draft")
     publication_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+    staffing_overrides: Mapped[dict] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb")
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (
         UniqueConstraint("period_id", "revision"),
