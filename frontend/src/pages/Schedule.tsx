@@ -862,90 +862,98 @@ function ScheduleContent({
   const days = Array.from({ length: 7 }, (_, i) =>
     new Date(new Date(period.start_at).getTime() + i * 86400000).toISOString(),
   );
+  const manual = mode === "manual";
+  const Management = manual ? "section" : "details";
+  const publishActions = (
+    <>
+      {mode !== "review" && hasPermission(me, "schedule.optimize") && (
+        <Button
+          variant="secondary"
+          disabled={pending || !isDraft}
+          onClick={() => setOptimizing(true)}
+        >
+          <Sparkles size={17} /> Tối ưu lịch
+        </Button>
+      )}
+      {mode !== "automatic" && hasPermission(me, "schedule.publish") ? (
+        <Button
+          disabled={
+            pending ||
+            !isDraft ||
+            missing > 0 ||
+            total === 0 ||
+            (mode === "review" &&
+              (!validation?.valid || validatedSnapshot !== snapshot))
+          }
+          onClick={() =>
+            setPublishing({
+              id: current!.id,
+              version: current!.version,
+              inputRevision: me.branch.revision,
+            })
+          }
+        >
+          <Send size={17} /> Công bố lịch
+        </Button>
+      ) : (
+        routeAllowed(me, "/schedule/review") && (
+          <Link className="button secondary" to="/schedule/review">
+            Chuyển sang duyệt lịch
+          </Link>
+        )
+      )}
+    </>
+  );
   return (
     <div className={`schedule-page schedule-page-${mode}`}>
-      <details
-        className={`schedule-management ${mode !== "manual" ? "is-expanded" : ""}`}
-        open={mode !== "manual" ? true : undefined}
+      <Management
+        className={
+          manual
+            ? "schedule-manual-controls"
+            : "schedule-management is-expanded"
+        }
+        open={manual ? undefined : true}
+        aria-label="Thao tác lập lịch"
       >
-        <summary>
-          Thao tác lịch ·{" "}
-          {current
-            ? `${isDraft ? "Bản nháp" : "Đã công bố"} v${current.revision}`
-            : "Chưa có bản lịch"}
-        </summary>
-        <PageHeading
-          eyebrow="CÂN BẰNG TỪNG PHÂN CÔNG"
-          title={
-            mode === "review"
-              ? "Duyệt lịch làm việc"
-              : mode === "automatic"
-                ? "Xếp lịch làm việc tự động"
-                : "Lịch làm việc."
-          }
-          description={
-            mode === "review"
-              ? "Kiểm tra ràng buộc và số người trước khi công bố lịch cho nhân viên."
-              : mode === "automatic"
-                ? "OR-Tools tìm phương án hợp lệ. Xem trước và áp dụng vào bản nháp, sau đó chuyển sang duyệt lịch."
-                : "Đúng người, đúng ca. Bạn luôn là người quyết định cuối cùng."
-          }
-          action={
-            <>
-              {mode !== "review" && hasPermission(me, "schedule.optimize") && (
-                <Button
-                  variant="secondary"
-                  disabled={pending || !isDraft}
-                  onClick={() => setOptimizing(true)}
-                >
-                  <Sparkles size={17} /> Tối ưu lịch
-                </Button>
+        {!manual && (
+          <>
+            <summary>
+              Thao tác lịch ·{" "}
+              {current
+                ? `${isDraft ? "Bản nháp" : "Đã công bố"} v${current.revision}`
+                : "Chưa có bản lịch"}
+            </summary>
+            <PageHeading
+              eyebrow="CÂN BẰNG TỪNG PHÂN CÔNG"
+              title={
+                mode === "review"
+                  ? "Duyệt lịch làm việc"
+                  : "Xếp lịch làm việc tự động"
+              }
+              description={
+                mode === "review"
+                  ? "Kiểm tra ràng buộc và số người trước khi công bố lịch cho nhân viên."
+                  : "OR-Tools tìm phương án hợp lệ. Xem trước và áp dụng vào bản nháp, sau đó chuyển sang duyệt lịch."
+              }
+              action={publishActions}
+            />
+            <nav className="branch-card-actions" aria-label="Các bước lập lịch">
+              <Link className="text-button" to="/schedule">
+                Lịch làm việc
+              </Link>
+              {routeAllowed(me, "/schedule/automatic") && (
+                <Link className="text-button" to="/schedule/automatic">
+                  Xếp lịch tự động
+                </Link>
               )}
-              {mode !== "automatic" && hasPermission(me, "schedule.publish") ? (
-                <Button
-                  disabled={
-                    pending ||
-                    !isDraft ||
-                    missing > 0 ||
-                    total === 0 ||
-                    (mode === "review" &&
-                      (!validation?.valid || validatedSnapshot !== snapshot))
-                  }
-                  onClick={() =>
-                    setPublishing({
-                      id: current!.id,
-                      version: current!.version,
-                      inputRevision: me.branch.revision,
-                    })
-                  }
-                >
-                  <Send size={17} /> Công bố lịch
-                </Button>
-              ) : (
-                routeAllowed(me, "/schedule/review") && (
-                  <Link className="button secondary" to="/schedule/review">
-                    Chuyển sang duyệt lịch
-                  </Link>
-                )
+              {routeAllowed(me, "/schedule/review") && (
+                <Link className="text-button" to="/schedule/review">
+                  Duyệt lịch làm việc
+                </Link>
               )}
-            </>
-          }
-        />
-        <nav className="branch-card-actions" aria-label="Các bước lập lịch">
-          <Link className="text-button" to="/schedule">
-            Lịch làm việc
-          </Link>
-          {routeAllowed(me, "/schedule/automatic") && (
-            <Link className="text-button" to="/schedule/automatic">
-              Xếp lịch tự động
-            </Link>
-          )}
-          {routeAllowed(me, "/schedule/review") && (
-            <Link className="text-button" to="/schedule/review">
-              Duyệt lịch làm việc
-            </Link>
-          )}
-        </nav>
+            </nav>
+          </>
+        )}
         {mode === "review" && (
           <p className="muted">
             Bấm Kiểm tra để mở công bố cho bản nháp hiện tại. Hệ thống kiểm tra
@@ -998,19 +1006,22 @@ function ScheduleContent({
             >
               <CheckCheck size={16} /> Kiểm tra
             </Button>
+            {manual && publishActions}
           </div>
         </div>
         {!!error && <ErrorBox error={error} retry={() => refresh()} />}
-        <div className="schedule-summary">
-          <span>
-            <i className="dot teal" /> {current?.assignments.length || 0}/
-            {total} vị trí đã phân công
-          </span>
-          <span>
-            <i className="dot amber" /> {missing} vị trí cần bổ sung
-          </span>
-          <span>Giờ hiển thị theo Việt Nam</span>
-        </div>
+        {!manual && (
+          <div className="schedule-summary">
+            <span>
+              <i className="dot teal" /> {current?.assignments.length || 0}/
+              {total} vị trí đã phân công
+            </span>
+            <span>
+              <i className="dot amber" /> {missing} vị trí cần bổ sung
+            </span>
+            <span>Giờ hiển thị theo Việt Nam</span>
+          </div>
+        )}
         {validation && validatedSnapshot !== snapshot && (
           <p role="status">
             Dữ liệu lịch đã thay đổi. Bấm Kiểm tra lại trước khi công bố.
@@ -1037,21 +1048,24 @@ function ScheduleContent({
             )}
           </div>
         )}
-      </details>
+      </Management>
       <ScheduleViews
         key={`${me.branch.id}:${period.id}`}
         shifts={shifts.data || []}
         employees={employees.data?.items || []}
         schedule={current}
         onChoose={choose}
+        showCaption={!manual}
       />
-      <div className="schedule-footnote">
-        <LockKeyhole size={16} />
-        <p>
-          Lịch công bố được lưu theo phiên bản. Mọi điều chỉnh cần bản nháp mới
-          và kiểm tra lại trước khi công bố.
-        </p>
-      </div>
+      {!manual && (
+        <div className="schedule-footnote">
+          <LockKeyhole size={16} />
+          <p>
+            Lịch công bố được lưu theo phiên bản. Mọi điều chỉnh cần bản nháp
+            mới và kiểm tra lại trước khi công bố.
+          </p>
+        </div>
+      )}
       <Modal
         open={!!selection}
         onClose={() => setSelection(null)}

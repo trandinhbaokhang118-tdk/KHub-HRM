@@ -1,5 +1,10 @@
 ## Bộ chọn ngôn ngữ tài khoản —30/11/2026
 
+## Thu gọn phần dưới bảng Lịch làm việc — 08/12/2026
+
+Trang lịch phân công bỏ khối Thao tác lịch, thống kê lặp lại và ghi chú dưới bảng. Các thao tác tạo bản nháp/điều chỉnh, kiểm tra, tối ưu và công bố dùng thanh phía trên, giữ điều kiện quyền, trạng thái và xác nhận hiện có. Edge fixture 1440/360px đạt kiểm tra bố cục, gọi validate, mở/hủy xác nhận công bố, không gửi yêu cầu công bố. Ảnh `.run/schedule-clean-footer`. Prettier và ESLint theo phạm vi đạt.
+
+
 ## Triển khai nút nổi về đầu trang — 07/12/2026
 
 Main đã có bbcbdef. VPS cursor khớp commit, khub-release.service Result=success lúc 22:42 giờ Việt Nam; HTTPS /api/health trả ok. Edge public exit 0 ở 390px và 1440px, nút hiện khi cuộn xuống và đưa về đầu trang khi bấm. Trong lượt theo dõi, GitHub REST giới hạn quota nên xác minh bản phát hành qua journal và cursor VPS.

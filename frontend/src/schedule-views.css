@@ -648,14 +648,13 @@
   flex-direction: column;
   gap: 8px;
 }
-.schedule-page-manual > .schedule-management {
-  order: 2;
+.schedule-manual-controls > .schedule-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 0;
 }
-.schedule-page-manual > .schedule-workspace {
-  order: 1;
-}
-.schedule-page-manual > .schedule-footnote {
-  order: 3;
+.schedule-manual-controls .schedule-actions {
+  flex-wrap: wrap;
 }
 .sw-icon-action {
   display: grid;

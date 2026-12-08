@@ -58,11 +58,13 @@ export function ScheduleViews({
   employees,
   schedule,
   onChoose,
+  showCaption,
 }: {
   shifts: Shift[];
   employees: Employee[];
   schedule?: Schedule;
   onChoose: (shift: Shift, req: Requirement) => void;
+  showCaption: boolean;
 }) {
   const { me, period, periods, selectPeriod } = useWorkspace();
   const branches = useQuery({
@@ -733,11 +735,13 @@ export function ScheduleViews({
           )}
         </div>
       )}
-      <p className="sw-caption">
-        Giờ Việt Nam · Giờ phân công theo{" "}
-        {schedule?.state === "draft" ? "bản nháp" : "lịch công bố"}, chưa phải
-        giờ công tính lương.
-      </p>
+      {showCaption && (
+        <p className="sw-caption">
+          Giờ Việt Nam · Giờ phân công theo{" "}
+          {schedule?.state === "draft" ? "bản nháp" : "lịch công bố"}, chưa phải
+          giờ công tính lương.
+        </p>
+      )}
       <div className="sw-toast-region" role="status" aria-live="polite">
         {notice && (
           <div className="sw-toast">
