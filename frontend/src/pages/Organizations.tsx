@@ -50,23 +50,20 @@ export function OrganizationsPage({ admin = false }: { admin?: boolean }) {
     client.invalidateQueries({ queryKey: ["organizations"] });
   return (
     <>
-      <PageHeading
-        eyebrow={admin ? "QUẢN TRỊ NỀN TẢNG" : "THÔNG TIN DOANH NGHIỆP"}
-        title={admin ? "Doanh nghiệp & chủ cơ sở." : "Một chuỗi. Một đội ngũ."}
-        description={
-          admin
-            ? "Cấp doanh nghiệp và tài khoản chủ cơ sở bằng mã kích hoạt dùng một lần. Dữ liệu vận hành được phân quyền riêng."
-            : "Các cơ sở của bạn được quản lý trong cùng một doanh nghiệp."
-        }
-        action={
-          admin ? (
-            <Button onClick={() => setCreating(true)}>
-              <Plus size={18} />
-              Cấp doanh nghiệp
-            </Button>
-          ) : undefined
-        }
-      />
+      {admin ? (
+        <div className="ac-panel-title">
+          <Button onClick={() => setCreating(true)}>
+            <Plus size={18} />
+            Cấp doanh nghiệp
+          </Button>
+        </div>
+      ) : (
+        <PageHeading
+          eyebrow="THÔNG TIN DOANH NGHIỆP"
+          title="Một chuỗi. Một đội ngũ."
+          description="Các cơ sở của bạn được quản lý trong cùng một doanh nghiệp."
+        />
+      )}
       <Field label="Tìm doanh nghiệp">
         <input
           value={search}

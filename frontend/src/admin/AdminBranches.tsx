@@ -69,13 +69,6 @@ export function AdminBranches({
   return (
     <section className="ac-panel">
       <div className="ac-panel-title">
-        <div>
-          <h2>Cơ sở & phân quyền</h2>
-          <p>
-            Quản lý danh mục cơ sở, vai trò nghiệp vụ và quyền truy cập của nhân
-            viên.
-          </p>
-        </div>
         <button
           className="ac-button acs-primary"
           onClick={() => setEditing(null)}

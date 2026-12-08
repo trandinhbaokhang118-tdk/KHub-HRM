@@ -43,13 +43,6 @@ export function AdminAccounts() {
   return (
     <section className="ac-panel">
       <div className="ac-panel-title">
-        <div>
-          <h2>Tài khoản chủ cơ sở & nhân viên</h2>
-          <p>
-            Quản lý truy cập nền tảng. Khóa tài khoản chấm dứt phiên đăng nhập
-            hiện có.
-          </p>
-        </div>
         <button
           className="ac-button acs-primary"
           onClick={() => setAccountForm(null)}

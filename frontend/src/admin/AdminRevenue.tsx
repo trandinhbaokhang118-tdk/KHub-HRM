@@ -81,14 +81,6 @@ export function AdminRevenue({ compact = false }: { compact?: boolean }) {
   return (
     <section className={`ac-panel acr-revenue ${compact ? "is-compact" : ""}`}>
       <div className="ac-panel-title">
-        <div>
-          <span className="acr-eyebrow">SỔ THU NỀN TẢNG</span>
-          <h2>Thu nhập phí dịch vụ KHub</h2>
-          <p>
-            Chỉ tổng hợp sổ thu nền tảng; không phải lương quản lý hoặc doanh
-            thu bán hàng cơ sở.
-          </p>
-        </div>
         {
           <button
             className="ac-button acr-primary"

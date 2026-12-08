@@ -82,13 +82,6 @@ function SettingsForm({ initial, mode }: { initial: Settings; mode: Mode }) {
       <form className="ac-panel acs-form" onSubmit={submit}>
         <div className="ac-panel-title">
           <div>
-            <h2>
-              {mode === "backup"
-                ? "Chính sách sao lưu"
-                : mode === "homepage"
-                  ? "Giao diện trang chủ công khai"
-                  : "Cài đặt nền tảng"}
-            </h2>
             <p>Phiên bản {draft.version} · thay đổi có lý do và lịch sử.</p>
           </div>
           <ShieldCheck size={20} />

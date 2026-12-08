@@ -570,26 +570,20 @@ export function AdminConsole({
           </div>
         </header>
         <main className="ac-main" id="admin-main">
-          {section === "overview" && revenueSummary}
-          {!(section === "trends" && extraSections?.trends) && (
-            <div className="ac-heading">
-              {section === "overview" && revenueSummary ? (
-                <h2>Tình hình cơ sở</h2>
-              ) : (
-                <h1>{current.label}</h1>
+          <div className="ac-heading">
+            <h1>{current.label}</h1>
+            {["overview", "reports", "organizations", "branches"].includes(
+              section,
+            ) &&
+              !(section === "organizations" && organizationContent) &&
+              !(section === "branches" && branchContent) && (
+                <button className="ac-button" onClick={exportData}>
+                  <ArrowDownToLine size={16} />
+                  Xuất dữ liệu
+                </button>
               )}
-              {["overview", "reports", "organizations", "branches"].includes(
-                section,
-              ) &&
-                !(section === "organizations" && organizationContent) &&
-                !(section === "branches" && branchContent) && (
-                  <button className="ac-button" onClick={exportData}>
-                    <ArrowDownToLine size={16} />
-                    Xuất dữ liệu
-                  </button>
-                )}
-            </div>
-          )}
+          </div>
+          {section === "overview" && revenueSummary}
           {notice && (
             <div role="status" className="ac-notice">
               <Check size={16} />

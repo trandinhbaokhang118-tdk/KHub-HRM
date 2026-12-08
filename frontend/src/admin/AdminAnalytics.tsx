@@ -247,7 +247,6 @@ export function AdminAnalytics() {
       aria-label="Phân tích tăng trưởng nền tảng"
     >
       <div className="aan-heading">
-        <h1>Xu hướng thu nhập & quy mô người dùng</h1>
         <button
           className="aan-refresh"
           disabled={q.isFetching}
