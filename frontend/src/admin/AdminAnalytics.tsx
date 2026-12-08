@@ -178,11 +178,31 @@ function Delta({
   );
 }
 
+function simulatedIncome(data: Analytics): Analytics {
+  const fees = [249000, 399000, 699000, 999000];
+  const volume = [2, 4, 3, 6, 2, 5, 1];
+  const points = data.points.map((point, index) => {
+    const count = point.observed
+      ? volume[index % volume.length] * (data.grain === "month" ? 8 : 1)
+      : 0;
+    const gross = count * fees[index % fees.length];
+    const reversed = count >= 4 && index % 3 === 1 ? fees[0] : 0;
+    return { ...point, gross, reversed, net: gross - reversed, count };
+  });
+  const metrics = { ...data.metrics };
+  for (const key of Object.keys(metrics) as (keyof typeof metrics)[]) {
+    const current = points.reduce((sum, point) => sum + point[key], 0);
+    metrics[key] = { current, previous: 0, delta: 0, percent: null };
+  }
+  return { ...data, points, metrics };
+}
+
 export function AdminAnalytics() {
   const [mode, setMode] = useState("month"),
     [anchor, setAnchor] = useState(today);
   const [refresh, setRefresh] = useState(true);
   const [source, setSource] = useState<"sepay" | "receipts">("sepay");
+  const [view, setView] = useState<"auto" | "actual" | "simulation">("auto");
   const [year, mo] = anchor.split("-").map(Number);
   const q = useQuery({
     queryKey: ["admin-analytics", mode, anchor, source],
@@ -214,7 +234,10 @@ export function AdminAnalytics() {
         : mode === "quarter"
           ? `Quý ${Math.ceil(mo / 3)}/${year}`
           : `Năm ${year}`;
-  const data = q.data;
+  const simulate =
+    view === "simulation" ||
+    (view === "auto" && q.data?.metrics.count.current === 0 && !q.data.future);
+  const data = q.data && simulate ? simulatedIncome(q.data) : q.data;
   return (
     <section
       className="aan-dashboard"
@@ -234,17 +257,30 @@ export function AdminAnalytics() {
         <div role="group" aria-label="Nguồn dòng tiền">
           <button
             type="button"
-            aria-pressed={source === "sepay"}
-            onClick={() => setSource("sepay")}
+            aria-pressed={!simulate && source === "sepay"}
+            onClick={() => {
+              setView("actual");
+              setSource("sepay");
+            }}
           >
             SePay
           </button>
           <button
             type="button"
-            aria-pressed={source === "receipts"}
-            onClick={() => setSource("receipts")}
+            aria-pressed={!simulate && source === "receipts"}
+            onClick={() => {
+              setView("actual");
+              setSource("receipts");
+            }}
           >
             Sổ thu
+          </button>
+          <button
+            type="button"
+            aria-pressed={simulate}
+            onClick={() => setView("simulation")}
+          >
+            Mô phỏng
           </button>
         </div>
         <div role="group" aria-label="Đơn vị thời gian">
@@ -389,6 +425,12 @@ export function AdminAnalytics() {
         </div>
       ) : data && Array.isArray(data.points) ? (
         <>
+          {simulate && (
+            <p className="aan-period-note" role="status">
+              <strong>Dòng tiền mô phỏng</strong>
+              <span>Số liệu minh họa, không phải khoản thu thực tế.</span>
+            </p>
+          )}
           <div className="aan-period-note">
             <strong>{title}</strong>
             <span>
@@ -405,16 +447,23 @@ export function AdminAnalytics() {
             </span>
           </div>
           <div className="aan-hero aan-reveal">
-            <RevenueChart key={`${mode}-${anchor}-${source}`} data={data} />
+            <RevenueChart
+              key={`${mode}-${anchor}-${source}-${simulate}`}
+              data={data}
+            />
             <aside className="aan-highlight">
               <div className="aan-highlight-label">
                 <Wallet size={20} />
-                {source === "sepay" ? "Tiền SePay đã nhận" : "Thu nhập ròng"}
+                {simulate
+                  ? "Thu ròng mô phỏng"
+                  : source === "sepay"
+                    ? "Tiền SePay đã nhận"
+                    : "Thu nhập ròng"}
               </div>
               <strong>
                 <AnimatedNumber value={data.metrics.net.current} currency />
               </strong>
-              <Delta metric={data.metrics.net} />
+              {!simulate && <Delta metric={data.metrics.net} />}
               <div className="aan-breakdown">
                 <span>
                   Tổng thu <b>{money(data.metrics.gross.current)}</b>
@@ -423,28 +472,36 @@ export function AdminAnalytics() {
                   Khoản đảo <b>{money(data.metrics.reversed.current)}</b>
                 </span>
                 <span>
-                  {source === "sepay" ? "Giao dịch" : "Bút toán"}{" "}
+                  {simulate
+                    ? "Khoản thu mô phỏng"
+                    : source === "sepay"
+                      ? "Giao dịch"
+                      : "Bút toán"}{" "}
                   <b>{data.metrics.count.current.toLocaleString("vi-VN")}</b>
                 </span>
               </div>
-              <div className="aan-conclusion">
-                <p>
-                  {data.future
-                    ? "Kỳ này chưa bắt đầu"
-                    : data.metrics.count.current === 0
-                      ? "Chưa có bút toán"
-                      : data.metrics.net.delta > 0
-                        ? "Thu ròng tăng"
-                        : data.metrics.net.delta < 0
-                          ? "Thu ròng giảm"
-                          : "Thu ròng không đổi"}
-                </p>
-              </div>
+              {!simulate && (
+                <div className="aan-conclusion">
+                  <p>
+                    {data.future
+                      ? "Kỳ này chưa bắt đầu"
+                      : data.metrics.count.current === 0
+                        ? "Chưa có bút toán"
+                        : data.metrics.net.delta > 0
+                          ? "Thu ròng tăng"
+                          : data.metrics.net.delta < 0
+                            ? "Thu ròng giảm"
+                            : "Thu ròng không đổi"}
+                  </p>
+                </div>
+              )}
             </aside>
           </div>
           <div className="aan-comparison">
-            <ClockNote partial={data.partial} future={data.future} />
-            {source === "sepay" && (
+            {!simulate && (
+              <ClockNote partial={data.partial} future={data.future} />
+            )}
+            {!simulate && source === "sepay" && (
               <span>Chưa tính phí và hoàn tiền SePay</span>
             )}
           </div>
@@ -473,7 +530,9 @@ export function AdminAnalytics() {
                 <strong>
                   <AnimatedNumber value={c.value} currency />
                 </strong>
-                <Delta metric={c.metric} inverse={c.tone === "amber"} />
+                {!simulate && (
+                  <Delta metric={c.metric} inverse={c.tone === "amber"} />
+                )}
               </article>
             ))}
             <article className="aan-card blue">
