@@ -667,6 +667,7 @@ def eligible_incidents(employee_id: str, user=Depends(owner), db=Depends(get_db)
 def outstanding(
     month: str = Query(pattern=r"^\d{4}-\d{2}$"),
     page: int = Query(1, ge=1),
+    q: str = Query("", max_length=120),
     user=Depends(owner),
     db=Depends(get_db),
 ):
@@ -690,6 +691,10 @@ def outstanding(
         m.Payroll.status == "approved",
         m.Payroll.total_vnd > paid,
     )
+    if q.strip():
+        query = query.join(m.Employee, m.Employee.id == m.Payroll.employee_id).where(
+            m.Employee.name.icontains(q.strip(), autoescape=True)
+        )
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     rows = db.scalars(
         query.order_by(m.Payroll.created_at, m.Payroll.id)

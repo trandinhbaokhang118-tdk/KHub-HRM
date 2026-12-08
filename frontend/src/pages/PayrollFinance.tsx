@@ -10,13 +10,11 @@ import { useWorkspace } from "../workspace";
 import {
   Badge,
   Button,
-  Empty,
   ErrorBox,
   Field,
   Form,
   Loading,
   Modal,
-  PageHeading,
 } from "../components";
 import type {
   Employee,
@@ -76,61 +74,6 @@ function exportRows(filename: string, rows: (string | number)[][]) {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-function ListFilters({
-  search,
-  setSearch,
-  status,
-  setStatus,
-  kpi = false,
-  reset,
-  exportData,
-  disabled,
-  apply,
-}: {
-  search: string;
-  setSearch: (s: string) => void;
-  status: string;
-  setStatus: (s: string) => void;
-  kpi?: boolean;
-  reset: () => void;
-  exportData: () => void;
-  disabled: boolean;
-  apply: () => void;
-}) {
-  return (
-    <div className="pf-toolbar">
-      <Field label="Tìm nhân viên / mã chứng từ">
-        <input
-          placeholder="Nhân viên hoặc mã chứng từ…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </Field>
-      <Field label="Trạng thái">
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="all">Tất cả trạng thái</option>
-          {Object.entries(statuses)
-            .filter(
-              ([key]) => !kpi || ["draft", "approved", "void"].includes(key),
-            )
-            .map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-        </select>
-      </Field>
-      <Button onClick={apply}>Lọc</Button>
-      <Button variant="secondary" onClick={reset}>
-        Đặt lại bộ lọc
-      </Button>
-      <Button variant="secondary" onClick={exportData} disabled={disabled}>
-        Xuất CSV trang hiện tại
-      </Button>
-    </div>
-  );
 }
 
 function EmployeePicker({
@@ -400,7 +343,7 @@ function VoucherEditor({
 
 export function PayrollVouchersPage({ kind }: { kind: PayrollVoucherKind }) {
   const { me } = useWorkspace();
-  const credit = kind === "credit";
+  const adjustment = kind === "credit" || kind === "debit";
   const owner = me.role === "owner";
   const client = useQueryClient();
   const [search, setSearch] = useState("");
@@ -408,7 +351,7 @@ export function PayrollVouchersPage({ kind }: { kind: PayrollVoucherKind }) {
   const [applied, setApplied] = useState({ search: "", status: "all" });
   const [month, setMonth] = useState(currentMonth);
   const [draftMonth, setDraftMonth] = useState(currentMonth);
-  const [pageSize, setPageSize] = useState(credit ? 20 : 30);
+  const [pageSize, setPageSize] = useState(20);
   const [page, setPage] = useState(1);
   const [create, setCreate] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -457,133 +400,101 @@ export function PayrollVouchersPage({ kind }: { kind: PayrollVoucherKind }) {
     ]);
   }
   return (
-    <div className={credit ? "credit-vouchers" : undefined}>
-      {credit ? (
-        <div className="credit-toolbar">
-          <form
-            className="credit-filters"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setApplied({ search: search.trim(), status });
-              setMonth(draftMonth);
-              setPage(1);
-            }}
+    <div className="credit-vouchers">
+      <div className="credit-toolbar">
+        <form
+          className="credit-filters"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setApplied({ search: search.trim(), status });
+            setMonth(draftMonth);
+            setPage(1);
+          }}
+        >
+          <BranchFilter />
+          <select
+            aria-label="Trạng thái"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
           >
-            <BranchFilter />
-            <select
-              aria-label="Trạng thái"
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="all">Tất cả</option>
-              <option value="draft">Nháp</option>
-              <option value="approved">Đã duyệt</option>
-              <option value="void">Đã hủy</option>
-            </select>
-            <CalendarField
-              aria-label="Tháng chứng từ"
-              type="month"
-              value={draftMonth}
-              required
-              onChange={(event) => setDraftMonth(event.target.value)}
-            />
-            <Button type="submit">Lọc</Button>
-            <Button
-              variant="secondary"
-              aria-label="Đặt lại bộ lọc"
-              onClick={() => {
-                const now = currentMonth();
-                setSearch("");
-                setStatus("all");
-                setApplied({ search: "", status: "all" });
-                setDraftMonth(now);
-                setMonth(now);
-                setPage(1);
-                void client.invalidateQueries({
-                  queryKey: ["payroll-vouchers", kind],
-                });
-              }}
-            >
-              <RotateCw size={16} />
-            </Button>
-            <details className="credit-options">
-              <summary aria-label="Tìm kiếm và xuất phiếu">
-                <ChevronDown size={16} />
-              </summary>
-              <div>
-                <input
-                  aria-label="Tìm nhân viên hoặc mã phiếu"
-                  value={search}
-                  maxLength={120}
-                  placeholder="Nhân viên hoặc mã phiếu"
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-                <Button
-                  variant="secondary"
-                  onClick={exportVisible}
-                  disabled={!visible.length}
-                >
-                  Xuất CSV
-                </Button>
-              </div>
-            </details>
-          </form>
-          {owner && <Button onClick={() => setCreate(true)}>Thêm mới</Button>}
-        </div>
-      ) : (
-        <>
-          <PageHeading
-            eyebrow="LƯƠNG"
-            title={titles[kind]}
-            description={
-              owner
-                ? "Chứng từ có phiên bản và lịch sử; kỳ đã chốt giữ nguyên nguồn tiền."
-                : "Chỉ hiển thị chứng từ của bạn trong cơ sở đang chọn."
-            }
-            action={
-              owner && (
-                <Button onClick={() => setCreate(true)}>Tạo phiếu</Button>
+            <option value="all">Tất cả trạng thái</option>
+            {Object.entries(statuses)
+              .filter(
+                ([key]) =>
+                  kind === "debit" ||
+                  ["draft", "approved", "void"].includes(key),
               )
-            }
+              .map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+          </select>
+          <CalendarField
+            aria-label="Tháng chứng từ"
+            type="month"
+            value={draftMonth}
+            required
+            onChange={(event) => setDraftMonth(event.target.value)}
           />
-          <Field label="Tháng chứng từ">
-            <CalendarField
-              type="month"
-              value={month}
-              required
-              onChange={(e) => {
-                if (e.target.value) {
-                  setMonth(e.target.value);
-                  setPage(1);
-                }
-              }}
-            />
-          </Field>
-          <ListFilters
-            apply={() => {
-              setApplied({ search: search.trim(), status });
-              setPage(1);
-            }}
-            search={search}
-            setSearch={setSearch}
-            status={status}
-            setStatus={setStatus}
-            reset={() => {
+          <Button type="submit">Lọc</Button>
+          <Button
+            variant="secondary"
+            aria-label="Đặt lại bộ lọc"
+            onClick={() => {
+              const now = currentMonth();
               setSearch("");
               setStatus("all");
               setApplied({ search: "", status: "all" });
+              setDraftMonth(now);
+              setMonth(now);
               setPage(1);
-              void query.refetch();
+              void client.invalidateQueries({
+                queryKey: ["payroll-vouchers", kind],
+              });
             }}
-            disabled={!visible.length}
-            exportData={exportVisible}
-          />
-          <p className="pf-note">
-            Lọc và xuất trên trang đang tải; dùng phân trang để xem các chứng từ
-            còn lại. Chỉ phiếu đã duyệt mới được tính vào bảng lương.
-          </p>
-        </>
-      )}
+          >
+            <RotateCw size={16} />
+          </Button>
+          <details className="credit-options">
+            <summary aria-label="Tìm kiếm và xuất phiếu">
+              <ChevronDown size={16} />
+            </summary>
+            <div>
+              <input
+                aria-label="Tìm nhân viên hoặc mã phiếu"
+                value={search}
+                maxLength={120}
+                placeholder="Nhân viên hoặc mã phiếu"
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              <Button
+                variant="secondary"
+                onClick={exportVisible}
+                disabled={!visible.length}
+              >
+                Xuất CSV
+              </Button>
+            </div>
+          </details>
+        </form>
+        <div className="finance-actions">
+          {kind === "insurance" && (
+            <Button
+              variant="secondary"
+              disabled={!visible.length}
+              onClick={exportVisible}
+            >
+              Xuất CSV
+            </Button>
+          )}
+          {owner && (
+            <Button onClick={() => setCreate(true)}>
+              {kind === "performance" ? "Thêm khoản thưởng" : "Thêm mới"}
+            </Button>
+          )}
+        </div>
+      </div>
       {query.isLoading ? (
         <Loading />
       ) : query.error ? (
@@ -597,40 +508,57 @@ export function PayrollVouchersPage({ kind }: { kind: PayrollVoucherKind }) {
         >
           <table className="pf-table">
             <thead>
-              {credit ? (
-                <tr>
-                  <th>#</th>
-                  <th>Ngày / Chu kỳ</th>
-                  <th>Chi nhánh</th>
-                  <th>Loại phiếu</th>
-                  <th>Nhân viên</th>
-                  <th>Hình thức cộng</th>
-                  <th>Giá trị cộng</th>
-                  <th>Thao tác</th>
-                </tr>
-              ) : (
-                <tr>
-                  <th>Nhân viên / chứng từ</th>
-                  <th>Trạng thái</th>
-                  <th>Số tiền</th>
-                  <th>Lý do</th>
-                  <th>Thao tác</th>
-                </tr>
-              )}
+              <tr>
+                <th>#</th>
+                {adjustment ? (
+                  <>
+                    <th>Ngày / Chu kỳ</th>
+                    <th>Chi nhánh</th>
+                    <th>Loại phiếu</th>
+                    <th>Nhân viên</th>
+                    <th>
+                      {kind === "credit" ? "Hình thức cộng" : "Hình thức trừ"}
+                    </th>
+                    <th>
+                      {kind === "credit" ? "Giá trị cộng" : "Giá trị trừ"}
+                    </th>
+                  </>
+                ) : kind === "performance" ? (
+                  <>
+                    <th>Mã khoản thưởng</th>
+                    <th>Nhân viên</th>
+                    <th>Số tiền thưởng</th>
+                    <th>Trạng thái</th>
+                    <th>Ghi chú</th>
+                  </>
+                ) : (
+                  <>
+                    <th>Nhân viên</th>
+                    <th>Doanh nghiệp đóng</th>
+                    <th>Nhân viên đóng</th>
+                    <th>Tổng chi phí</th>
+                    <th>Trạng thái</th>
+                  </>
+                )}
+                <th>Thao tác</th>
+              </tr>
             </thead>
             <tbody>
               {!visible.length && (
                 <tr>
-                  <td colSpan={credit ? 8 : 5} className="sidebar-list-empty">
-                    {credit ? "Chưa có dữ liệu" : "Chưa có chứng từ phù hợp"}
+                  <td
+                    colSpan={adjustment ? 8 : 7}
+                    className="sidebar-list-empty"
+                  >
+                    <span>Chưa có dữ liệu</span>
                   </td>
                 </tr>
               )}
               {visible.map((item, index) => (
                 <tr key={item.id}>
-                  {credit ? (
+                  <td>{(page - 1) * pageSize + index + 1}</td>
+                  {adjustment ? (
                     <>
-                      <td>{(page - 1) * pageSize + index + 1}</td>
                       <td>
                         {localInput(item.created_at)
                           .slice(0, 10)
@@ -650,26 +578,27 @@ export function PayrollVouchersPage({ kind }: { kind: PayrollVoucherKind }) {
                       <td>Số tiền cố định</td>
                       <td>{money(item.amount_vnd)}</td>
                     </>
-                  ) : (
+                  ) : kind === "performance" ? (
                     <>
-                      <td>
-                        <h3>
-                          {item.name} · {item.reference}
-                        </h3>
-                      </td>
+                      <td>{item.reference}</td>
+                      <td>{item.name}</td>
+                      <td>{money(item.amount_vnd)}</td>
                       <td>
                         <Badge>{statuses[item.status]}</Badge>
                       </td>
+                      <td>{item.reason}</td>
+                    </>
+                  ) : (
+                    <>
                       <td>
-                        <p>
-                          {money(item.amount_vnd)}
-                          {kind === "insurance" &&
-                            ` · doanh nghiệp ${money(item.employer_vnd)}`}
-                        </p>
+                        {item.name}
+                        <p>{item.reference}</p>
                       </td>
+                      <td>{money(item.employer_vnd)}</td>
+                      <td>{money(item.amount_vnd)}</td>
+                      <td>{money(item.employer_vnd + item.amount_vnd)}</td>
                       <td>
-                        <p>{item.reason}</p>
-                        {item.period_closed && <p>Kỳ đã chốt</p>}
+                        <Badge>{statuses[item.status]}</Badge>
                       </td>
                     </>
                   )}
@@ -679,7 +608,7 @@ export function PayrollVouchersPage({ kind }: { kind: PayrollVoucherKind }) {
                         variant="secondary"
                         onClick={() => setSelected(item)}
                       >
-                        {credit ? "Xem" : "Chi tiết & lịch sử"}
+                        Xem
                       </Button>
                       {owner && !item.period_closed && (
                         <>
@@ -735,47 +664,29 @@ export function PayrollVouchersPage({ kind }: { kind: PayrollVoucherKind }) {
           </table>
         </div>
       )}
-      {credit ? (
-        <div className="credit-pagination">
-          <select
-            aria-label="Số phiếu mỗi trang"
-            value={pageSize}
-            onChange={(event) => {
-              setPageSize(Number(event.target.value));
-              setPage(1);
-            }}
-          >
-            {[20, 50, 100].map((size) => (
-              <option key={size} value={size}>
-                {size} / trang
-              </option>
-            ))}
-          </select>
-          <span>Tổng {query.data?.total ?? 0}</span>
-          <PageNavigation
-            page={page}
-            pages={pages}
-            onChange={setPage}
-            busy={query.isFetching}
-          />
-        </div>
-      ) : (
-        query.data &&
-        query.data.total > 30 && (
-          <div className="branch-card-actions list-pagination">
-            <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-              Trước
-            </Button>
-            <span>Trang {page}</span>
-            <Button
-              disabled={page * 30 >= query.data.total}
-              onClick={() => setPage(page + 1)}
-            >
-              Sau
-            </Button>
-          </div>
-        )
-      )}
+      <div className="credit-pagination">
+        <select
+          aria-label="Số phiếu mỗi trang"
+          value={pageSize}
+          onChange={(event) => {
+            setPageSize(Number(event.target.value));
+            setPage(1);
+          }}
+        >
+          {[20, 50, 100].map((size) => (
+            <option key={size} value={size}>
+              {size} / trang
+            </option>
+          ))}
+        </select>
+        <span>Tổng {query.data?.total ?? 0}</span>
+        <PageNavigation
+          page={page}
+          pages={pages}
+          onChange={setPage}
+          busy={query.isFetching}
+        />
+      </div>
       <Modal
         open={create}
         onClose={() => {
@@ -1038,70 +949,91 @@ export function KpiPage() {
   };
   const visible = query.data?.items || [];
   return (
-    <>
-      <PageHeading
-        eyebrow="LƯƠNG"
-        title="Đánh giá KPI"
-        description="Tiêu chí và kết quả được nhập rõ ràng, duyệt riêng với khoản thưởng."
-        action={
-          owner && <Button onClick={() => setCreate(true)}>Tạo đánh giá</Button>
-        }
-      />
-      <Field label="Tháng đánh giá">
-        <CalendarField
-          type="month"
-          value={month}
-          required
-          onChange={(e) => {
-            if (e.target.value) {
-              setMonth(e.target.value);
-              setPage(1);
-            }
+    <div className="credit-vouchers">
+      <div className="credit-toolbar">
+        <form
+          className="credit-filters"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setApplied({ search: search.trim(), status });
+            setPage(1);
           }}
-        />
-      </Field>
-      <ListFilters
-        kpi
-        apply={() => {
-          setApplied({ search: search.trim(), status });
-          setPage(1);
-        }}
-        search={search}
-        setSearch={setSearch}
-        status={status}
-        setStatus={setStatus}
-        reset={() => {
-          setSearch("");
-          setStatus("all");
-          setApplied({ search: "", status: "all" });
-          setPage(1);
-          void query.refetch();
-        }}
-        disabled={!visible.length}
-        exportData={() =>
-          exportRows(`kpi-${month}-trang-${page}.csv`, [
-            [
-              "Nhân viên",
-              "Mã đánh giá",
-              "Điểm phần trăm",
-              "Trạng thái",
-              "Ghi chú",
-            ],
-            ...visible.map((item) => [
-              item.name,
-              item.reference,
-              item.score_bps / 100,
-              statuses[item.status],
-              item.note,
-            ]),
-          ])
-        }
-      />
-      <p className="pf-note">
-        Bộ lọc áp dụng toàn bộ đánh giá trong tháng; CSV xuất trang đang xem.
-        Điểm KPI không tự phát sinh thưởng; phiếu thưởng cần được lập và duyệt
-        riêng.
-      </p>
+        >
+          <BranchFilter />
+          <CalendarField
+            aria-label="Tháng đánh giá"
+            type="month"
+            value={month}
+            required
+            onChange={(event) => {
+              if (event.target.value) {
+                setMonth(event.target.value);
+                setPage(1);
+              }
+            }}
+          />
+          <input
+            aria-label="Tìm nhân viên hoặc mã đánh giá"
+            placeholder="Tìm nhân viên"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <select
+            aria-label="Trạng thái"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            <option value="all">Tất cả trạng thái</option>
+            {["draft", "approved", "void"].map((key) => (
+              <option key={key} value={key}>
+                {statuses[key]}
+              </option>
+            ))}
+          </select>
+          <Button type="submit">Lọc</Button>
+          <Button
+            variant="secondary"
+            aria-label="Đặt lại bộ lọc"
+            onClick={() => {
+              setSearch("");
+              setStatus("all");
+              setMonth(currentMonth());
+              setApplied({ search: "", status: "all" });
+              setPage(1);
+              void query.refetch();
+            }}
+          >
+            <RotateCw size={16} />
+          </Button>
+        </form>
+        <div className="finance-actions">
+          <Button
+            variant="secondary"
+            disabled={!visible.length}
+            onClick={() =>
+              exportRows(`kpi-${month}-trang-${page}.csv`, [
+                [
+                  "Nhân viên",
+                  "Mã đánh giá",
+                  "Điểm phần trăm",
+                  "Trạng thái",
+                  "Ghi chú",
+                ],
+                ...visible.map((item) => [
+                  item.name,
+                  item.reference,
+                  item.score_bps / 100,
+                  statuses[item.status],
+                  item.note,
+                ]),
+              ])
+            }
+          >
+            Xuất CSV
+          </Button>
+          {owner && <Button onClick={() => setCreate(true)}>Thêm mới</Button>}
+        </div>
+      </div>
       {query.isLoading ? (
         <Loading />
       ) : query.error ? (
@@ -1116,9 +1048,12 @@ export function KpiPage() {
           <table className="pf-table">
             <thead>
               <tr>
-                <th>Nhân viên / đánh giá</th>
+                <th>#</th>
+                <th>Chi nhánh</th>
+                <th>Nhân viên</th>
+                <th>Mã đánh giá</th>
+                <th>Kết quả KPI</th>
                 <th>Trạng thái</th>
-                <th>Điểm</th>
                 <th>Tiêu chí và lịch sử</th>
                 <th>Thao tác</th>
               </tr>
@@ -1126,23 +1061,20 @@ export function KpiPage() {
             <tbody>
               {!visible.length && (
                 <tr>
-                  <td colSpan={5} className="sidebar-list-empty">
-                    Chưa có đánh giá trong tháng
+                  <td colSpan={8} className="sidebar-list-empty">
+                    <span>Chưa có dữ liệu</span>
                   </td>
                 </tr>
               )}
-              {visible.map((item) => (
+              {visible.map((item, index) => (
                 <tr key={item.id}>
-                  <td>
-                    <h3>
-                      {item.name} · {item.reference}
-                    </h3>
-                  </td>
+                  <td>{(page - 1) * 30 + index + 1}</td>
+                  <td>{me.branch.name}</td>
+                  <td>{item.name}</td>
+                  <td>{item.reference}</td>
+                  <td>{item.score_bps / 100}%</td>
                   <td>
                     <Badge>{statuses[item.status]}</Badge>
-                  </td>
-                  <td>
-                    <p>Điểm: {item.score_bps / 100}%</p>
                   </td>
                   <td>
                     <ul>
@@ -1191,20 +1123,15 @@ export function KpiPage() {
           </table>
         </div>
       )}
-      {query.data && query.data.total > 30 && (
-        <div className="branch-card-actions list-pagination">
-          <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-            Trước
-          </Button>
-          <span>Trang {page}</span>
-          <Button
-            disabled={page * 30 >= query.data.total}
-            onClick={() => setPage(page + 1)}
-          >
-            Sau
-          </Button>
-        </div>
-      )}
+      <div className="credit-pagination">
+        <span>Tổng {query.data?.total ?? 0}</span>
+        <PageNavigation
+          page={page}
+          pages={Math.max(1, Math.ceil((query.data?.total ?? 0) / 30))}
+          onChange={setPage}
+          busy={query.isFetching}
+        />
+      </div>
       <Modal
         open={create}
         onClose={() => {
@@ -1270,12 +1197,16 @@ export function KpiPage() {
           </Form>
         )}
       </Modal>
-    </>
+    </div>
   );
 }
 
 export function CompanyPayrollPage() {
   const [month, setMonth] = useState(currentMonth);
+  const [draftMonth, setDraftMonth] = useState(currentMonth);
+  const [applied, setApplied] = useState({ branchId: "", search: "" });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [search, setSearch] = useState("");
   const [branchId, setBranchId] = useState("");
   const [detail, setDetail] = useState<CompanyPayroll["items"][number] | null>(
@@ -1288,10 +1219,10 @@ export function CompanyPayrollPage() {
   const visible =
     query.data?.items.filter(
       (b) =>
-        (!branchId || b.id === branchId) &&
+        (!applied.branchId || b.id === applied.branchId) &&
         b.name
           .toLocaleLowerCase("vi")
-          .includes(search.trim().toLocaleLowerCase("vi")),
+          .includes(applied.search.trim().toLocaleLowerCase("vi")),
     ) || [];
   const totals = visible.reduce(
     (sum, b) => ({
@@ -1304,56 +1235,61 @@ export function CompanyPayrollPage() {
     { draft: 0, approved: 0, paid: 0, remaining: 0, slips: 0 },
   );
   return (
-    <>
-      <PageHeading
-        eyebrow="LƯƠNG"
-        title="Bảng lương theo công ty"
-        description="Tổng hợp cơ sở thuộc quyền sở hữu trong doanh nghiệp đang chọn. Tiền nháp tách khỏi tiền đã chốt."
-      />
-      <section className="pf-toolbar">
-        <Field label="Tháng tổng hợp">
+    <div className="credit-vouchers">
+      <div className="credit-toolbar">
+        <form
+          className="credit-filters"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setApplied({ branchId, search });
+            setMonth(draftMonth);
+            setPage(1);
+            setDetail(null);
+          }}
+        >
           <CalendarField
+            aria-label="Tháng tổng hợp"
             type="month"
-            value={month}
+            value={draftMonth}
             required
-            onChange={(e) => {
-              if (e.target.value) {
-                setMonth(e.target.value);
-                setDetail(null);
-              }
-            }}
+            onChange={(event) => setDraftMonth(event.target.value)}
           />
-        </Field>
-        <Field label="Chi nhánh">
           <select
+            aria-label="Chi nhánh"
             value={branchId}
-            onChange={(e) => setBranchId(e.target.value)}
+            onChange={(event) => setBranchId(event.target.value)}
           >
             <option value="">Tất cả chi nhánh</option>
-            {query.data?.items.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
+            {query.data?.items.map((branch) => (
+              <option key={branch.id} value={branch.id}>
+                {branch.name}
               </option>
             ))}
           </select>
-        </Field>
-        <Field label="Tìm chi nhánh">
           <input
+            aria-label="Tìm chi nhánh"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tên chi nhánh…"
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Tìm chi nhánh"
           />
-        </Field>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            setSearch("");
-            setBranchId("");
-            void query.refetch();
-          }}
-        >
-          Đặt lại / tải lại
-        </Button>
+          <Button type="submit">Lọc</Button>
+          <Button
+            variant="secondary"
+            aria-label="Đặt lại bộ lọc"
+            onClick={() => {
+              setSearch("");
+              setBranchId("");
+              setApplied({ branchId: "", search: "" });
+              setDraftMonth(currentMonth());
+              setMonth(currentMonth());
+              setPage(1);
+              setDetail(null);
+              void query.refetch();
+            }}
+          >
+            <RotateCw size={16} />
+          </Button>
+        </form>
         <Button
           disabled={!visible.length}
           onClick={() =>
@@ -1379,7 +1315,7 @@ export function CompanyPayrollPage() {
         >
           Xuất CSV theo bộ lọc
         </Button>
-      </section>
+      </div>
       {query.isLoading ? (
         <Loading />
       ) : query.error ? (
@@ -1387,25 +1323,6 @@ export function CompanyPayrollPage() {
       ) : (
         query.data && (
           <>
-            <h2>{query.data.organization_name}</h2>
-            <div className="pf-summary">
-              {[
-                ["Tiền nháp", totals.draft],
-                ["Đã chốt", totals.approved],
-                ["Đã trả", totals.paid],
-                ["Còn phải trả", totals.remaining],
-              ].map(([label, value]) => (
-                <article className="panel padded" key={label}>
-                  <span>{label}</span>
-                  <strong>{money(Number(value))}</strong>
-                </article>
-              ))}
-            </div>
-            <p className="pf-note">
-              Tổng của {visible.length} chi nhánh theo bộ lọc · {totals.slips}{" "}
-              phiếu. Bảng này tổng hợp theo cơ sở, không tự tính lại tiền hoặc
-              thay đổi kỳ đã chốt.
-            </p>
             <div
               className="pf-table-scroll"
               tabIndex={0}
@@ -1427,39 +1344,73 @@ export function CompanyPayrollPage() {
                 </thead>
                 <tbody>
                   {visible.length ? (
-                    visible.map((b, i) => (
-                      <tr key={b.id}>
-                        <td>{i + 1}</td>
-                        <td>
-                          <strong>{b.name}</strong>
-                        </td>
-                        <td>{b.slips}</td>
-                        <td>{money(b.draft_vnd)}</td>
-                        <td>{money(b.approved_vnd)}</td>
-                        <td>{money(b.paid_vnd)}</td>
-                        <td>{money(b.remaining_vnd)}</td>
-                        <td>
-                          <Button
-                            variant="secondary"
-                            onClick={() => setDetail(b)}
-                          >
-                            Chi tiết tổng hợp
-                          </Button>
-                        </td>
-                      </tr>
-                    ))
+                    visible
+                      .slice((page - 1) * pageSize, page * pageSize)
+                      .map((b, i) => (
+                        <tr key={b.id}>
+                          <td>{(page - 1) * pageSize + i + 1}</td>
+                          <td>
+                            <strong>{b.name}</strong>
+                          </td>
+                          <td>{b.slips}</td>
+                          <td>{money(b.draft_vnd)}</td>
+                          <td>{money(b.approved_vnd)}</td>
+                          <td>{money(b.paid_vnd)}</td>
+                          <td>{money(b.remaining_vnd)}</td>
+                          <td>
+                            <Button
+                              variant="secondary"
+                              onClick={() => setDetail(b)}
+                            >
+                              Chi tiết tổng hợp
+                            </Button>
+                          </td>
+                        </tr>
+                      ))
                   ) : (
                     <tr>
-                      <td colSpan={8}>
-                        <Empty
-                          title="Chưa có chi nhánh phù hợp"
-                          description="Đổi tháng hoặc đặt lại bộ lọc."
-                        />
+                      <td colSpan={8} className="sidebar-list-empty">
+                        <span>Chưa có dữ liệu</span>
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
+            </div>
+            <div className="credit-pagination">
+              {!!visible.length && (
+                <details className="finance-company-totals">
+                  <summary>Tổng hợp · {totals.slips} phiếu</summary>
+                  <div>
+                    <strong>{query.data.organization_name}</strong>
+                    <span>Tiền nháp {money(totals.draft)}</span>
+                    <span>Đã chốt {money(totals.approved)}</span>
+                    <span>Đã trả {money(totals.paid)}</span>
+                    <span>Còn phải trả {money(totals.remaining)}</span>
+                  </div>
+                </details>
+              )}
+              <select
+                aria-label="Số chi nhánh mỗi trang"
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setPage(1);
+                }}
+              >
+                {[20, 50, 100].map((size) => (
+                  <option key={size} value={size}>
+                    {size} / trang
+                  </option>
+                ))}
+              </select>
+              <span>Tổng {visible.length}</span>
+              <PageNavigation
+                page={page}
+                pages={Math.max(1, Math.ceil(visible.length / pageSize))}
+                onChange={setPage}
+                busy={query.isFetching}
+              />
             </div>
           </>
         )
@@ -1490,6 +1441,6 @@ export function CompanyPayrollPage() {
           </>
         )}
       </Modal>
-    </>
+    </div>
   );
 }

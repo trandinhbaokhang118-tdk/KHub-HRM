@@ -185,6 +185,22 @@ def test_confirmed_insurance_kpi_bonus_and_limited_material_recovery(fixture):
         == 35300
     )
     assert owner.get("/api/v1/payroll/outstanding?month=2025-01").json()["total"] == 1
+    outstanding = owner.get(
+        "/api/v1/payroll/outstanding", params={"month": "2025-01"}
+    ).json()["items"][0]
+    assert (
+        owner.get(
+            "/api/v1/payroll/outstanding",
+            params={"month": "2025-01", "q": outstanding["name"]},
+        ).json()["total"]
+        == 1
+    )
+    assert (
+        owner.get(
+            "/api/v1/payroll/outstanding", params={"month": "2025-01", "q": "%"}
+        ).json()["total"]
+        == 0
+    )
 
 
 def test_recovery_approval_races_cash_collection_without_double_recovery(fixture):

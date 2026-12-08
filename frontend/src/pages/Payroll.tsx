@@ -158,7 +158,7 @@ export function PayrollPage({
     queryKey: ["payroll", month, page, outstanding, filters],
     queryFn: () =>
       api<{ items: Payslip[]; total: number }>(
-        `/payroll${outstanding ? "/outstanding" : ""}?month=${month}&page=${page}${!outstanding ? `&q=${encodeURIComponent(filters.name)}&status=${filters.status}` : ""}`,
+        `/payroll${outstanding ? "/outstanding" : ""}?month=${month}&page=${page}&q=${encodeURIComponent(filters.name)}${!outstanding ? `&status=${filters.status}` : ""}`,
       ),
     enabled: !!month,
   });
@@ -194,13 +194,9 @@ export function PayrollPage({
     });
   return (
     <>
-      {(outstanding || me.role !== "owner") && (
+      {me.role !== "owner" && (
         <div className="payroll-page-heading">
-          <PageHeading
-            eyebrow=""
-            title={outstanding ? "Lương còn phải trả" : "Phiếu lương của tôi"}
-            description=""
-          />
+          <PageHeading eyebrow="" title="Phiếu lương của tôi" description="" />
         </div>
       )}
       {me.role === "owner" && access.error && (
@@ -232,7 +228,7 @@ export function PayrollPage({
         </div>
       </Modal>
       <section
-        className={`payroll-workbench ${!outstanding ? "payroll-branch" : ""}`}
+        className={`payroll-workbench payroll-branch ${outstanding ? "payroll-outstanding" : ""}`}
         aria-label={
           !outstanding && me.role === "owner"
             ? "Bảng lương theo chi nhánh"
@@ -257,16 +253,15 @@ export function PayrollPage({
                 }}
               />
             </Field>
-            {!outstanding && (
-              <Field label="Tìm nhân viên">
-                <input
-                  value={filterName}
-                  aria-label="Tìm nhân viên"
-                  placeholder="Tìm nhân viên"
-                  onChange={(e) => setFilterName(e.target.value)}
-                />
-              </Field>
-            )}
+            <Field label="Tìm nhân viên">
+              <input
+                value={filterName}
+                aria-label="Tìm nhân viên"
+                maxLength={120}
+                placeholder="Tìm nhân viên"
+                onChange={(e) => setFilterName(e.target.value)}
+              />
+            </Field>
             {!outstanding && (
               <div
                 className="payroll-advanced-filter"
@@ -306,17 +301,15 @@ export function PayrollPage({
                 </div>
               </div>
             )}
-            {!outstanding && (
-              <Button
-                onClick={() => {
-                  setAdvanced(false);
-                  setFilters({ name: filterName, status: filterStatus });
-                  setPage(1);
-                }}
-              >
-                Lọc
-              </Button>
-            )}
+            <Button
+              onClick={() => {
+                setAdvanced(false);
+                setFilters({ name: filterName, status: filterStatus });
+                setPage(1);
+              }}
+            >
+              Lọc
+            </Button>
             <Button
               variant="secondary"
               aria-label="Đặt lại bộ lọc"
@@ -377,25 +370,35 @@ export function PayrollPage({
             <table className="payroll-grid">
               <thead>
                 <tr>
-                  {[
-                    "#",
-                    "Nhân viên",
-                    "Bộ phận",
-                    "Level",
-                    "Loại nhân viên",
-                    "Lương cơ bản",
-                    "Số ca",
-                    "Tổng số giờ",
-                    "Số giờ thường",
-                    "Số giờ tăng ca",
-                    "Khoản cộng",
-                    "Khấu trừ",
-                    "Tổng lương",
-                    "Đã trả",
-                    "Còn phải trả",
-                    "Trạng thái",
-                    "Thao tác",
-                  ].map((h) => (
+                  {(outstanding
+                    ? [
+                        "#",
+                        "Nhân viên",
+                        "Tổng lương đã chốt",
+                        "Đã trả",
+                        "Còn phải trả",
+                        "Thao tác",
+                      ]
+                    : [
+                        "#",
+                        "Nhân viên",
+                        "Bộ phận",
+                        "Level",
+                        "Loại nhân viên",
+                        "Lương cơ bản",
+                        "Số ca",
+                        "Tổng số giờ",
+                        "Số giờ thường",
+                        "Số giờ tăng ca",
+                        "Khoản cộng",
+                        "Khấu trừ",
+                        "Tổng lương",
+                        "Đã trả",
+                        "Còn phải trả",
+                        "Trạng thái",
+                        "Thao tác",
+                      ]
+                  ).map((h) => (
                     <th key={h}>{h}</th>
                   ))}
                 </tr>
@@ -403,7 +406,10 @@ export function PayrollPage({
               <tbody>
                 {!list.data?.items.length ? (
                   <tr>
-                    <td colSpan={17} className="payroll-empty">
+                    <td
+                      colSpan={outstanding ? 6 : 17}
+                      className="payroll-empty"
+                    >
                       <span>Chưa có dữ liệu</span>
                     </td>
                   </tr>
@@ -414,60 +420,70 @@ export function PayrollPage({
                       <td>
                         <strong>{item.name}</strong>
                       </td>
-                      <td>{item.department_name || "—"}</td>
-                      <td>{item.level_name || "—"}</td>
-                      <td>
-                        {(
-                          {
-                            probation: "Thử việc",
-                            permanent: "Chính thức",
-                            part_time: "Bán thời gian",
-                          } as Record<string, string>
-                        )[item.employment_status || ""] || "Chưa xác định"}
-                      </td>
-                      <td>
-                        {money(
-                          item.snapshot.base_vnd ??
-                            item.snapshot.days.reduce(
-                              (sum, d) => sum + d.amount_vnd,
-                              0,
-                            ),
-                        )}
-                      </td>
-                      <td>—</td>
-                      <td>{hours(item.snapshot.seconds / 60)}</td>
-                      <td>—</td>
-                      <td>—</td>
-                      <td>{money(item.snapshot.credits_vnd ?? 0)}</td>
-                      <td>
-                        {money(
-                          (item.snapshot.deductions_vnd ?? 0) +
-                            (item.snapshot.statutory_vnd ?? 0),
-                        )}
-                      </td>
+                      {!outstanding && (
+                        <>
+                          <td>{item.department_name || "—"}</td>
+                          <td>{item.level_name || "—"}</td>
+                          <td>
+                            {(
+                              {
+                                probation: "Thử việc",
+                                permanent: "Chính thức",
+                                part_time: "Bán thời gian",
+                              } as Record<string, string>
+                            )[item.employment_status || ""] || "Chưa xác định"}
+                          </td>
+                          <td>
+                            {money(
+                              item.snapshot.base_vnd ??
+                                item.snapshot.days.reduce(
+                                  (sum, d) => sum + d.amount_vnd,
+                                  0,
+                                ),
+                            )}
+                          </td>
+                          <td>—</td>
+                          <td>{hours(item.snapshot.seconds / 60)}</td>
+                          <td>—</td>
+                          <td>—</td>
+                          <td>{money(item.snapshot.credits_vnd ?? 0)}</td>
+                          <td>
+                            {money(
+                              (item.snapshot.deductions_vnd ?? 0) +
+                                (item.snapshot.statutory_vnd ?? 0),
+                            )}
+                          </td>
+                        </>
+                      )}
                       <td>
                         <strong>{money(item.total_vnd)}</strong>
                       </td>
                       <td>{money(item.paid_vnd)}</td>
                       <td>{money(item.remaining_vnd)}</td>
-                      <td>
-                        <Badge
-                          tone={item.status === "approved" ? "green" : "amber"}
-                        >
-                          {item.status === "approved" ? "Đã chốt" : "Bản nháp"}
-                        </Badge>
-                        {item.delivery_status && (
-                          <small className="payroll-delivery-status">
-                            {
-                              {
-                                sent: "Đã gửi phiếu",
-                                confirmed: "Nhân viên đã xác nhận",
-                                cancelled: "Đã hủy gửi",
-                              }[item.delivery_status]
+                      {!outstanding && (
+                        <td>
+                          <Badge
+                            tone={
+                              item.status === "approved" ? "green" : "amber"
                             }
-                          </small>
-                        )}
-                      </td>
+                          >
+                            {item.status === "approved"
+                              ? "Đã chốt"
+                              : "Bản nháp"}
+                          </Badge>
+                          {item.delivery_status && (
+                            <small className="payroll-delivery-status">
+                              {
+                                {
+                                  sent: "Đã gửi phiếu",
+                                  confirmed: "Nhân viên đã xác nhận",
+                                  cancelled: "Đã hủy gửi",
+                                }[item.delivery_status]
+                              }
+                            </small>
+                          )}
+                        </td>
+                      )}
                       <td>
                         <div className="payroll-row-actions">
                           <Button
