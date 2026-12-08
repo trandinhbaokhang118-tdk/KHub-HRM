@@ -18,6 +18,15 @@ try {
     else if(p==="/me")body={id:"admin",name:"Quản trị kiểm thử",role:"admin",mfa_enabled:true,mfa_verified:true,branch:{id:"b",name:"KHub",revision:1}};
     else if(p==="/branches")body=[{id:"b",name:"Cơ sở thử",address:"Địa chỉ thử",active:true,owner_name:"Chủ thử",version:1},{id:"c",name:"Cơ sở thứ hai",address:"Địa chỉ thử",active:true,owner_name:"Chủ thử",version:1},{id:"d",name:"Cơ sở khóa",address:"Địa chỉ thử",active:false,owner_name:"Chủ thử",version:1}];
     else if(p==="/organizations")body={items:[{id:"org",name:"Doanh nghiệp thử",active:true,owner_active:true,owner_name:"Chủ thử",branch_count:1}],total:1};
+    else if(p==="/admin/accounts/owner/owned-branches")body=[{id:"b",name:"Cơ sở thử",active:true},{id:"c",name:"Cơ sở thứ hai",active:true}];
+    else if(p==="/admin/accounts"){
+      const branch=url.searchParams.get("branch_id"),search=url.searchParams.get("search");
+      const items=branch==="b"
+        ? [{id:"worker",name:"Nhân viên Lan",role:"employee",active:true,version:1}].filter(a=>a.name.includes(search||""))
+        : branch==="c"?[]:[{id:"owner",name:"Chủ thử",role:"owner",active:true,version:1,branch_name:"Cơ sở thử"}];
+      body={items,total:items.length,page_size:30};
+    }
+    else if(p.startsWith("/admin/branches/")&&p.endsWith("/access"))body={items:[],total:0,catalog:[]};
     else if(p==="/admin/overview")body={accounts:[{role:"employee",total:1080,active:1000,inactive:80},{role:"owner",total:120,active:100,inactive:20}],generated_at:new Date().toISOString()};
     else if(p==="/admin/operations")body={database:{status:"ok"},generated_at:new Date().toISOString()};
     else if(p==="/admin/backups")body={provider:{configured:true},items:[]};
@@ -135,6 +144,19 @@ try {
   await expect(main.locator(".aan-heading p, .aan-chart-heading p, .aan-chart-help")).toHaveCount(0);
   await expect(chart).toBeVisible();
   await page.screenshot({path:`${dir}/trends-${width}.png`,fullPage:false});
+  if(width===390) await page.getByRole("button",{name:"Mở điều hướng"}).click();
+  await page.getByRole("button",{name:"Tài khoản & bảo mật",exact:true}).click();
+  await page.getByRole("button",{name:"Tài khoản & người dùng",exact:true}).click();
+  await page.getByRole("button",{name:"Quản lý nhân viên",exact:true}).click();
+  const team=page.getByRole("dialog",{name:/Nhân viên · Chủ thử/});
+  await expect(team.getByRole("row",{name:/Nhân viên Lan/})).toBeVisible();
+  await team.getByRole("textbox",{name:"Tìm nhân viên"}).fill("không có");
+  await expect(team.getByText("Không có tài khoản nhân viên phù hợp.")).toBeVisible();
+  await team.getByRole("combobox",{name:"Chọn cơ sở của chủ tài khoản"}).selectOption("c");
+  await expect(team.getByRole("row",{name:/Nhân viên Lan/})).toHaveCount(0);
+  await team.getByRole("button",{name:"Cấp / thu hồi quyền"}).click();
+  await expect(team.getByRole("heading",{name:"Cấp quyền cho nhân viên"})).toBeVisible();
+  await page.screenshot({path:`${dir}/owner-accounts-${width}.png`});
   expect(errors).toEqual([]);
   results.push({width,chartFirst:true,modes:"day/month/quarter/year",upDownPercent:true,zeroBase:true,future:true,keyboard:true,errorRetry:true,accountTotals:true,rootOverflow:false,analyticsReads,errors});
   await page.close();

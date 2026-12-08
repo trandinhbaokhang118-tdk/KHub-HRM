@@ -8,7 +8,10 @@ import {
   Plus,
   Pencil,
   Trash2,
+  Users,
+  ShieldCheck,
 } from "lucide-react";
+import { AdminBranchAccess } from "./AdminBranchAccess";
 import { AdminPagination } from "./AdminPagination";
 import "./admin-accounts.css";
 import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
@@ -29,6 +32,7 @@ export function AdminAccounts() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(30);
   const [editing, setEditing] = useState<Account | null>(null);
+  const [owner, setOwner] = useState<Account | null>(null);
   const [history, setHistory] = useState<Account | null>(null);
   const [notice, setNotice] = useState("");
   const [accountForm, setAccountForm] = useState<Account | null | undefined>();
@@ -121,7 +125,17 @@ export function AdminAccounts() {
                 {query.data?.items.map((a) => (
                   <tr key={a.id}>
                     <td>
-                      <strong>{a.name}</strong>
+                      {a.role === "owner" ? (
+                        <button
+                          type="button"
+                          className="ac-text-button"
+                          onClick={() => setOwner(a)}
+                        >
+                          {a.name}
+                        </button>
+                      ) : (
+                        <strong>{a.name}</strong>
+                      )}
                     </td>
                     <td>
                       <span className={`aca-role ${a.role}`}>
@@ -138,6 +152,16 @@ export function AdminAccounts() {
                     </td>
                     <td>
                       <div className="aca-actions">
+                        {a.role === "owner" && (
+                          <button
+                            type="button"
+                            className="ac-button"
+                            onClick={() => setOwner(a)}
+                          >
+                            <Users size={16} />
+                            Quản lý nhân viên
+                          </button>
+                        )}
                         {a.role === "employee" && (
                           <button
                             className="ac-button"
@@ -200,6 +224,16 @@ export function AdminAccounts() {
             label="tài khoản"
           />
         </>
+      )}
+      {owner && (
+        <Modal
+          open
+          wide
+          title={`Nhân viên · ${owner.name}`}
+          onClose={() => setOwner(null)}
+        >
+          <OwnerEmployees ownerId={owner.id} />
+        </Modal>
       )}
       {editing && (
         <Modal
@@ -293,6 +327,139 @@ export function AdminAccounts() {
         </Modal>
       )}
     </section>
+  );
+}
+
+type OwnedBranch = { id: string; name: string; active: boolean };
+
+function OwnerEmployees({ ownerId }: { ownerId: string }) {
+  const [branchId, setBranchId] = useState("");
+  const branches = useQuery({
+    queryKey: ["admin-accounts", ownerId, "owned-branches"],
+    queryFn: () =>
+      api<OwnedBranch[]>(`/admin/accounts/${ownerId}/owned-branches`),
+  });
+  if (branches.isPending) return <Loading />;
+  if (branches.error)
+    return (
+      <ErrorBox error={branches.error} retry={() => void branches.refetch()} />
+    );
+  const branch =
+    branches.data?.find((entry) => entry.id === branchId) ?? branches.data?.[0];
+  if (!branch) return <p>Chủ cơ sở chưa có cơ sở được liên kết.</p>;
+  return (
+    <>
+      <Field label="Cơ sở">
+        <select
+          aria-label="Chọn cơ sở của chủ tài khoản"
+          value={branch.id}
+          onChange={(event) => setBranchId(event.target.value)}
+        >
+          {branches.data?.map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {entry.name}
+              {entry.active ? "" : " · Tạm khóa"}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <BranchEmployees key={branch.id} branch={branch} />
+    </>
+  );
+}
+
+function BranchEmployees({ branch }: { branch: OwnedBranch }) {
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [page, setPage] = useState(1);
+  const [accessOpen, setAccessOpen] = useState(false);
+  const query = useQuery({
+    queryKey: [
+      "admin-accounts",
+      "branch-directory",
+      branch.id,
+      search,
+      status,
+      page,
+    ],
+    queryFn: () =>
+      api<{ items: Account[]; total: number }>(
+        `/admin/accounts?${new URLSearchParams({ role: "employee", branch_id: branch.id, search, status, page: String(page) })}`,
+      ),
+  });
+  return (
+    <>
+      <div className="ac-toolbar">
+        <Field label="Tìm nhân viên">
+          <input
+            maxLength={120}
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+          />
+        </Field>
+        <Field label="Trạng thái tài khoản">
+          <select
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">Tất cả</option>
+            <option value="active">Hoạt động</option>
+            <option value="inactive">Đã khóa</option>
+          </select>
+        </Field>
+        <button
+          type="button"
+          className="ac-button"
+          aria-expanded={accessOpen}
+          onClick={() => setAccessOpen(!accessOpen)}
+        >
+          <ShieldCheck size={16} />
+          {accessOpen ? "Đóng phân quyền" : "Cấp / thu hồi quyền"}
+        </button>
+      </div>
+      {query.isPending ? (
+        <Loading />
+      ) : query.error ? (
+        <ErrorBox error={query.error} retry={() => void query.refetch()} />
+      ) : query.data?.items.length ? (
+        <div className="ac-table-scroll">
+          <table className="ac-table">
+            <thead>
+              <tr>
+                <th>Nhân viên</th>
+                <th>Tài khoản</th>
+              </tr>
+            </thead>
+            <tbody>
+              {query.data.items.map((employee) => (
+                <tr key={employee.id}>
+                  <th scope="row">{employee.name}</th>
+                  <td>{employee.active ? "Hoạt động" : "Đã khóa"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p>Không có tài khoản nhân viên phù hợp.</p>
+      )}
+      <AdminPagination
+        page={page}
+        pageSize={30}
+        total={query.data?.total ?? 0}
+        onPage={setPage}
+        label="nhân viên"
+      />
+      {accessOpen && (
+        <AdminBranchAccess bid={branch.id} active={branch.active} />
+      )}
+    </>
   );
 }
 

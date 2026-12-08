@@ -70,6 +70,20 @@ def account_metadata(db, user):
     }
 
 
+@router.get("/accounts/{uid}/owned-branches")
+def owned_branches(uid: str, user=Depends(platform_admin), db=Depends(get_db)):
+    owner = db.get(m.User, uid)
+    if not owner or owner.role != "owner":
+        raise HTTPException(404, "Không tìm thấy chủ cơ sở.")
+    rows = db.execute(
+        select(m.Branch.id, m.Branch.name, m.Branch.active)
+        .join(m.BranchOwnership, m.BranchOwnership.branch_id == m.Branch.id)
+        .where(m.BranchOwnership.user_id == uid)
+        .order_by(m.Branch.name, m.Branch.id)
+    )
+    return [dict(row._mapping) for row in rows]
+
+
 @router.get("/accounts")
 def accounts(
     page: int = Query(1, ge=1),
@@ -77,10 +91,13 @@ def accounts(
     role: str = Query("", pattern="^(|owner|employee)$"),
     status: str = Query("all", pattern="^(all|active|inactive)$"),
     search: str = Query("", max_length=120),
+    branch_id: str | None = Query(None, max_length=100),
     user=Depends(platform_admin),
     db=Depends(get_db),
 ):
     stmt = select(m.User).where(m.User.role.in_(("owner", "employee")))
+    if branch_id:
+        stmt = stmt.where(m.User.branch_id == branch_id)
     if role:
         stmt = stmt.where(m.User.role == role)
     if status != "all":

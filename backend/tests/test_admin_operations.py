@@ -264,3 +264,28 @@ def test_admin_expiring_contracts_include_locked_branches(fixture):
         item["id"] for item in client.get(path.split("?")[0]).json()["branches"]
     }
     client.close()
+
+
+def test_admin_owner_directory_lists_owned_branches_and_scoped_accounts(fixture):
+    bid = fixture["branch"]
+    owner = fixture["users"][0]
+    client, _ = admin_client(bid)
+    with SessionLocal.begin() as db:
+        organization = db.get(m.Branch, bid).organization_id
+        second = m.Branch(name="Second owned branch", organization_id=organization)
+        other = m.Branch(name="Unowned branch", organization_id=organization)
+        db.add_all([second, other])
+        db.flush()
+        db.add(m.BranchOwnership(branch_id=second.id, user_id=owner))
+        second_id = second.id
+    path = f"/api/v1/admin/accounts/{owner}/owned-branches"
+    assert fixture["clients"]["manager"].get(path).status_code == 403
+    assert client.get(path.replace(owner, fixture["users"][1])).status_code == 404
+    response = client.get(path)
+    assert response.status_code == 200
+    assert {branch["id"] for branch in response.json()} == {bid, second_id}
+    query = "/api/v1/admin/accounts?role=employee"
+    assert client.get(f"{query}&branch_id={second_id}").json()["total"] == 0
+    filtered = client.get(f"{query}&branch_id={bid}&search=alice").json()
+    assert [item["id"] for item in filtered["items"]] == [fixture["users"][1]]
+    client.close()
