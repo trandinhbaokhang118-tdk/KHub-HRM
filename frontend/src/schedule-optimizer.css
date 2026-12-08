@@ -232,3 +232,12 @@
     padding-block: 6px;
   }
 }
+.schedule-validation-details summary {
+  cursor: pointer;
+  margin-top: 4px;
+}
+.schedule-validation-list {
+  max-height: 12rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

@@ -1245,33 +1245,56 @@ function ScheduleContent({
               ? "Lịch đáp ứng điều kiện công bố."
               : "Lịch cần được hoàn thiện."}
           </strong>
-          {validation.violations.map((v, i) => (
-            <p key={i}>
-              {v.employee_id && (
-                <strong>
-                  {employees.data?.items.find(
-                    (employee) => employee.id === v.employee_id,
-                  )?.name ?? "Nhân viên"}
-                  :{" "}
-                </strong>
-              )}
-              {v.shift_id && (
-                <>
-                  {displayShifts.find((shift) => shift.id === v.shift_id)
-                    ?.label ?? "Ca làm"}{" "}
-                  ·{" "}
-                </>
-              )}
-              {v.message}
-            </p>
-          ))}
-          {validation.shortage.map((item) => (
-            <p key={item.requirement_id}>
-              {displayShifts.find((shift) => shift.id === item.shift_id)
-                ?.label ?? "Ca làm"}{" "}
-              · {item.label}: thiếu {item.missing} người.
-            </p>
-          ))}
+          {!validation.valid && (
+            <details className="schedule-validation-details">
+              <summary>
+                {validation.shortage.length
+                  ? `Thiếu ${validation.shortage.reduce((sum, item) => sum + item.missing, 0)} vị trí trong ${new Set(validation.shortage.map((item) => item.shift_id)).size} ca · Xem chi tiết`
+                  : "Xem chi tiết lỗi kiểm tra"}
+              </summary>
+              <div className="schedule-validation-list">
+                {validation.violations
+                  .filter(
+                    (item) =>
+                      item.rule !== "coverage" || !validation.shortage.length,
+                  )
+                  .map((v, i) => (
+                    <p key={i}>
+                      {v.employee_id && (
+                        <strong>
+                          {employees.data?.items.find(
+                            (employee) => employee.id === v.employee_id,
+                          )?.name ?? "Nhân viên"}
+                          :{" "}
+                        </strong>
+                      )}
+                      {v.shift_id && (
+                        <>
+                          {displayShifts.find(
+                            (shift) => shift.id === v.shift_id,
+                          )?.label ?? "Ca làm"}{" "}
+                          ·{" "}
+                        </>
+                      )}
+                      {v.message}
+                    </p>
+                  ))}
+                {validation.shortage.map((item) => {
+                  const shift = displayShifts.find(
+                    (entry) => entry.id === item.shift_id,
+                  );
+                  return (
+                    <p key={item.requirement_id}>
+                      {shift?.label ?? "Ca làm"}
+                      {shift &&
+                        ` · ${date(shift.start_at)} · ${clock(shift.start_at)}–${clock(shift.end_at)}`}{" "}
+                      · {item.label}: thiếu {item.missing} người.
+                    </p>
+                  );
+                })}
+              </div>
+            </details>
+          )}
         </div>
       )}
     </>
@@ -1697,6 +1720,14 @@ function ScheduleContent({
                 shifts={shifts.data ?? []}
               />
               {job.data.result?.message && <p>{job.data.result.message}</p>}
+              {!canApplyOptimization &&
+                !draftChanged &&
+                job.data.status !== "stale" && (
+                  <p role="status" className="optimization-help">
+                    Chưa có phương án áp dụng. Xem ca còn thiếu và đối chiếu giờ
+                    rảnh bên dưới nếu có dữ liệu.
+                  </p>
+                )}
               <Form
                 label="Áp dụng vào bản nháp"
                 disabled={!canApplyOptimization}
@@ -1883,7 +1914,8 @@ function OptimizationReview({
             </div>
           ) : (
             <p className="optimization-help">
-              Phân công giữ nguyên như bản nháp.
+              Phương án giữ nguyên nhân viên trong từng ca. Xem mục Ca thiếu
+              người nếu lịch vẫn còn thiếu.
             </p>
           )}
         </>
