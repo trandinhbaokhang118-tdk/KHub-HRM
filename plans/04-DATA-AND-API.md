@@ -144,3 +144,7 @@ Migrations0020–0026 cóởsource; kếtquảlocal/PG/browser/finalbuild ghiSTA
 
 30/11 API nativewifi: attendance-device/status thêm wifi_required theo branchBSSID, Proof.wifi gồm ssid/bssid/platformandroid|ios; proof khớpSSIDexact/MACcaseinsensitive dướibranchlock, thiếu/sai403. Events chỉlưu wifi=client_reported_match+platform, khôngrawSSIDMAC. Cópasskey/GPS/noncevàfacepolicygiữ; khôngattestation/autoapprove. ChưacấuhìnhMAC giữnghiệpvụcũ, cầnownerlưuMAC đểbậtluồng WiFi. ADR025/vậnhành MOBILE-WIFI-ATTENDANCE.
 30/11 nativeWiFi chốtpolicy theo yêu cầu mới: proof vào/ra luônbắtWiFiphone; branchthiếuSSID/BSSID→409 (không fallbacklegacy), missing/wrongnetwork403. Statuswifi_required=true vàwifi_configured. Điều này thay ghi chú tươngthíchWifiGateởtrên; clientproof vẫnnotattested, khôngtựapprove.
+
+## Sao chép lịch sang tuần khác
+
+POST /periods/{pid}/copy-schedule yêu cầu schedule.write và Idempotency-Key. Body có source_period_id, department_id tùy chọn và include_extra mặc định false. Tuần đích đã tạo, cùng cơ sở, sau tuần nguồn và chưa công bố. Ưu tiên lịch nháp nguồn, sau đó đến lịch công bố. Tái sử dụng ca đích cùng loại, tên và mốc giờ tương ứng khi vị trí khớp. Tạo ca còn thiếu có phân công thuộc phạm vi lọc. Giữ phân công đích và bỏ qua phân công trùng. Ghi bản nháp, ca, phân công và audit trong một giao dịch sau khi kiểm quy tắc của tuần đích. Kết quả gồm schedule_id, copied_assignments và created_shifts.

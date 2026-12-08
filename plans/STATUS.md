@@ -2173,3 +2173,7 @@ Trang /payroll-config/standard có bảng 12 tháng, giờ/công, ngày hiệu l
 ## Form thêm ca phát sinh — 08/12/2026
 
 Form tạo ca bố trí theo ảnh tham chiếu với giờ bắt đầu/kết thúc, bộ chọn nhiều nhân viên thu gọn, công tắc tăng ca và cách tính giờ. Migration 0077 lưu các tuỳ chọn của ca mới. Luồng thêm người vào ca đã có chỉ thêm phân công. Edge fixture `.run/verify-extra-shift-form.mjs` đạt ở 1440/360 px, kiểm tra tạo ca với hai người và thêm người vào ca đã tạo. TypeScript, ESLint (3 cảnh báo Fast Refresh hiện có), Vitest (30 test), Ruff theo phạm vi và diff check đạt. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#form-thêm-ca-phát-sinh--08122026).
+
+## Sao chép lịch sang tuần khác
+
+Nút mở form chọn nguồn, đích, bộ phận từ danh mục và công tắc ca phát sinh. Sao chép vào nháp, giữ phân công sẵn có và qua kiểm tra nghiệp vụ tuần đích. PostgreSQL riêng: test_schedule_copy.py và test_extra_shifts.py đạt 4 test. Edge fixture 1440/360px đạt gửi payload, hiển thị số phân công và mở tuần đích; ảnh .run/schedule-copy. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#sao-chép-lịch-sang-tuần-khác).

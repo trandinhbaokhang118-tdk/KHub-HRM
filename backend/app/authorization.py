@@ -202,7 +202,7 @@ def route_policy(method, path):
             if write
             else Policy(("schedule.read",), personal=True)
         )
-    if re.fullmatch(r"/periods/[^/]+/extra-shifts", p):
+    if re.fullmatch(r"/periods/[^/]+/(extra-shifts|copy-schedule)", p):
         return Policy(("schedule.write",))
     if re.fullmatch(r"/periods/[^/]+/schedules", p):
         return Policy(("schedule.write" if write else "schedule.read",))

@@ -245,6 +245,12 @@ class AssignInput(Version):
     locked: bool = False
 
 
+class ScheduleCopy(Schema):
+    source_period_id: str = Field(min_length=1, max_length=64)
+    department_id: str | None = Field(default=None, min_length=1, max_length=64)
+    include_extra: bool = False
+
+
 class AddShiftEmployees(Version):
     requirement_id: str
     employee_ids: set[str] = Field(min_length=1, max_length=50)

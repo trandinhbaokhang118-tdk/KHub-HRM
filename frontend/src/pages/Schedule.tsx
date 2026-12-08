@@ -1345,6 +1345,7 @@ function ScheduleContent({
         employees={employees.data?.items || []}
         schedule={current}
         canAddEmployees={Boolean(canEdit)}
+        canCopy={manual && hasPermission(me, "schedule.write")}
         canAddExtra={
           manual &&
           hasPermission(me, "schedule.write") &&

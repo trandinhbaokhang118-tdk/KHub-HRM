@@ -619,6 +619,10 @@ def employee_write(db, data, user, emp=None):
         for x in data.skills
     ):
         raise HTTPException(422, "Kỹ năng không thuộc cơ sở.")
+    if not emp or (isinstance(data, s.EmployeeUpdate) and data.active and not emp.active):
+        from .subscription_payments import check_employee_capacity
+
+        check_employee_capacity(db, db.get(m.Branch, user.branch_id), user)
     if not emp:
         account = None
         if data.login:
@@ -1343,6 +1347,27 @@ def schedule_create(pid: str, user=Depends(manager), db=Depends(get_db)):
     new = svc.draft(db, period, branch, published)
     svc.audit(db, user, "schedule.draft", new.id)
     return schedule_response(db, new)
+
+
+@router.post("/periods/{pid}/copy-schedule", status_code=201)
+def copy_week(
+    pid: str,
+    data: s.ScheduleCopy,
+    key: str = Header(default="", alias="Idempotency-Key"),
+    user=Depends(manager),
+    db=Depends(get_db),
+):
+    branch = svc.lock_branch(db, user)
+    from .schedule_copy import copy_schedule
+
+    return idem(
+        db,
+        user,
+        key,
+        f"schedule-copy:{branch.id}:{pid}",
+        data.model_dump(),
+        lambda: copy_schedule(db, user, branch, pid, data),
+    )
 
 
 def draft_only(schedule, version):

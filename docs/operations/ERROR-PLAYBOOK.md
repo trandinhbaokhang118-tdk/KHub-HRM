@@ -2785,3 +2785,8 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - Edge fixture dùng selector thanh công cụ cũ nên dừng trước bước mở form. Bỏ phép kiểm ngoài phạm vi và chạy lại fixture ở 1440/360 px, cả hai đạt.
 - `git branch -sb` dùng nhầm tuỳ chọn và mẫu wildcard đầu vào của rg không mở được trên Windows. Xác nhận nhánh bằng `git status -sb` và đọc migration bằng đường dẫn đầy đủ.
 - `git diff --check` báo CRLF trong các tệp được chỉnh trên Windows. Chạy lại với `git -c core.whitespace=cr-at-eol diff --check`, không còn cảnh báo khoảng trắng.
+
+### Sao chép lịch sang tuần khác
+
+- TypeScript báo TS6133 vì state báo lỗi clipboard còn sót sau khi thay nút. Bỏ state cũ; lỗi sao chép tuần hiện trong form tại chỗ.
+- Edge 360px cho thấy CSS form toàn cục kéo checkbox rộng và che nhãn tuần trong select. Giới hạn kích thước công tắc, rút nhãn khoảng ngày và dùng mũi tên native trong hộp thoại.

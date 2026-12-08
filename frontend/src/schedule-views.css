@@ -1253,3 +1253,64 @@
     font-size: 12px;
   }
 }
+
+.sw-copy-fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sw-copy-fields .field {
+  margin: 0;
+}
+.sw-copy-fields select {
+  width: 100%;
+}
+.sw-copy-extra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sw-copy-fields .sw-copy-extra > input[type="checkbox"] {
+  appearance: none;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  display: grid;
+  align-items: center;
+  border: 1px solid #9caebe;
+  border-radius: 999px;
+  background: #f3f6f8;
+  cursor: pointer;
+}
+.sw-copy-fields .sw-copy-extra > input[type="checkbox"]::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #61768c;
+}
+.sw-copy-fields .sw-copy-extra > input[type="checkbox"]:checked {
+  justify-items: end;
+  background: #066eb9;
+  border-color: #066eb9;
+}
+.sw-copy-fields .sw-copy-extra > input[type="checkbox"]:checked::after {
+  background: #fff;
+}
+.sw-copy-fields select {
+  appearance: auto;
+  background-image: none;
+  text-overflow: ellipsis;
+}
+.form:has(.sw-copy-fields) .form-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

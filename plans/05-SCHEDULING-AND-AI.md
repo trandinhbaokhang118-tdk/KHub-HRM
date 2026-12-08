@@ -68,3 +68,7 @@ Timeout tổng API mặc định 8 giây, tối đa một retry với lỗi tran
 ## Thực nghiệm
 
 So sánh thủ công theo heuristic mô phỏng, greedy deterministic và CP-SAT trên cùng dataset/constraints. Đánh giá AI riêng bằng rule-only và rule+LLM, cùng shortlist. Không dùng cảm nhận “AI thông minh” làm kết luận. Chi tiết seed, dataset, metric và cổng nghiệm thu nằm ở [11-VALIDATION.md](11-VALIDATION.md).
+
+## Sao chép lịch sang tuần khác
+
+Bản sao dịch ngày và giờ ca theo độ lệch giữa hai tuần, kể cả ca qua đêm. Lọc theo bộ phận của nhân viên từ danh mục hiện có. Chỉ sao chép ca phát sinh khi người quản lý bật tùy chọn. Không chuyển đăng ký rảnh sang tuần đích. Kiểm tra lại rảnh, kỹ năng, giới hạn giờ, nghỉ giữa ca, trùng lịch và sức chứa; thất bại hoàn tác toàn bộ thao tác. Lịch công bố của cả hai tuần giữ nguyên.

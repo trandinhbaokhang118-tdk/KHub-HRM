@@ -28,6 +28,7 @@ import type {
   Shift,
 } from "./types";
 import { CalendarField } from "./CalendarField";
+import { ScheduleCopyDialog } from "./ScheduleCopyDialog";
 import { ScheduleWeekPicker } from "./ScheduleWeekPicker";
 import { weekLabel } from "./schedule-week";
 import "./schedule-views.css";
@@ -78,6 +79,7 @@ export function ScheduleViews({
   canAddEmployees,
   canAddExtra,
   onExtraSaved,
+  canCopy,
   showCaption,
   toolbarActions,
   toolbarFeedback,
@@ -91,6 +93,7 @@ export function ScheduleViews({
   toolbarFeedback?: ReactNode;
   canAddEmployees: boolean;
   canAddExtra: boolean;
+  canCopy: boolean;
   onExtraSaved: () => Promise<void>;
 }) {
   const { me, period, periods, selectPeriod } = useWorkspace();
@@ -102,6 +105,7 @@ export function ScheduleViews({
   });
   const [view, setView] = useState<View>("shift");
   const [notice, setNotice] = useState("");
+  const [copyOpen, setCopyOpen] = useState(false);
   const [overview, setOverview] = useState(false);
   const [adding, setAdding] = useState<{
     day: string;
@@ -110,7 +114,6 @@ export function ScheduleViews({
   const [extra, setExtra] = useState<{ day: string; shift?: Shift } | null>(
     null,
   );
-  const [transferError, setTransferError] = useState("");
   const [dayIndex, setDayIndex] = useState(() => {
     const today = dayKey(new Date().toISOString());
     if (!period) return 0;
@@ -292,6 +295,15 @@ export function ScheduleViews({
       className={`schedule-workspace sw-view-${view}`}
       aria-label="Các chế độ lịch làm việc"
     >
+      {copyOpen && (
+        <ScheduleCopyDialog
+          branchId={me.branch.id}
+          initialPeriod={period}
+          periods={periods || [period]}
+          onClose={() => setCopyOpen(false)}
+          onSelect={(id) => selectPeriod?.(id)}
+        />
+      )}
       <div className="sw-toolbar">
         <div
           className="sw-view-switch"
@@ -373,25 +385,17 @@ export function ScheduleViews({
           <button className="sw-filter-button" type="submit">
             Lọc
           </button>
-          <button
-            type="button"
-            className="sw-icon-action"
-            aria-label="Sao chép lịch đang xem"
-            title="Sao chép lịch đang xem"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(scheduleText());
-                setTransferError("");
-                setNotice("Đã sao chép lịch đang xem");
-              } catch {
-                setTransferError(
-                  "Không sao chép được. Bạn có thể xuất lịch CSV để lưu.",
-                );
-              }
-            }}
-          >
-            <Copy size={18} />
-          </button>
+          {canCopy && (
+            <button
+              type="button"
+              className="sw-icon-action"
+              aria-label="Sao chép lịch làm việc"
+              title="Sao chép lịch làm việc"
+              onClick={() => setCopyOpen(true)}
+            >
+              <Copy size={18} />
+            </button>
+          )}
           <button
             type="button"
             className="sw-icon-action"
@@ -495,11 +499,6 @@ export function ScheduleViews({
             <ChevronRight size={18} />
           </button>
         </div>
-      )}
-      {transferError && (
-        <p role="alert" className="sw-empty-notice">
-          {transferError}
-        </p>
       )}
       {!schedule && (
         <p className="sw-empty-notice">
