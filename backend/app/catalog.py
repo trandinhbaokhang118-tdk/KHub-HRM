@@ -135,6 +135,7 @@ def classify(eid: str, data: Classification, user=Depends(owner), db=Depends(get
         raise HTTPException(403, "Không thay đổi hồ sơ tài khoản đặc quyền.")
     svc.expected(emp.version, data.version)
     before = snapshot(emp)
+    previous_position_id = emp.position_id
     for kind in ("position", "level", "area"):
         field = kind + "_id"
         cid = getattr(data, field)
@@ -145,6 +146,8 @@ def classify(eid: str, data: Classification, user=Depends(owner), db=Depends(get
             if kind == "position":
                 emp.position = row.name
         setattr(emp, field, cid)
+    if emp.position_id != previous_position_id:
+        svc.preserve_published(db, branch)
     emp.version += 1
     branch.revision += 1
     record(db, user, emp, before, data.reason)
@@ -239,6 +242,16 @@ def delete(cid: str, data: Delete, user=Depends(owner), db=Depends(get_db)):
         raise HTTPException(
             409, "Mẫu quyền đã có lịch sử cấp quyền. Hãy ngừng hoạt động chức vụ."
         )
+    if db.scalar(
+        select(m.Requirement.id).where(m.Requirement.position_id == cid).limit(1)
+    ) or any(
+        requirement.get("position_id") == cid
+        for template in db.scalars(
+            select(m.ShiftTemplate).where(m.ShiftTemplate.branch_id == row.branch_id)
+        )
+        for requirement in template.requirements
+    ):
+        raise HTTPException(409, "Chức vụ đang được sử dụng trong ca hoặc mẫu ca.")
     # Other historical references remain protected by their database foreign keys.
     role = (
         db.get(m.BranchAccessRole, row.access_role_id) if row.access_role_id else None

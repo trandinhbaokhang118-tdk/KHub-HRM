@@ -290,9 +290,12 @@ def employment(eid: str, data: Lifecycle, user=Depends(owner), db=Depends(get_db
     before = snapshot(emp)
     emp.department_id = data.department_id
     emp.employment_status = data.employment_status
+    position_changed = emp.position_id is not None and emp.position != data.position
     if emp.position != data.position:
         emp.position_id = None
     emp.position = data.position
+    if position_changed:
+        svc.preserve_published(db, branch)
     emp.version += 1
     record(db, user, emp, before, data.reason)
     svc.audit(db, user, "profile.employment", emp.id)

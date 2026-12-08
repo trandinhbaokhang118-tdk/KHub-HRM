@@ -1,15 +1,59 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### Màu trạng thái bảng chấm công — 08/12/2026
+
+- Bảng tuần chỉ trả bản ghi bổ sung công nên thiếu hẳn ô ca đã qua mà chưa check-in. Bổ sung projection từ lịch công bố hiện hành trong cùng phạm vi chi nhánh/nhân viên; giờ công vẫn lấy từ ApprovedWork.
+- ERR-013 tái diễn: assertion Edge ghép hai nhãn biểu tượng và thiếu khoảng trắng. Kiểm từng phần tử danh sách, giữ nội dung giao diện.
+
+
+### Minh hoạ thẻ Tổng ca làm việc
+
+- Fixture Tổng quan cũ không trả totals cho báo cáo quỹ, khiến Dashboard dừng lúc render. Bổ sung phản hồi fixture cho báo cáo với totals và rows rỗng theo contract.
+
+
+- ERR-017: stage STATUS báo sai đường dẫn vì Python dùng dấu gạch ngược trên Windows. Stage lại blob từ HEAD với đường dẫn Git dùng dấu gạch xuôi.
+
+### Bộ lọc trạng thái yêu cầu duyệt
+
+- Trạng thái desktop là badge và mobile là select disabled. Thay bằng select dùng tham số status chung cho các luồng duyệt đã nối API. Hồ sơ đã xử lý chỉ xem.
+- ERR-013 tái diễn khi fixture gắn nhân viên được đổi cho cả đơn nghỉ. Sửa fixture để chỉ đơn đổi ca có người được đổi.
+
+
 ### Thanh công cụ lịch và kiểm tra — 08/12/2026
 
 - ERR-017 tái diễn khi dùng brace expansion của Bash trong PowerShell để tìm selector. Dùng rg từ frontend/src và lọc với -g; đã tìm đúng ScheduleViews và schedule-views.css.
 - ERR-017: kiểm scope Git đầu tiên dự kiến sai số hunk, dừng trước stage. Đếm lại và stage đúng 13 hunk giao diện, giữ thay đổi tối ưu lịch ngoài commit.
+
+- GitHub checks của 278839c lỗi cú pháp TypeScript do git apply --unidiff-zero định vị hunk theo dòng mới của diff trộn các sửa đổi khác. Dựng lại từ blob b9aac48 bằng tọa độ gốc, kiểm nội dung dòng bị thay, phân tích cú pháp trên blob chuẩn bị commit.
+
+### Đối chiếu giờ và chức vụ khi tối ưu lịch
+
+- Kiểm chứng lại ngày 08/12: `node .run/verify-optimize-staffing.mjs` dừng ở `browserType.launch: spawn EPERM` trong sandbox trước khi chạy ca kiểm tra. Cùng lệnh ngoài sandbox đạt ở 1440 và 360px.
+- ERR-017 tái diễn: pytest dừng ở fixture với WinError 5 khi mở thư mục temp mặc định. Thử `--basetemp` trỏ tới thư mục riêng trong `.run` vẫn gặp WinError 5 khi liệt kê thư mục. Cùng bộ test chạy ngoài sandbox với database test riêng đạt 23 ca. Dùng phiên ngoài sandbox cho lần kiểm chứng này để pytest tạo và dọn thư mục tạm bình thường.
+- ERR-010 tái diễn trong test API chức vụ. API đã trả 422, nhưng test đọc detail.message và dừng vì HTTP handler đưa message lên cấp gốc. Đã đổi assertion sang trường message của contract hiện có.
+
 
 ### Dấu cộng trên ca đã có nhân viên — 08/12/2026
 
 - Ca cố định chỉ có nút vị trí khi còn thiếu người. Ca phát sinh bị ẩn toàn bộ nút thêm nếu tuần từng công bố dù đã có bản điều chỉnh. Dấu cộng cũ gửi POST tạo ca riêng có chung tên và giờ. Dấu cộng mới gửi yêu cầu thêm người vào ca hiện có, tăng nhu cầu riêng của bản nháp và giữ nguyên ảnh chụp lịch công bố.
 - ERR-017 tái diễn: cổng Vite 5187 đang có tiến trình khác. Dùng cổng 5199, không dừng server đang dùng.
 - ERR-013 tái diễn: fixture đầu áp danh sách ba người của ca thường vào assertion ca phát sinh trước lần thêm người thứ ba. Sửa assertion theo từng bước (2 rồi 3), giữ nguyên hành vi sản phẩm. Kiểm tra khoảng trắng dùng cr-at-eol theo ERR-088.
+
+
+- ERR-017 tái diễn lúc chọn hunk STATUS để stage: mốc tiêu đề admin nằm trước mục mới. Đưa mục mới lên đầu và stage riêng phần mới.
+
+### Thẻ nhân viên trên bảng lịch tuần — 08/12/2026
+
+- Ca cố định gộp danh sách tên trong một ô, trong khi ca phát sinh hiển thị từng người. Đổi cả hai sang cùng cách vẽ thẻ, giữ thao tác mở vị trí phân công và thêm người.
+- ERR-017 tái diễn khi gọi Prettier từ thư mục gốc với đường dẫn riêng của frontend. Chạy lại từ frontend.
+- ERR-013 tái diễn khi fixture đếm thẻ của ca qua đêm trên cả hàng. Lịch theo ca hiện hiển thị ca qua đêm ở cả hai ngày giao nhau. Kiểm tra số thẻ trong ô ngày bắt đầu.
+
+### Kiểm tra khối dưới bảng lịch còn hiện — 08/12/2026
+
+- Người dùng gửi ảnh còn khối Thao tác lịch, chú thích giờ và ghi chú phiên bản ở cuối bảng. Cursor VPS khớp df5bd29, HTML /schedule HTTP200 Cache-Control no-cache. Edge dùng dữ liệu giả lập kiểm trực tiếp VPS ở 1440/360px, bật service worker theo mặc định, tải lại trang và xác nhận không có cả ba phần. Chưa xác định được revision của tab trong ảnh. Giữ nguyên cache và dữ liệu ứng dụng khi kiểm chứng.
+
+
+- Trong khi khub-release đang thay container, curl /api/health trả 502. Đợi healthcheck hoàn tất, cursor chuyển eb79d93, request tiếp theo trả 200/ok; Edge kiểm tra lại phần cuối bảng đạt.
 
 ### Thêm ca phát sinh từ lịch làm việc — 08/12/2026
 
@@ -2676,6 +2720,11 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - Đối chiếu AdminHeaderAlerts: fixture cũ trả mảng rỗng cho /admin/backups, trong khi widget đọc items và provider. Bổ sung shape cho /admin/backups và /admin/operations. Diagnostic chỉ ghi số request và lỗi JavaScript để không đợi DOM đã mất.
 - Xác nhận: Edge exit 0 tại 390 và 1440 px sau khi cập nhật fixture; không có lỗi JavaScript hoặc tràn ngang. Khi tái sử dụng fixture admin, trả đúng shape cho các API của thanh đầu trang. Evidence: .run/admin-compact/results.json.
 
+### Tiêu đề Xu hướng trên bản công khai — 08/12/2026
+
+- ERR-017: rg báo lỗi glob đường dẫn trên Windows và gh chưa có trong PATH. Dùng glob -g và kiểm HTML/bundle HTTPS bằng curl/Python. Web connector không mở được URL; curl trả HTML và Python xác nhận bundle công khai chứa bố cục mới. Đang chạy Edge fixture trực tiếp trên domain.
+- Edge fixture trực tiếp https://khub.io.vn/app exit 0 ở 390/1440 px, xác nhận một H1 ở trang Xu hướng và không còn các dòng diễn giải được chụp trong ảnh. HTML HTTP 200, Cache-Control no-cache. Không xác định được phiên bản đang mở trong tab người dùng. Kết quả: .run/admin-trends-public/results.json.
+
 ### Thẻ tình hình cơ sở admin — 08/12/2026
 
 - ERR-017: lượt tra cứu dùng wildcard thư mục như đường dẫn rg nên báo lỗi. Dùng đường dẫn thư mục tường minh và -g cho lọc tệp.
@@ -2683,7 +2732,14 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - ERR-013: cây accessibility cho thấy bộ lọc đã chọn Ngừng hoạt động đúng, nhưng getByLabel exact không khớp label bọc select. Chuyển sang getByRole combobox theo tên hiển thị.
 - Xác nhận: Edge fixture 390/1440 px exit 0, đúng ba số trạng thái, tổng hợp và chi tiết hợp đồng nhiều cơ sở, mở đúng bộ lọc cơ sở khóa. Hai test PostgreSQL quyền/phạm vi đạt.
 
+### Bộ lọc bảng lương — 08/12/2026
+
+- Kiểm ảnh Edge 360px xác nhận tiêu đề có trong DOM nhưng ẩn do CSS mobile chung đặt `.breadcrumb` là `display: none`. Hiện breadcrumb riêng cho bảng lương và bổ sung assertion tiêu đề thực sự hiển thị trên hai độ rộng.
+- Edge chạy lại đạt ở 1440 và 360px, ảnh mobile xác nhận tiêu đề và ô lọc đều hiển thị.
+
 ### Bộ chọn ngày giờ dùng chung — 08/12/2026
 
 - ERR-017 tái diễn: PowerShell không mở được pipe khi nối rg và Windows sandbox chặn Node sinh tiến trình Git (spawnSync git EPERM). Gọi Git trực tiếp từ PowerShell, dùng Node chỉ để sửa AST. Glob VPS* chuyển sang bộ lọc -g của rg.
 - ERR-017: Vite từ thư mục gốc báo MODULE_NOT_FOUND, sau đó esbuild bị spawn EPERM trong sandbox. Gọi Vite từ frontend với quyền khởi tạo tiến trình cục bộ, loopback 5211 đã sẵn sàng. Nhật ký lần đầu dùng nhầm thư mục frontend, đã ghi lại từ gốc.
+- Lượt đầu, bộ duyệt tự động từ chối lệnh gộp commit và push vì chưa xác minh đích GitHub. Đối chiếu trên VPS: khub-release.timer hoạt động, workflow kiểm CI theo đúng kho origin và nhánh main. Lệnh đọc Git remote trực tiếp từ /opt/khub báo thư mục này là bản triển khai không có .git; xác nhận nguồn qua cấu hình dịch vụ.
+- ERR-017 tái diễn: ESLint lần bổ sung báo MODULE_NOT_FOUND vì gọi đường dẫn tương đối của frontend từ thư mục gốc. Chạy lại từ frontend. Edge fixture đạt chọn năm sinh, tuần chấm công và Escape hai cấp trong hộp thoại ở 1440/360px.

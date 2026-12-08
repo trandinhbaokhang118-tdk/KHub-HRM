@@ -159,6 +159,13 @@
     font-size: 13px;
     max-width: 120px;
   }
+  .app-shell:not(.employee-shell) .topbar .payroll-branch-title {
+    display: flex;
+  }
+  .app-shell:not(.employee-shell) .topbar .payroll-branch-title strong {
+    white-space: normal;
+    line-height: 1.2;
+  }
   .topbar .header-utility-actions {
     display: none;
   }

@@ -1,10 +1,39 @@
+## Màu trạng thái bảng chấm công — 08/12/2026
+
+Bảng chi tiết hiện ca từ ActiveAssignment của lịch công bố. Ca đã kết thúc thiếu check-in hiện đỏ theo từng nhân viên; ca tương lai hiện xám. Chấm công thiết bị, bổ sung công gắn ca và nghỉ đã duyệt được dùng khi phân loại. Chú thích dùng cùng màu với bảng và giải thích biểu tượng chỉnh sửa/tăng ca. Tổng giờ và Excel vẫn lấy giờ công đã duyệt. PostgreSQL test_weekly_operations.py 3 passed, gồm hai người cùng bỏ lỡ ca, cập nhật trạng thái sau khi có check-in, quyền nhân viên và giữ tổng giờ 0. Edge fixture 1440/390px, Ruff, ESLint, TypeScript, Prettier và diff check đạt. Ảnh `.run/attendance-colors-1440.png`. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#màu-trạng-thái-bảng-chấm-công--08122026).
+
+## Minh hoạ Tổng ca làm việc
+
+Thẻ Tổng quan dùng minh hoạ quán cà phê WebP 840×630 có alpha, khoảng 116 KB. Edge fixture ở 1440 và 768px xác nhận ảnh tải và nằm trong thẻ, không tràn ngang. Prettier và ESLint theo phạm vi đạt. Ảnh kiểm tra ở .run/dashboard-cafe-art. Bản sửa trong workspace.
+
+## Bốn lựa chọn trạng thái duyệt
+
+Bộ chọn chung desktop/mobile hiển thị Chưa duyệt, Đã duyệt, Đã từ chối, Đã huỷ. API trả yêu cầu huỷ theo chi nhánh và quyền hiện hành. pytest backend/tests/test_approvals.py đạt 4 test, Ruff đạt, Edge fixture .run/verify-approval-four-statuses.mjs đạt 1440/360px. Push main 3ad3c5b.
+
 ## Màu menu thao tác — 08/12/2026
 
 Nút xổ xuống ở Hợp đồng, Nhân viên, Bảng lương và Giao việc nhanh dùng xanh đậm khi hover/mở, menu cùng màu và chữ trắng. Edge fixture CSS 1440/390px đạt cho bốn nhóm: hover nút, trạng thái mở, nền panel, màu chữ và hover mục. Dùng token xanh hiện có, giữ các thay đổi khác ngoài bản phát hành.
 
+VPS chạy 778b5ea từ 16:28:39, GitHub run 48028177061 success, HTTPS health OK và asset public có selector menu mới.
+
+## Bộ lọc trạng thái Trung tâm yêu cầu
+
+Thanh lọc desktop và bộ lọc mobile có Chưa duyệt, Đã duyệt, Từ chối / Trả lại, Tất cả trạng thái. API dùng chung cho bảy mục duyệt đã kết nối. Kết hợp trạng thái với tên và ngày gửi, giữ số đếm menu theo yêu cầu đang chờ duyệt. Hồ sơ đã xử lý chỉ xem. PostgreSQL test_approvals.py và test_approval_workflows.py đạt 10 tests. Edge fixture .run/verify-approval-status.mjs đạt 1440/360px. GitHub Actions 48026635566 đạt cả ba nhóm. VPS chạy 24d1267 lúc 16:19:38 giờ Việt Nam, health OK. Edge trên website thật với dữ liệu giả lập đạt 1440/360px. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bộ-lọc-trạng-thái-yêu-cầu-duyệt).
+
 ## Thanh công cụ và trạng thái kiểm tra lịch — 08/12/2026
 
 Trang lịch thủ công gộp bộ lọc và thao tác vào một thanh; màn hẹp xuống dòng trong cùng khung. Tiêu đề ngày/tên ca đen đậm. Kiểm tra hiển thị Đang kiểm tra và khóa trong lúc API chạy, trả về Kiểm tra khi kết thúc. Lỗi hiển thị tên nhân viên, ca nếu có và vị trí còn thiếu; thành công đổi màu nút và thông báo cho trình đọc màn hình. Edge fixture 1440/1280/360px đạt, gồm bố cục một hàng ở 1440px, không tràn ngang, lỗi trùng giờ và thiếu người, kiểm tra lại thành công. Prettier/ESLint theo phạm vi, TypeScript và diff check đạt. Ảnh `.run/schedule-toolbar`. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thanh-công-cụ-lịch-và-kiểm-tra--08122026).
+
+- VPS đã lên dd830a3 lúc 16:13:06 giờ Việt Nam. CI 48025368791 đạt cả ba job. Edge public 1440/1280/360px đạt cả phản hồi lỗi và kiểm tra lại thành công với API giả lập. Health VPS OK. Commit 278839c không được triển khai vì lỗi CI khi tách hunk; dd830a3 đã sửa lỗi trước khi phát hành.
+
+## Tối ưu ca thiếu người và đối chiếu giờ
+
+- `npm run build` tại `frontend` exit 0. Vite hoàn tất trong 4 phút 53 giây, có cảnh báo import tĩnh/động dùng chung và kích thước chunk. Kết quả áp dụng cho workspace local. Bước phát hành cần tách phạm vi T05 khỏi các chỉnh sửa đang có và chạy migration 0075.
+- Kiểm chứng lại 08/12: 23 ca PostgreSQL đạt khi chạy `pytest` ngoài sandbox, gồm hai ca tối ưu/chức vụ và các bộ test solver, workflow, sửa ca, ca phát sinh. `node .run/verify-optimize-staffing.mjs` đạt trên Edge 1440 và 360px với API giả lập. Ruff và `git -c core.whitespace=cr-at-eol diff --check` đạt. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#đối-chiếu-giờ-và-chức-vụ-khi-tối-ưu-lịch) cho hai lỗi quyền Windows đã vượt qua.
+
+T05: OR-Tools ưu tiên lấp vị trí, sau đó giảm tổng số phút thiếu so với mục tiêu. Kết quả hiện ca thiếu và giờ đăng ký, giờ nháp, giờ đề xuất. Form Tối ưu lịch có tùy chọn chỉ nhận lịch đủ người. Migration 0075 thêm chức vụ bắt buộc theo từng nhu cầu ca, có kiểm tra cùng cơ sở và cùng quy tắc gán/áp dụng. Lịch công bố vẫn phải qua kiểm tra đầy đủ.
+
+PostgreSQL: pytest test_domain_solver_ai.py, test_workflows.py, test_shift_edit.py và test_extra_shifts.py đạt 21 test. pytest test_optimizer_staffing.py đạt 2 test sau sửa assertion ERR-010. Ruff, TypeScript và ESLint đạt. Edge fixture .run/verify-optimize-staffing.mjs đạt 1440 và 360px, ảnh .run/optimize-form-360.png và .run/optimize-review-360.png. Kiểm tra UI dùng dữ liệu giả lập. Bản sửa ở workspace, khi phát hành cần chạy migration 0075.
 
 ## Thêm người ngay trong ca làm việc — 08/12/2026
 
@@ -12,9 +41,24 @@ Lịch theo ca có dấu cộng dưới nhóm nhân viên ở ca thường và c
 
 PostgreSQL: 15 test ca phát sinh và workflow đạt; chạy lại riêng 3 test đạt, có hai yêu cầu đồng thời cùng version cho một kết quả 200 và một 409. TypeScript, ESLint, Ruff và kiểm tra khoảng trắng đạt.
 
+- VPS đã lên b9aac48 lúc 13:21:42 giờ Việt Nam, GitHub run 48000002987 cả 3 job success, Alembic 0074, health OK. Edge fixture trực tiếp khub.io.vn 1440/360px exit 0, không ghi lịch thật. Ảnh `.run/schedule-plus-cards-vps.png`.
+
 ## Tổng quan tất cả cơ sở cho admin — 08/12/2026
 
-Theo AC07, dưới biểu đồ Tổng quan có bốn thẻ: tổng cơ sở, hoạt động, tạm khóa và hợp đồng sắp hết hạn. Các thẻ trạng thái mở danh sách theo đúng bộ lọc; thẻ hợp đồng mở số lượng theo cơ sở. Chế độ contracts_only của API admin dùng cùng quyền hiện có và tổng hợp cả cơ sở tạm khóa, không trả nội dung hợp đồng. TypeScript, ESLint, Ruff và Edge fixture 390/1440 px đạt. PostgreSQL qua hai test quyền/phạm vi, gồm hợp đồng ở cơ sở khóa. Ảnh và kết quả tại .run/admin-branch-overview. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thẻ-tình-hình-cơ-sở-admin--08122026).
+Theo AC07, dưới biểu đồ Tổng quan có bốn thẻ: tổng cơ sở, hoạt động, tạm khóa và hợp đồng sắp hết hạn. Các thẻ trạng thái mở danh sách theo đúng bộ lọc; thẻ hợp đồng mở số lượng theo cơ sở. Chế độ contracts_only của API admin dùng cùng quyền hiện có và tổng hợp cả cơ sở tạm khóa, không trả nội dung hợp đồng. TypeScript, ESLint, Ruff và Edge fixture 390/1440 px đạt. PostgreSQL qua hai test quyền/phạm vi, gồm hợp đồng ở cơ sở khóa. Ảnh và kết quả local tại .run/admin-branch-overview. Commit 7932cb5, GitHub Actions 47998918434 đạt cả ba nhóm. VPS cursor khớp commit, khub-release success và HTTPS health OK. Edge fixture trực tiếp trên khub.io.vn đạt ở 390/1440 px. Kết quả tại .run/admin-branch-overview-public. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thẻ-tình-hình-cơ-sở-admin--08122026).
+
+## Xác nhận trang Xu hướng công khai — 08/12/2026
+
+Bản khub.io.vn phục vụ bố cục chứa sửa đổi e4d6742. Edge fixture trực tiếp trên domain 390/1440 px exit 0, xác nhận một tiêu đề chính và biểu đồ trong trang Xu hướng. Ảnh tại `.run/admin-trends-public`. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#tiêu-đề-xu-hướng-trên-bản-công-khai--08122026).
+
+## Thẻ từng nhân viên trên lịch làm việc — 08/12/2026
+
+Bảng theo ca dùng thẻ tên ca, giờ và tên nhân viên cho từng phân công ở cả ca cố định và ca phát sinh. Khi còn thiếu người, giữ số vị trí và thao tác chọn vị trí. Edge fixture 1440/360px xác nhận hai thẻ trong cùng ô ca cố định, hai thẻ ca phát sinh và thêm người thứ ba từ dấu +. Ảnh tại `.run/schedule-person-cards.png`. Prettier, ESLint và kiểm tra khoảng trắng đạt. Commit 3853d01 push main, GitHub Actions 47997286127 success, VPS xác nhận đúng commit lúc 13:00:09. HTTPS health OK và Edge fixture trên website public đạt ở 1440/360px. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thẻ-nhân-viên-trên-bảng-lịch-tuần--08122026).
+
+## Đối chiếu lại phần dưới bảng Lịch làm việc trên VPS — 08/12/2026
+
+Kiểm tra theo ảnh báo còn khối cũ. Trên bản df5bd29, Edge fixture public 1440/360px, cả lần mở trực tiếp lẫn tải lại với service worker mặc định, đều không còn ba phần ở cuối bảng. Kiểm tra lịch và mở xác nhận công bố đạt, không công bố dữ liệu thật. Ảnh cuối bảng ở `.run/schedule-bottom-recheck-vps`. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#kiểm-tra-khối-dưới-bảng-lịch-còn-hiện--08122026).
+
 
 ## Bỏ tiêu đề trùng trên trang Xu hướng — 08/12/2026
 
@@ -26,9 +70,11 @@ Theo AC06, đưa khối xu hướng lên đầu nội dung và chuyển các th�
 
 ## Thêm ca phát sinh từ lịch tuần — 08/12/2026
 
-Dấu + mở hộp thoại tạo ca theo ngày, nhập tên và giờ, tìm và chọn nhiều nhân viên. Lịch nhóm thẻ theo tên và khung giờ, với dấu + điền lại ca và bỏ khỏi danh sách những người đã phân công vào khung đó. API lưu toàn bộ cùng giao dịch, áp dụng quyền ghi lịch và kiểm tra quy tắc phân ca hiện có. Migration 0073 bổ sung dấu phân loại ca phát sinh. Ruff đạt. PostgreSQL local đang recovery sau ERR-004 lúc kiểm tra ban đầu. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thêm-ca-phát-sinh-từ-lịch-làm-việc--08122026).
+Dấu + mở hộp thoại tạo ca theo ngày, nhập tên và giờ, tìm và chọn nhiều nhân viên. Lịch nhóm thẻ theo tên và khung giờ, với dấu + điền lại ca và bỏ khỏi danh sách những người đã phân công vào khung đó. API lưu toàn bộ cùng giao dịch, áp dụng quyền ghi lịch và kiểm tra quy tắc phân ca hiện có. Migration 0073 bổ sung dấu phân loại ca phát sinh. Ruff, TypeScript và ESLint đạt. Sau recovery ERR-004, pytest test_extra_shifts.py và test_shift_edit.py đạt 2 tests trên PostgreSQL local. GitHub Actions 47994705236 đạt cả ba nhóm kiểm tra. VPS cursor eb79d93, service success lúc 12:40:17 giờ Việt Nam, HTTPS /api/health trả ok. Edge fixture trên khub.io.vn đạt ở 1440px và 360px với dữ liệu giả lập, kiểm tra tìm và thêm hai người rồi dùng dấu + cùng khung giờ để thêm người thứ ba. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thêm-ca-phát-sinh-từ-lịch-làm-việc--08122026).
 
 ## Bộ chọn ngôn ngữ tài khoản —30/11/2026
+
+- Bản kế tiếp eb79d93 cũng đạt kiểm chứng Edge public 1440/360px sau khi VPS chuyển phiên bản lúc 12:40:17; HTTPS health OK.
 
 ## Thu gọn phần dưới bảng Lịch làm việc — 08/12/2026
 
@@ -2081,8 +2127,17 @@ Commit bbcbdef: bỏ dòng ghi chú dự án trong footer công khai, thay liên
 - Edge fixture pass copy/paste, lỗi thiếu BSSID, điền đủ và không PUT trước khi bấm Lưu. Lệnh sinh ra được chạy trên Windows hiện tại với ghi clipboard bị thay bằng xuất nội bộ để kiểm parser; qua đọc mạng và loại MAC rỗng. Không lưu SSID/BSSID thật vào nhật ký hoặc thay đổi chi nhánh thật. Chưa push/deploy.
 - VPS đã cập nhật bbcbdef lúc 22:42:27, release success và API health ok. Edge kiểm tra trực tiếp bằng `node .run/verify-landing-floating.mjs --live` exit 0 tại 390 và 1440px. Ảnh `.run/landing-floating-live-390.png` và `.run/landing-floating-live-1440.png`.
 
+## Viền focus sidebar — 08/12/2026
+
+Sidebar dùng viền xanh khi điều hướng bằng bàn phím, đặt viền vào trong mục để tránh cấn mép. Edge 1440px với API giả lập xác nhận bấm chuột mục Lương không có outline, Tab và Shift+Tab hiện focus xanh, Enter đóng được nhóm và accordion Nhân viên/Tuyển dụng vẫn hoạt động. Prettier và kiểm tra khoảng trắng theo phạm vi đạt. Bản sửa ở workspace.
+
+## Bộ lọc mở rộng bảng lương chi nhánh — 08/12/2026
+
+Trang /payroll của owner dùng tên “Bảng lương theo chi nhánh” ở header, bỏ tiêu đề lặp. Nút ba chấm mở ô lọc nổi; Escape trả focus, bấm ngoài đóng, Lọc và Đặt lại dùng hợp đồng sẵn có. Edge fixture .run/verify-payroll-filter.mjs ở 1440/360px đạt: tiêu đề hiển thị, ô nằm trong viewport, lọc trạng thái và reset đúng tham số. Ảnh .run/payroll-filter-360.png và .run/payroll-filter-1440.png. ESLint scoped, Prettier và diff check đạt. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bộ-lọc-bảng-lương--08122026). Bản sửa ở workspace.
+
 ## Bộ chọn ngày giờ dùng chung — 08/12/2026
 
 Các màn hình dùng chung khung, biểu tượng và bảng bật lên cho ngày, tuần, tháng, giờ và ngày kèm giờ. Tuần vẫn chỉ chọn trong kỳ đã tạo. Giờ dùng định dạng 24 giờ. Giữ nguyên các giá trị ISO và tên trường khi gửi form; Hôm nay tính theo Asia/Ho_Chi_Minh. Edge fixture 1440/360px đạt chọn tuần, ngày có giới hạn, giờ, ngày kèm giờ, Escape và dữ liệu gửi form. TypeScript đạt. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bộ-chọn-ngày-giờ-dùng-chung--08122026).
 
-Vitest đạt 25/25. ESLint không có lỗi, còn 3 cảnh báo Fast Refresh có sẵn.
+Bổ sung tuần chấm công và ngày trong hồ sơ vào cùng bộ chọn (84012c7). Edge 1440/360px đạt đổi năm sinh, đổi tuần chấm công, chọn tháng và Escape trong hộp thoại. Đã push qua nhánh phát hành, đang chờ xác nhận cursor VPS.
+VPS đã phát hành 3ad3c5b chứa cả fe226ff và 84012c7, CI 48030173313 success, health công khai 200/ok. Edge trên /schedule với fixture 1440/360px đạt đổi tuần và chọn giờ ca phát sinh (17:45), không phát sinh ghi dữ liệu. Bằng chứng: .run/calendar-vps/schedule-1440.png và schedule-360.png.

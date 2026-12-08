@@ -1,6 +1,7 @@
 """Calendar views are projections; manual additions always remain pending review."""
 
 import base64
+from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
@@ -27,6 +28,98 @@ def bounds(day):
     return datetime.combine(day, time.min, HCM), datetime.combine(
         day + timedelta(days=7), time.min, HCM
     )
+
+
+def scheduled_cells(db, branch_id, employee_ids, start, end, records):
+    assignments = db.execute(
+        select(m.ActiveAssignment, m.Assignment.shift_id)
+        .join(m.Assignment, m.Assignment.id == m.ActiveAssignment.assignment_id)
+        .where(
+            m.ActiveAssignment.branch_id == branch_id,
+            m.ActiveAssignment.employee_id.in_(employee_ids),
+            m.ActiveAssignment.start_at < end,
+            m.ActiveAssignment.end_at > start,
+        )
+        .order_by(m.ActiveAssignment.start_at, m.ActiveAssignment.assignment_id)
+    ).all()
+    sessions = defaultdict(list)
+    for session, shift_id in db.execute(
+        select(m.AttendanceSession, m.Assignment.shift_id)
+        .join(m.Assignment, m.Assignment.id == m.AttendanceSession.assignment_id)
+        .where(
+            m.AttendanceSession.branch_id == branch_id,
+            m.AttendanceSession.employee_id.in_(employee_ids),
+            m.Assignment.shift_id.in_({shift_id for _, shift_id in assignments}),
+        )
+        .order_by(m.AttendanceSession.start_at.desc(), m.AttendanceSession.id)
+    ):
+        sessions[session.employee_id, shift_id].append(session)
+    approved_leave = defaultdict(list)
+    for leave in db.scalars(
+        select(m.LeaveRequest).where(
+            m.LeaveRequest.branch_id == branch_id,
+            m.LeaveRequest.employee_id.in_(employee_ids),
+            m.LeaveRequest.status == "approved",
+            m.LeaveRequest.start_at < end,
+            m.LeaveRequest.end_at > start,
+        )
+    ):
+        approved_leave[leave.employee_id].append(leave)
+    corrections = {record.id: record for record in records}
+    manual = defaultdict(list)
+    for record in records:
+        if record.details.get("shift_id") and record.status in ("approved", "pending"):
+            manual[record.employee_id, record.details["shift_id"]].append(record)
+    now = m.now()
+    grouped = defaultdict(list)
+    for assignment, shift_id in assignments:
+        key = (assignment.employee_id, shift_id)
+        session = next(iter(sessions[key]), None)
+        session_fix = corrections.get(session.correction_id) if session else None
+        fixes = [*manual[key]]
+        if session_fix and session_fix.status in ("pending", "approved"):
+            fixes.append(session_fix)
+        fix = max(
+            fixes,
+            key=lambda row: (row.status == "approved", row.created_at, row.id),
+            default=None,
+        )
+        if fix and fix.status == "pending":
+            status = "pending"
+        elif fix and fix.status == "approved":
+            status = (
+                "off-time"
+                if fix.start_at > assignment.start_at or fix.end_at < assignment.end_at
+                else "on-time"
+            )
+        elif session and session.status == "abandoned":
+            status = "missed"
+        elif session:
+            status = (
+                "off-time"
+                if session.start_at > assignment.start_at
+                or (session.end_at and session.end_at < assignment.end_at)
+                else "checked-in"
+            )
+        elif any(
+            leave.start_at <= assignment.start_at and leave.end_at >= assignment.end_at
+            for leave in approved_leave[assignment.employee_id]
+        ):
+            status = "leave"
+        elif now >= assignment.end_at:
+            status = "missed"
+        else:
+            status = "not-due" if now < assignment.start_at else "awaiting"
+        grouped[assignment.employee_id].append(
+            {
+                "id": assignment.assignment_id,
+                "start_at": assignment.start_at,
+                "end_at": assignment.end_at,
+                "status": status,
+                "record_id": fix.id if fix else None,
+            }
+        )
+    return grouped
 
 
 def calendar_data(db, user, week, q="", department_id="", page=1, page_size=20):
@@ -58,6 +151,7 @@ def calendar_data(db, user, week, q="", department_id="", page=1, page_size=20):
             m.WorkCorrection.end_at > start,
         )
     ).all()
+    planned = scheduled_cells(db, user.branch_id, ids, start, end, records)
     approved = db.scalars(
         select(m.ApprovedWork).where(
             m.ApprovedWork.branch_id == user.branch_id,
@@ -98,6 +192,11 @@ def calendar_data(db, user, week, q="", department_id="", page=1, page_size=20):
                     "day": day.isoformat(),
                     "seconds": grouped.get((emp.id, day.isoformat()), 0),
                     "records": cells,
+                    "shifts": [
+                        cell
+                        for cell in planned[emp.id]
+                        if cell["start_at"] < de and cell["end_at"] > ds
+                    ],
                 }
             )
         items.append(

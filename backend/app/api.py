@@ -807,10 +807,14 @@ def template_dict(x):
     }
 
 
-def template_skills(db, user, data):
-    for req in data.requirements:
+def check_requirement_references(db, branch_id, requirements):
+    for req in requirements:
         for sid in req.skills:
-            svc.scoped(db, m.Skill, sid, user.branch_id)
+            svc.scoped(db, m.Skill, sid, branch_id)
+        if req.position_id:
+            position = svc.scoped(db, m.CatalogEntry, req.position_id, branch_id)
+            if position.kind != "position":
+                raise HTTPException(422, "Danh mục đã chọn không phải chức vụ.")
 
 
 @router.get("/shift-templates")
@@ -834,7 +838,7 @@ def templates(user=Depends(manager), db=Depends(get_db)):
 def template_create(data: s.TemplateCreate, user=Depends(manager), db=Depends(get_db)):
     branch = svc.lock_branch(db, user)
     branch.revision += 1
-    template_skills(db, user, data)
+    check_requirement_references(db, branch.id, data.requirements)
     item = m.ShiftTemplate(branch_id=user.branch_id, **data.model_dump())
     db.add(item)
     db.flush()
@@ -850,7 +854,7 @@ def template_update(
     branch.revision += 1
     item = svc.scoped(db, m.ShiftTemplate, tid, user.branch_id)
     svc.expected(item.version, data.version)
-    template_skills(db, user, data)
+    check_requirement_references(db, branch.id, data.requirements)
     for key, value in data.model_dump(exclude={"version"}).items():
         setattr(item, key, value)
     item.version += 1
@@ -892,9 +896,7 @@ def shift_create(
             409,
             "Tuần đã công bố. Hãy tạo tuần khác; không thêm ca vào lịch đã công bố.",
         )
-    for r in data.requirements:
-        for sid in r.skills:
-            svc.scoped(db, m.Skill, sid, user.branch_id)
+    check_requirement_references(db, branch.id, data.requirements)
     shift = m.Shift(
         period_id=pid, label=data.label, start_at=data.start_at, end_at=data.end_at
     )
@@ -1014,9 +1016,7 @@ def shift_update(
         or minutes(data.start_at, data.end_at) > 1440
     ):
         raise HTTPException(422, "Ca phải bắt đầu trong tuần và không dài quá 24 giờ.")
-    for req in data.requirements:
-        for skill_id in req.skills:
-            svc.scoped(db, m.Skill, skill_id, branch.id)
+    check_requirement_references(db, branch.id, data.requirements)
     db.execute(delete(m.Requirement).where(m.Requirement.shift_id == sid))
     shift.label, shift.start_at, shift.end_at = data.label, data.start_at, data.end_at
     shift.version += 1
@@ -1842,9 +1842,8 @@ def job_create(
         if running >= 3:
             raise HTTPException(429, "Đang có nhiều tác vụ tối ưu. Vui lòng chờ.")
         snap = svc.snapshot(db, db.get(m.Period, schedule.period_id), branch, schedule)
-        snap["locked"] = [
-            a for a in svc.schedule_assignments(db, schedule) if a["locked"]
-        ]
+        snap["current_assignments"] = svc.schedule_assignments(db, schedule)
+        snap["locked"] = [a for a in snap["current_assignments"] if a["locked"]]
         snap["diagnostic"] = data.diagnostic
         job = m.Job(
             branch_id=branch.id,

@@ -176,7 +176,13 @@ def shift_dict(db, shift):
         "end_at": shift.end_at.isoformat(),
         "version": shift.version,
         "requirements": [
-            {"id": r.id, "label": r.label, "headcount": r.headcount, "skills": r.skills}
+            {
+                "id": r.id,
+                "label": r.label,
+                "headcount": r.headcount,
+                "skills": r.skills,
+                **({"position_id": r.position_id} if r.position_id else {}),
+            }
             for r in reqs
         ],
     }
@@ -238,6 +244,8 @@ def snapshot(db, period, branch, schedule=None):
     return {
         "branch_id": branch.id,
         "period_id": period.id,
+        "period_start_at": period.start_at.isoformat(),
+        "period_end_at": period.end_at.isoformat(),
         "input_revision": branch.revision,
         "rest_minutes": branch.rest_minutes,
         "daily_minutes": branch.daily_minutes,
@@ -245,6 +253,7 @@ def snapshot(db, period, branch, schedule=None):
             {
                 "id": e.id,
                 "active": e.active,
+                "position_id": e.position_id,
                 "weekly_minutes": e.weekly_minutes,
                 "target_minutes": e.target_minutes,
                 "skills": {

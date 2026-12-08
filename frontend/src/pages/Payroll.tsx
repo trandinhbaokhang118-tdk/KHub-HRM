@@ -2,7 +2,7 @@ import { CalendarField } from "../CalendarField";
 import { BranchFilter } from "../BranchFilter";
 import "./payroll-table.css";
 import { MoreHorizontal, RotateCcw, RefreshCw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { PayrollActions } from "./PayrollActions";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -100,6 +100,17 @@ export function PayrollPage({
   const [filterStatus, setFilterStatus] = useState("all");
   const [filters, setFilters] = useState({ name: "", status: "all" });
   const [advanced, setAdvanced] = useState(false);
+  const advancedId = useId();
+  const advancedFilter = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!advanced) return;
+    function dismiss(event: PointerEvent) {
+      if (!advancedFilter.current?.contains(event.target as Node))
+        setAdvanced(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [advanced]);
   const [upgrade, setUpgrade] = useState(false);
   const access = useQuery({
     queryKey: ["payroll-access"],
@@ -183,19 +194,15 @@ export function PayrollPage({
     });
   return (
     <>
-      <div className="payroll-page-heading">
-        <PageHeading
-          eyebrow=""
-          title={
-            outstanding
-              ? "Lương còn phải trả"
-              : me.role === "owner"
-                ? "Bảng lương theo chi nhánh"
-                : "Phiếu lương của tôi"
-          }
-          description=""
-        />
-      </div>
+      {(outstanding || me.role !== "owner") && (
+        <div className="payroll-page-heading">
+          <PageHeading
+            eyebrow=""
+            title={outstanding ? "Lương còn phải trả" : "Phiếu lương của tôi"}
+            description=""
+          />
+        </div>
+      )}
       {me.role === "owner" && access.error && (
         <ErrorBox error={access.error} retry={() => access.refetch()} />
       )}
@@ -226,6 +233,11 @@ export function PayrollPage({
       </Modal>
       <section
         className={`payroll-workbench ${!outstanding ? "payroll-branch" : ""}`}
+        aria-label={
+          !outstanding && me.role === "owner"
+            ? "Bảng lương theo chi nhánh"
+            : undefined
+        }
       >
         <div className="payroll-toolbar">
           <div className="payroll-filters">
@@ -256,18 +268,48 @@ export function PayrollPage({
               </Field>
             )}
             {!outstanding && (
-              <Button
-                variant="secondary"
-                aria-label="Bộ lọc mở rộng"
-                onClick={() => setAdvanced(!advanced)}
+              <div
+                className="payroll-advanced-filter"
+                ref={advancedFilter}
+                onKeyDown={(event) => {
+                  if (!advanced || event.key !== "Escape") return;
+                  event.stopPropagation();
+                  setAdvanced(false);
+                  event.currentTarget.querySelector("button")?.focus();
+                }}
               >
-                <MoreHorizontal size={18} />
-                {filterStatus !== "all" && <span>1</span>}
-              </Button>
+                <Button
+                  variant="secondary"
+                  aria-label="Bộ lọc mở rộng"
+                  aria-expanded={advanced}
+                  aria-controls={advancedId}
+                  onClick={() => setAdvanced(!advanced)}
+                >
+                  <MoreHorizontal size={18} />
+                  {filterStatus !== "all" && <span>1</span>}
+                </Button>
+                <div
+                  id={advancedId}
+                  className="payroll-extra"
+                  hidden={!advanced}
+                >
+                  <Field label="Trạng thái phiếu">
+                    <select
+                      value={filterStatus}
+                      onChange={(e) => setFilterStatus(e.target.value)}
+                    >
+                      <option value="all">Tất cả trạng thái</option>
+                      <option value="draft">Bản nháp</option>
+                      <option value="approved">Đã chốt</option>
+                    </select>
+                  </Field>
+                </div>
+              </div>
             )}
             {!outstanding && (
               <Button
                 onClick={() => {
+                  setAdvanced(false);
                   setFilters({ name: filterName, status: filterStatus });
                   setPage(1);
                 }}
@@ -279,6 +321,7 @@ export function PayrollPage({
               variant="secondary"
               aria-label="Đặt lại bộ lọc"
               onClick={() => {
+                setAdvanced(false);
                 setFilterName("");
                 setFilterStatus("all");
                 setFilters({ name: "", status: "all" });
@@ -320,20 +363,6 @@ export function PayrollPage({
             </div>
           )}
         </div>
-        {advanced && (
-          <div className="payroll-extra">
-            <Field label="Trạng thái phiếu">
-              <select
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-              >
-                <option value="all">Tất cả trạng thái</option>
-                <option value="draft">Bản nháp</option>
-                <option value="approved">Đã chốt</option>
-              </select>
-            </Field>
-          </div>
-        )}
         {list.isLoading ? (
           <Loading variant="table" label="Đang tải các kỳ lương…" />
         ) : list.error ? (

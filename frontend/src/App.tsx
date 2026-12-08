@@ -1125,7 +1125,9 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
               >
                 <Menu />
               </button>
-              <span className="breadcrumb">
+              <span
+                className={`breadcrumb${location.pathname === "/payroll" && me.role === "owner" ? " payroll-branch-title" : ""}`}
+              >
                 <strong>
                   {(location.pathname.startsWith("/branches/") &&
                   location.pathname.endsWith("/subscription")
@@ -1143,6 +1145,10 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                         "/internal/bulletins": "Tin tức",
                         "/internal/announcements": "Thông báo",
                         "/internal/messages": "Thông điệp",
+                        "/payroll":
+                          me.role === "owner"
+                            ? "Bảng lương theo chi nhánh"
+                            : "Lương của tôi",
                         "/payroll/company": "Bảng lương theo công ty",
                         "/payroll/outstanding": "Lương còn phải trả",
                         "/payroll/credits": "Phiếu cộng tiền",

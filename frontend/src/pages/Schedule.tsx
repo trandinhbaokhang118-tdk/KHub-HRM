@@ -42,6 +42,7 @@ import {
   PageHeading,
 } from "../components";
 import { date, clock, hours, toISO, dayKey, localInput } from "../time";
+import "../schedule-optimizer.css";
 
 export function ShiftsPage() {
   const { period, me, refresh } = useWorkspace();
@@ -79,7 +80,23 @@ export function ShiftsPage() {
     queryKey: ["skills"],
     queryFn: () => api<Skill[]>("/skills"),
   });
-  const [reqs, setReqs] = useState([
+  const positions = useQuery({
+    queryKey: ["schedule-positions", me.branch.id],
+    queryFn: async () => {
+      const items: { id: string; name: string }[] = [];
+      for (let page = 1; ; page++) {
+        const result = await api<{ items: typeof items; total: number }>(
+          `/catalog?kind=position&page_size=100&page=${page}`,
+        );
+        items.push(...result.items);
+        if (items.length >= result.total || !result.items.length) return items;
+      }
+    },
+    enabled: add && hasPermission(me, "catalog.read"),
+  });
+  const [reqs, setReqs] = useState<
+    (Omit<Requirement, "id"> & { key: number })[]
+  >([
     {
       key: 0,
       label: "Phục vụ",
@@ -319,10 +336,11 @@ export function ShiftsPage() {
                             start_minute: minuteOf(clock(s.start_at)),
                             end_minute: minuteOf(clock(s.end_at)),
                             requirements: s.requirements.map(
-                              ({ label, headcount, skills }) => ({
+                              ({ label, headcount, skills, position_id }) => ({
                                 label,
                                 headcount,
                                 skills,
+                                position_id,
                               }),
                             ),
                           })
@@ -341,6 +359,7 @@ export function ShiftsPage() {
                               label: r.label,
                               headcount: r.headcount,
                               skills: r.skills,
+                              position_id: r.position_id,
                             })),
                           );
                           setAdd(true);
@@ -502,11 +521,14 @@ export function ShiftsPage() {
                 label: f.get("label"),
                 start_at: toISO(String(f.get("start"))),
                 end_at: toISO(String(f.get("end"))),
-                requirements: reqs.map(({ label, headcount, skills }) => ({
-                  label,
-                  headcount,
-                  skills,
-                })),
+                requirements: reqs.map(
+                  ({ label, headcount, skills, position_id }) => ({
+                    label,
+                    headcount,
+                    skills,
+                    position_id,
+                  }),
+                ),
               },
             );
             await refresh();
@@ -597,6 +619,37 @@ export function ShiftsPage() {
                     />
                   </Field>
                 </div>
+                <Field label="Chức vụ bắt buộc">
+                  <select
+                    value={r.position_id ?? ""}
+                    disabled={positions.isPending || positions.isError}
+                    onChange={(event) =>
+                      setReqs(
+                        reqs.map((item) =>
+                          item.key === r.key
+                            ? {
+                                ...item,
+                                position_id: event.target.value || null,
+                              }
+                            : item,
+                        ),
+                      )
+                    }
+                  >
+                    <option value="">Mọi chức vụ</option>
+                    {positions.data?.map((position) => (
+                      <option key={position.id} value={position.id}>
+                        {position.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                {positions.isError && (
+                  <ErrorBox
+                    error={positions.error}
+                    retry={() => positions.refetch()}
+                  />
+                )}
                 <small>Kỹ năng bắt buộc cho mỗi người ở vị trí này</small>
                 <div className="skill-tags">
                   {skills.data?.map((s) => (
@@ -1373,8 +1426,9 @@ function ScheduleContent({
       <Modal
         open={optimizing}
         onClose={() => setOptimizing(false)}
-        title="Tối ưu nhịp làm việc"
-        description="OR-Tools kiểm tra ràng buộc cứng, cân bằng tải chuẩn hóa và ưu tiên ca mong muốn."
+        title="Tối ưu lịch"
+        description={null}
+        className="schedule-optimize-modal"
       >
         <Form
           label="Tìm phương án"
@@ -1384,7 +1438,7 @@ function ScheduleContent({
               "POST",
               {
                 version: current!.version,
-                diagnostic: f.get("diagnostic") === "on",
+                diagnostic: f.get("require_full") !== "on",
               },
             );
             setJobId(r.id);
@@ -1392,21 +1446,26 @@ function ScheduleContent({
             setOptimizing(false);
           }}
         >
-          <label className="checkbox">
-            <input type="checkbox" name="diagnostic" /> Cho phép bản nháp thiếu
-            người để chẩn đoán
+          <div className="schedule-optimize-facts">
+            <span>{shifts.data?.length ?? 0} ca</span>
+            <span>{missing} vị trí thiếu</span>
+            <span>
+              {employees.data?.items.filter((employee) => employee.active)
+                .length ?? 0}{" "}
+              nhân viên
+            </span>
+          </div>
+          <label className="checkbox schedule-optimize-option">
+            <input type="checkbox" name="require_full" /> Chỉ nhận lịch đủ người
           </label>
-          <p className="muted">
-            Giới hạn tìm kiếm 10 giây. Không tự công bố. Phân công khóa được giữ
-            cố định.
-          </p>
         </Form>
       </Modal>
       <Modal
         open={preview}
         onClose={() => setPreview(false)}
-        title="Phương án từ OR-Tools"
-        description="Xem kết quả trước khi áp dụng vào bản nháp."
+        title="Phương án xếp lịch"
+        description={null}
+        className="schedule-optimize-modal"
         wide
       >
         {job.error ? (
@@ -1418,20 +1477,21 @@ function ScheduleContent({
           job.data && (
             <>
               <Badge tone={job.data.status === "stale" ? "amber" : "green"}>
-                {job.data.status} · {job.data.result?.solver_status}
+                {job.data.status === "stale"
+                  ? "Dữ liệu đã đổi"
+                  : job.data.result?.solver_status === "OPTIMAL"
+                    ? "Tối ưu"
+                    : job.data.result?.solver_status === "FEASIBLE"
+                      ? "Hợp lệ"
+                      : "Chưa có phương án"}
               </Badge>
-              <p>
-                {job.data.result?.solver_status === "OPTIMAL"
-                  ? "Tìm được nghiệm tối ưu theo mô hình hiện tại."
-                  : job.data.result?.solver_status === "FEASIBLE"
-                    ? "Tìm được lịch hợp lệ, chưa chứng minh tối ưu."
-                    : job.data.result?.solver_status === "UNKNOWN"
-                      ? "Chưa tìm được nghiệm trong giới hạn. Không có nghĩa dữ liệu vô nghiệm."
-                      : "Xem dữ liệu và điều kiện trước khi chạy lại."}
-              </p>
               <div className="preview-metrics">
                 <div>
-                  <strong>{job.data.result?.assignments?.length || 0}</strong>
+                  <strong>
+                    {job.data.result?.validation
+                      ? job.data.result.assignments.length
+                      : "—"}
+                  </strong>
                   <span>Phân công đề xuất</span>
                 </div>
                 <div>
@@ -1439,13 +1499,15 @@ function ScheduleContent({
                     {job.data.result?.validation?.shortage.reduce(
                       (n, r) => n + r.missing,
                       0,
-                    ) || 0}
+                    ) ?? "—"}
                   </strong>
                   <span>Vị trí còn thiếu</span>
                 </div>
                 <div>
                   <strong>
-                    {job.data.result?.seconds?.toFixed(2) || "—"}s
+                    {job.data.result?.seconds == null
+                      ? "—"
+                      : `${job.data.result.seconds.toFixed(2)}s`}
                   </strong>
                   <span>Thời gian tìm kiếm</span>
                 </div>
@@ -1459,26 +1521,11 @@ function ScheduleContent({
                   }
                 />
               )}
-              <div className="preview-list">
-                {job.data.result?.assignments?.map((a, i) => (
-                  <div key={i}>
-                    <span>
-                      {
-                        employees.data?.items.find(
-                          (e) => e.id === a.employee_id,
-                        )?.name
-                      }
-                    </span>
-                    <small>
-                      {shifts.data?.find((s) => s.id === a.shift_id)?.label} ·{" "}
-                      {date(
-                        shifts.data?.find((s) => s.id === a.shift_id)
-                          ?.start_at || period.start_at,
-                      )}
-                    </small>
-                  </div>
-                ))}
-              </div>
+              <OptimizationReview
+                result={job.data.result}
+                employees={employees.data?.items ?? []}
+                shifts={shifts.data ?? []}
+              />
               {job.data.result?.message && <p>{job.data.result.message}</p>}
               <Form
                 label="Áp dụng vào bản nháp"
@@ -1509,6 +1556,164 @@ function ScheduleContent({
           )
         )}
       </Modal>
+    </div>
+  );
+}
+
+function OptimizationReview({
+  result,
+  employees,
+  shifts,
+}: {
+  result: Job["result"];
+  employees: Employee[];
+  shifts: Shift[];
+}) {
+  if (!result) return null;
+  const employeeNames = new Map(
+    employees.map((employee) => [employee.id, employee.name]),
+  );
+  const shiftById = new Map(shifts.map((shift) => [shift.id, shift]));
+  const shiftName = (id: string) => {
+    const shift = shiftById.get(id);
+    return shift
+      ? `${shift.label} · ${date(shift.start_at)} · ${clock(shift.start_at)}–${clock(shift.end_at)}`
+      : "Ca làm";
+  };
+  return (
+    <div className="schedule-optimize-review">
+      {!!(
+        result.current_shortage?.length || result.validation?.shortage.length
+      ) && (
+        <details open>
+          <summary>Ca thiếu người</summary>
+          {[
+            { label: "Bản nháp", rows: result.current_shortage },
+            { label: "Phương án", rows: result.validation?.shortage },
+          ].map(
+            ({ label, rows }) =>
+              rows && (
+                <section key={label}>
+                  <strong>{label}</strong>
+                  {rows.length ? (
+                    <ul>
+                      {rows.map((row) => (
+                        <li key={row.requirement_id}>
+                          {shiftName(row.shift_id)} · {row.label} · Thiếu{" "}
+                          {row.missing}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>Đủ người</p>
+                  )}
+                </section>
+              ),
+          )}
+        </details>
+      )}
+      {!!result.employee_hours?.length && (
+        <details open>
+          <summary>Giờ nhân viên</summary>
+          <div
+            className="schedule-optimize-table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Đối chiếu giờ nhân viên"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th>Nhân viên</th>
+                  <th>Mục tiêu</th>
+                  <th>Đăng ký rảnh</th>
+                  <th>Bản nháp</th>
+                  <th>Đề xuất</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...result.employee_hours]
+                  .sort(
+                    (left, right) =>
+                      Math.max(
+                        0,
+                        right.target_minutes - right.current_minutes,
+                      ) -
+                      Math.max(0, left.target_minutes - left.current_minutes),
+                  )
+                  .map((row) => {
+                    const missingRegistration = Math.max(
+                      0,
+                      row.target_minutes - row.registered_minutes,
+                    );
+                    const missingAssignment = Math.max(
+                      0,
+                      row.target_minutes - row.current_minutes,
+                    );
+                    const remaining =
+                      row.proposed_minutes === null
+                        ? null
+                        : Math.max(
+                            0,
+                            row.target_minutes - row.proposed_minutes,
+                          );
+                    return (
+                      <tr key={row.employee_id}>
+                        <th scope="row">
+                          {employeeNames.get(row.employee_id) || "Nhân viên"}
+                        </th>
+                        <td data-label="Mục tiêu">
+                          {hours(row.target_minutes)}h
+                        </td>
+                        <td data-label="Đăng ký rảnh">
+                          {hours(row.registered_minutes)}h{" "}
+                          <small>
+                            {missingRegistration
+                              ? `Thiếu ${hours(missingRegistration)}h`
+                              : "Đủ"}
+                          </small>
+                        </td>
+                        <td data-label="Bản nháp">
+                          {hours(row.current_minutes)}h{" "}
+                          <small>
+                            {missingAssignment
+                              ? `Ưu tiên · thiếu ${hours(missingAssignment)}h`
+                              : "Cân nhắc"}
+                          </small>
+                        </td>
+                        <td data-label="Đề xuất">
+                          {row.proposed_minutes === null
+                            ? "—"
+                            : `${hours(row.proposed_minutes)}h`}{" "}
+                          {remaining ? (
+                            <small>Còn thiếu {hours(remaining)}h</small>
+                          ) : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+      {!!result.assignments?.length && (
+        <details>
+          <summary>Phân công đề xuất</summary>
+          <div className="preview-list">
+            {result.assignments.map((assignment) => (
+              <div
+                key={`${assignment.employee_id}:${assignment.requirement_id}`}
+              >
+                <span>
+                  {employeeNames.get(assignment.employee_id) || "Nhân viên"}
+                </span>
+                <small>{shiftName(assignment.shift_id)}</small>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
     </div>
   );
 }

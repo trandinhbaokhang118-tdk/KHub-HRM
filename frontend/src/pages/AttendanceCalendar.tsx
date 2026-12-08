@@ -5,8 +5,10 @@ import {
   BarChart3,
   CalendarDays,
   ChevronDown,
+  AlarmClockPlus,
   FileSpreadsheet,
   Plus,
+  UserPen,
 } from "lucide-react";
 import { api, setActiveBranch } from "../api";
 import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
@@ -29,14 +31,48 @@ type RecordItem = {
   name: string;
   employee_id: string;
   has_image: boolean;
+  source?: "device_session" | "manual_exception";
+  overtime?: unknown;
   flags: { forgot_in: boolean; forgot_out: boolean };
+};
+function RecordIcons({ record }: { record: RecordItem }) {
+  return (
+    <>
+      {record.source === "manual_exception" && (
+        <UserPen size={14} aria-label="Đã chỉnh sửa" />
+      )}
+      {!!record.overtime && <AlarmClockPlus size={14} aria-label="Tăng ca" />}
+    </>
+  );
+}
+const attendanceLabels = {
+  "on-time": "Đúng giờ",
+  "off-time": "Không đúng giờ",
+  missed: "Quên chấm công",
+  "not-due": "Chưa đến giờ",
+  pending: "Chờ duyệt",
+  leave: "Đã xin nghỉ",
+  awaiting: "Chưa check-in",
+  "checked-in": "Đã check-in",
+} as const;
+type ScheduledCell = {
+  id: string;
+  start_at: string;
+  end_at: string;
+  status: keyof typeof attendanceLabels;
+  record_id: string | null;
 };
 type EmployeeWeek = {
   id: string;
   name: string;
   code: string;
   seconds: number;
-  days: { day: string; seconds: number; records: RecordItem[] }[];
+  days: {
+    day: string;
+    seconds: number;
+    records: RecordItem[];
+    shifts?: ScheduledCell[];
+  }[];
 };
 type Calendar = { items: EmployeeWeek[]; total: number; week: string };
 function hours(seconds: number) {
@@ -191,22 +227,45 @@ export function AttendanceCalendar() {
             <FileSpreadsheet size={18} />
           </Button>
         </form>
-        <div className="weekly-legend">
+        <div
+          className="weekly-legend"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setLegend(false);
+          }}
+        >
           <Button
             variant="secondary"
             onClick={() => setLegend(!legend)}
             aria-expanded={legend}
           >
-            <span className="legend-dots">●●●</span> Chú thích{" "}
-            <ChevronDown size={15} />
+            <span className="legend-dots" aria-hidden="true">
+              {["on-time", "off-time", "missed", "leave"].map((status) => (
+                <i key={status} className={`work-${status}`} />
+              ))}
+            </span>
+            Chú thích <ChevronDown size={15} />
           </Button>
           {legend && (
             <div>
               <strong>TRẠNG THÁI</strong>
-              <p className="work-approved">Đã duyệt</p>
-              <p className="work-pending">Chờ duyệt</p>
-              <p className="work-rejected">Từ chối / đã hủy</p>
-              <p>Ô trống: chưa có dữ liệu công</p>
+              <ul className="weekly-legend-states">
+                {Object.entries(attendanceLabels)
+                  .slice(0, 6)
+                  .map(([status, label]) => (
+                    <li className={`work-${status}`} key={status}>
+                      {label}
+                    </li>
+                  ))}
+              </ul>
+              <strong>BIỂU TƯỢNG</strong>
+              <ul className="weekly-legend-icons">
+                <li>
+                  <UserPen size={17} aria-hidden="true" /> Đã chỉnh sửa
+                </li>
+                <li>
+                  <AlarmClockPlus size={17} aria-hidden="true" /> Tăng ca
+                </li>
+              </ul>
               <small>
                 Chỉ giờ thực đã duyệt được cộng tổng. Dấu quên vào/ra cần xem
                 xét, không tự trừ lương.
@@ -248,18 +307,61 @@ export function AttendanceCalendar() {
                       {view === "summary" ? (
                         <strong>{hours(day.seconds)}h</strong>
                       ) : (
-                        day.records.map((r) => (
-                          <button
-                            key={r.id}
-                            className={`work-cell work-${r.status}`}
-                            onClick={() => {
-                              setRecord(r);
-                              setPhoto(null);
-                            }}
-                          >
-                            {clock(r.start_at)} - {clock(r.end_at)}
-                          </button>
-                        ))
+                        <>
+                          {day.shifts?.map((shift) => {
+                            const linked = day.records.find(
+                              (item) => item.id === shift.record_id,
+                            );
+                            const label = `${clock(shift.start_at)} - ${clock(shift.end_at)}`;
+                            const status = attendanceLabels[shift.status];
+                            const className = `work-cell work-${shift.status}`;
+                            return linked ? (
+                              <button
+                                key={shift.id}
+                                type="button"
+                                className={className}
+                                title={status}
+                                onClick={() => {
+                                  setRecord(linked);
+                                  setPhoto(null);
+                                }}
+                              >
+                                {label}
+                                <RecordIcons record={linked} />
+                                <span className="sr-only"> · {status}</span>
+                              </button>
+                            ) : (
+                              <span
+                                key={shift.id}
+                                className={className}
+                                title={status}
+                              >
+                                {label}
+                                <span className="sr-only"> · {status}</span>
+                              </span>
+                            );
+                          })}
+                          {day.records
+                            .filter(
+                              (item) =>
+                                !day.shifts?.some(
+                                  (shift) => shift.record_id === item.id,
+                                ),
+                            )
+                            .map((r) => (
+                              <button
+                                key={r.id}
+                                className={`work-cell work-${r.status}`}
+                                onClick={() => {
+                                  setRecord(r);
+                                  setPhoto(null);
+                                }}
+                              >
+                                {clock(r.start_at)} - {clock(r.end_at)}
+                                <RecordIcons record={r} />
+                              </button>
+                            ))}
+                        </>
                       )}
                       <button
                         className="weekly-add-work"

@@ -103,11 +103,11 @@
 }
 .od-cafe-art {
   position: absolute;
-  right: -12px;
-  bottom: 0;
-  width: 48%;
+  right: 8px;
+  bottom: 4px;
+  width: 43%;
   height: auto;
-  opacity: 0.95;
+  pointer-events: none;
 }
 .od-metrics {
   display: grid;
@@ -333,8 +333,7 @@
     width: 78%;
   }
   .od-cafe-art {
-    opacity: 0.35;
-    width: 54%;
+    width: 37%;
   }
   .od-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -358,8 +357,7 @@
     width: 66%;
   }
   .od-cafe-art {
-    opacity: 0.85;
-    width: 48%;
+    width: 43%;
   }
   .od-schedule-panel {
     min-height: 340px;
@@ -387,10 +385,13 @@
     gap: 8px;
   }
   .od-hero-data {
-    width: 80%;
+    width: 100%;
   }
   .od-cafe-art {
-    opacity: 0.4;
+    position: static;
+    display: block;
+    width: min(70%, 210px);
+    margin: 8px 0 0 auto;
   }
   .od-hero {
     min-height: 240px;

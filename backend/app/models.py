@@ -650,6 +650,7 @@ class Shift(Identity, Base):
 
 class Requirement(Identity, Base):
     __tablename__ = "requirements"
+    position_id: Mapped[str | None] = mapped_column(ForeignKey("catalog_entries.id"), index=True)
     shift_id: Mapped[str] = mapped_column(ForeignKey("shifts.id"), index=True)
     label: Mapped[str] = mapped_column(String(80))
     headcount: Mapped[int] = mapped_column(Integer)

@@ -24,72 +24,6 @@ import type { Task } from "../task-types";
 import "./dashboard.css";
 import { WifiAttendanceAction } from "./AttendanceWifi";
 
-function CafeScene() {
-  return (
-    <svg
-      viewBox="0 0 420 260"
-      fill="none"
-      aria-hidden="true"
-      className="od-cafe-art"
-    >
-      <ellipse cx="216" cy="227" rx="170" ry="26" fill="#a0cedf" />
-      <>
-        <path
-          d="M40 210V80a52 52 0 0 1 104 0v130M270 210V80a52 52 0 0 1 104 0v130"
-          fill="#e1f4fa"
-          stroke="#9dd7e9"
-          strokeWidth="6"
-        />
-        <path
-          d="M92 29v181M40 105h104M322 29v181M270 105h104"
-          stroke="#a6dcea"
-          strokeWidth="4"
-        />
-        <path d="M112 0v29m96-29v29m97-29v29" stroke="#8191a5" />
-        <path
-          d="m91 33 21-14 21 14m54 0 21-14 21 14m55 0 21-14 21 14"
-          fill="#68788d"
-        />
-      </>
-
-      <path d="M97 199h236v15H97z" fill="#819bbd" />
-      <path d="M118 214v32m191-32v32" stroke="#778db0" strokeWidth="10" />
-      <>
-        <path d="M181 194v-75q0-24 26-24h20q25 0 25 24v75" fill="#fcfcfd" />
-        <path d="m198 100 19 26 19-26 8 94h-53z" fill="#3d4d69" />
-        <circle cx="218" cy="77" r="20" fill="#f2c4ad" />
-        <path d="M198 74q-3-31 24-22l13 16-14-4-4 14-9-6z" fill="#66546a" />
-        <path
-          d="M188 119 160 145l-34-15m120-10 24 25 35-20"
-          stroke="#f4c9b0"
-          strokeWidth="12"
-          strokeLinecap="round"
-        />
-        <path
-          d="M106 126h42M286 121h47"
-          stroke="#637994"
-          strokeWidth="5"
-          strokeLinecap="round"
-        />
-        <path d="M111 123a16 16 0 0 1 32 0" fill="#b0bdcc" />
-        <path d="M294 118q14-22 31 0" fill="#f3bf77" />
-        <path d="M191 166h57v32h-57z" fill="#ba8e7a" />
-        <path d="M194 205v41m47-41v41" stroke="#46546e" strokeWidth="11" />
-        <path
-          d="M53 222q-17-45-21-68m21 55 14-35m-22 4-20-20"
-          stroke="#69ac9f"
-          strokeWidth="8"
-        />
-        <path
-          d="M369 223q6-42 23-69m-20 43-15-25"
-          stroke="#69ac9f"
-          strokeWidth="8"
-        />
-      </>
-    </svg>
-  );
-}
-
 export function Dashboard() {
   const { me, periods } = useWorkspace();
   const location = useLocation();
@@ -372,7 +306,14 @@ export function Dashboard() {
                 Nhân viên có công đã duyệt
               </p>
             </div>
-            <CafeScene />
+            <img
+              className="od-cafe-art"
+              src="/dashboard/cafe-shift-summary.webp"
+              alt=""
+              width={840}
+              height={630}
+              decoding="async"
+            />
           </section>
           {!!scheduleError && (
             <ErrorBox

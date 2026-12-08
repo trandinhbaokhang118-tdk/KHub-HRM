@@ -55,6 +55,7 @@ export type Period = {
   registration_open: boolean;
 };
 export type Requirement = {
+  position_id?: string | null;
   id: string;
   label: string;
   headcount: number;
@@ -548,6 +549,14 @@ export type Job = {
     seconds: number;
     objective?: number;
     best_bound?: number;
+    current_shortage?: Validation["shortage"];
+    employee_hours?: {
+      employee_id: string;
+      target_minutes: number;
+      registered_minutes: number;
+      current_minutes: number;
+      proposed_minutes: number | null;
+    }[];
     message?: string;
   } | null;
 };

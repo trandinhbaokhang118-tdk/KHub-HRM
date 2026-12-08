@@ -116,6 +116,10 @@
 .sidebar nav a.active::after {
   display: none;
 }
+.sidebar :is(nav a, .nav-group-toggle, .sidebar-bottom > a):focus-visible {
+  outline-color: #0869af;
+  outline-offset: -2px;
+}
 .sidebar > .brand {
   margin-bottom: 20px;
 }

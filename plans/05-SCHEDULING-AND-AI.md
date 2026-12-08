@@ -1,5 +1,10 @@
 # Lập lịch tối ưu và AI gợi ý
 
+## Đối chiếu giờ khi tối ưu lịch
+
+OR-Tools giảm số vị trí thiếu trước, rồi giảm tổng phút dưới mục tiêu tuần. Các phương án ngang nhau được cân bằng theo tỷ lệ giờ so với mục tiêu, sau đó xét nguyện vọng ca. Giờ đăng ký gộp các khoảng rảnh giao nhau trong tuần. Bảng kết quả tách giờ đăng ký, giờ bản nháp và giờ đề xuất. Các vị trí có chức vụ bắt buộc dùng ID danh mục cùng cơ sở, kết hợp với mức kỹ năng. Chế độ mặc định cho xem phương án dù còn thiếu người, có tùy chọn chỉ lấy lịch đủ người.
+
+
 ## Phân biệt ba thành phần
 
 1. Validation service kiểm tra tính hợp lệ và là nguồn quy tắc dùng chung cho gán thủ công, solver output, swap và publish.

@@ -82,6 +82,63 @@ def test_weekly_calendar_target_pending_split_and_scope(fixture):
     )
 
 
+def test_weekly_calendar_marks_each_missed_published_assignment(fixture, monkeypatch):
+    owner = fixture["clients"]["manager"]
+    employees = fixture["employees"]
+    period_path = f"/periods/{fixture['period']}"
+    schedule_path = f"/schedules/{fixture['schedule']}"
+    with SessionLocal.begin() as db:
+        db.get(m.Requirement, fixture["requirements"][0]).headcount = 2
+    for index, employee in enumerate(employees):
+        response = post(
+            owner,
+            f"{schedule_path}/assignments",
+            {
+                "version": index + 1,
+                "employee_id": employee,
+                "requirement_id": fixture["requirements"][int(index == 2)],
+            },
+        )
+        assert response.status_code == 200, response.text
+    url = "/api/v1/attendance-calendar?week=2030-01-07"
+    assert all(not row["days"][0]["shifts"] for row in owner.get(url).json()["items"])
+    revision = owner.get("/api/v1/me").json()["branch"]["revision"]
+    result = post(
+        owner, f"{schedule_path}/publish", {"version": 4, "input_revision": revision}
+    )
+    assert result.status_code == 200, result.text
+    monkeypatch.setattr(m, "now", lambda: datetime(2030, 1, 7, 4, tzinfo=timezone.utc))
+    data = {row["id"]: row for row in owner.get(url).json()["items"]}
+    assert [data[e]["days"][0]["shifts"][0]["status"] for e in employees[:2]] == [
+        "missed",
+        "missed",
+    ]
+    assert data[employees[2]]["days"][1]["shifts"][0]["status"] == "not-due"
+    assert all(row["seconds"] == 0 for row in data.values())
+    own = fixture["clients"]["alice"].get(url).json()["items"]
+    assert [row["id"] for row in own] == [employees[0]]
+    assert post(owner, f"{period_path}/schedules").status_code == 201
+    assert owner.get(url).json()["items"] == list(data.values())
+    with SessionLocal.begin() as db:
+        assignment = db.scalar(
+            select(m.ActiveAssignment).where(
+                m.ActiveAssignment.employee_id == employees[0]
+            )
+        )
+        db.add(
+            m.AttendanceSession(
+                branch_id=fixture["branch"],
+                employee_id=employees[0],
+                user_id=fixture["users"][1],
+                assignment_id=assignment.assignment_id,
+                start_at=assignment.start_at + timedelta(minutes=5),
+            )
+        )
+    updated = {row["id"]: row for row in owner.get(url).json()["items"]}
+    assert updated[employees[0]]["days"][0]["shifts"][0]["status"] == "off-time"
+    assert updated[employees[1]]["days"][0]["shifts"][0]["status"] == "missed"
+
+
 def test_weekly_registration_policy_window_receipt_and_worker(fixture):
     owner = fixture["clients"]["manager"]
     alice = fixture["clients"]["alice"]

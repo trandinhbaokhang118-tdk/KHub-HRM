@@ -50,11 +50,37 @@
   z-index: 5;
   box-shadow: 0 8px 24px #172b4d18;
 }
+.payroll-filters,
+.payroll-advanced-filter {
+  position: relative;
+}
 .payroll-extra {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 6;
+  width: 260px;
   padding: 12px;
-  background: #f4f7f8;
-  max-width: 320px;
+  border: 1px solid #cbd2de;
   border-radius: 8px;
+  background: white;
+  box-shadow: 0 8px 24px #172b4d18;
+}
+.payroll-filters .payroll-extra .field {
+  max-width: none;
+}
+.payroll-filters .payroll-extra select {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 820px) {
+  .payroll-advanced-filter {
+    position: static;
+  }
+  .payroll-extra {
+    right: 8px;
+    max-width: calc(100% - 16px);
+  }
 }
 .payroll-source-note {
   font-size: 12px;
@@ -210,7 +236,7 @@
   color: #171717;
   font-size: 18px;
 }
-.payroll-branch .payroll-filters .field > label {
+.payroll-branch .payroll-filters > .field > label {
   display: none;
 }
 .payroll-branch .payroll-filters input,

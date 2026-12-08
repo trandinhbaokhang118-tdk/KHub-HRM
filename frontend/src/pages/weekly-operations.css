@@ -218,13 +218,44 @@
   text-align: center;
   font-weight: 600;
 }
-.work-approved {
+.work-cell > svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+.work-approved,
+.work-on-time {
+  --legend-dot: #2d913b;
   background: #e3f2e6;
-  color: #2b843b;
+  color: #226d2d;
+}
+.work-off-time {
+  --legend-dot: #ef721b;
+  background: #ffede1;
+  color: #a83f00;
 }
 .work-pending {
   background: #e0f5f8;
-  color: #168fa0;
+  color: #08717d;
+}
+.work-missed {
+  --legend-dot: #dc1919;
+  background: #fbe2e2;
+  color: #bd1717;
+}
+.work-not-due,
+.work-awaiting {
+  background: #eee;
+  color: #414141;
+}
+.work-checked-in {
+  background: #e7f2fb;
+  color: #07558b;
+}
+.work-leave {
+  --legend-dot: #efc200;
+  background: #fdf7dd;
+  color: #845800;
 }
 .work-rejected,
 .work-cancelled {
@@ -235,10 +266,27 @@
   position: relative;
   margin-left: auto;
 }
+.weekly-attendance .weekly-legend > .button.secondary {
+  background: #eef2f6;
+  border-color: #dce5ee;
+  color: #24384c;
+}
+.weekly-attendance
+  .weekly-legend
+  > .button.secondary:is(:hover, [aria-expanded="true"]) {
+  background: #e4edf5;
+  border-color: #cbdbe8;
+  color: #24384c;
+}
 .legend-dots {
-  color: #27a541;
-  letter-spacing: -4px;
-  margin-right: 8px;
+  display: inline-flex;
+  gap: 2px;
+}
+.legend-dots > i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--legend-dot);
 }
 .weekly-legend > div {
   position: absolute;
@@ -252,9 +300,26 @@
   max-width: calc(100vw - 36px);
   z-index: 35;
 }
-.weekly-legend p {
-  padding: 10px;
+.weekly-legend-states,
+.weekly-legend-icons {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 10px 0 16px;
+  padding: 0;
+}
+.weekly-legend-states {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.weekly-legend-states > li {
+  padding: 8px;
   border-radius: 6px;
+  font-weight: 600;
+}
+.weekly-legend-icons > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .weekly-legend strong {
   color: #94a3b8;

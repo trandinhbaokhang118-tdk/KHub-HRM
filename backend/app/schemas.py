@@ -168,6 +168,7 @@ class PeriodUpdate(Schema):
 
 
 class RequirementCreate(Schema):
+    position_id: str | None = Field(default=None, min_length=1, max_length=36)
     label: str = Field(min_length=1, max_length=80)
     headcount: int = Field(ge=1, le=50)
     skills: dict[str, Annotated[int, Field(ge=1, le=5)]] = Field(

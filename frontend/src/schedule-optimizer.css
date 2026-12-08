@@ -1,0 +1,117 @@
+.schedule-optimize-modal:not(.wide) {
+  width: min(440px, calc(100vw - 24px));
+}
+
+.schedule-optimize-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.schedule-optimize-facts span {
+  padding: 5px 10px;
+  background: #e7f4f6;
+  color: #165564;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.schedule-optimize-review {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.schedule-optimize-review details {
+  min-width: 0;
+  border: 1px solid #bad5df;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.schedule-optimize-review summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.schedule-optimize-review section {
+  margin: 8px 0;
+}
+
+.schedule-optimize-review ul {
+  margin: 4px 0;
+  padding-inline-start: 20px;
+}
+
+.schedule-optimize-table-scroll {
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.schedule-optimize-table-scroll table {
+  width: 100%;
+  min-width: 490px;
+}
+
+.schedule-optimize-table-scroll td,
+.schedule-optimize-table-scroll th {
+  padding: 6px 8px;
+  text-align: start;
+}
+
+.schedule-optimize-table-scroll small {
+  display: block;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.schedule-optimize-modal > .form {
+  gap: 12px;
+}
+
+.schedule-optimize-option {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .schedule-optimize-table-scroll table {
+    display: block;
+    min-width: 0;
+  }
+
+  .schedule-optimize-table-scroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .schedule-optimize-table-scroll tbody {
+    display: grid;
+    gap: 8px;
+  }
+
+  .schedule-optimize-table-scroll tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1px solid #bad5df;
+    border-radius: 8px;
+  }
+
+  .schedule-optimize-table-scroll th {
+    grid-column: 1 / -1;
+  }
+
+  .schedule-optimize-table-scroll td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .schedule-optimize-table-scroll small {
+    white-space: normal;
+  }
+}

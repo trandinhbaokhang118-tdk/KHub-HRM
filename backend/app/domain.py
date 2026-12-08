@@ -64,6 +64,8 @@ def eligibility(emp, shift, req):
         reasons.append("Không rảnh toàn bộ ca")
     if any(overlap(leave, shift) for leave in emp.get("leave", [])):
         reasons.append("Đã duyệt nghỉ phép trong ca")
+    if req.get("position_id") and emp.get("position_id") != req["position_id"]:
+        reasons.append("Chưa đúng chức vụ yêu cầu")
     if any(emp["skills"].get(k, 0) < level for k, level in req["skills"].items()):
         reasons.append("Chưa đủ kỹ năng yêu cầu")
     return reasons

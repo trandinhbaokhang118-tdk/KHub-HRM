@@ -1,5 +1,10 @@
 # Thiết kế dữ liệu và API
 
+## So sánh phương án xếp ca
+
+Migration 0075 thêm chức vụ tùy chọn cho nhu cầu ca. Yêu cầu được kiểm tra trong cùng chi nhánh khi ghi ca hoặc mẫu ca. Kết quả tác vụ tối ưu bổ sung current_shortage và employee_hours, gồm phút mục tiêu, đăng ký rảnh, phân công hiện tại và đề xuất. Kết quả cũ có thể thiếu các trường mới.
+
+
 ## Thêm nhân viên vào ca hiện có — 08/12/2026
 
 `POST /schedules/{sid}/additional-assignments` nhận version, requirement_id, employee_ids và Idempotency-Key. Chỉ ghi draft đúng cơ sở dưới branch lock. Số vị trí tăng theo số đã phân công nếu cần và lưu trong schedules.staffing_overrides của revision (migration 0074). Kiểm tra chung áp dụng trước commit; solver và gợi ý đọc cùng nhu cầu. Ca phát sinh mới được thêm trên bản nháp điều chỉnh khi lịch công bố trước đó có snapshot, lịch công bố vẫn dùng cấu trúc ca đã chốt.
