@@ -1,3 +1,7 @@
+## Thanh công cụ và trạng thái kiểm tra lịch — 08/12/2026
+
+Trang lịch thủ công gộp bộ lọc và thao tác vào một thanh; màn hẹp xuống dòng trong cùng khung. Tiêu đề ngày/tên ca đen đậm. Kiểm tra hiển thị Đang kiểm tra và khóa trong lúc API chạy, trả về Kiểm tra khi kết thúc. Lỗi hiển thị tên nhân viên, ca nếu có và vị trí còn thiếu; thành công đổi màu nút và thông báo cho trình đọc màn hình. Edge fixture 1440/1280/360px đạt, gồm bố cục một hàng ở 1440px, không tràn ngang, lỗi trùng giờ và thiếu người, kiểm tra lại thành công. Prettier/ESLint theo phạm vi, TypeScript và diff check đạt. Ảnh `.run/schedule-toolbar`. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thanh-công-cụ-lịch-và-kiểm-tra--08122026).
+
 ## Thêm người ngay trong ca làm việc — 08/12/2026
 
 Lịch theo ca có dấu cộng dưới nhóm nhân viên ở ca thường và ca phát sinh. Thêm người giữ nguyên ID, ngày và giờ của ca, kể cả khi đã đủ số vị trí cũ; nhu cầu tăng trong bản nháp bằng migration 0074. Ca mới trong bản điều chỉnh không thay đổi snapshot đã công bố. Bỏ nhãn Bản nháp vN khỏi thanh thao tác lịch thủ công. Edge fixture desktop 1440/mobile 360 đạt: dấu cộng ở sáng/chiều, thêm người thứ ba vào ca phát sinh vẫn một ID, loại người đã chọn và không tràn ngang. Ảnh `.run/schedule-plus-cards.png`. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#dấu-cộng-trên-ca-đã-có-nhân-viên--08122026).

@@ -1,5 +1,10 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### Thanh công cụ lịch và kiểm tra — 08/12/2026
+
+- ERR-017 tái diễn khi dùng brace expansion của Bash trong PowerShell để tìm selector. Dùng rg từ frontend/src và lọc với -g; đã tìm đúng ScheduleViews và schedule-views.css.
+- ERR-017: kiểm scope Git đầu tiên dự kiến sai số hunk, dừng trước stage. Đếm lại và stage đúng 13 hunk giao diện, giữ thay đổi tối ưu lịch ngoài commit.
+
 ### Dấu cộng trên ca đã có nhân viên — 08/12/2026
 
 - Ca cố định chỉ có nút vị trí khi còn thiếu người. Ca phát sinh bị ẩn toàn bộ nút thêm nếu tuần từng công bố dù đã có bản điều chỉnh. Dấu cộng cũ gửi POST tạo ca riêng có chung tên và giờ. Dấu cộng mới gửi yêu cầu thêm người vào ca hiện có, tăng nhu cầu riêng của bản nháp và giữ nguyên ảnh chụp lịch công bố.

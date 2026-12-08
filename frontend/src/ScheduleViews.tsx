@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, setActiveBranch } from "./api";
 import {
@@ -76,12 +76,16 @@ export function ScheduleViews({
   canAddExtra,
   onExtraSaved,
   showCaption,
+  toolbarActions,
+  toolbarFeedback,
 }: {
   shifts: Shift[];
   employees: Employee[];
   schedule?: Schedule;
   onChoose: (shift: Shift, req: Requirement) => void;
   showCaption: boolean;
+  toolbarActions?: ReactNode;
+  toolbarFeedback?: ReactNode;
   canAddEmployees: boolean;
   canAddExtra: boolean;
   onExtraSaved: () => Promise<void>;
@@ -435,7 +439,9 @@ export function ScheduleViews({
         >
           <Coins size={19} /> Tổng quan cả tuần
         </button>
+        {toolbarActions}
       </div>
+      {toolbarFeedback}
       {view === "timeline" && (
         <div className="sw-date-strip">
           <button

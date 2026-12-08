@@ -648,14 +648,6 @@
   flex-direction: column;
   gap: 8px;
 }
-.schedule-manual-controls > .schedule-toolbar {
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 0;
-}
-.schedule-manual-controls .schedule-actions {
-  flex-wrap: wrap;
-}
 .sw-icon-action {
   display: grid;
   place-items: center;
@@ -890,12 +882,102 @@
     flex-shrink: 0;
   }
 }
-@media (min-width: 701px) and (max-width: 1350px) {
+@media (min-width: 701px) and (max-width: 1359px) {
   .schedule-page-manual .sw-toolbar {
     flex-wrap: wrap;
   }
   .schedule-page-manual .sw-filters {
     flex-wrap: wrap;
+  }
+}
+.schedule-page-manual .schedule-workspace :is(thead th, tbody th) {
+  color: #141414;
+  font-weight: 700;
+}
+.schedule-page-manual .sw-toolbar,
+.schedule-page-manual .sw-filters,
+.schedule-page-manual .sw-toolbar .schedule-actions {
+  gap: 5px;
+}
+.schedule-page-manual .sw-toolbar .schedule-actions {
+  flex-wrap: wrap;
+}
+.schedule-page-manual .sw-toolbar .button.schedule-check-complete {
+  color: #24633d;
+  border-color: #b8d9c5;
+  background: #f2faf5;
+}
+.schedule-page-manual .schedule-workspace > .validation-box {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+@media (min-width: 701px) {
+  .schedule-page-manual
+    .sw-toolbar
+    :is(
+      .sw-week-trigger,
+      .sw-filters > :is(button, input, select, .sw-branch),
+      .sw-view-switch > button,
+      .sw-overview-button,
+      .schedule-actions > .button
+    ) {
+    font-size: 12px;
+  }
+  .schedule-page-manual
+    .sw-toolbar
+    :is(
+      .sw-week-trigger,
+      .sw-filters input,
+      .sw-filters select,
+      .sw-branch,
+      .sw-filter-button,
+      .sw-overview-button,
+      .schedule-actions .button,
+      .sw-reset
+    ) {
+    min-height: 34px;
+    padding: 5px 8px;
+  }
+  .schedule-page-manual .sw-toolbar :is(.sw-view-switch, .sw-filters) {
+    padding: 4px;
+  }
+  .schedule-page-manual
+    .sw-toolbar
+    :is(.sw-view-switch button, .sw-icon-action) {
+    width: 32px;
+    min-width: 32px;
+    height: 34px;
+    min-height: 34px;
+  }
+  .schedule-page-manual
+    .sw-toolbar
+    :is(
+      .sw-week-trigger,
+      .sw-filters > button,
+      .sw-view-switch > button,
+      .sw-overview-button,
+      .schedule-actions > .button
+    )
+    svg {
+    width: 15px;
+    height: 15px;
+  }
+  .schedule-page-manual .sw-filters > :is(select, input) {
+    width: clamp(90px, 8vw, 132px);
+    min-width: 90px;
+  }
+  .schedule-page-manual
+    .sw-toolbar
+    :is(.sw-overview-button, .schedule-actions) {
+    margin-left: 0;
+  }
+}
+@media (min-width: 1360px) {
+  .schedule-page-manual .sw-toolbar,
+  .schedule-page-manual .sw-filters,
+  .schedule-page-manual .sw-toolbar .schedule-actions {
+    flex-wrap: nowrap;
   }
 }
 .sw-extra-group {
