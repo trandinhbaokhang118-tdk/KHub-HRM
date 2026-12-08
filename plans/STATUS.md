@@ -1,10 +1,18 @@
+## Quản lý tài khoản nhân viên theo chủ cơ sở — 09/12/2026
+
+AC04/AC07. Từ tên chủ cơ sở hoặc nút Quản lý nhân viên, admin có thể chọn một cơ sở thuộc người đó, tìm tên, lọc trạng thái và phân trang tài khoản nhân viên. Nút Cấp / thu hồi quyền mở luồng phân quyền nghiệp vụ hiện có của cơ sở. API danh sách cơ sở dựa vào BranchOwnership và giữ gate admin. TypeScript, ESLint, Ruff và 10 test PostgreSQL đạt. Edge fixture 390/1440 px xác nhận mở danh sách, tìm, đổi cơ sở và mở phân quyền. Ảnh tại .run/admin-owner-accounts. Commit 5e938de đã push main, CI 48184622812 đạt. VPS chạy c5573ab chứa sửa đổi, release success lúc 06:29:13 giờ Việt Nam, HTTPS health OK. Edge fixture trên domain 390/1440 px exit 0, ảnh và kết quả tại .run/admin-owner-accounts-public. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#quản-lý-nhân-viên-theo-chủ-cơ-sở--09122026).
+
+## Thanh công cụ bảng lương theo chi nhánh
+
+Thu gọn trường lọc và nút để Tính lại lương và Thao tác nằm bên phải cùng hàng ở desktop, giữ chung hàng trên mobile. Edge `.run/verify-payroll-toolbar.mjs` đạt 1575/1440/1280/360 px với API giả lập. Commit e4052f8 đã push main, CI 48183779767 đạt cả ba nhóm. VPS đã chuyển cursor sang c5573ab chứa e4052f8, HTTPS health ok. Edge trên khub.io.vn với API giả lập đạt 1917/1575/1440/1280/360 px. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thanh-công-cụ-bảng-lương).
+
 ## Ghi chú ngắn khi bổ sung công — 09/12/2026
 
-Bỏ mức tối thiểu 10 ký tự ở Bảng chấm công → Bổ sung công. Ghi chú có nội dung và tối đa 1.000 ký tự. API giữ kiểm tra giờ thực đã qua và luồng duyệt. PostgreSQL `pytest backend/tests/test_weekly_operations.py backend/tests/test_attendance.py -q --tb=short` đạt 7 test, gồm ghi chú ngắn được lưu và ghi chú chỉ có khoảng trắng bị từ chối. Ruff, Prettier, ESLint theo phạm vi và diff check đạt. Bản sửa trong workspace. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#ghi-chú-ngắn-trong-form-bổ-sung-công--09122026).
+Bỏ mức tối thiểu 10 ký tự ở Bảng chấm công → Bổ sung công. Ghi chú có nội dung và tối đa 1.000 ký tự. API giữ kiểm tra giờ thực đã qua và luồng duyệt. PostgreSQL `pytest backend/tests/test_weekly_operations.py backend/tests/test_attendance.py -q --tb=short` đạt 7 test, gồm ghi chú ngắn được lưu và ghi chú chỉ có khoảng trắng bị từ chối. Ruff, Prettier, ESLint theo phạm vi và diff check đạt. Commit 64f1089 đã push lên main, GitHub Actions 48181814786 đạt. Edge kiểm tra lại trực tiếp trên VPS đạt 1440/390px với API giả lập, gửi được ghi chú ngắn. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#ghi-chú-ngắn-trong-form-bổ-sung-công--09122026).
 
 ## Doanh thu thật trên admin — 09/12/2026
 
-Biểu đồ mặc định đọc giao dịch SePay production đã xác nhận, bao gồm giao dịch đã thu tiền còn chờ xử lý gói. Sổ thu thủ công xem riêng để tránh cộng trùng. Bỏ dữ liệu mô phỏng. Tài khoản, doanh nghiệp và cơ sở lấy từ API và làm mới định kỳ. TypeScript, ESLint, Ruff và 2 test PostgreSQL đạt. Theo dõi phát hành và kiểm chứng Edge trong sổ lỗi.
+Biểu đồ mặc định đọc giao dịch SePay production đã xác nhận, bao gồm giao dịch đã thu tiền còn chờ xử lý gói. Sổ thu thủ công xem riêng để tránh cộng trùng. Bỏ dữ liệu mô phỏng. Tài khoản, doanh nghiệp và cơ sở lấy từ API và làm mới định kỳ. TypeScript, ESLint, Ruff và 2 test PostgreSQL đạt. Commit 36ee0b2 nằm trong bản VPS 64f1089 phát hành lúc 06:08:12 giờ Việt Nam. CI 48181416753 và 48181814786 đạt, HTTPS health OK. Edge fixture public 390/1440 px đạt, kết quả .run/admin-real-income-public. Truy vấn chỉ đọc trên VPS xác nhận tháng 12/2026 có 0 giao dịch SePay production xác nhận và 0 bút toán sổ thu, cùng 11 tài khoản hoạt động, 4 cơ sở và 4 doanh nghiệp. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#dữ-liệu-doanh-thu-thật-trên-admin--09122026).
 
 ## T05 · Giải thích lỗi thiếu giờ rảnh khi thêm ca — 09/12/2026
 
@@ -2274,3 +2282,30 @@ VPS chạy cdbc6f324fffdeef7173bddf703d1e03956c1136 chứa 53e75ff. Health OK; E
 ## Cố định tiêu đề trang Cài đặt
 
 Thanh tiêu đề và nút Lưu cài đặt giữ nguyên vị trí, chỉ vùng biểu mẫu cuộn. Nút lưu canh phải, còn tab Lương, bảo hiểm dùng liên kết đến trang nghiệp vụ. Edge fixture .run/verify-owner-settings-layout.mjs đạt ở 1440 và 360 px, kiểm tra cuộn, vị trí nút, gửi một yêu cầu lưu và chuyển tab với API mô phỏng. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#tiêu-đề-và-nút-lưu-cài-đặt-khi-cuộn). Chưa phát hành VPS.
+
+## Đối chiếu phân công khi tối ưu lịch
+
+Kết quả mở ngay phần so sánh bản nháp và phương án theo ca, vị trí và nhân viên được thêm hoặc bỏ. Bảng giờ có chênh lệch; nút áp dụng dùng phiên bản bản nháp lúc gửi và khóa khi phiên bản đang xem đã đổi. Edge fixture .run/verify-optimize-changes.mjs đạt 1440 và 360 px, kiểm tra trường hợp thêm người, thay người, thay đổi giờ và gửi áp dụng với API mô phỏng. Ảnh chụp thật từ Edge với dữ liệu mẫu ở .run/optimize-demo. TypeScript, ESLint, Prettier và 5 test backend/test_domain_solver_ai đạt. Đã phát hành trên VPS, xem mục kiểm tra bên dưới. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#ảnh-demo-đối-chiếu-tối-ưu-lịch).
+
+## Danh sách quy trình phê duyệt
+
+Bảng năm luồng thật, lọc loại, tạo cấu hình còn thiếu, chỉnh hoặc sao chép sang loại khác, theo dõi tiến trình ở tab riêng. Giữ API, permission, expected_version và ảnh chụp quy trình của yêu cầu đã gửi. Edge fixture 1440/360px đạt lọc, lưu, điền bản sao, xem lịch sử và đổi người duyệt. ESLint và Prettier đạt.
+
+### Phát hành giao diện tối ưu lịch
+
+Đã push 452fa8e lên main. Cursor VPS xác nhận 2ccef9a chứa thay đổi. Edge chạy .run/verify-optimize-changes.mjs trên https://khub.io.vn ở 1440 và 360 px, đạt kiểm tra so sánh phân công, chênh lệch giờ và thao tác áp dụng với API mô phỏng. Ảnh chụp tại .run/optimize-demo.
+VPS chạy 2ccef9a chứa 4202790 và edd139f. HTTPS health 200/ok. Edge kiểm trực tiếp URL public bằng fixture ở 1440/360px đạt lọc, lưu phiên bản, mở bản sao, xem tiến trình và đổi người duyệt; không ghi dữ liệu thật.
+
+## Thu gọn cảnh báo thiếu người trên lịch
+
+Edge fixture .run/verify-optimize-changes.mjs đạt 1440/360 px cho cảnh báo và luồng tối ưu. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#cảnh-báo-thiếu-người-che-bảng-lịch).
+
+## Dữ liệu bảng lương demo cho Hình 4.13
+
+VPS: chạy thử rồi áp dụng luồng nghiệp vụ qua container API. Truy vấn PostgreSQL xác nhận sáu bảng lương tháng 10/2026 ở trạng thái approved trong cơ sở demo, gồm năm bản mới KH002–KH006. Không đổi mã ứng dụng hoặc cấu hình phát hành. Bước tiếp theo: chụp danh sách hoặc chi tiết kỳ lương. [Sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bảng-lương-demo-cho-hình-413).
+
+## Tổng quan Admin tự xem mô phỏng khi kỳ chưa có thu
+
+Edge fixture 390/1440px xác nhận tự mở mô phỏng khi kỳ trống, có điểm tăng và giảm, chọn SePay trả lại số thu thực. Push c5573ab.
+VPS xác nhận c5573ab, HTTPS health ok. Edge public với fixture xác nhận kỳ trống tự hiển thị mô phỏng có điểm tăng/giảm và chuyển về SePay ở 390/1440px.
+Đã push d2c44ba; VPS chạy c5573ab chứa bản sửa. Edge HTTPS 1440/360 px đạt với API mô phỏng.

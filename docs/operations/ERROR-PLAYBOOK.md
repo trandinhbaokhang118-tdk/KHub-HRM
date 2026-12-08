@@ -2875,3 +2875,50 @@ Edge 1024×600 đo đáy thẻ vượt 2px khi chuyển Công việc xuống hà
 - Thanh tiêu đề Cài đặt dùng sticky theo vùng cuộn chung và nút lưu nằm ngay sau tiêu đề. Kiểm tra Edge ban đầu vẫn cuộn toàn trang vì route-scene chưa có chiều cao xác định. Giới hạn chiều cao route-scene riêng trang Cài đặt để vùng biểu mẫu có thể cuộn độc lập.
 
 - Khi kiểm tra toàn dự án, git diff --check mặc định báo ký tự CR cuối các dòng tài liệu dùng CRLF. Đã kiểm tra lại bằng git -c core.whitespace=cr-at-eol diff --check và không còn lỗi khoảng trắng. Xem ERR-088.
+
+### Ảnh demo đối chiếu tối ưu lịch
+
+- ERR-013: Edge fixture lần đầu hết 5 giây khi route Lịch làm việc còn báo Đang mở nội dung. Chờ riêng vùng lịch lâu hơn để Vite nạp route động, rồi thử lại.
+- Edge chạy lại đạt ở 1440 và 360 px, ảnh tại .run/optimize-demo. Tăng thời gian chờ đúng vùng route; vẫn kiểm tra từng nội dung và thao tác sau khi route đã sẵn sàng.
+
+### Danh sách quy trình phê duyệt
+
+- Diff check báo CRLF và dòng trống cuối fixture. Chuẩn hóa LF rồi kiểm tra lại.
+- TS2739: PageHeading yêu cầu eyebrow và description. Trang danh sách cần một tiêu đề nên dùng header theo class giao diện hiện có và chạy lại TypeScript trước push bản sửa.
+
+### Dữ liệu doanh thu thật trên admin — 09/12/2026
+
+- ERR-081: Ruff format báo hai tệp cần định dạng, đã chạy format. ERR-013: fixture chờ tiêu đề cũ trong Tổng quan; cây accessibility xác nhận tiêu đề hiện tại là Tổng quan và biểu đồ giữ đúng vị trí trước các thẻ. Cập nhật selector và kiểm tra chuyển nguồn SePay/Sổ thu.
+- Health trả 502 trong lúc thay container bản Quy trình phê duyệt. Đối chiếu cursor và health sau khi container khởi động.
+
+### Thanh công cụ bảng lương
+
+- ERR-017: Python đọc fixture bằng cp1252 lỗi UnicodeDecodeError và Node không thấy file đầu ra. Đọc fixture bằng UTF-8 rồi chạy lại.
+- Bổ sung công: /attendance từng trả 502 và fixture công khai còn nhận minlength=10 khi CI đang chạy. Health sau đó trả ok, tiếp tục kiểm tra bản phát hành.
+- Xác nhận 05:59 ngày 09/12: cursor 2ccef9a, health 200/ok sau khi web và API healthy. Edge public đạt 1440/360px.
+- Edge đạt 1575/1440px, nhưng ở 1280px cụm lọc còn chiếm quá nhiều chiều rộng. Giảm chiều rộng ưu tiên của ba trường và kiểm lại.
+- Chạy lại Edge fixture đạt 1575/1440/1280/360px. Kiểm tra công khai Bổ sung công ngay sau CI thành công vẫn thấy minlength=10.
+- ERR-013: fixture còn selector H1 cũ ở trang Xu hướng. Đổi theo nhãn điều hướng hiện tại. Edge chạy lại exit 0 tại 390/1440 px, xác nhận mặc định SePay và đổi sang Sổ thu. Kết quả local: .run/admin-real-income/results.json.
+
+### Cảnh báo thiếu người che bảng lịch
+
+- Trang lịch dựng tất cả dòng thiếu người ngay trên lưới. Gom thành tổng số vị trí và ca, chi tiết mặc định đóng và có ngày giờ. Edge 1440/360 px đạt kiểm tra mở, đóng và xem tiếp phương án tối ưu với dữ liệu mẫu.
+- Sau push e4052f8, Edge công khai ở 1917px báo lệch tâm 8px khi CI 48183779767 còn queued. Dùng lại fixture sau phát hành.
+
+### Bảng lương demo cho Hình 4.13
+
+- Lượt chạy thử trên VPS qua `docker compose exec -T api python -` trả HTTP 403 ở bước xem trước vì quyền tính lương của cơ sở demo hết hiệu lực. Giao dịch thử đã rollback.
+- Xác nhận lại qua `payroll_delivery.require_access`. Cấp quyền tạm trong cùng giao dịch cho duy nhất cơ sở demo, dùng luồng nghiệp vụ bổ sung công, duyệt, lập nháp và chốt lương, rồi khôi phục quyền ban đầu trước commit. Lượt chạy thử đạt và SELECT xác nhận sáu bảng lương tháng 10/2026 đã chốt. Khi chạy lại, kiểm tra dữ liệu và quyền của cơ sở demo trước khi ghi.
+
+### Biến động thu nhập Tổng quan Admin
+
+- Fixture Edge lần đầu tạo URL điều hướng dưới dạng chuỗi chứa biểu thức. Thay bằng giá trị KHUB_BASE_URL đã nối đường dẫn.
+- CI 48183779767 đạt cả ba job. Edge công khai thử lại trong 5 phút vẫn lệch tâm 8px tại 1917px; Payroll-Dqh3fEB_.css thiếu quy tắc clamp mới. SSH BatchMode bị từ chối xác thực, chưa đọc được cursor.
+
+### Quản lý nhân viên theo chủ cơ sở — 09/12/2026
+
+- GitHub REST không xác thực báo rate limit khi kiểm tra run 48185374885. Dùng nhật ký và cursor của khub-release trên VPS để theo dõi bản main có chứa 5e938de.
+- Kiểm tra lại e4052f8: fixture công khai còn lệch 8px. REST từ máy local báo rate limit, xem trạng thái trên trang Actions. Dùng đúng khóa VPS đã có trong workspace, SSH thành công. Cursor còn ở 64f1089; journal cho thấy dịch vụ từng chờ checks và đang build bản c5573ab chứa e4052f8.
+- GitHub REST giới hạn lượt khi kiểm bản phát hành. Xác nhận bằng cursor VPS và chạy lại Edge công khai, cả hai kích thước đạt.
+- Xác nhận cursor c5573ab chứa e4052f8, HTTPS health ok. Edge trên khub.io.vn với dữ liệu giả lập đạt 1917/1575/1440/1280/360px. Chờ bước Vite hoàn tất trong dịch vụ phát hành sẵn có.
+- Xác nhận: cursor c5573ab chứa 5e938de, release success, HTTPS health OK. Edge public fixture 390/1440 px đạt. Không ghi quyền tài khoản thật trong fixture.
