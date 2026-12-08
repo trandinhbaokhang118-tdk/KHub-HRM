@@ -456,6 +456,7 @@ def vouchers(
     month: str = Query(pattern=r"^\d{4}-\d{2}$"),
     kind: Kind | None = None,
     page: int = Query(1, ge=1),
+    page_size: int = Query(30, ge=1, le=100),
     q: str = Query("", max_length=120),
     status: str = Query(
         "all",
@@ -492,8 +493,8 @@ def vouchers(
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     rows = db.scalars(
         query.order_by(m.PayrollVoucher.created_at.desc(), m.PayrollVoucher.id)
-        .offset((page - 1) * 30)
-        .limit(30)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
     )
     return {"items": [voucher_output(db, row) for row in rows], "total": total}
 

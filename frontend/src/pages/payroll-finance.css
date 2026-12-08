@@ -85,3 +85,82 @@
     white-space: normal;
   }
 }
+
+.credit-vouchers {
+  min-width: 0;
+}
+.credit-toolbar,
+.credit-filters,
+.credit-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.credit-toolbar {
+  justify-content: space-between;
+}
+.credit-filters {
+  padding: 6px;
+  background: #eef3f7;
+  border-radius: 8px;
+}
+.credit-filters > select {
+  width: clamp(130px, 13vw, 220px);
+}
+.credit-vouchers .button {
+  min-height: 36px;
+  padding: 5px 12px;
+}
+.credit-toolbar .button:not(.secondary) {
+  background: #096a99;
+  color: white;
+}
+.credit-options {
+  position: relative;
+}
+.credit-options summary {
+  cursor: pointer;
+  padding: 7px;
+  list-style: none;
+}
+.credit-options > div {
+  position: absolute;
+  z-index: 4;
+  inset-inline-end: 0;
+  display: grid;
+  gap: 6px;
+  width: 210px;
+  padding: 8px;
+  background: white;
+  border: 1px solid #dce4ed;
+  border-radius: 8px;
+}
+.credit-vouchers .pf-table-scroll {
+  min-height: clamp(330px, calc(100dvh - 230px), 740px);
+  position: relative;
+}
+.credit-vouchers .pf-table {
+  min-width: 880px;
+}
+.credit-vouchers .pf-table th,
+.credit-vouchers .pf-table td {
+  padding: 12px 10px;
+}
+.credit-vouchers .pf-table .branch-card-actions {
+  min-width: 130px;
+}
+.credit-vouchers .pf-table .sidebar-list-empty {
+  height: clamp(275px, calc(100dvh - 288px), 680px);
+  text-align: center;
+  vertical-align: middle;
+}
+.credit-pagination {
+  justify-content: flex-end;
+}
+@media (max-width: 600px) {
+  .credit-options > div {
+    inset-inline-end: auto;
+    inset-inline-start: 0;
+  }
+}
