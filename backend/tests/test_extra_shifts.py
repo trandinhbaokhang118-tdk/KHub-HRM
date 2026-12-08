@@ -1,6 +1,56 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 
 from conftest import post
+from sqlalchemy import select
+
+from backend.app import models as m
+from backend.app.db import SessionLocal
+
+
+def test_extra_shift_reports_missing_availability_and_accepts_covered_hours(fixture):
+    manager = fixture["clients"]["manager"]
+    covered_id, employee_id = fixture["employees"][:2]
+    period = fixture["period"]
+    path = f"/periods/{period}/extra-shifts"
+    start_at = "2030-01-09T05:30:00+07:00"
+    end_at = "2030-01-09T10:00:00+07:00"
+    payload = {
+        "label": "Bếp",
+        "start_at": start_at,
+        "end_at": end_at,
+        "employee_ids": [covered_id, employee_id],
+        "overtime": True,
+        "work_time_mode": "actual",
+    }
+    with SessionLocal.begin() as db:
+        employee_name = db.get(m.Employee, employee_id).name
+        availability = db.scalar(
+            select(m.Availability).filter_by(employee_id=employee_id, period_id=period)
+        )
+        availability.start_at = datetime.fromisoformat("2030-01-09T06:00:00+07:00")
+        availability.end_at = datetime.fromisoformat(end_at)
+
+    rejected = post(manager, path, payload)
+    assert rejected.status_code == 422, rejected.text
+    assert f"{employee_name} chưa có giờ rảnh" in rejected.json()["message"]
+    assert "09/01/2030 05:30–10:00" in rejected.json()["message"]
+    shifts_path = f"/api/v1/periods/{period}/shifts"
+    assert not any(shift["is_extra"] for shift in manager.get(shifts_path).json())
+
+    with SessionLocal.begin() as db:
+        db.add(
+            m.Availability(
+                employee_id=employee_id,
+                period_id=period,
+                start_at=datetime.fromisoformat(start_at),
+                end_at=datetime.fromisoformat("2030-01-09T06:00:00+07:00"),
+            )
+        )
+
+    accepted = post(manager, path, payload)
+    assert accepted.status_code == 201, accepted.text
+    assert accepted.json()["settings"]["overtime"] is True
 
 
 def test_extra_shift_multi_assign_retry_and_rollback(fixture):

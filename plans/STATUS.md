@@ -1,3 +1,7 @@
+## T05 · Giải thích lỗi thiếu giờ rảnh khi thêm ca — 09/12/2026
+
+Tạo ca phát sinh và thêm người vào ca báo tên nhân viên cùng khung giờ Việt Nam khi giờ rảnh đăng ký chưa phủ toàn bộ ca. Form giải thích điều kiện áp dụng cả khi bật Tăng ca. PostgreSQL: `pytest backend/tests/test_extra_shifts.py -q --tb=short` đạt 4 test, gồm ca 05:30–10:00 bị từ chối và hoàn tác khi thiếu 05:30–06:00, sau đó thành công khi bổ sung đủ giờ. Ruff, Prettier, TypeScript và diff check đạt. Bản sửa ở workspace, chưa kiểm hồ sơ thực tế trên VPS. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#tạo-ca-phát-sinh-báo-không-rảnh-toàn-bộ-ca--09122026).
+
 ## Màu mục Cho nghỉ việc — 09/12/2026
 
 Danh sách nhân viên hiển thị chữ và biểu tượng đỏ trên nền trắng cho mục Cho nghỉ việc. Edge fixture tại 1440 px đạt màu thường, hover, focus bàn phím và đóng menu với Escape. Prettier và diff check đạt. Commit a97dbee đã push main. Kiểm tra lại: GitHub Actions 48171815403 thành công, nhưng /employees trên domain vẫn tải index-C171sUhH.css; /api/health trả ok. SSH chỉ đọc bị từ chối xác thực nên chưa xem được phiên bản và nhật ký triển khai. Xem [ERR-017](../docs/operations/ERROR-PLAYBOOK.md#màu-mục-cho-nghỉ-việc--09122026).

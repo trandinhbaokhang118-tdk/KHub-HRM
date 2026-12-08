@@ -1,5 +1,7 @@
 # Thiết kế dữ liệu và API
 
+Khi tạo ca phát sinh hoặc thêm người vào một ca, API kiểm tra giờ rảnh đã đăng ký phủ đủ từ đầu đến cuối ca, kể cả khi bật Tăng ca. Nếu người vừa chọn thiếu giờ rảnh, phản hồi 422 nêu tên và khung giờ ca theo giờ Việt Nam, kèm danh sách vi phạm. Yêu cầu bị từ chối được hoàn tác toàn bộ.
+
 ## Cấu hình ca làm việc cố định
 
 Migration 0076 thêm settings vào shift_templates. API tạo/sửa mẫu kiểm tra bộ phận cùng doanh nghiệp, khoảng nghỉ nằm trong ca kể cả qua đêm và giới hạn phút đi muộn/về sớm. Mẫu theo chi nhánh đang chọn, trường settings tùy chọn cho client cũ. Trạng thái hoạt động kiểm soát nút Dùng mẫu và thứ tự sắp danh mục. Các tùy chọn nghỉ, bộ phận, chấm công và tăng ca hiện lưu ở mẫu, không đổi quy tắc phân công, công thực hoặc tính lương.

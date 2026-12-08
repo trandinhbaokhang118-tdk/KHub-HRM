@@ -1357,8 +1357,8 @@ function ExtraShiftForm({
                 </select>
               </label>
               <small id="sw-extra-work-help">
-                Thiết lập lưu cùng ca. Giờ tính lương vẫn lấy từ công thực tế đã
-                duyệt.
+                Nhân viên cần có giờ rảnh đã đăng ký phủ toàn bộ ca, kể cả khi
+                bật Tăng ca. Giờ tính lương lấy từ công thực tế đã duyệt.
               </small>
             </>
           )}

@@ -25,7 +25,7 @@ from .security import (
 from .config import ENV, AUTH_ORIGINS, mfa_login_required
 from .rate_limit import limiter, auth_limit
 from .cache import reference_cache
-from .domain import covered, minutes
+from .domain import AVAILABILITY_REASON, TZ, covered, minutes
 
 router = APIRouter(prefix="/api/v1")
 attempts = limiter  # Compatibility for dev/test reset; never flush shared Redis.
@@ -949,6 +949,35 @@ def shift_create(
     return svc.shift_dict(db, shift)
 
 
+def validate_shift_staffing(db, schedule, branch, shift, employees):
+    result = svc.check_rules(db, schedule, branch)
+    unavailable = {
+        issue["employee_id"]
+        for issue in result["violations"]
+        if issue.get("shift_id") == shift.id and issue["message"] == AVAILABILITY_REASON
+    }
+    names = [employee.name for employee in employees if employee.id in unavailable]
+    if names:
+        start = shift.start_at.astimezone(TZ)
+        end = shift.end_at.astimezone(TZ)
+        end_label = end.strftime(
+            "%H:%M" if end.date() == start.date() else "%H:%M %d/%m"
+        )
+        raise HTTPException(
+            422,
+            {
+                "message": (
+                    f"{', '.join(names)} chưa có giờ rảnh đăng ký phủ toàn bộ ca "
+                    f"{start:%d/%m/%Y %H:%M}–{end_label}. "
+                    "Hãy đối chiếu mục Đăng ký ca, chỉnh khung giờ ca hoặc chọn nhân viên khác."
+                ),
+                "violations": result["violations"],
+                "shortage": result["shortage"],
+            },
+        )
+    svc.demand_valid(result)
+
+
 @router.post("/periods/{pid}/extra-shifts", status_code=201)
 def extra_shift_create(
     pid: str,
@@ -980,8 +1009,10 @@ def extra_shift_create(
             schedule is None or "shifts" not in (published.publication_snapshot or {})
         ):
             raise HTTPException(409, "Cần bản điều chỉnh hợp lệ để thêm ca phát sinh.")
-        for employee_id in data.employee_ids:
+        employees = [
             svc.scoped(db, m.Employee, employee_id, branch.id)
+            for employee_id in sorted(data.employee_ids)
+        ]
 
         if schedule is None:
             schedule = svc.draft(db, period, branch)
@@ -1020,7 +1051,7 @@ def extra_shift_create(
         ]
         db.add_all(assignments)
         db.flush()
-        svc.demand_valid(svc.check_rules(db, schedule, branch))
+        validate_shift_staffing(db, schedule, branch, shift, employees)
         for assignment in assignments:
             svc.audit(db, user, "assignment.create", assignment.id)
         branch.revision += 1
@@ -1435,8 +1466,10 @@ def add_shift_employees(
         ).all()
         if data.employee_ids.intersection(a.employee_id for a in existing):
             raise HTTPException(422, "Nhân viên đã được phân công trong ca này.")
-        for employee_id in data.employee_ids:
+        employees = [
             svc.scoped(db, m.Employee, employee_id, branch.id)
+            for employee_id in sorted(data.employee_ids)
+        ]
         count = sum(a.requirement_id == req.id for a in existing) + len(
             data.employee_ids
         )
@@ -1457,7 +1490,7 @@ def add_shift_employees(
             db.add(item)
             db.flush()
             svc.audit(db, user, "assignment.create", item.id)
-        svc.demand_valid(svc.check_rules(db, schedule, branch))
+        validate_shift_staffing(db, schedule, branch, shift, employees)
         branch.revision += 1
         schedule.version += 1
         schedule.input_revision = branch.revision

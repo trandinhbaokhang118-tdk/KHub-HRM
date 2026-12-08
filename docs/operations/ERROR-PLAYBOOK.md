@@ -1,5 +1,11 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### Tạo ca phát sinh báo không rảnh toàn bộ ca — 09/12/2026
+
+- Ca 05:30–10:00 có bật Tăng ca trả 422 với thông báo chung. Validator yêu cầu hợp các khoảng rảnh phủ cả ca. Xác minh được đường kiểm tra từ mã nguồn, chưa đối chiếu giờ rảnh nhân viên trên VPS.
+- ERR-017: lượt tìm implementation đoán nhầm backend/app/scheduling.py. Đã tìm đúng services.py và domain.py theo tên hàm. Ruff format báo api.py cần định dạng phần mới, chạy Ruff format rồi kiểm lại.
+- Patch plan lần đầu dùng sai tiêu đề, đọc dòng đầu rồi áp lại đúng. PostgreSQL tái hiện khoảng rảnh bắt đầu 06:00 cho ca 05:30–10:00; API trả 422 có tên/giờ và không tạo ca. Bổ sung khoảng 05:30–06:00 thì cùng payload tạo ca thành công. Kết quả test_extra_shifts.py là 4 passed.
+
 ### Màu mục Cho nghỉ việc — 09/12/2026
 
 - ERR-017: fixture Edge vào cổng 5173 báo ERR_HTTP_RESPONSE_CODE_FAILURE. Lần mở Vite riêng gặp cổng 5214 đang dùng và đường dẫn sổ lỗi bị tính từ frontend. Dùng cổng riêng 53284 và đường dẫn tuyệt đối. Vite trả 200. Fixture đi Shift+Tab từ mục đầu nên rời menu và bị đóng; sửa thành đi Tab lần lượt qua các mục. Lượt tiếp theo focus đã đến đúng nút nhưng computed outline là none; dùng :focus giới hạn ở nút Cho nghỉ việc. Edge fixture chạy lại exit 0.

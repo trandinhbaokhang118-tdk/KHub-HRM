@@ -3,6 +3,7 @@ from zoneinfo import ZoneInfo
 from collections import defaultdict
 
 TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+AVAILABILITY_REASON = "Không rảnh toàn bộ ca"
 
 
 def dt(value):
@@ -61,7 +62,7 @@ def eligibility(emp, shift, req):
     if not emp["active"]:
         reasons.append("Nhân viên đã ngừng làm việc")
     if not covered(emp["availability"], shift):
-        reasons.append("Không rảnh toàn bộ ca")
+        reasons.append(AVAILABILITY_REASON)
     if any(overlap(leave, shift) for leave in emp.get("leave", [])):
         reasons.append("Đã duyệt nghỉ phép trong ca")
     if req.get("position_id") and emp.get("position_id") != req["position_id"]:
