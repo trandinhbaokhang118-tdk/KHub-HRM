@@ -31,29 +31,55 @@ export const setToken = (value: string) => {
 export async function refreshSession() {
   if (!refreshPromise) {
     const version = sessionVersion;
-    refreshPromise = fetch("/api/v1/auth/refresh", {
-      method: "POST",
-      credentials: "include",
-      signal: AbortSignal.timeout(15000),
-    })
-      .then(async (r) => {
-        if (version !== sessionVersion) return false;
-        if (!r.ok) {
-          token = "";
-          return false;
-        }
-        const data = await r.json();
-        if (version !== sessionVersion) return false;
-        if (typeof data.access_token !== "string" || !data.access_token) {
-          token = "";
-          return false;
-        }
-        token = data.access_token;
-        return true;
-      })
-      .catch(() => {
-        if (version === sessionVersion) token = "";
+    const signal = AbortSignal.timeout(15000);
+    const refresh = async () => {
+      if (version !== sessionVersion) return false;
+      const r = await fetch("/api/v1/auth/refresh", {
+        method: "POST",
+        credentials: "include",
+        signal,
+      });
+      if (version !== sessionVersion) return false;
+      if (r.status === 401) {
+        token = "";
         return false;
+      }
+      if (!r.ok) {
+        const seconds = Number(r.headers.get("Retry-After"));
+        throw new ApiError(
+          "Chưa thể làm mới phiên đăng nhập. Vui lòng thử lại.",
+          r.status,
+          [],
+          Number.isFinite(seconds) && seconds > 0
+            ? Math.ceil(seconds)
+            : undefined,
+        );
+      }
+      const data = await r.json();
+      if (version !== sessionVersion) return false;
+      if (typeof data.access_token !== "string" || !data.access_token) {
+        throw new ApiError(
+          "Máy chủ trả về phiên không hợp lệ. Vui lòng thử lại.",
+          502,
+        );
+      }
+      token = data.access_token;
+      return true;
+    };
+    // Tabs share the refresh cookie, which rotates on every successful refresh.
+    const locks = globalThis.navigator?.locks;
+    refreshPromise = (
+      locks
+        ? locks.request("khub-auth-refresh", { signal }, refresh)
+        : refresh()
+    )
+      .catch((error: unknown) => {
+        if (version !== sessionVersion) return false;
+        if (error instanceof ApiError) throw error;
+        throw new ApiError(
+          "Không kết nối được để làm mới phiên. Vui lòng thử lại.",
+          0,
+        );
       })
       .finally(() => {
         refreshPromise = null;

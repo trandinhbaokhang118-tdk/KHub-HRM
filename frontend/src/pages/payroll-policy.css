@@ -101,3 +101,83 @@
     min-width: 950px;
   }
 }
+
+.standard-workdays .policy-filter {
+  align-items: end;
+}
+.standard-workdays .policy-filter .field {
+  flex: 0 1 220px;
+}
+.standard-workdays-scope {
+  display: grid;
+  gap: 4px;
+  padding: 4px 12px 4px 0;
+}
+.standard-workdays-scope span,
+.standard-workdays-table small {
+  color: #586778;
+  font-size: 12px;
+}
+.standard-workdays-table {
+  width: 100%;
+  min-width: 1000px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.standard-workdays-table :is(th, td) {
+  padding: 8px;
+  border: 1px solid #e3eaf1;
+  text-align: center;
+}
+.standard-workdays-table thead th {
+  background: #edf4f8;
+  color: #254256;
+}
+.standard-workdays-table thead tr:first-child th:nth-child(1) {
+  width: 7%;
+}
+.standard-workdays-table thead tr:first-child th:nth-child(2),
+.standard-workdays-table thead tr:first-child th:nth-child(3) {
+  width: 13%;
+}
+.standard-workdays-table thead tr:first-child th:nth-child(4),
+.standard-workdays-table thead tr:first-child th:last-child {
+  width: 9%;
+}
+.standard-workdays-table tbody td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.standard-workdays-table tbody tr:nth-child(even) {
+  background: #f7fafc;
+}
+.standard-workdays-table tbody td:nth-child(2) {
+  text-align: left;
+  min-width: 134px;
+}
+.standard-workdays-table small {
+  display: block;
+  margin-top: 3px;
+  white-space: nowrap;
+}
+.standard-workdays-table tbody td:last-child {
+  white-space: nowrap;
+}
+.standard-workdays-table tbody button + button {
+  margin-inline-start: 6px;
+}
+.standard-workdays-months > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 8px;
+}
+.standard-workdays-months input {
+  width: 100%;
+}
+.standard-workdays-table tbody td:last-child button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 6px;
+}

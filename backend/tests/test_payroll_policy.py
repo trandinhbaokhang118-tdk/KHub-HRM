@@ -262,3 +262,29 @@ def test_history_filters_before_pagination(fixture):
     empty = owner.get(url, params={"kind": "allowance", "q": "NO-SUCH-POLICY"}).json()
     assert empty["items"] == []
     assert empty["latest"]["version"] == 31
+
+
+def test_standard_months_are_validated_and_legacy_payload_replays(fixture):
+    owner = fixture["clients"]["manager"]
+    key = str(uuid4())
+    config = {"days": "26", "hours": "8"}
+    old, payload = policy(fixture, kind="standard", config=config, key=key)
+    assert old["config"] == config
+    assert post(owner, "/payroll-policies", payload, key=key).json()["id"] == old["id"]
+    for monthly_days in (["20"], ["32"] + [None] * 11, ["20.001"] + [None] * 11):
+        invalid = {
+            **payload,
+            "expected_version": 1,
+            "config": {**config, "monthly_days": monthly_days},
+        }
+        assert post(owner, "/payroll-policies", invalid).status_code == 422
+    monthly_days = [None, "20.5"] + [None] * 10
+    new, _ = policy(
+        fixture,
+        kind="standard",
+        config={**config, "monthly_days": monthly_days},
+        expected=1,
+    )
+    assert new["config"]["monthly_days"] == monthly_days
+    history = owner.get("/api/v1/payroll-policies?kind=standard").json()
+    assert [row["id"] for row in history["items"]] == [new["id"], old["id"]]

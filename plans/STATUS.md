@@ -1,3 +1,15 @@
+## Giữ phiên khi quay lại tab — 08/12/2026
+
+Frontend chỉ báo phiên hết hạn khi refresh trả 401, giữ phiên hiện có khi lỗi mạng/429/5xx. Lần khởi tạo lỗi có Thử lại và giữ đường dẫn. Dùng Web Locks để các tab lần lượt sử dụng cookie refresh trên trình duyệt hỗ trợ. Vitest 30 test, TypeScript, ESLint theo phạm vi, Prettier và diff check đạt. Edge fixture `.run/verify-auth-refresh-recovery.mjs` exit 0: /app phản hồi 503 khi làm mới, không hiện form đăng nhập, Thử lại mở lại /app. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#mất-phiên-khi-quay-lại-tab--08122026). Chưa kiểm bằng phiên thật của người dùng hoặc triển khai VPS.
+
+## Danh mục ca làm việc cố định
+
+Form tạo và sửa ca cố định gom chi nhánh, bộ phận, giờ ca/nghỉ, phút đi muộn/về sớm, check-out, tăng ca, cách tính giờ, thứ tự và trạng thái. Chi nhánh theo ngữ cảnh đang chọn. Dữ liệu lưu trên mẫu với migration 0076. Edge fixture 1440/360px kiểm tra lưu, mở lại và nút Xem danh sách ca. Ruff và diff check đạt. Push 0a93375. GitHub Actions 48042270199.
+
+## Sidebar admin chỉ mở một nhóm — 08/12/2026
+
+Commit af9dcbc. Mở nhóm mới sẽ đóng nhóm trước đó. Nhấn lại nhóm đang mở sẽ thu gọn. Điều hướng trực tiếp chỉ mở nhóm chứa trang đích, còn Tổng quan đóng các nhóm. Edge fixture 390/1440 px xác nhận bằng click và Enter. ESLint đạt. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#sidebar-admin-chỉ-mở-một-nhóm).
+
 ## Thu gọn Tổng quan trên laptop
 
 Tổng quan giảm đệm, nút lọc cao 34px, rút nhãn và bỏ chân trang lặp. Giữ chọn chi nhánh/ngày, chỉ số, tóm tắt lương, lịch và liên kết công việc. Danh sách dài cuộn trong thẻ. Edge fixture 1440×768, 1366×768 và 1024×600 đạt kiểm tra không cuộn toàn trang với dữ liệu trống và có ca/công việc, mở tóm tắt lương và lọc ngày. ESLint đạt. Ảnh .run/dashboard-compact.
@@ -2149,3 +2161,15 @@ Các màn hình dùng chung khung, biểu tượng và bảng bật lên cho ng�
 
 Bổ sung tuần chấm công và ngày trong hồ sơ vào cùng bộ chọn (84012c7). Edge 1440/360px đạt đổi năm sinh, đổi tuần chấm công, chọn tháng và Escape trong hộp thoại. Đã push qua nhánh phát hành, đang chờ xác nhận cursor VPS.
 VPS đã phát hành 3ad3c5b chứa cả fe226ff và 84012c7, CI 48030173313 success, health công khai 200/ok. Edge trên /schedule với fixture 1440/360px đạt đổi tuần và chọn giờ ca phát sinh (17:45), không phát sinh ghi dữ liệu. Bằng chứng: .run/calendar-vps/schedule-1440.png và schedule-360.png.
+
+## Căn nút tuần và tên chi nhánh trang Lịch làm việc
+
+Nút tuần và các ô lọc cùng cao 34px trên desktop, 44px trên mobile. Nhãn tuần một dòng. Danh sách chi nhánh dùng dấu ba chấm khi tên vượt chiều rộng và giữ mũi tên của select. Thanh công cụ có thể xuống hàng dưới 1440px. Edge fixture ở 1440/1366/1024/390/360px xác nhận chiều cao, tên dài, focus bàn phím, mở/đóng lịch và không chồng nút Tổng quan. Ảnh .run/schedule-toolbar-fit. Prettier và diff check đạt. Bản sửa trong workspace.
+
+## Cấu hình số công chuẩn theo tháng
+
+Trang /payroll-config/standard có bảng 12 tháng, giờ/công, ngày hiệu lực, phạm vi cơ sở, lọc trạng thái và tạo phiên bản. Mỗi tháng bỏ trống dùng số công mặc định. Cấu hình cũ dùng dữ liệu hiện có; lương tháng đọc giá trị theo tháng của ngày công đã duyệt. Quyền, guard kỳ đã chốt và cơ chế lưu phiên bản giữ ở API. Không cần migration vì cấu hình lưu JSONB. PostgreSQL DB riêng 9 pass, Ruff, TypeScript, ESLint và Prettier đạt. Edge fixture 1440/390px đạt hiển thị dữ liệu cũ, sửa tháng và lọc; ảnh .run/standard-workdays. Bản sửa trong workspace.
+
+## Form thêm ca phát sinh — 08/12/2026
+
+Form tạo ca bố trí theo ảnh tham chiếu với giờ bắt đầu/kết thúc, bộ chọn nhiều nhân viên thu gọn, công tắc tăng ca và cách tính giờ. Migration 0077 lưu các tuỳ chọn của ca mới. Luồng thêm người vào ca đã có chỉ thêm phân công. Edge fixture `.run/verify-extra-shift-form.mjs` đạt ở 1440/360 px, kiểm tra tạo ca với hai người và thêm người vào ca đã tạo. TypeScript, ESLint (3 cảnh báo Fast Refresh hiện có), Vitest (30 test), Ruff theo phạm vi và diff check đạt. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#form-thêm-ca-phát-sinh--08122026).

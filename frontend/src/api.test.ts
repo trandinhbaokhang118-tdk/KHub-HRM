@@ -72,6 +72,60 @@ it("rate limit errors expose the server wait without replaying mutations", async
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
 });
+it.each([401, 429, 503, 0])(
+  "only a definitive refresh rejection expires the session (%s)",
+  async (status) => {
+    const target = new EventTarget();
+    const expired = vi.fn();
+    target.addEventListener("khub-session-expired", expired);
+    vi.stubGlobal("window", target);
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 401 }));
+    if (status === 0) fetcher.mockRejectedValueOnce(new TypeError("offline"));
+    else
+      fetcher.mockResolvedValueOnce(
+        new Response("{}", { status, headers: { "Retry-After": "5" } }),
+      );
+    fetcher.mockResolvedValueOnce(new Response("{}"));
+    vi.stubGlobal("fetch", fetcher);
+    setToken("existing-session");
+    await expect(api("/me")).rejects.toMatchObject({ status });
+    expect(expired).toHaveBeenCalledTimes(status === 401 ? 1 : 0);
+    await api("/me");
+    expect(fetcher.mock.calls[2][1].headers.Authorization).toBe(
+      status === 401 ? undefined : "Bearer existing-session",
+    );
+  },
+);
+
+it("refresh waits for the shared browser lock before reading the cookie", async () => {
+  let acquire = () => {};
+  const request = vi.fn(
+    async (
+      _name: string,
+      _options: LockOptions,
+      callback: () => Promise<boolean>,
+    ) => {
+      await new Promise<void>((resolve) => {
+        acquire = resolve;
+      });
+      return callback();
+    },
+  );
+  vi.stubGlobal("navigator", { locks: { request } });
+  const fetcher = vi
+    .fn()
+    .mockResolvedValue(new Response('{"access_token":"renewed"}'));
+  vi.stubGlobal("fetch", fetcher);
+  const first = refreshSession();
+  const second = refreshSession();
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(request).toHaveBeenCalledTimes(1);
+  acquire();
+  expect(await Promise.all([first, second])).toEqual([true, true]);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
 it("branch context accompanies business requests but not authentication and can be cleared", async () => {
   const fetcher = vi
     .fn()

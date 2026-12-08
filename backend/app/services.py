@@ -171,6 +171,7 @@ def shift_dict(db, shift):
         "id": shift.id,
         "period_id": shift.period_id,
         "is_extra": shift.is_extra,
+        **({"settings": shift.settings} if shift.settings else {}),
         "label": shift.label,
         "start_at": shift.start_at.isoformat(),
         "end_at": shift.end_at.isoformat(),

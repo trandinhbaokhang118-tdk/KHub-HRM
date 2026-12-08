@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from hashlib import sha256
 import json
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import Field, model_validator, ValidationError
@@ -60,9 +60,15 @@ class UnionConfig(Schema):
         return self
 
 
+StandardDays = Annotated[Decimal, Field(gt=0, le=31, decimal_places=2)]
+
+
 class Standard(Schema):
-    days: Decimal = Field(gt=0, le=31, decimal_places=2)
+    days: StandardDays
     hours: Decimal = Field(gt=0, le=24, decimal_places=2)
+    monthly_days: list[StandardDays | None] | None = Field(
+        default=None, min_length=12, max_length=12
+    )
 
 
 class Factor(Schema):
@@ -231,6 +237,8 @@ def save(
         config = CONFIGS[data.kind].model_validate(data.config).model_dump(mode="json")
     except ValidationError as exc:
         raise HTTPException(422, str(exc)) from None
+    if data.kind == "standard" and config["monthly_days"] is None:
+        del config["monthly_days"]
     comparable = {
         "kind": data.kind,
         "effective_day": data.effective_day.isoformat(),

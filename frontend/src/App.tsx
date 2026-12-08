@@ -1949,11 +1949,15 @@ function AccountType({
 function PublicGateway({
   ready,
   authenticated,
+  sessionError,
+  onRetrySession,
   onLogin,
   children,
 }: {
   ready: boolean;
   authenticated: boolean;
+  sessionError: ApiError | null;
+  onRetrySession: () => void;
   onLogin: () => void;
   children: ReactNode;
 }) {
@@ -2031,6 +2035,10 @@ function PublicGateway({
   )
     return <AccessError />;
   if (!ready) return <CoffeeLoading full />;
+  if (!authenticated && sessionError)
+    return (
+      <AccessError status={sessionError.status} onRetry={onRetrySession} />
+    );
   if (!authenticated && pathname === "/select-account-type")
     return (
       <AccountType
@@ -2084,6 +2092,8 @@ export default function App() {
   const [ready, setReady] = useState(false),
     [authenticated, setAuthenticated] = useState(false),
     [welcome, setWelcome] = useState(false);
+  const [sessionError, setSessionError] = useState<ApiError | null>(null);
+  const [sessionAttempt, setSessionAttempt] = useState(0);
   useEffect(() => {
     if (!welcome) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -2105,16 +2115,28 @@ export default function App() {
       registrationLink(window.location.href) ||
       attendanceLink(window.location.href);
     if (link) setActiveBranch(link.branchId);
-    refreshSession().then((ok) => {
-      if (live) {
-        setAuthenticated(ok);
-        setReady(true);
-      }
-    });
+    refreshSession()
+      .then((ok) => {
+        if (live) {
+          setSessionError(null);
+          setAuthenticated(ok);
+        }
+      })
+      .catch((error: unknown) => {
+        if (live)
+          setSessionError(
+            error instanceof ApiError
+              ? error
+              : new ApiError("Chưa thể làm mới phiên.", 0),
+          );
+      })
+      .finally(() => {
+        if (live) setReady(true);
+      });
     return () => {
       live = false;
     };
-  }, []);
+  }, [sessionAttempt]);
   useEffect(() => {
     const expire = () => {
       setToken("");
@@ -2135,6 +2157,11 @@ export default function App() {
     retry: false,
   });
   const previousPermissions = useRef<string | null>(null);
+  const transientProfileError =
+    me.error instanceof ApiError &&
+    (me.error.status === 0 ||
+      me.error.status === 429 ||
+      me.error.status >= 500);
   useEffect(() => {
     if (!me.data) return;
     const snapshot = JSON.stringify([
@@ -2181,6 +2208,11 @@ export default function App() {
       <PublicGateway
         ready={ready}
         authenticated={authenticated}
+        sessionError={sessionError}
+        onRetrySession={() => {
+          setReady(false);
+          setSessionAttempt((attempt) => attempt + 1);
+        }}
         onLogin={() => {
           const link =
             registrationLink(
@@ -2197,7 +2229,7 @@ export default function App() {
       >
         {me.isLoading ? (
           <CoffeeLoading full />
-        ) : me.error ? (
+        ) : me.error && !(me.data && transientProfileError) ? (
           <AccessError
             status={me.error instanceof ApiError ? me.error.status : 500}
             maintenance={
@@ -2220,14 +2252,16 @@ export default function App() {
                       Về cơ sở gốc
                     </button>
                   )}
-                <NavLink
-                  to="/login"
-                  replace
-                  className="secondary"
-                  onClick={logout}
-                >
-                  Về trang đăng nhập
-                </NavLink>
+                {!transientProfileError && (
+                  <NavLink
+                    to="/login"
+                    replace
+                    className="secondary"
+                    onClick={logout}
+                  >
+                    Về trang đăng nhập
+                  </NavLink>
+                )}
               </>
             }
           />

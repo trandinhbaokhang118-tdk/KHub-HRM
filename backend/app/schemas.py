@@ -184,6 +184,8 @@ class ShiftCreate(Interval):
 class ExtraShiftCreate(Interval):
     label: str = Field(min_length=1, max_length=80)
     employee_ids: set[str] = Field(min_length=1, max_length=50)
+    overtime: bool = False
+    work_time_mode: Literal["scheduled", "actual"] = "scheduled"
 
 
 class ShiftUpdate(ShiftCreate):

@@ -987,6 +987,10 @@ def extra_shift_create(
             start_at=data.start_at,
             end_at=data.end_at,
             is_extra=True,
+            settings={
+                "overtime": data.overtime,
+                "work_time_mode": data.work_time_mode,
+            },
         )
         db.add(shift)
         db.flush()
@@ -1020,6 +1024,10 @@ def extra_shift_create(
         return svc.shift_dict(db, shift)
 
     payload = {**data.model_dump(), "employee_ids": sorted(data.employee_ids)}
+    if not data.overtime:
+        del payload["overtime"]
+    if data.work_time_mode == "scheduled":
+        del payload["work_time_mode"]
     return idem(db, user, key, f"extra-shift:{branch.id}:{pid}", payload, execute)
 
 

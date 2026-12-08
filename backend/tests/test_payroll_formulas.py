@@ -59,7 +59,11 @@ def test_monthly_standard_factor_overnight_and_confirm_race(fixture):
         ).status_code
         == 409
     )
-    config(f, "standard", {"days": "26", "hours": "8"})
+    config(
+        f,
+        "standard",
+        {"days": "26", "hours": "8", "monthly_days": [None, "20"] + [None] * 10},
+    )
     config(
         f,
         "factor",
@@ -81,7 +85,7 @@ def test_monthly_standard_factor_overnight_and_confirm_race(fixture):
     assert jan["snapshot"]["days"][0]["monthly_vnd"] == 5200000
     assert jan["snapshot"]["days"][0]["standard_policy"]["version"] == 1
     feb, _ = preview(f, "2025-02")
-    assert feb["snapshot"]["total_vnd"] == 75000
+    assert feb["snapshot"]["total_vnd"] == 97500
     assert post(owner, "/payroll/generate", data).status_code == 409
     config(
         f,

@@ -882,7 +882,7 @@
     flex-shrink: 0;
   }
 }
-@media (min-width: 701px) and (max-width: 1359px) {
+@media (min-width: 701px) and (max-width: 1439px) {
   .schedule-page-manual .sw-toolbar {
     flex-wrap: wrap;
   }
@@ -973,7 +973,7 @@
     margin-left: 0;
   }
 }
-@media (min-width: 1360px) {
+@media (min-width: 1440px) {
   .schedule-page-manual .sw-toolbar,
   .schedule-page-manual .sw-filters,
   .schedule-page-manual .sw-toolbar .schedule-actions {
@@ -1026,11 +1026,25 @@
   color: #075d40;
 }
 
+.modal.wide.sw-extra-modal {
+  width: min(1000px, calc(100% - 24px));
+  max-width: 100%;
+  padding: 0;
+  border-radius: 0.75rem;
+}
+
+.sw-extra-modal > .modal-heading {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #dbe3ed;
+}
+
 .sw-extra-form fieldset {
   display: grid;
   min-width: 0;
-  gap: 0.75rem;
-  padding: 0;
+  gap: 1rem;
+  margin: 0;
+  padding: 1.25rem;
   border: 0;
 }
 
@@ -1040,9 +1054,88 @@
   min-width: 0;
 }
 
-.sw-extra-form input:not([type="checkbox"]) {
+.sw-extra-form
+  :is(input:not([type="checkbox"]), select, .sw-extra-picker-trigger) {
   width: 100%;
   min-width: 0;
+  min-height: 2.75rem;
+}
+
+.sw-extra-form label b {
+  color: #bc302c;
+}
+
+.sw-extra-form label > span:first-child,
+.sw-extra-label {
+  font-weight: 600;
+}
+
+.sw-extra-picker,
+.sw-extra-picker-panel {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.sw-extra-picker-panel {
+  gap: 0.65rem;
+  padding: 0.75rem;
+  border: 1px solid #dbe3ed;
+  border-radius: 0.5rem;
+}
+
+.sw-extra-picker-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.sw-extra-picker-trigger[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.sw-extra-form .sw-extra-overtime,
+.sw-extra-work-label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sw-extra-overtime input {
+  appearance: none;
+  display: grid;
+  align-items: center;
+  width: 2.15rem;
+  min-width: 2.15rem;
+  min-height: 1.2rem;
+  height: 1.2rem;
+  padding: 0.13rem;
+  margin: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 1rem;
+  background: #f8fafc;
+}
+
+.sw-extra-overtime input::before {
+  content: "";
+  width: 0.78rem;
+  height: 0.78rem;
+  border-radius: 50%;
+  background: #8794a6;
+}
+
+.sw-extra-overtime input:checked {
+  justify-items: end;
+  background: #0869ab;
+}
+
+.sw-extra-overtime input:checked::before {
+  background: #fff;
 }
 
 .sw-extra-times {
@@ -1100,5 +1193,63 @@
 
 .sw-extra-actions {
   justify-content: flex-end;
-  margin-top: 0.85rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid #dbe3ed;
+}
+
+.sw-extra-actions .button[type="submit"] {
+  background: #0865a5;
+  border-color: #0865a5;
+  color: #fff;
+}
+
+.sw-extra-actions .button[type="submit"]:hover:not(:disabled) {
+  background: #034879;
+  border-color: #034879;
+}
+
+.sw-extra-actions .button.secondary {
+  background: #f0f2f5;
+  border-color: #f0f2f5;
+  color: #202a37;
+}
+
+.sw-extra-actions .button.secondary:hover:not(:disabled) {
+  background: #e4eaf2;
+  border-color: #e4eaf2;
+}
+
+.schedule-page-manual .sw-filters > .sw-week-picker {
+  flex: 0 0 auto;
+}
+.schedule-page-manual
+  .sw-filters
+  .calendar-field
+  > .calendar-field-week-trigger {
+  min-height: 44px;
+  padding-block: 0;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.schedule-page-manual .calendar-field-week-trigger > svg {
+  flex: none;
+}
+.schedule-page-manual .sw-filters > select[aria-label="Chi nhánh của lịch"] {
+  appearance: auto;
+  background-image: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 701px) {
+  .schedule-page-manual
+    .sw-filters
+    .calendar-field
+    > .calendar-field-week-trigger {
+    min-height: 34px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
 }

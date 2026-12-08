@@ -637,6 +637,9 @@ class Availability(Identity, Base):
 
 class Shift(Identity, Base):
     __tablename__ = "shifts"
+    settings: Mapped[dict] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb")
+    )
     is_extra: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false")
     )

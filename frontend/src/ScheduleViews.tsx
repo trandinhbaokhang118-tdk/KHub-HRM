@@ -8,6 +8,8 @@ import {
   ArrowRightLeft,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Info,
   Coins,
   Copy,
   Table2,
@@ -1071,6 +1073,9 @@ function ExtraShiftForm({
     shift?.requirements[0]?.id ?? "",
   );
   const [search, setSearch] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [overtime, setOvertime] = useState(false);
+  const [workTimeMode, setWorkTimeMode] = useState("scheduled");
   const [selected, setSelected] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -1093,11 +1098,12 @@ function ExtraShiftForm({
   return (
     <Modal
       open
-      title={`${shift ? "Thêm nhân viên vào " + shift.label : "Thêm ca phát sinh"} · ${date(day, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}`}
+      title={`${shift ? "Thêm nhân viên vào " + shift.label : "Thêm ca phát sinh"} ${date(day, { weekday: "long" })} - ${date(day, { day: "2-digit", month: "2-digit", year: "numeric" })}`}
       onClose={() => {
         if (!saving.current) onClose();
       }}
       wide
+      className="sw-extra-modal"
       description={null}
       dismissible={!pending}
     >
@@ -1133,6 +1139,8 @@ function ExtraShiftForm({
                     start_at: toISO(`${dayKey(day)}T${start}`),
                     end_at: toISO(`${endDay}T${end}`),
                     employee_ids,
+                    overtime,
+                    work_time_mode: workTimeMode,
                   };
             const payload = JSON.stringify(body);
             if (submission.current?.payload !== payload) {
@@ -1159,10 +1167,14 @@ function ExtraShiftForm({
       >
         <fieldset disabled={pending}>
           <label>
-            {shift ? "Tên ca" : "Tên ca phát sinh"}
+            <span>
+              {shift ? "Tên ca" : "Tên ca phát sinh"}{" "}
+              <b aria-hidden="true">*</b>
+            </span>
             <input
               required
               maxLength={80}
+              placeholder="Nhập tên ca"
               value={label}
               readOnly={!!shift}
               onChange={(event) => setLabel(event.target.value)}
@@ -1170,7 +1182,9 @@ function ExtraShiftForm({
           </label>
           <div className="sw-extra-times">
             <label>
-              Giờ bắt đầu
+              <span>
+                Giờ bắt đầu <b aria-hidden="true">*</b>
+              </span>
               <CalendarField
                 type="time"
                 required
@@ -1180,7 +1194,9 @@ function ExtraShiftForm({
               />
             </label>
             <label>
-              Giờ kết thúc
+              <span>
+                Giờ kết thúc <b aria-hidden="true">*</b>
+              </span>
               <CalendarField
                 type="time"
                 required
@@ -1208,96 +1224,155 @@ function ExtraShiftForm({
           {start && end && end < start && (
             <small>Ca kết thúc vào ngày hôm sau.</small>
           )}
-          <label>
-            Tìm nhân viên
-            <input
-              type="search"
-              autoComplete="off"
-              value={search}
-              placeholder="Nhập tên, mã hoặc email"
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-          <div className="sw-extra-chips" aria-label="Nhân viên đã chọn">
-            {employees
-              .filter((employee) => selected.includes(employee.id))
-              .map((employee) => (
-                <button
-                  type="button"
-                  key={employee.id}
-                  aria-label={`Bỏ chọn ${employee.name}`}
-                  onClick={() =>
-                    setSelected(selected.filter((id) => id !== employee.id))
-                  }
-                >
-                  {employee.name} <X size={14} />
-                </button>
-              ))}
-          </div>
-          <div
-            className="sw-extra-options"
-            role="group"
-            aria-label="Danh sách nhân viên"
-          >
-            {matches.length ? (
-              <>
+          <div className="sw-extra-picker">
+            <span className="sw-extra-label" id="sw-extra-employee-label">
+              Chọn nhân viên
+            </span>
+            <button
+              type="button"
+              className="sw-extra-picker-trigger"
+              aria-expanded={pickerOpen}
+              aria-label="Chọn nhân viên"
+              onClick={() => setPickerOpen(!pickerOpen)}
+            >
+              <span>
+                {selected.length
+                  ? `Đã chọn ${selected.length} nhân viên`
+                  : "Chọn nhân viên"}
+              </span>
+              <ChevronDown size={17} aria-hidden="true" />
+            </button>
+            {pickerOpen && (
+              <div
+                className="sw-extra-picker-panel"
+                aria-labelledby="sw-extra-employee-label"
+              >
                 <label>
+                  Tìm nhân viên
                   <input
-                    type="checkbox"
-                    checked={allSelected}
-                    disabled={
-                      !allSelected &&
-                      selectedOutsideResults.length + matches.length > 50
-                    }
-                    onChange={() =>
-                      setSelected(
-                        allSelected
-                          ? selectedOutsideResults
-                          : [
-                              ...selectedOutsideResults,
-                              ...matches.map((employee) => employee.id),
-                            ],
-                      )
-                    }
+                    type="search"
+                    autoComplete="off"
+                    value={search}
+                    placeholder="Nhập tên, mã hoặc email"
+                    onChange={(event) => setSearch(event.target.value)}
                   />
-                  Chọn tất cả kết quả
                 </label>
-                {matches.map((employee) => (
-                  <label key={employee.id}>
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(employee.id)}
-                      disabled={
-                        selected.length >= 50 && !selected.includes(employee.id)
-                      }
-                      onChange={(event) =>
-                        setSelected(
-                          event.target.checked
-                            ? [...selected, employee.id]
-                            : selected.filter((id) => id !== employee.id),
-                        )
-                      }
-                    />
-                    <span>
-                      <strong>{employee.name}</strong>
-                      <small>
-                        {[
-                          employee.code,
-                          employee.email,
-                          employee.department_name,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </small>
-                    </span>
-                  </label>
-                ))}
-              </>
-            ) : (
-              <p>Không có nhân viên phù hợp.</p>
+                <div className="sw-extra-chips" aria-label="Nhân viên đã chọn">
+                  {employees
+                    .filter((employee) => selected.includes(employee.id))
+                    .map((employee) => (
+                      <button
+                        type="button"
+                        key={employee.id}
+                        aria-label={`Bỏ chọn ${employee.name}`}
+                        onClick={() =>
+                          setSelected(
+                            selected.filter((id) => id !== employee.id),
+                          )
+                        }
+                      >
+                        {employee.name} <X size={14} />
+                      </button>
+                    ))}
+                </div>
+                <div
+                  className="sw-extra-options"
+                  role="group"
+                  aria-label="Danh sách nhân viên"
+                >
+                  {matches.length ? (
+                    <>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={allSelected}
+                          disabled={
+                            !allSelected &&
+                            selectedOutsideResults.length + matches.length > 50
+                          }
+                          onChange={() =>
+                            setSelected(
+                              allSelected
+                                ? selectedOutsideResults
+                                : [
+                                    ...selectedOutsideResults,
+                                    ...matches.map((employee) => employee.id),
+                                  ],
+                            )
+                          }
+                        />
+                        Chọn tất cả kết quả
+                      </label>
+                      {matches.map((employee) => (
+                        <label key={employee.id}>
+                          <input
+                            type="checkbox"
+                            checked={selected.includes(employee.id)}
+                            disabled={
+                              selected.length >= 50 &&
+                              !selected.includes(employee.id)
+                            }
+                            onChange={(event) =>
+                              setSelected(
+                                event.target.checked
+                                  ? [...selected, employee.id]
+                                  : selected.filter((id) => id !== employee.id),
+                              )
+                            }
+                          />
+                          <span>
+                            <strong>{employee.name}</strong>
+                            <small>
+                              {[
+                                employee.code,
+                                employee.email,
+                                employee.department_name,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </small>
+                          </span>
+                        </label>
+                      ))}
+                    </>
+                  ) : (
+                    <p>Không có nhân viên phù hợp.</p>
+                  )}
+                </div>
+                <small>Đã chọn {selected.length}/50 nhân viên</small>
+              </div>
             )}
           </div>
-          <small>Đã chọn {selected.length}/50 nhân viên</small>
+          {!shift && (
+            <>
+              <label className="sw-extra-overtime">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={overtime}
+                  onChange={(event) => setOvertime(event.target.checked)}
+                />
+                Tăng ca
+              </label>
+              <label>
+                <span className="sw-extra-work-label">
+                  Cách tính giờ làm việc <Info size={15} aria-hidden="true" />
+                </span>
+                <select
+                  value={workTimeMode}
+                  onChange={(event) => setWorkTimeMode(event.target.value)}
+                  aria-describedby="sw-extra-work-help"
+                >
+                  <option value="scheduled">Theo ca làm việc</option>
+                  <option value="actual">Theo giờ chấm công</option>
+                </select>
+              </label>
+              <small id="sw-extra-work-help">
+                Thiết lập lưu cùng ca. Giờ tính lương vẫn lấy từ công thực tế đã
+                duyệt.
+              </small>
+            </>
+          )}
         </fieldset>
         {error != null && <ErrorBox error={error} />}
         <div className="sw-extra-actions">

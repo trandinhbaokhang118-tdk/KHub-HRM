@@ -207,11 +207,10 @@ def calculate_base(db, employee_id, month, allow_empty=False):
                 raise HTTPException(
                     409, f"Chưa có công chuẩn hiệu lực ngày {day} cho lương tháng."
                 )
-            denominator = (
-                Decimal(standard.config["days"])
-                * Decimal(standard.config["hours"])
-                * 3600
-            )
+            monthly_days = standard.config.get("monthly_days")
+            month_days = monthly_days[int(day[5:7]) - 1] if monthly_days else None
+            standard_days = Decimal(month_days or standard.config["days"])
+            denominator = standard_days * Decimal(standard.config["hours"]) * 3600
             unit = Decimal(rate.monthly_vnd) * 3600 / denominator
             formulas["standard_policy"] = {
                 "id": standard.id,

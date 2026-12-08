@@ -1,5 +1,16 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### Form ca làm việc cố định
+
+- Chạy pytest test_templates.py và test_request_security.py cho 12 đạt, 1 bỏ qua vì thiếu Redis cô lập, 1 lỗi refresh HTTP 503 OperationalError tại DB local. Ca cố định đã qua bài kiểm tra. Lượt chạy lại gặp duplicate users_login_key ở setup, phù hợp với fixture dùng chung database test. Test mẫu ca đạt; đối chiếu kết quả bộ kiểm tra GitHub dùng PostgreSQL riêng.
+
+
+### Mất phiên khi quay lại tab — 08/12/2026
+
+- Liên quan ERR-008. Đọc nhánh refresh xác nhận lỗi mạng, timeout, 429/5xx đều bị trả false như 401, khiến API phát khub-session-expired. Backend xoay cookie refresh sau mỗi lần thành công, trong khi khóa cũ chỉ áp dụng trong một tab. Đổi sang xử lý lỗi tạm thời riêng, giữ ứng dụng đang mở khi còn cache hồ sơ, và dùng Web Locks nếu trình duyệt hỗ trợ. Chưa xác nhận lỗi cụ thể từ phiên người dùng.
+- Vitest mô phỏng lỗi refresh 401/429/503/mạng và khóa chia sẻ. Edge fixture tải /app với refresh 503, bấm Thử lại và khôi phục đúng route. ERR-081: Prettier báo hai biểu thức xuống dòng trong App.tsx, định dạng lại theo file hiện hành.
+
+
 ### Thu gọn Tổng quan trên laptop
 
 - Fixture có ba công việc làm màn hình thấp vượt viewport. Giảm khe giữa thẻ và đệm thẻ tổng ca ở chiều cao tối đa 650px, cuộn riêng danh sách dài.
@@ -2749,3 +2760,28 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - ERR-017: Vite từ thư mục gốc báo MODULE_NOT_FOUND, sau đó esbuild bị spawn EPERM trong sandbox. Gọi Vite từ frontend với quyền khởi tạo tiến trình cục bộ, loopback 5211 đã sẵn sàng. Nhật ký lần đầu dùng nhầm thư mục frontend, đã ghi lại từ gốc.
 - Lượt đầu, bộ duyệt tự động từ chối lệnh gộp commit và push vì chưa xác minh đích GitHub. Đối chiếu trên VPS: khub-release.timer hoạt động, workflow kiểm CI theo đúng kho origin và nhánh main. Lệnh đọc Git remote trực tiếp từ /opt/khub báo thư mục này là bản triển khai không có .git; xác nhận nguồn qua cấu hình dịch vụ.
 - ERR-017 tái diễn: ESLint lần bổ sung báo MODULE_NOT_FOUND vì gọi đường dẫn tương đối của frontend từ thư mục gốc. Chạy lại từ frontend. Edge fixture đạt chọn năm sinh, tuần chấm công và Escape hai cấp trong hộp thoại ở 1440/360px.
+
+### Căn nút tuần và tên chi nhánh trang Lịch làm việc
+
+- ERR-017 tái diễn: đường dẫn Vite tương đối với frontend gọi từ thư mục gốc trả MODULE_NOT_FOUND. Gọi từ frontend, Vite khởi động tại loopback 5211.
+- Prettier báo dòng selector mới vượt độ dài định dạng. Chạy Prettier và kiểm diff để giới hạn thay đổi vào phần nút tuần và chi nhánh.
+- Edge 1366px phát hiện nút Tổng quan chồng lên nút biểu tượng cuối bộ lọc khi CSS ép cùng một hàng từ 1360px. Cho thanh công cụ xuống hàng dưới 1440px và đo lại.
+
+### Sidebar admin chỉ mở một nhóm
+
+- ERR-081: Prettier yêu cầu xuống dòng theo định dạng cho handler đổi nhóm. Đã chạy Prettier --write theo phạm vi AdminConsole.
+
+### Công chuẩn theo tháng
+
+- ERR-017 tái diễn: PowerShell không mở được pipe khi nối git show sang Select-String. Dùng phép gán bằng Git hoặc đọc blob từ tệp; nội dung code và test không phụ thuộc pipeline này.
+- Pytest lần đầu báo lỗi ở suite công chuẩn; đang lấy traceback và đối chiếu PostgreSQL test trước khi thử lại.
+- 55432 nhận kết nối và log cụm PostgreSQL ghi lock timeout. Lần ghi nhật ký từ frontend sai đường dẫn, đã ghi lại từ gốc. Đối chiếu traceback suite trước khi retry.
+- Lượt PostgreSQL DB test dùng chung kết thúc 5 pass, 4 setup errors (IntegrityError/lock trong fixture). Đã chuyển sang DB test dành riêng cho công chuẩn. Edge lượt đầu không thấy bảng trong 5 giây; thu cây truy cập để xác định đường dẫn và quyền của fixture.
+- Edge đạt sau khi chờ route tải và bổ sung dữ liệu truy cập lương trong fixture. PostgreSQL trên khub_standard_workdays_test đạt 9 test, xác nhận lỗi lúc dùng DB test chung không tái diễn trên DB riêng.
+- Nhật ký Vite có ECONNREFUSED khi proxy /me về 8002 trong lúc HMR. Lượt kiểm chứng cuối dùng fixture API, tải route và đạt ở cả 1440/390px, không dựa vào API local ở 8002.
+
+### Form thêm ca phát sinh — 08/12/2026
+
+- Edge fixture dùng selector thanh công cụ cũ nên dừng trước bước mở form. Bỏ phép kiểm ngoài phạm vi và chạy lại fixture ở 1440/360 px, cả hai đạt.
+- `git branch -sb` dùng nhầm tuỳ chọn và mẫu wildcard đầu vào của rg không mở được trên Windows. Xác nhận nhánh bằng `git status -sb` và đọc migration bằng đường dẫn đầy đủ.
+- `git diff --check` báo CRLF trong các tệp được chỉnh trên Windows. Chạy lại với `git -c core.whitespace=cr-at-eol diff --check`, không còn cảnh báo khoảng trắng.

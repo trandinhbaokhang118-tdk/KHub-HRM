@@ -13,6 +13,8 @@ def test_extra_shift_multi_assign_retry_and_rollback(fixture):
         "start_at": "2030-01-07T13:00:00+07:00",
         "end_at": "2030-01-07T13:30:00+07:00",
         "employee_ids": employees[:2],
+        "overtime": True,
+        "work_time_mode": "actual",
     }
     assert post(fixture["clients"]["alice"], path, payload).status_code == 403
     first = post(manager, path, payload, key="initial-extra")
@@ -27,6 +29,8 @@ def test_extra_shift_multi_assign_retry_and_rollback(fixture):
     assert extra.status_code == 201, extra.text
     shifts = manager.get(f"/api/v1{period_path}/shifts").json()
     assert sum(shift["is_extra"] for shift in shifts) == 2
+    saved = next(shift for shift in shifts if shift["id"] == first.json()["id"])
+    assert saved["settings"] == {"overtime": True, "work_time_mode": "actual"}
     draft = manager.get(f"/api/v1{period_path}/schedules").json()[0]
     assert sorted(
         assignment["employee_id"] for assignment in draft["assignments"]

@@ -3,6 +3,7 @@ import "./payroll-policy.css";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { Eye, Pencil } from "lucide-react";
 import { api } from "../api";
 import {
   Badge,
@@ -24,6 +25,8 @@ import type {
 import { payrollPolicyLinks } from "../payroll-policy-links";
 import { localInput, date } from "../time";
 import { useWorkspace } from "../workspace";
+
+const standardMonths = Array.from({ length: 12 }, (_, index) => index + 1);
 
 const money = (n: number) => n.toLocaleString("vi-VN") + " VND";
 function policyValue(row: PayrollPolicy) {
@@ -100,6 +103,9 @@ function Editor({
           config = {
             days: String(d.get("days")),
             hours: String(d.get("hours")),
+            monthly_days: standardMonths.map(
+              (month) => String(d.get(`standard-month-${month}`) || "") || null,
+            ),
           };
         if (kind === "factor")
           config = {
@@ -185,7 +191,7 @@ function Editor({
       )}
       {kind === "standard" && (
         <>
-          <Field label="Số công chuẩn mỗi tháng">
+          <Field label="Số công mặc định mỗi tháng">
             <input
               name="days"
               type="number"
@@ -207,6 +213,26 @@ function Editor({
               required
             />
           </Field>
+          <fieldset className="standard-workdays-months">
+            <legend>Số công chuẩn từng tháng</legend>
+            <p className="muted">Để trống tháng dùng số công mặc định.</p>
+            <div>
+              {standardMonths.map((month) => (
+                <Field key={month} label={`Tháng ${month}`}>
+                  <input
+                    type="number"
+                    name={`standard-month-${month}`}
+                    step="0.01"
+                    min="0.01"
+                    max={31}
+                    defaultValue={
+                      latest?.config.monthly_days?.[month - 1] ?? ""
+                    }
+                  />
+                </Field>
+              ))}
+            </div>
+          </fieldset>
         </>
       )}
       {kind === "factor" && (
@@ -438,6 +464,7 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
       }>(`/payroll-policies?${params}`);
     },
   });
+  const standard = kind === "standard";
   const latest = query.data?.latest ?? undefined;
   const rows = query.data?.items || [];
   if (me.role !== "owner")
@@ -449,7 +476,13 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
     );
 
   return (
-    <div className="payroll-policy-page">
+    <div
+      className={
+        standard
+          ? "payroll-policy-page standard-workdays"
+          : "payroll-policy-page"
+      }
+    >
       <PageHeading
         eyebrow="CẤU HÌNH TÍNH LƯƠNG"
         title={info.label}
@@ -459,42 +492,55 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
             disabled={!query.data || !!query.error || page !== 1}
             onClick={() => setCreate(true)}
           >
-            {latest ? "Tạo phiên bản mới" : "Tạo cấu hình"}
+            {standard
+              ? "Thêm cấu hình"
+              : latest
+                ? "Tạo phiên bản mới"
+                : "Tạo cấu hình"}
           </Button>
         }
       />
-      <section className="panel padded policy-context">
-        <div>
-          <span>Cơ sở áp dụng</span>
-          <strong>{me.branch.name}</strong>
-        </div>
-        <div>
-          <span>Phiên bản mới nhất</span>
-          <strong>
-            {latest
-              ? `v${latest.version}`
-              : query.data
-                ? "Chưa có cấu hình"
-                : "—"}
-          </strong>
-        </div>
-        <div>
-          <span>Quy trình</span>
-          <strong>Lưu phiên bản → kiểm tra hiệu lực</strong>
-        </div>
-      </section>
+      {!standard && (
+        <section className="panel padded policy-context">
+          <div>
+            <span>Cơ sở áp dụng</span>
+            <strong>{me.branch.name}</strong>
+          </div>
+          <div>
+            <span>Phiên bản mới nhất</span>
+            <strong>
+              {latest
+                ? `v${latest.version}`
+                : query.data
+                  ? "Chưa có cấu hình"
+                  : "—"}
+            </strong>
+          </div>
+          <div>
+            <span>Quy trình</span>
+            <strong>Lưu phiên bản → kiểm tra hiệu lực</strong>
+          </div>
+        </section>
+      )}
       <section
         className="panel padded policy-filter"
         aria-label="Lọc lịch sử cấu hình"
       >
-        <Field label="Tìm mã căn cứ, lý do hoặc người nhận">
-          <input
-            value={search}
-            maxLength={120}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Nhập nội dung cần tìm…"
-          />
-        </Field>
+        {standard ? (
+          <div className="standard-workdays-scope">
+            <span>Phạm vi áp dụng</span>
+            <strong>{me.branch.name}</strong>
+          </div>
+        ) : (
+          <Field label="Tìm mã căn cứ, lý do hoặc người nhận">
+            <input
+              value={search}
+              maxLength={120}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Nhập nội dung cần tìm…"
+            />
+          </Field>
+        )}
         <Field label="Trạng thái cấu hình">
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="all">Tất cả trạng thái</option>
@@ -523,7 +569,9 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
         >
           Đặt lại và tải lại
         </Button>
-        <p>Bộ lọc áp dụng cho toàn bộ lịch sử cấu hình của cơ sở.</p>
+        {!standard && (
+          <p>Bộ lọc áp dụng cho toàn bộ lịch sử cấu hình của cơ sở.</p>
+        )}
       </section>
       {message && (
         <p className="success-note" role="status">
@@ -552,62 +600,153 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
             aria-label="Lịch sử cấu hình tính lương"
             tabIndex={0}
           >
-            <table className="policy-table">
-              <thead>
-                <tr>
-                  {[
-                    "Phiên bản",
-                    "Mã căn cứ",
-                    "Ngày hiệu lực",
-                    "Trạng thái",
-                    "Giá trị cấu hình",
-                    "Phạm vi áp dụng",
-                    "Thao tác",
-                  ].map((label) => (
-                    <th key={label}>{label}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {!rows.length && (
+            {standard ? (
+              <table className="standard-workdays-table">
+                <thead>
                   <tr>
-                    <td colSpan={7} className="sidebar-list-empty">
-                      {latest
-                        ? "Không có phiên bản phù hợp bộ lọc"
-                        : "Chưa cấu hình"}
-                    </td>
+                    <th rowSpan={2} scope="col">
+                      Phiên bản
+                    </th>
+                    <th rowSpan={2} scope="col">
+                      Phạm vi áp dụng
+                    </th>
+                    <th rowSpan={2} scope="col">
+                      Hiệu lực từ
+                    </th>
+                    <th rowSpan={2} scope="col">
+                      Giờ / công
+                    </th>
+                    <th colSpan={12} scope="colgroup">
+                      Số công chuẩn từng tháng
+                    </th>
+                    <th rowSpan={2} scope="col">
+                      Thao tác
+                    </th>
                   </tr>
-                )}
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td>v{row.version}</td>
-                    <td>{row.reference}</td>
-                    <td>{date(row.effective_day + "T00:00:00+07:00")}</td>
-                    <td>
-                      <Badge>
-                        {row.active
-                          ? "Bật từ ngày hiệu lực"
-                          : "Tắt từ ngày hiệu lực"}
-                      </Badge>
-                    </td>
-                    <td>{policyValue(row)}</td>
-                    <td>
-                      {row.config.employee_ids
-                        ? `${row.recipients.length} người nhận`
-                        : "Toàn cơ sở"}
-                    </td>
-                    <td>
-                      <Button
-                        variant="secondary"
-                        onClick={() => setDetail(row.id)}
-                      >
-                        Chi tiết phiên bản {row.version}
-                      </Button>
-                    </td>
+                  <tr>
+                    {standardMonths.map((month) => (
+                      <th key={month} scope="col">
+                        T{month}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {!rows.length && (
+                    <tr>
+                      <td colSpan={17}>
+                        {latest
+                          ? "Không có phiên bản phù hợp bộ lọc"
+                          : "Chưa có cấu hình số công chuẩn"}
+                      </td>
+                    </tr>
+                  )}
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row">v{row.version}</th>
+                      <td>{me.branch.name}</td>
+                      <td>
+                        {date(row.effective_day + "T00:00:00+07:00", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                        })}
+                        <small>
+                          {row.active
+                            ? "Bật từ ngày hiệu lực"
+                            : "Tắt từ ngày hiệu lực"}
+                        </small>
+                      </td>
+                      <td>{row.config.hours ?? "—"}</td>
+                      {standardMonths.map((month) => (
+                        <td key={month}>
+                          {row.config.monthly_days?.[month - 1] ??
+                            row.config.days ??
+                            "—"}
+                        </td>
+                      ))}
+                      <td>
+                        <Button
+                          variant="secondary"
+                          aria-label="Chi tiết"
+                          title="Chi tiết"
+                          onClick={() => setDetail(row.id)}
+                        >
+                          <Eye size={15} aria-hidden="true" />
+                        </Button>
+                        {row.id === latest?.id && !query.error && (
+                          <Button
+                            variant="secondary"
+                            aria-label="Sửa"
+                            title="Sửa"
+                            onClick={() => setCreate(true)}
+                          >
+                            <Pencil size={15} aria-hidden="true" />
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <table className="policy-table">
+                <thead>
+                  <tr>
+                    {[
+                      "Phiên bản",
+                      "Mã căn cứ",
+                      "Ngày hiệu lực",
+                      "Trạng thái",
+                      "Giá trị cấu hình",
+                      "Phạm vi áp dụng",
+                      "Thao tác",
+                    ].map((label) => (
+                      <th key={label}>{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {!rows.length && (
+                    <tr>
+                      <td colSpan={7} className="sidebar-list-empty">
+                        {latest
+                          ? "Không có phiên bản phù hợp bộ lọc"
+                          : "Chưa cấu hình"}
+                      </td>
+                    </tr>
+                  )}
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td>v{row.version}</td>
+                      <td>{row.reference}</td>
+                      <td>{date(row.effective_day + "T00:00:00+07:00")}</td>
+                      <td>
+                        <Badge>
+                          {row.active
+                            ? "Bật từ ngày hiệu lực"
+                            : "Tắt từ ngày hiệu lực"}
+                        </Badge>
+                      </td>
+                      <td>{policyValue(row)}</td>
+                      <td>
+                        {row.config.employee_ids
+                          ? `${row.recipients.length} người nhận`
+                          : "Toàn cơ sở"}
+                      </td>
+                      <td>
+                        <Button
+                          variant="secondary"
+                          onClick={() => setDetail(row.id)}
+                        >
+                          Chi tiết phiên bản {row.version}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
           {rows
             .filter((row) => row.id === detail)
