@@ -91,7 +91,7 @@
   min-height: 44px;
   width: 100%;
 }
-.identity-columns .date-input-control > input {
+.identity-columns .calendar-field > input:not([type="hidden"]) {
   padding-right: 40px;
 }
 .identity-upload {

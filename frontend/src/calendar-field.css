@@ -5,7 +5,7 @@
   max-inline-size: 100%;
   vertical-align: middle;
 }
-.calendar-field > input {
+.calendar-field > input:not([type="hidden"]) {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;

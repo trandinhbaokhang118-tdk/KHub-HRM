@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { ArrowDown, ArrowUp, CalendarDays, Clock3 } from "lucide-react";
+import { weekLabel } from "./schedule-week";
 import { dayKey } from "./time";
 import "./calendar-field.css";
 
@@ -11,9 +12,7 @@ const keyOf = (value: Date) => value.toISOString().slice(0, 10);
 const today = () => dayKey(new Date().toISOString());
 const dateOf = (value: string) => new Date(value + "T00:00:00Z");
 
-type Week = { label: string; select: () => void };
-
-function Picker({
+export function CalendarPicker({
   label,
   trigger,
   value,
@@ -36,7 +35,7 @@ function Picker({
   max?: string;
   required?: boolean;
   commit: (value: string) => void;
-  weeks?: Map<string, Week>;
+  weeks?: ReadonlySet<string>;
 }) {
   const id = useId();
   const root = useRef<HTMLSpanElement>(null);
@@ -44,6 +43,8 @@ function Picker({
   const [expanded, setExpanded] = useState(false);
   const [month, setMonth] = useState(today().slice(0, 7));
   const [year, monthNumber] = month.split("-").map(Number);
+  const minYear = Number(min?.slice(0, 4)) || Math.min(1900, year);
+  const maxYear = Number(max?.slice(0, 4)) || Math.max(2100, year);
   const first = dateOf(month + "-01");
   const firstDay = first.getTime() - ((first.getUTCDay() + 6) % 7) * DAY;
   const hasTime = type === "time" || type === "datetime-local";
@@ -104,14 +105,31 @@ function Picker({
   function move(delta: number) {
     const next = new Date(first);
     next.setUTCMonth(first.getUTCMonth() + delta);
-    setMonth(keyOf(next).slice(0, 7));
+    if (next.getUTCFullYear() >= minYear && next.getUTCFullYear() <= maxYear)
+      setMonth(keyOf(next).slice(0, 7));
   }
 
   const current = today();
   const timeValue = type === "time" ? time : selectedDay + "T" + time;
 
   return (
-    <span className="calendar-field" ref={root}>
+    <span
+      className="calendar-field"
+      ref={root}
+      data-date-open={expanded ? "true" : undefined}
+      onKeyDown={(event) => {
+        if (
+          event.key !== "Escape" ||
+          !panel.current?.matches(":popover-open") ||
+          panel.current.querySelector("select:open")
+        )
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        panel.current.hidePopover();
+        root.current?.querySelector("button")?.focus();
+      }}
+    >
       {trigger(open, id, expanded)}
       <div
         id={id}
@@ -127,27 +145,35 @@ function Picker({
         {type !== "time" && (
           <>
             <div className="calendar-field-heading">
+              {type !== "month" && (
+                <select
+                  aria-label="Tháng"
+                  value={monthNumber}
+                  onChange={(event) =>
+                    setMonth(year + "-" + pad(Number(event.target.value)))
+                  }
+                >
+                  {Array.from({ length: 12 }, (_, index) => (
+                    <option key={index} value={index + 1}>
+                      Tháng {index + 1}
+                    </option>
+                  ))}
+                </select>
+              )}
               <select
-                aria-label={type === "month" ? "Năm" : "Tháng"}
-                value={type === "month" ? year : monthNumber}
+                aria-label="Năm"
+                value={year}
                 onChange={(event) =>
-                  setMonth(
-                    type === "month"
-                      ? event.target.value + "-" + pad(monthNumber)
-                      : year + "-" + pad(Number(event.target.value)),
-                  )
+                  setMonth(event.target.value + "-" + pad(monthNumber))
                 }
               >
-                {type === "month"
-                  ? Array.from({ length: 201 }, (_, index) => {
-                      const option = year - 100 + index;
-                      return <option key={option}>{option}</option>;
-                    })
-                  : Array.from({ length: 12 }, (_, index) => (
-                      <option key={index} value={index + 1}>
-                        Tháng {index + 1}, {year}
-                      </option>
-                    ))}
+                {Array.from(
+                  { length: Math.max(0, maxYear - minYear + 1) },
+                  (_, index) => {
+                    const option = minYear + index;
+                    return <option key={option}>{option}</option>;
+                  },
+                )}
               </select>
               <button
                 type="button"
@@ -191,21 +217,21 @@ function Picker({
                   const days = Array.from({ length: 7 }, (_, column) =>
                     keyOf(new Date(firstDay + (row * 7 + column) * DAY)),
                   );
-                  if (weeks) {
-                    const week = weeks.get(start);
+                  if (type === "week") {
+                    const available = !weeks || weeks.has(start);
                     return (
                       <button
                         key={start}
                         type="button"
                         className="calendar-field-week"
-                        disabled={!week}
+                        disabled={!available}
                         aria-pressed={value === start}
-                        aria-label={week?.label || "Tuần chưa tạo, " + start}
-                        onClick={() => {
-                          week?.select();
-                          panel.current?.hidePopover();
-                          root.current?.querySelector("button")?.focus();
-                        }}
+                        aria-label={
+                          available
+                            ? weekLabel(start) + ", bắt đầu " + start
+                            : "Tuần chưa tạo, " + start
+                        }
+                        onClick={() => finish(start)}
                       >
                         {days.map((day) => (
                           <span key={day} data-outside={!day.startsWith(month)}>
@@ -270,34 +296,36 @@ function Picker({
         {weeks ? (
           <small>Chỉ chọn được tuần đã tạo trong cơ sở.</small>
         ) : (
-          <div className="calendar-field-footer">
-            {!required && (
-              <button type="button" onClick={() => finish("")}>
-                Xóa
-              </button>
-            )}
-            {hasTime ? (
-              <button
-                type="button"
-                disabled={!inRange(timeValue)}
-                onClick={() => finish(timeValue)}
-              >
-                Áp dụng
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={
-                  !inRange(type === "month" ? current.slice(0, 7) : current)
-                }
-                onClick={() =>
-                  finish(type === "month" ? current.slice(0, 7) : current)
-                }
-              >
-                {type === "month" ? "Tháng này" : "Hôm nay"}
-              </button>
-            )}
-          </div>
+          type !== "week" && (
+            <div className="calendar-field-footer">
+              {!required && (
+                <button type="button" onClick={() => finish("")}>
+                  Xóa
+                </button>
+              )}
+              {hasTime ? (
+                <button
+                  type="button"
+                  disabled={!inRange(timeValue)}
+                  onClick={() => finish(timeValue)}
+                >
+                  Áp dụng
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={
+                    !inRange(type === "month" ? current.slice(0, 7) : current)
+                  }
+                  onClick={() =>
+                    finish(type === "month" ? current.slice(0, 7) : current)
+                  }
+                >
+                  {type === "month" ? "Tháng này" : "Hôm nay"}
+                </button>
+              )}
+            </div>
+          )
         )}
       </div>
     </span>
@@ -325,7 +353,7 @@ export function CalendarField({ type, ...props }: FieldProps) {
   const Icon = type === "time" ? Clock3 : CalendarDays;
   if (props.readOnly) return <input type={type} {...props} />;
   return (
-    <Picker
+    <CalendarPicker
       label={label}
       value={value}
       type={type}
@@ -379,21 +407,22 @@ export function CalendarField({ type, ...props }: FieldProps) {
 
 export function CalendarWeekField({
   value,
-  text,
+  label = "Chọn tuần làm việc",
   weeks,
+  onChange,
 }: {
   value: string;
-  text: string;
-  weeks: Map<string, Week>;
+  label?: string;
+  weeks?: ReadonlySet<string>;
+  onChange: (start: string) => void;
 }) {
-  const label = "Chọn tuần làm việc";
   return (
-    <Picker
+    <CalendarPicker
       label={label}
       value={value}
       type="week"
       weeks={weeks}
-      commit={() => {}}
+      commit={onChange}
       trigger={(open, id, expanded) => (
         <button
           type="button"
@@ -404,7 +433,7 @@ export function CalendarWeekField({
           aria-expanded={expanded}
           onClick={() => open()}
         >
-          {text}
+          {weekLabel(value)}
           <CalendarDays size={16} />
         </button>
       )}

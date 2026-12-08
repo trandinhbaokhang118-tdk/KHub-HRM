@@ -248,7 +248,6 @@ export function Dashboard() {
                 </select>
               </label>
               <label>
-                <CalendarDays />
                 <CalendarField
                   aria-label="Ngày"
                   type="date"
