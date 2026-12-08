@@ -143,14 +143,51 @@
   margin-block: 8px;
   gap: 12px;
 }
-.calendar-field-time label {
+.calendar-field-time fieldset {
   flex: 1;
-  display: grid;
-  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-.calendar-field-time select {
+.calendar-field-time-options {
+  position: relative;
+  max-height: 136px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+}
+.calendar-field-time-options label {
+  position: relative;
+  display: block;
+  margin: 0;
+  cursor: pointer;
+}
+.calendar-field-time-options input {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  border-color: #cbd5e1;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.calendar-field-time-options span {
+  display: block;
+  padding: 6px;
+  text-align: center;
+}
+.calendar-field-time-options label:hover span {
+  background: #eef4f9;
+}
+.calendar-field-time-options input:checked + span {
+  background: #344457;
+  color: #fff;
+}
+.calendar-field-time-options input:focus-visible + span {
+  outline: 2px solid #1262b4;
+  outline-offset: -2px;
 }
 .calendar-field-footer {
   margin-top: 8px;

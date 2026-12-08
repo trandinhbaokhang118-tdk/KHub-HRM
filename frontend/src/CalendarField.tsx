@@ -267,30 +267,54 @@ export function CalendarPicker({
         )}
         {hasTime && (
           <div className="calendar-field-time">
-            <label>
-              Giờ{" "}
-              <select
-                aria-label="Giờ"
-                value={hour}
-                onChange={(event) => setTime(event.target.value + ":" + minute)}
-              >
-                {Array.from({ length: 24 }, (_, index) => (
-                  <option key={index}>{pad(index)}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Phút{" "}
-              <select
-                aria-label="Phút"
-                value={minute}
-                onChange={(event) => setTime(hour + ":" + event.target.value)}
-              >
-                {Array.from({ length: 60 }, (_, index) => (
-                  <option key={index}>{pad(index)}</option>
-                ))}
-              </select>
-            </label>
+            {[
+              {
+                label: "Giờ",
+                value: hour,
+                size: 24,
+                choose: (next: string) => setTime(next + ":" + minute),
+              },
+              {
+                label: "Phút",
+                value: minute,
+                size: 60,
+                choose: (next: string) => setTime(hour + ":" + next),
+              },
+            ].map(({ label, value, size, choose }) => (
+              <fieldset key={label}>
+                <legend>{label}</legend>
+                <div
+                  className="calendar-field-time-options"
+                  ref={(list) => {
+                    if (expanded && list) {
+                      const selected = list.querySelector<HTMLElement>(
+                        "[data-selected=true]",
+                      );
+                      if (selected)
+                        list.scrollTop =
+                          selected.offsetTop -
+                          (list.clientHeight - selected.offsetHeight) / 2;
+                    }
+                  }}
+                >
+                  {Array.from({ length: size }, (_, index) => {
+                    const option = pad(index);
+                    return (
+                      <label key={option} data-selected={option === value}>
+                        <input
+                          type="radio"
+                          form={id + "-time-options"}
+                          name={id + label}
+                          checked={option === value}
+                          onChange={() => choose(option)}
+                        />
+                        <span>{option}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ))}
           </div>
         )}
         {weeks ? (
