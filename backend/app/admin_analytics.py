@@ -69,6 +69,7 @@ def change(current, previous):
 def analytics(
     mode: str = Query("month", pattern="^(day|month|quarter|year)$"),
     anchor: date = Query(...),
+    source: str = Query("receipts", pattern="^(receipts|sepay)$"),
     user=Depends(platform_admin),
     db=Depends(get_db),
 ):
@@ -87,35 +88,32 @@ def analytics(
     else:
         previous_cutoff = aligned_previous(cutoff, start, previous, previous_end)
 
-    bucket = func.date_trunc(
-        grain, func.timezone("Asia/Ho_Chi_Minh", ServiceReceipt.received_at)
-    )
+    if source == "sepay":
+        order = m.SubscriptionOrder
+        posted_at, amount = order.paid_at, order.amount_vnd
+        confirmed = (
+            order.environment == "production",
+            order.status.in_(("paid", "review_required")),
+            order.provider_transaction_id.is_not(None),
+        )
+    else:
+        posted_at, amount = ServiceReceipt.received_at, ServiceReceipt.amount_vnd
+        confirmed = ()
+
+    bucket = func.date_trunc(grain, func.timezone("Asia/Ho_Chi_Minh", posted_at))
     rows = db.execute(
         select(
             bucket.label("bucket"),
-            func.sum(
-                case(
-                    (ServiceReceipt.amount_vnd > 0, ServiceReceipt.amount_vnd), else_=0
-                )
-            ).label("gross"),
-            func.sum(
-                case(
-                    (ServiceReceipt.amount_vnd < 0, -ServiceReceipt.amount_vnd), else_=0
-                )
-            ).label("reversed"),
-            func.sum(ServiceReceipt.amount_vnd).label("net"),
+            func.sum(case((amount > 0, amount), else_=0)).label("gross"),
+            func.sum(case((amount < 0, -amount), else_=0)).label("reversed"),
+            func.sum(amount).label("net"),
             func.count().label("count"),
         )
         .where(
-            (
-                (ServiceReceipt.received_at >= start)
-                & (ServiceReceipt.received_at < cutoff)
-            )
-            | (
-                (ServiceReceipt.received_at >= previous)
-                & (ServiceReceipt.received_at < previous_cutoff)
-            )
+            ((posted_at >= start) & (posted_at < cutoff))
+            | ((posted_at >= previous) & (posted_at < previous_cutoff))
         )
+        .where(*confirmed)
         .group_by(bucket)
     ).all()
     totals = {
@@ -186,6 +184,8 @@ def analytics(
             "owners": owner_total,
             "active": active_accounts,
         },
-        "scope": "platform_service_receipts",
+        "scope": "sepay_production"
+        if source == "sepay"
+        else "platform_service_receipts",
         "refresh_seconds": 60,
     }

@@ -35,6 +35,7 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
     queryKey: ["branches"],
     queryFn: () => api<AdminBranch[]>("/branches"),
     enabled: allowed,
+    refetchInterval: 60_000,
   });
   const organizations = useQuery({
     queryKey: ["organizations", "admin-overview"],
@@ -43,6 +44,7 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
         "/organizations?page=1&search=",
       ),
     enabled: allowed,
+    refetchInterval: 60_000,
   });
   const security = (
     <MfaSetup

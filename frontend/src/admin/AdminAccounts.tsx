@@ -461,6 +461,7 @@ function AccountHistory({ id }: { id: string }) {
 export function AdminAccountOverview() {
   const query = useQuery({
     queryKey: ["admin-overview"],
+    refetchInterval: 60_000,
     queryFn: () =>
       api<{
         accounts: {

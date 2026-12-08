@@ -93,3 +93,48 @@ def test_analytics_boundaries_comparison_and_permissions(fixture, monkeypatch):
     future = client.get("/api/v1/admin/analytics?mode=month&anchor=2024-04-01").json()
     assert future["future"] and not any(p["observed"] for p in future["points"])
     assert future["metrics"]["net"]["current"] == 0
+
+
+def test_sepay_analytics_counts_confirmed_production_money_only(fixture):
+    client, uid = admin_client(fixture["branch"])
+    at = datetime(2024, 2, 29, 16, 59, tzinfo=timezone.utc)
+    with SessionLocal.begin() as db:
+        for i, (environment, status, paid_at, txid) in enumerate(
+            [
+                ("production", "paid", at, "confirmed"),
+                ("production", "review_required", at, "capacity-review"),
+                ("sandbox", "paid", at, "confirmed"),
+                ("production", "pending", None, None),
+                ("production", "paid", at, None),
+                ("production", "paid", at.replace(hour=17), "next-month"),
+            ]
+        ):
+            db.add(
+                m.SubscriptionOrder(
+                    branch_id=fixture["branch"],
+                    created_by=uid,
+                    idempotency_key=f"analytics-{i}",
+                    plan_code="kh10",
+                    plan_name="KH10",
+                    months=1,
+                    amount_vnd=150000,
+                    method="BANK_TRANSFER",
+                    merchant_id="fixture",
+                    environment=environment,
+                    status=status,
+                    expires_at=at,
+                    paid_at=paid_at,
+                    provider_transaction_id=txid,
+                )
+            )
+    path = "/api/v1/admin/analytics?mode=month&anchor=2024-02-29"
+    assert fixture["clients"]["alice"].get(path + "&source=sepay").status_code == 403
+    response = client.get(path + "&source=sepay")
+    assert response.status_code == 200, response.text
+    report = response.json()
+    assert report["scope"] == "sepay_production"
+    assert report["metrics"]["gross"]["current"] == 300000
+    assert report["metrics"]["count"]["current"] == 2
+    assert report["points"][-1]["gross"] == 300000
+    assert client.get(path).json()["metrics"]["gross"]["current"] == 0
+    client.close()

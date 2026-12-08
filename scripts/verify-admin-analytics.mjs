@@ -2,7 +2,7 @@ import {createRequire} from "node:module";
 import fs from "node:fs/promises";
 const require=createRequire(new URL("../frontend/package.json",import.meta.url));
 const {chromium,expect}=require("@playwright/test");
-const dir=".run/admin-branch-overview";
+const dir=process.env.KHUB_ADMIN_EVIDENCE || ".run/admin-real-income";
 await fs.mkdir(dir,{recursive:true});
 const browser=await chromium.launch({channel:"msedge",headless:true});
 const results=[];
@@ -38,15 +38,15 @@ try {
     }
     await route.fulfill({status,json:body});
   });
-  await page.goto("http://localhost:5173/app",{waitUntil:"domcontentloaded",timeout:90000});
-  await expect(page.getByRole("heading",{name:"Xu hướng thu nhập & quy mô người dùng",exact:true})).toBeVisible();
+  await page.goto(process.env.KHUB_ADMIN_URL || "http://localhost:5173/app",{waitUntil:"domcontentloaded",timeout:90000});
+  await expect(page.getByRole("heading",{name:"Tổng quan",exact:true})).toBeVisible();
   try {
     await expect(page.getByRole("group",{name:/Biểu đồ tổng thu/})).toBeVisible({timeout:20000});
   } catch (error) {
     console.error({analyticsReads,errors});
     throw error;
   }
-  await expect(page.locator("#admin-main > :first-child")).toHaveClass("aan-dashboard");
+  await expect(page.locator("#admin-main > .aan-dashboard")).toHaveClass("aan-dashboard");
   await expect(page.locator(".ac-platform-kpis .ac-kpi")).toHaveCount(4);
   const cards=page.locator(".ac-platform-kpis");
   await expect(cards.locator(".ac-kpi-label")).toHaveText(["Tổng cơ sở","Cơ sở hoạt động","Cơ sở tạm khóa","Hợp đồng sắp hết hạn"]);
@@ -72,6 +72,13 @@ try {
   const layout=await page.evaluate(()=>({chart:document.querySelector(".aan-hero").getBoundingClientRect().top,kpis:document.querySelector(".ac-platform-kpis").getBoundingClientRect().top,cardHeight:document.querySelector(".ac-platform-kpis .ac-kpi").getBoundingClientRect().height}));
   expect(layout.chart).toBeLessThan(layout.kpis);
   expect(layout.cardHeight).toBeLessThan(120);
+  await expect(page.getByRole("button",{name:"SePay",exact:true})).toHaveAttribute("aria-pressed","true");
+  await expect(page.getByText("Tiền SePay đã nhận",{exact:true})).toBeVisible();
+  await Promise.all([
+    page.waitForRequest(request=>new URL(request.url()).searchParams.get("source")==="receipts"),
+    page.getByRole("button",{name:"Sổ thu",exact:true}).click()
+  ]);
+  await expect(page.getByText("Thu nhập ròng",{exact:true})).toBeVisible();
   const chart=page.locator(".aan-svg");
   await chart.locator('[role="button"]').nth(1).focus();await page.keyboard.press("ArrowRight");
   await expect(chart.locator('[role="button"]').nth(2)).toBeFocused();
@@ -124,7 +131,7 @@ try {
   await page.getByRole("button",{name:"Xu hướng thu nhập và người dùng",exact:true}).click();
   const main=page.locator("#admin-main");
   await expect(main.locator("h1")).toHaveCount(1);
-  await expect(main.getByRole("heading",{level:1,name:"Xu hướng thu nhập & quy mô người dùng"})).toBeVisible();
+  await expect(main.getByRole("heading",{level:1,name:"Xu hướng thu nhập và người dùng"})).toBeVisible();
   await expect(main.locator(".aan-heading p, .aan-chart-heading p, .aan-chart-help")).toHaveCount(0);
   await expect(chart).toBeVisible();
   await page.screenshot({path:`${dir}/trends-${width}.png`,fullPage:false});
