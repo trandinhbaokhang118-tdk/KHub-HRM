@@ -1655,3 +1655,18 @@
   background: #245080;
   color: #fff;
 }
+
+.ac-root[data-admin-section="overview"] .ac-main {
+  padding-top: clamp(12px, 2vw, 24px);
+}
+.ac-root
+  .ac-sidebar
+  :is(
+    .ac-nav-label,
+    .ac-brand-caption,
+    .ac-workspace small,
+    .ac-user small,
+    nav button
+  ) {
+  color: #fff;
+}

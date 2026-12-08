@@ -633,3 +633,108 @@
     flex-wrap: nowrap;
   }
 }
+
+/* Keep the lead chart compact within the administrator overview. */
+.ac-root[data-admin-section="overview"] .aan-dashboard {
+  margin-bottom: 16px;
+}
+.ac-root[data-admin-section="overview"] .aan-heading {
+  margin-bottom: 10px;
+  gap: 10px;
+}
+.ac-root[data-admin-section="overview"] .aan-heading h1 {
+  margin: 0;
+}
+.ac-root[data-admin-section="overview"] .aan-filters {
+  padding: 6px 8px;
+  gap: 8px;
+}
+.ac-root[data-admin-section="overview"] .aan-period-note {
+  margin: 8px 2px;
+  gap: 8px;
+  color: #34435a;
+}
+.ac-root[data-admin-section="overview"] .aan-hero {
+  background: #152942;
+  color: #fff;
+}
+.ac-root[data-admin-section="overview"] .aan-chart,
+.ac-root[data-admin-section="overview"] .aan-highlight {
+  padding: 14px;
+}
+.ac-root[data-admin-section="overview"] .aan-legend {
+  color: #fff;
+  margin: 10px 0 4px;
+}
+.ac-root[data-admin-section="overview"] .aan-chart-chip,
+.ac-root[data-admin-section="overview"] .aan-point {
+  background: #293f5d;
+  color: #fff;
+  border-color: #526883;
+}
+.ac-root[data-admin-section="overview"] .aan-svg text {
+  fill: #fff;
+}
+.ac-root[data-admin-section="overview"] .aan-svg line {
+  stroke: #61758f;
+}
+.ac-root[data-admin-section="overview"] .aan-svg path {
+  stroke: #8ebaff;
+}
+.ac-root[data-admin-section="overview"] .aan-legend .net {
+  background: #8ebaff;
+}
+.ac-root[data-admin-section="overview"]
+  :is(
+    .aan-chart h3,
+    .aan-point strong,
+    .aan-point b,
+    .aan-detail-button,
+    .aan-highlight-label,
+    .aan-breakdown > span,
+    .aan-conclusion p
+  ) {
+  color: #fff;
+}
+.ac-root[data-admin-section="overview"] .aan-detail-table {
+  background: #fff;
+  color: #17243b;
+}
+.ac-root[data-admin-section="overview"] .aan-highlight {
+  gap: 10px;
+}
+.ac-root[data-admin-section="overview"] .aan-breakdown {
+  padding-top: 8px;
+}
+.ac-root[data-admin-section="overview"] .aan-conclusion {
+  padding: 6px 9px;
+}
+.ac-root[data-admin-section="overview"] .aan-conclusion p {
+  margin: 0;
+}
+.ac-root[data-admin-section="overview"] .aan-comparison {
+  padding: 6px 2px 8px;
+  color: #34435a;
+}
+.ac-root[data-admin-section="overview"] .aan-cards {
+  gap: 8px;
+}
+.ac-root[data-admin-section="overview"] .aan-card {
+  padding: 10px;
+  gap: 6px;
+}
+@media (min-width: 1001px) {
+  .ac-root[data-admin-section="overview"] .aan-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ac-root[data-admin-section="overview"] .aan-svg {
+    height: clamp(215px, 32vh, 305px);
+  }
+}
+
+.ac-root[data-admin-section="overview"] .aan-dashboard .aan-reveal {
+  animation: none;
+}
+.ac-root[data-admin-section="overview"] .aan-svg [role="button"]:focus-visible {
+  outline-color: #fff;
+}

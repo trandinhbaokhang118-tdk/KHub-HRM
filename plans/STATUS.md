@@ -1,3 +1,7 @@
+## Thu gọn biểu đồ thu nhập Tổng quan admin — 08/12/2026
+
+Giảm khoảng cách từ đầu trang đến biểu đồ, thu gọn bộ lọc và thẻ số liệu. Biểu đồ dùng nền xanh đậm, trục/chú giải/chữ tóm tắt trắng. Sidebar dùng chữ trắng. Edge fixture 390/1440 px đạt kiểm tra vị trí, màu thực, bộ lọc, bàn phím, thử lại và không tràn ngang. Prettier đạt. Ảnh tại .run/admin-overview-contrast.
+
 ## Hạn mức gói Free và thanh toán một lần
 
 Free có 1 hồ sơ đang hoạt động mỗi chi nhánh. Backend áp hạn mức từ gói production còn hạn khi tạo/kích hoạt hồ sơ, từ nhập Excel và tuyển dụng tới tạo tài khoản của quản trị. Hộp nâng cấp giữ form phía sau. Đơn chờ cùng lựa chọn được tái sử dụng ngay cả khi yêu cầu đến từ hai tab với hai khóa khác nhau. IPN đúng đơn cập nhật gói một lần; sandbox không mở hạn mức thật. Không tạo giao dịch tiền thật.
