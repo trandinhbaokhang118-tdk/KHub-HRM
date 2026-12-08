@@ -900,24 +900,44 @@
 .sw-extra-group {
   display: grid;
   gap: 0.35rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+.sw-extra-group > .sw-shift {
+  margin-bottom: 0;
 }
 
 .sw-extra-card {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.35rem;
   width: 100%;
-  padding: 0.65rem;
+  padding: 0.8rem 0.7rem 0.7rem;
   border: 0;
   border-radius: 0.55rem;
-  background: #096a99;
+  background: #1676ac;
   color: white;
   text-align: center;
   overflow-wrap: anywhere;
 }
 
+.sw-extra-card:hover:not(:disabled) {
+  background: #0d669b;
+}
+
+.sw-extra-card:focus-visible {
+  outline: 2px solid #096a99;
+  outline-offset: 2px;
+}
+
+.sw-extra-card > span {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .sw-extra-card small {
-  padding: 0.25rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.84rem;
+  font-weight: 600;
   border-radius: 0.35rem;
   background: #d8f5e7;
   color: #075d40;

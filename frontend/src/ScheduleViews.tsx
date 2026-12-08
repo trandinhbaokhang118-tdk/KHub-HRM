@@ -18,7 +18,13 @@ import {
 import { useWorkspace } from "./workspace";
 import { ErrorBox, Modal } from "./components";
 import { clock, date, dayKey, hours, localInput, toISO } from "./time";
-import type { Employee, Requirement, Schedule, Shift } from "./types";
+import type {
+  Assignment,
+  Employee,
+  Requirement,
+  Schedule,
+  Shift,
+} from "./types";
 import { ScheduleWeekPicker } from "./ScheduleWeekPicker";
 import { weekLabel } from "./schedule-week";
 import "./schedule-views.css";
@@ -153,6 +159,32 @@ export function ScheduleViews({
   const visibleShifts = shifts.filter(
     (s) => !filtered || visibleAssignments.some((a) => a.shift_id === s.id),
   );
+  const employeeNames = new Map(
+    employees.map((employee) => [employee.id, employee.name]),
+  );
+  function assignmentCard(shift: Shift, assignment: Assignment) {
+    const requirement = shift.requirements.find(
+      (item) => item.id === assignment.requirement_id,
+    );
+    return (
+      <button
+        type="button"
+        className="sw-extra-card"
+        key={assignment.id}
+        onClick={requirement ? () => onChoose(shift, requirement) : undefined}
+        disabled={!requirement}
+      >
+        <strong>{shift.label}</strong>
+        <span>
+          {clock(shift.start_at)} – {clock(shift.end_at)}
+          {dayKey(shift.start_at) !== dayKey(shift.end_at) && " · Qua đêm"}
+        </span>
+        <small>
+          {employeeNames.get(assignment.employee_id) ?? "Nhân viên"}
+        </small>
+      </button>
+    );
+  }
   const departments = [
     ...new Map(
       employees
@@ -531,50 +563,42 @@ export function ScheduleViews({
                               0,
                             );
                             return (
-                              <article
-                                className={`sw-shift ${assigned.length < required ? "is-short" : ""}`}
-                                key={s.id}
-                              >
-                                <strong>
-                                  {clock(s.start_at)} – {clock(s.end_at)}
-                                </strong>
-                                {dayKey(s.start_at) !== dayKey(s.end_at) && (
-                                  <small>
-                                    {date(s.start_at)} → {date(s.end_at)} · qua
-                                    đêm
-                                  </small>
+                              <div className="sw-extra-group" key={s.id}>
+                                {assigned.map((assignment) =>
+                                  assignmentCard(s, assignment),
                                 )}
-                                <small>
-                                  {assigned.length}/{required} vị trí
-                                  {filtered ? " trong bộ lọc" : ""}
-                                </small>
-                                <p>
-                                  {assigned
-                                    .map(
-                                      (a) =>
-                                        employees.find(
-                                          (e) => e.id === a.employee_id,
-                                        )?.name || "Nhân viên",
-                                    )
-                                    .join(", ") || "Chưa phân công"}
-                                </p>
-                                {s.requirements.map((r) => (
-                                  <button
-                                    key={r.id}
-                                    onClick={() => onChoose(s, r)}
-                                  >
-                                    {r.label}
-                                    <span>
-                                      {
-                                        assigned.filter(
-                                          (a) => a.requirement_id === r.id,
-                                        ).length
-                                      }
-                                      /{r.headcount} ›
-                                    </span>
-                                  </button>
-                                ))}
-                              </article>
+                                {assigned.length < required && (
+                                  <article className="sw-shift is-short">
+                                    {!assigned.length && (
+                                      <strong>
+                                        {clock(s.start_at)} – {clock(s.end_at)}
+                                        {dayKey(s.start_at) !==
+                                          dayKey(s.end_at) && " · Qua đêm"}
+                                      </strong>
+                                    )}
+                                    <small>
+                                      {assigned.length}/{required} vị trí
+                                      {filtered ? " trong bộ lọc" : ""}
+                                    </small>
+                                    {s.requirements.map((r) => (
+                                      <button
+                                        key={r.id}
+                                        onClick={() => onChoose(s, r)}
+                                      >
+                                        {r.label}
+                                        <span>
+                                          {
+                                            assigned.filter(
+                                              (a) => a.requirement_id === r.id,
+                                            ).length
+                                          }
+                                          /{r.headcount} ›
+                                        </span>
+                                      </button>
+                                    ))}
+                                  </article>
+                                )}
+                              </div>
                             );
                           })}
                       </td>
@@ -608,30 +632,7 @@ export function ScheduleViews({
                           {group.flatMap((shift) =>
                             visibleAssignments
                               .filter((item) => item.shift_id === shift.id)
-                              .map((item) => (
-                                <button
-                                  type="button"
-                                  className="sw-extra-card"
-                                  key={item.id}
-                                  onClick={() =>
-                                    onChoose(shift, shift.requirements[0])
-                                  }
-                                >
-                                  <strong>{shift.label}</strong>
-                                  <span>
-                                    {clock(shift.start_at)} –{" "}
-                                    {clock(shift.end_at)}
-                                    {dayKey(shift.start_at) !==
-                                      dayKey(shift.end_at) && " · Qua đêm"}
-                                  </span>
-                                  <small>
-                                    {employees.find(
-                                      (employee) =>
-                                        employee.id === item.employee_id,
-                                    )?.name || "Nhân viên"}
-                                  </small>
-                                </button>
-                              )),
+                              .map((item) => assignmentCard(shift, item)),
                           )}
                           {canAddExtra && (
                             <button
