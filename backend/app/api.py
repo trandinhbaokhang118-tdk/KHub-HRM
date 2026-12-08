@@ -956,20 +956,49 @@ def validate_shift_staffing(db, schedule, branch, shift, employees):
         for issue in result["violations"]
         if issue.get("shift_id") == shift.id and issue["message"] == AVAILABILITY_REASON
     }
-    names = [employee.name for employee in employees if employee.id in unavailable]
-    if names:
+    affected = [employee for employee in employees if employee.id in unavailable]
+    if affected:
         start = shift.start_at.astimezone(TZ)
         end = shift.end_at.astimezone(TZ)
+        day_start = start.replace(hour=0, minute=0, second=0, microsecond=0)
+        day_end = end.replace(hour=0, minute=0, second=0, microsecond=0)
+        if end > day_end:
+            day_end += timedelta(days=1)
+        intervals = db.scalars(
+            select(m.Availability)
+            .where(
+                m.Availability.employee_id.in_([employee.id for employee in affected]),
+                m.Availability.start_at < day_end,
+                m.Availability.end_at > day_start,
+            )
+            .order_by(m.Availability.start_at, m.Availability.end_at)
+        ).all()
         end_label = end.strftime(
             "%H:%M" if end.date() == start.date() else "%H:%M %d/%m"
         )
+        details = []
+        for employee in affected:
+            windows = [
+                f"{max(interval.start_at, day_start).astimezone(TZ):%d/%m %H:%M}–"
+                f"{min(interval.end_at, day_end).astimezone(TZ):%d/%m %H:%M}"
+                for interval in intervals
+                if interval.employee_id == employee.id
+            ]
+            status = (
+                f"Giờ rảnh đã lưu: {', '.join(windows)}."
+                if windows
+                else "Chưa có giờ rảnh đã lưu trong ngày của ca."
+            )
+            details.append(
+                f"{employee.name} chưa có giờ rảnh đăng ký phủ toàn bộ ca "
+                f"{start:%d/%m/%Y %H:%M}–{end_label}. {status}"
+            )
         raise HTTPException(
             422,
             {
                 "message": (
-                    f"{', '.join(names)} chưa có giờ rảnh đăng ký phủ toàn bộ ca "
-                    f"{start:%d/%m/%Y %H:%M}–{end_label}. "
-                    "Hãy đối chiếu mục Đăng ký ca, chỉnh khung giờ ca hoặc chọn nhân viên khác."
+                    " ".join(details)
+                    + " Hãy kiểm tra đợt Đăng ký ca của tuần này hoặc chọn giờ đã đăng ký."
                 ),
                 "violations": result["violations"],
                 "shortage": result["shortage"],

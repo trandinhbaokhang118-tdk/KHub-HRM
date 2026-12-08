@@ -5,6 +5,8 @@
 - Ca 05:30–10:00 có bật Tăng ca trả 422 với thông báo chung. Validator yêu cầu hợp các khoảng rảnh phủ cả ca. Xác minh được đường kiểm tra từ mã nguồn, chưa đối chiếu giờ rảnh nhân viên trên VPS.
 - ERR-017: lượt tìm implementation đoán nhầm backend/app/scheduling.py. Đã tìm đúng services.py và domain.py theo tên hàm. Ruff format báo api.py cần định dạng phần mới, chạy Ruff format rồi kiểm lại.
 - Patch plan lần đầu dùng sai tiêu đề, đọc dòng đầu rồi áp lại đúng. PostgreSQL tái hiện khoảng rảnh bắt đầu 06:00 cho ca 05:30–10:00; API trả 422 có tên/giờ và không tạo ca. Bổ sung khoảng 05:30–06:00 thì cùng payload tạo ca thành công. Kết quả test_extra_shifts.py là 4 passed.
+- ERR-017 khi theo dõi release cc7d1d2: SSH BatchMode đọc trạng thái service và cursor bị từ chối xác thực. Dùng GitHub Actions 48177620352, health và bundle công khai để đối chiếu. Sau khi CI đạt, /api/health và /schedule trả HTTP 502 trong lúc theo dõi. Lượt tiếp theo /schedule phục vụ Schedule-O2C44DzE.js có nội dung mới, /api/health trả ok. Edge fixture trực tiếp trên domain đạt 1440/360 px. Chưa xác minh nguyên nhân 502 qua journal.
+- Người dùng báo hai ca tuần 51 vẫn bị chặn. Chưa đọc được hồ sơ thật qua VPS. Phân biệt ngày chưa lưu giờ rảnh và ca lệch khung giờ bằng các khoảng đã lưu trong ngày của ca. ERR-017 tái diễn với glob workspace.ts* trên PowerShell; chuyển sang rg -g.
 
 ### Màu mục Cho nghỉ việc — 09/12/2026
 

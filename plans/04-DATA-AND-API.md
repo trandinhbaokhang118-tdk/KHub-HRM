@@ -1,6 +1,6 @@
 # Thiết kế dữ liệu và API
 
-Khi tạo ca phát sinh hoặc thêm người vào một ca, API kiểm tra giờ rảnh đã đăng ký phủ đủ từ đầu đến cuối ca, kể cả khi bật Tăng ca. Nếu người vừa chọn thiếu giờ rảnh, phản hồi 422 nêu tên và khung giờ ca theo giờ Việt Nam, kèm danh sách vi phạm. Yêu cầu bị từ chối được hoàn tác toàn bộ.
+Khi tạo ca phát sinh hoặc thêm người vào một ca, API kiểm tra giờ rảnh đã đăng ký phủ đủ từ đầu đến cuối ca, kể cả khi bật Tăng ca. Nếu người vừa chọn thiếu giờ rảnh, phản hồi 422 nêu tên và khung giờ ca theo giờ Việt Nam, kèm danh sách vi phạm. Phản hồi cũng nêu giờ rảnh đã lưu trong ngày của ca, hoặc báo ngày chưa có giờ rảnh. Yêu cầu bị từ chối được hoàn tác toàn bộ.
 
 ## Cấu hình ca làm việc cố định
 

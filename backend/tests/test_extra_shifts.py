@@ -35,6 +35,21 @@ def test_extra_shift_reports_missing_availability_and_accepts_covered_hours(fixt
     assert rejected.status_code == 422, rejected.text
     assert f"{employee_name} chưa có giờ rảnh" in rejected.json()["message"]
     assert "09/01/2030 05:30–10:00" in rejected.json()["message"]
+    assert "Giờ rảnh đã lưu: 09/01 06:00–09/01 10:00." in rejected.json()["message"]
+    no_registration = post(
+        manager,
+        path,
+        {
+            **payload,
+            "start_at": "2030-01-10T13:00:00+07:00",
+            "end_at": "2030-01-10T17:00:00+07:00",
+        },
+    )
+    assert no_registration.status_code == 422, no_registration.text
+    assert (
+        "Chưa có giờ rảnh đã lưu trong ngày của ca."
+        in no_registration.json()["message"]
+    )
     shifts_path = f"/api/v1/periods/{period}/shifts"
     assert not any(shift["is_extra"] for shift in manager.get(shifts_path).json())
 
