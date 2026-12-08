@@ -1,3 +1,9 @@
+.owner-shell > .app-content > .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
 .app-shell:not(.employee-shell) .topbar {
   --header-item-gap: 16px;
   height: 62px;

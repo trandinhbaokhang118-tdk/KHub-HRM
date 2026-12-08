@@ -2802,3 +2802,7 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - Người dùng thấy checkbox phóng lớn và tên dồn về bên phải khi mở bộ chọn. Khối danh sách nằm trong luồng form làm hộp thoại cao thêm. Thay checkbox hiển thị bằng các hàng chọn theo trạng thái và neo danh sách xổ lên ngay trên ô chọn.
 
 - Fixture Edge lần đầu mở danh sách rồi chuyển focus sang ô giờ nên bộ chọn đóng đúng hành vi. Đổi thứ tự thao tác để mở sau khi nhập giờ. Edge 1440/360 px đạt kiểm tra danh sách xổ lên, chọn tất cả và bỏ chọn, lọc, tạo ca và thêm người vào ca có sẵn.
+
+### Header chủ thương hiệu biến mất khi cuộn
+
+- Header nằm trong luồng nội dung và cuộn khỏi màn hình. Dùng sticky ở mép trên vùng cuộn của owner shell. Edge xác nhận cuộn xuống/lên ở 1440 và 360 px trên danh sách nhân viên và chi nhánh.

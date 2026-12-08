@@ -2191,3 +2191,7 @@ Nút mở form chọn nguồn, đích, bộ phận từ danh mục và công t�
 ## Bộ chọn nhân viên trong ca phát sinh — 08/12/2026
 
 Danh sách xổ phía trên ô chọn và cuộn riêng. Tìm theo tên, mã, email hoặc bộ phận. Giữ giới hạn 50 người và loại người đã có trong ca khi thêm phân công. Edge fixture `.run/verify-extra-employee-picker.mjs` đạt ở 1440/360 px. TypeScript, Prettier và ESLint tệp sửa đạt. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bộ-chọn-nhân-viên-trong-ca-phát-sinh--08122026).
+
+## Cố định header chủ thương hiệu — 09/12/2026
+
+Edge fixture `.run/verify-owner-sticky-header.mjs` kiểm tra cuộn hai chiều trên /employees và /catalog/branches ở 1440/360 px, nút tìm kiếm và thu gọn sidebar. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#header-chủ-thương-hiệu-biến-mất-khi-cuộn).
