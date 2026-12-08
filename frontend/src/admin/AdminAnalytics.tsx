@@ -1,5 +1,5 @@
 import { CalendarField } from "../CalendarField";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useId, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDownRight,
@@ -569,6 +569,7 @@ function ClockNote({ partial, future }: { partial: boolean; future: boolean }) {
 
 function RevenueChart({ data }: { data: Analytics }) {
   const points = data.points;
+  const fillId = useId();
   const meaningful = points
     .map((p, i) => (p.observed && p.count > 0 ? i : -1))
     .filter((i) => i >= 0);
@@ -602,11 +603,23 @@ function RevenueChart({ data }: { data: Analytics }) {
     top + ((upper - v) / (upper - lower)) * (height - top - bottom);
   const slot = (width - left - right) / Math.max(1, points.length),
     x = (i: number) => left + slot * (i + 0.5);
-  const path = points
-    .map((p, i) =>
-      p.observed ? `${i === 0 ? "M" : "L"}${x(i)},${y(p.net)}` : "",
-    )
+  const path = observed
+    .map((index, position) => {
+      const nextX = x(index);
+      const nextY = y(points[index].net);
+      if (!position) return `M${nextX},${nextY}`;
+      const previous = observed[position - 1];
+      const middle = (x(previous) + nextX) / 2;
+      return `C${middle},${y(points[previous].net)} ${middle},${nextY} ${nextX},${nextY}`;
+    })
     .join(" ");
+  const area =
+    path && `${path} L${x(observed.at(-1)!)},${y(0)} H${x(observed[0])} Z`;
+  function direction(index: number) {
+    const previous = points[index - 1];
+    if (!previous?.observed) return 0;
+    return Math.sign(points[index].net - previous.net);
+  }
   const label = (p: Point) =>
     data.grain === "hour"
       ? new Date(p.at).toLocaleTimeString("vi-VN", {
@@ -641,16 +654,14 @@ function RevenueChart({ data }: { data: Analytics }) {
       </div>
       <div className="aan-legend">
         <span>
-          <i className="gross" />
-          Tổng thu
-        </span>
-        <span>
-          <i className="reverse" />
-          Khoản đảo
-        </span>
-        <span>
           <i className="net" />
           Thu ròng
+        </span>
+        <span>
+          <i className="rise" /> Tăng
+        </span>
+        <span>
+          <i className="fall" /> Giảm
         </span>
       </div>
       <svg
@@ -659,6 +670,12 @@ function RevenueChart({ data }: { data: Analytics }) {
         aria-label="Biểu đồ tổng thu, khoản đảo và thu ròng; chọn từng mốc để xem số liệu"
         className="aan-svg"
       >
+        <defs>
+          <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor="#158467" stopOpacity=".32" />
+            <stop offset="100%" stopColor="#158467" stopOpacity=".02" />
+          </linearGradient>
+        </defs>
         {[0, 0.25, 0.5, 0.75, 1].map((t) => {
           const value = lower + (upper - lower) * t;
           return (
@@ -692,34 +709,6 @@ function RevenueChart({ data }: { data: Analytics }) {
         />
         {points.map((p, i) => (
           <g key={p.at}>
-            {p.observed ? (
-              <>
-                <rect
-                  x={x(i) - slot * 0.3}
-                  y={y(p.gross)}
-                  width={slot * 0.27}
-                  height={Math.max(p.gross ? 2 : 0, y(0) - y(p.gross))}
-                  rx="2"
-                  fill="#36a476"
-                />
-                <rect
-                  x={x(i) + slot * 0.03}
-                  y={y(p.reversed)}
-                  width={slot * 0.27}
-                  height={Math.max(p.reversed ? 2 : 0, y(0) - y(p.reversed))}
-                  rx="2"
-                  fill="#e6a13a"
-                />
-              </>
-            ) : (
-              <rect
-                x={x(i) - slot * 0.3}
-                y={y(0) - 2}
-                width={slot * 0.6}
-                height="2"
-                fill="#cbd5e1"
-              />
-            )}
             {(i % Math.ceil(points.length / 7) === 0 ||
               i === points.length - 1) && (
               <text
@@ -734,15 +723,24 @@ function RevenueChart({ data }: { data: Analytics }) {
             )}
           </g>
         ))}
-        {path && <path d={path} fill="none" stroke="#3568b8" strokeWidth="3" />}
+        {area && <path d={area} fill={`url(#${fillId})`} />}
+        {path && (
+          <path d={path} fill="none" stroke="#158467" strokeWidth="2.5" />
+        )}
         {points.map((p, i) => (
           <g key={p.at}>
             {p.observed && (
               <circle
                 cx={x(i)}
                 cy={y(p.net)}
-                r={i === selected ? 5 : 3}
-                fill="#3568b8"
+                r={i === selected ? 6 : direction(i) ? 4 : 3}
+                fill={
+                  direction(i) < 0
+                    ? "#bc3b43"
+                    : direction(i) > 0
+                      ? "#158467"
+                      : "#708179"
+                }
                 stroke="#fff"
                 strokeWidth="2"
               />
@@ -752,10 +750,10 @@ function RevenueChart({ data }: { data: Analytics }) {
               y={top}
               width={slot}
               height={height - top - bottom}
-              fill={i === selected ? "#3568b80b" : "transparent"}
+              fill={i === selected ? "#1584670d" : "transparent"}
               tabIndex={0}
               role="button"
-              aria-label={`${label(p)}: ${p.observed ? `thu ròng ${money(p.net)}, tổng thu ${money(p.gross)}, khoản đảo ${money(p.reversed)}` : "Chưa đến thời điểm"}`}
+              aria-label={`${label(p)}: ${p.observed ? `thu ròng ${money(p.net)}, tổng thu ${money(p.gross)}, khoản đảo ${money(p.reversed)}${direction(i) > 0 ? ", tăng so với mốc trước" : direction(i) < 0 ? ", giảm so với mốc trước" : ""}` : "Chưa đến thời điểm"}`}
               onMouseEnter={() => setSelected(i)}
               onFocus={() => setSelected(i)}
               onClick={() => setSelected(i)}
