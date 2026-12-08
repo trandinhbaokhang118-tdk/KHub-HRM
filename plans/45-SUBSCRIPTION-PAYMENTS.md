@@ -1,5 +1,9 @@
 # Thanh toán nâng cấp gói qua SePay
 
+## VietQR tại KHub — 09/12/2026
+
+Mở rộng P03/P04 theo yêu cầu hiển thị QR ngay trên trang đơn hàng. VietQR dùng số tiền và mã đơn do máy chủ cung cấp. Owner mở lại đơn đang chờ, còn hạn phải thấy cùng thông tin chuyển khoản khi merchant và cấu hình khớp. Xác nhận chuyển khoản dùng webhook SePay HMAC, kiểm tài khoản, mã và tiền thực nhận, rồi đi qua cùng transaction khóa cơ sở và đơn như IPN. Chuyển sai số tiền hoặc ngoài hạn cần đối soát. Checkout thẻ và sandbox tiếp tục dùng Gateway IPN. Xem [cấu hình vận hành](../docs/operations/SEPAY-SUBSCRIPTIONS.md#vietqr-trực-tiếp-trên-trang-đơn-hàng--09122026).
+
 ## Hạn mức nhân viên và chống tạo đơn trùng
 
 Gói Free cho 1 hồ sơ đang hoạt động mỗi chi nhánh. Hạn mức trả phí lấy từ gói production còn hạn. Thêm hồ sơ, nhập Excel, tuyển ứng viên và kích hoạt hồ sơ dùng cùng kiểm tra dưới khóa chi nhánh. Hồ sơ cũ không tự bị gỡ khi gói hết hạn. Sandbox không cấp hạn mức thật.

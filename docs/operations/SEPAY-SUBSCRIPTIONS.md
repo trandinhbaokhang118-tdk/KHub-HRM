@@ -1,5 +1,15 @@
 # Cấu hình thanh toán gói KHub qua SePay
 
+## VietQR trực tiếp trên trang đơn hàng — 09/12/2026
+
+Đơn chuyển khoản production đang chờ và còn hạn có thể hiển thị VietQR tại KHub, kể cả khi mở lại URL của đơn. KHub gửi đúng số tiền và mã đơn vào ảnh VietQR, rồi xác nhận tiền vào bằng webhook ngân hàng đã ký. Thanh toán thẻ và sandbox tiếp tục dùng checkout của SePay.
+
+1. Trên SePay Live, chọn **Webhooks → Thêm webhook** cho đúng tài khoản ngân hàng nhận tiền. Chọn tiền vào, POST JSON và HMAC-SHA256. Dùng URL `https://khub.io.vn/api/v1/payments/sepay/bank-webhook` khi phiên bản có route này đã lên VPS. Nếu bật lọc mã thanh toán, bộ lọc phải chấp nhận mã KHub. Có thể để lọc theo tài khoản và loại tiền vào để KHub tự nhận diện mã trong nội dung.
+2. Trong env backend production, đặt `SEPAY_QR_BANK` (mã ngân hàng, ví dụ VCB), `SEPAY_QR_ACCOUNT` (số tài khoản đã chọn) và `SEPAY_BANK_WEBHOOK_SECRET` (HMAC secret riêng, ít nhất 32 ký tự). Xác nhận đúng một tài khoản nhận trước khi bật và giữ cấu hình nhận webhook cho đến khi các đơn đã phát hành được đối soát. Webhook này dùng song song với Gateway IPN đang có.
+3. Xác nhận webhook HTTPS nhận được sự kiện từ SePay. Kiểm tra đơn còn hạn hiển thị QR sau tải lại, quét thử để đối chiếu tài khoản, tiền và nội dung, sau đó kiểm tra xác nhận giao dịch khi có khoản chuyển do người dùng chủ động thực hiện. Tiền sai số hoặc chuyển ngoài thời hạn vào trạng thái cần đối soát.
+
+Tài liệu SePay về [VietQR nhúng](https://docs.sepay.vn/tao-qr-code-vietqr-dong.html) và [xác thực webhook](https://developer.sepay.vn/vi/sepay-webhooks/xac-thuc).
+
 Ngày 03/12/2026. Code mới trong workspace; chưa deploy hoặc kiểm chứng giao dịch SePay thật. Tham khảo source LifeSync AI ở `D:/LifeSync AI/backend/src/payments/payments.service.ts` và controller tương ứng; không sửa LifeSync, không sao chép secret và không đổi callback đang hoạt động của LifeSync.
 
 ## Phần đã nối trong KHub

@@ -1,7 +1,12 @@
+import hashlib
+import hmac
+import json
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,6 +19,8 @@ from backend.app.subscription_payments import add_months, sign
 from conftest import post
 
 IPN_SECRET = "synthetic-ipn-secret-for-tests-2026-khub"
+BANK_SECRET = "synthetic-bank-webhook-secret-for-tests"
+QR_ACCOUNT = "0000000000"
 
 
 @pytest.fixture(autouse=True)
@@ -62,6 +69,129 @@ def deliver(payload, secret=IPN_SECRET):
         return client.post(
             "/api/v1/payments/sepay/ipn", json=payload, headers={"X-Secret-Key": secret}
         )
+
+
+@pytest.fixture
+def live_qr(monkeypatch):
+    monkeypatch.setenv("SEPAY_ENVIRONMENT", "production")
+    monkeypatch.setenv("SEPAY_QR_BANK", "VCB")
+    monkeypatch.setenv("SEPAY_QR_ACCOUNT", QR_ACCOUNT)
+    monkeypatch.setenv("SEPAY_BANK_WEBHOOK_SECRET", BANK_SECRET)
+
+
+def transfer(order, **changes):
+    local = m.now().astimezone(ZoneInfo("Asia/Ho_Chi_Minh"))
+    return dict(
+        {
+            "id": 12345,
+            "accountNumber": QR_ACCOUNT,
+            "transferType": "in",
+            "transferAmount": order["amount_vnd"],
+            "transactionDate": local.strftime("%Y-%m-%d %H:%M:%S"),
+            "content": f"{order['id'].upper()} chuyen tien",
+            "code": None,
+        },
+        **changes,
+    )
+
+
+def deliver_transfer(payload, *, secret=BANK_SECRET, age=0):
+    timestamp = str(int(m.now().timestamp()) - age)
+    body = json.dumps(payload).encode()
+    signature = hmac.new(
+        secret.encode(), timestamp.encode() + b"." + body, hashlib.sha256
+    ).hexdigest()
+    with TestClient(app) as client:
+        return client.post(
+            "/api/v1/payments/sepay/bank-webhook",
+            content=body,
+            headers={
+                "Content-Type": "application/json",
+                "X-SePay-Signature": f"sha256={signature}",
+                "X-SePay-Timestamp": timestamp,
+            },
+        )
+
+
+def test_inline_qr_for_existing_orders_and_reload(fixture, live_qr, monkeypatch):
+    monkeypatch.delenv("SEPAY_BANK_WEBHOOK_SECRET")
+    order = checkout(fixture).json()["order"]
+    assert order["bank_transfer"] is None
+    monkeypatch.setenv("SEPAY_BANK_WEBHOOK_SECRET", BANK_SECRET)
+    owner = fixture["clients"]["manager"]
+    path = f"/api/v1/branches/{fixture['branch']}/subscription/orders/{order['id']}"
+    response = owner.get(path)
+    qr = response.json()["bank_transfer"]
+    assert BANK_SECRET not in response.text
+    assert qr["account"] == QR_ACCOUNT
+    url = urlsplit(qr["qr_url"])
+    assert (url.scheme, url.netloc, url.path) == ("https", "vietqr.app", "/img")
+    assert parse_qs(url.query) == {
+        "acc": [QR_ACCOUNT],
+        "bank": ["VCB"],
+        "amount": [str(order["amount_vnd"])],
+        "des": [order["id"].upper()],
+        "template": ["qronly"],
+    }
+    assert fixture["clients"]["alice"].get(path).status_code == 403
+    with SessionLocal.begin() as db:
+        db.get(m.SubscriptionOrder, order["id"]).expires_at = m.now()
+    assert owner.get(path).json()["bank_transfer"] is None
+    monkeypatch.setenv("SEPAY_ENVIRONMENT", "sandbox")
+    assert checkout(fixture).json()["order"]["bank_transfer"] is None
+    assert deliver_transfer(transfer(order)).status_code == 503
+
+
+def test_bank_webhook_validates_and_confirms_once(fixture, live_qr):
+    checkout_data = checkout(fixture).json()
+    order = checkout_data["order"]
+    assert order["bank_transfer"]
+    assert checkout_data["checkout_url"] is None
+    payload = transfer(order)
+    assert deliver_transfer(payload, secret="wrong").status_code == 401
+    assert deliver_transfer(payload, age=301).status_code == 401
+    for changes in (
+        {"transferType": "out"},
+        {"accountNumber": "9999999999"},
+        {"content": "A" + order["id"]},
+        {"content": order["id"] + " KH" + uuid4().hex},
+    ):
+        result = deliver_transfer(transfer(order, **changes))
+        assert result.json() == {"success": True, "processed": False}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: deliver_transfer(payload), range(2)))
+    assert [r.status_code for r in results] == [200, 200]
+    assert sum(r.json()["processed"] for r in results) == 1
+    gateway_event = notification(order)
+    assert deliver(gateway_event).status_code == 409
+    gateway_event["notification_type"] = "TRANSACTION_VOID"
+    assert deliver(gateway_event).json()["processed"] is False
+    with SessionLocal() as db:
+        paid = db.get(m.SubscriptionOrder, order["id"])
+        grant = db.get(m.BranchSubscription, (fixture["branch"], "production"))
+        assert paid.provider_transaction_id == "sepay-bank:12345"
+        assert paid.status == "paid"
+        assert paid.service_expires_at == grant.expires_at
+
+
+@pytest.mark.parametrize("wrong_amount", [True, False], ids=["amount", "late"])
+def test_bank_webhook_requires_review_for_unmatched_payment(
+    fixture, live_qr, wrong_amount
+):
+    order = checkout(fixture).json()["order"]
+    if not wrong_amount:
+        with SessionLocal.begin() as db:
+            saved = db.get(m.SubscriptionOrder, order["id"])
+            saved.created_at -= timedelta(days=2)
+            saved.expires_at -= timedelta(days=1, seconds=1)
+    payload = transfer(order, transferAmount=1 if wrong_amount else order["amount_vnd"])
+    assert deliver_transfer(payload).json() == {"success": True, "processed": False}
+    assert deliver_transfer(payload).json() == {"success": True, "processed": False}
+    with SessionLocal() as db:
+        saved = db.get(m.SubscriptionOrder, order["id"])
+        assert saved.status == "review_required"
+        assert (saved.paid_at is None) == wrong_amount
+        assert db.get(m.BranchSubscription, (fixture["branch"], "production")) is None
 
 
 def test_checkout_authority_price_and_retry(fixture, monkeypatch):

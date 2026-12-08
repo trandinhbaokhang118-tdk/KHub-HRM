@@ -6,9 +6,7 @@ import {
   Check,
   ChevronRight,
   Clock3,
-  CreditCard,
   Package,
-  QrCode,
   ShieldCheck,
 } from "lucide-react";
 import { api } from "../api";
@@ -39,11 +37,17 @@ type PaymentOrder = {
   environment: "sandbox" | "production";
   service_expires_at: string | null;
   expires_at: string;
+  bank_transfer?: {
+    bank: string;
+    account: string;
+    reference: string;
+    qr_url: string;
+  } | null;
 };
 type CheckoutResult = {
   order: PaymentOrder;
-  checkout_url: string;
-  checkout_fields: Record<string, string>;
+  checkout_url: string | null;
+  checkout_fields: Record<string, string> | null;
 };
 
 export function SubscriptionPage() {
@@ -75,6 +79,7 @@ export function SubscriptionPage() {
   const creatingOrder = useRef(false);
   const sendingInvoice = useRef<string | null>(null);
   const [paymentError, setPaymentError] = useState<Error | null>(null);
+  const [failedQrUrl, setFailedQrUrl] = useState<string | null>(null);
   const billing = useQuery({
     queryKey: ["subscription-billing", branchId],
     queryFn: () =>
@@ -172,7 +177,12 @@ export function SubscriptionPage() {
       />
     );
   function openCheckout() {
-    if (!checkout || sendingInvoice.current === checkout.order.id) return;
+    if (
+      !checkout?.checkout_url ||
+      !checkout.checkout_fields ||
+      sendingInvoice.current === checkout.order.id
+    )
+      return;
     if (
       ![
         "https://pay.sepay.vn/v1/checkout/init",
@@ -197,7 +207,8 @@ export function SubscriptionPage() {
     form.submit();
     form.remove();
   }
-  const order = payment.data || checkout?.order;
+  const order =
+    payment.data || (checkout?.order.id === paymentId ? checkout?.order : null);
   if (step === 3 && order?.status === "paid") {
     return (
       <SubscriptionReceipt
@@ -218,6 +229,9 @@ export function SubscriptionPage() {
         Math.floor((new Date(order.expires_at).getTime() - now) / 1000),
       )
     : 0;
+  const canPay = order?.status === "pending" && seconds > 0;
+  const bankTransfer = canPay ? order.bank_transfer : null;
+  const isCard = order?.method === "CARD";
   const remaining = [
     Math.floor(seconds / 3600),
     Math.floor((seconds % 3600) / 60),
@@ -547,18 +561,20 @@ export function SubscriptionPage() {
           </aside>
           <section className="subscription-payment-panel">
             <p className="subscription-overline">THANH TOÁN ĐƠN HÀNG</p>
-            <h1>Chuyển khoản hoặc quét mã QR để thanh toán</h1>
+            <h1>
+              {isCard ? "Thanh toán bằng thẻ" : "Quét mã QR hoặc chuyển khoản"}
+            </h1>
             <div className="subscription-payment-content">
               <div className="subscription-bank-details">
-                <h2>Thanh toán an toàn qua SePay</h2>
+                <h2>
+                  {bankTransfer
+                    ? "Thông tin chuyển khoản"
+                    : "Thanh toán qua SePay"}
+                </h2>
                 <dl>
                   <div>
                     <dt>Gói dịch vụ</dt>
-                    <dd>
-                      {selected?.name ||
-                        billing.data?.current?.plan_name ||
-                        "Theo đơn hàng"}
-                    </dd>
+                    <dd>{order?.plan_name ?? "Đang tải…"}</dd>
                   </div>
                   <div>
                     <dt>Số tiền thanh toán</dt>
@@ -576,11 +592,25 @@ export function SubscriptionPage() {
                             : "Đang chờ thanh toán"}
                     </dd>
                   </div>
+                  {bankTransfer && (
+                    <>
+                      <div>
+                        <dt>Ngân hàng</dt>
+                        <dd>{bankTransfer.bank}</dd>
+                      </div>
+                      <div>
+                        <dt>Số tài khoản</dt>
+                        <dd>{bankTransfer.account}</dd>
+                      </div>
+                      <div>
+                        <dt>Nội dung chuyển khoản</dt>
+                        <dd className="subscription-transfer-reference">
+                          {bankTransfer.reference}
+                        </dd>
+                      </div>
+                    </>
+                  )}
                 </dl>
-                <p>
-                  Thông tin ngân hàng và mã QR của đơn hàng được hiển thị tại
-                  cổng thanh toán SePay.
-                </p>
                 {payment.error && <ErrorBox error={payment.error} />}{" "}
                 {paymentError && <ErrorBox error={paymentError} />}
                 <Button
@@ -595,27 +625,60 @@ export function SubscriptionPage() {
               </div>
               <div className="subscription-qr-panel">
                 <h2>
-                  {method === "CARD" ? "Thanh toán bằng thẻ" : "Quét mã QR"}
+                  {bankTransfer ? "Quét mã VietQR" : "Hướng dẫn thanh toán"}
                 </h2>
-                <div className="subscription-qr-placeholder" aria-hidden="true">
-                  {method === "CARD" ? (
-                    <CreditCard size={100} />
+                {bankTransfer ? (
+                  failedQrUrl === bankTransfer.qr_url ? (
+                    <p role="status">
+                      Ảnh QR chưa tải được. Bạn có thể chuyển khoản theo đúng
+                      thông tin trên đơn.
+                    </p>
                   ) : (
-                    <QrCode size={100} />
-                  )}
-                </div>
-                <p>Thanh toán một lần cho kỳ đã chọn. KHub không tự gia hạn.</p>
-                {checkout && order?.status === "pending" && seconds > 0 && (
-                  <Button onClick={openCheckout}>Tiếp tục qua SePay</Button>
+                    <>
+                      <img
+                        className="subscription-qr-image"
+                        src={bankTransfer.qr_url}
+                        alt="Mã VietQR thanh toán đơn hàng KHub"
+                        width={260}
+                        height={260}
+                        referrerPolicy="no-referrer"
+                        onError={() => setFailedQrUrl(bankTransfer.qr_url)}
+                      />
+                      <p>
+                        Mở ứng dụng ngân hàng để quét mã và kiểm tra số tiền
+                        trước khi chuyển.
+                      </p>
+                    </>
+                  )
+                ) : canPay &&
+                  checkout?.checkout_url &&
+                  checkout.order.id === order.id ? (
+                  <>
+                    <p>
+                      {isCard
+                        ? "Nhập thông tin thẻ trên trang thanh toán SePay."
+                        : "Đơn này dùng mã QR trên trang thanh toán SePay."}
+                    </p>
+                    <Button onClick={openCheckout}>Tiếp tục qua SePay</Button>
+                  </>
+                ) : canPay ? (
+                  <p>Đơn này đang chờ xác nhận qua SePay.</p>
+                ) : (
+                  <p>
+                    {order?.status === "review_required"
+                      ? "Giao dịch đang chờ đối soát."
+                      : order
+                        ? "Đơn hàng đã hết hạn."
+                        : "Đang tải thông tin thanh toán…"}
+                  </p>
                 )}
-                {!checkout && order?.status === "pending" && (
+                {canPay && (
                   <p>Nếu đã chuyển tiền, chờ xác nhận; không thanh toán lại.</p>
                 )}
               </div>
             </div>
             <p className="subscription-payment-footnote">
-              Chỉ xác nhận giao dịch từ cổng thanh toán mới kích hoạt gói dịch
-              vụ.
+              Gói dịch vụ được kích hoạt khi KHub xác nhận giao dịch từ SePay.
             </p>
           </section>
         </div>

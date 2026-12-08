@@ -479,13 +479,18 @@
   font-size: 23px;
   margin: 2px 0 20px;
 }
-.subscription-qr-placeholder {
+.subscription-qr-image {
   background: white;
-  border-radius: 18px;
-  min-height: 210px;
-  display: grid;
-  place-items: center;
-  color: #224dad;
+  border-radius: 12px;
+  display: block;
+  width: min(100%, 260px);
+  height: auto;
+  margin-inline: auto;
+}
+.subscription-bank-details .subscription-transfer-reference {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 .subscription-qr-panel p {
   font-size: 15px;
@@ -511,9 +516,6 @@
   }
   .subscription-payment-content {
     grid-template-columns: 1fr;
-  }
-  .subscription-qr-placeholder {
-    min-height: 150px;
   }
   .subscription-steps {
     gap: 12px;
