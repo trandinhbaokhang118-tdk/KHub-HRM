@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PlusCircle, Trash2 } from "lucide-react";
@@ -161,7 +162,7 @@ export function CreateTask({
               <input value={me.branch.name} readOnly />
             </Field>
             <Field label="Hạn hoàn thành *">
-              <input
+              <CalendarField
                 type="date"
                 name="due_date"
                 defaultValue={dayKey(new Date().toISOString())}
@@ -170,7 +171,7 @@ export function CreateTask({
               />
             </Field>
             <Field label="Giờ hạn chót">
-              <input type="time" name="due_time" />
+              <CalendarField type="time" name="due_time" />
             </Field>
             <Field label="Giao việc theo">
               <select aria-label="Giao việc theo" defaultValue="employee">

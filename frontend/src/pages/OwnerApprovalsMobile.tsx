@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import {
   ApprovalStatusFilter,
   approvalFilterLabel,
@@ -334,7 +335,7 @@ export function OwnerApprovalsMobile({
           </Field>
           <div className="oam-dates">
             <Field label="Gửi từ ngày">
-              <input
+              <CalendarField
                 type="date"
                 max={draft.to || undefined}
                 value={draft.from}
@@ -342,7 +343,7 @@ export function OwnerApprovalsMobile({
               />
             </Field>
             <Field label="Đến ngày">
-              <input
+              <CalendarField
                 type="date"
                 min={draft.from || undefined}
                 value={draft.to}

@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import "./reports-internal.css";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -118,7 +119,7 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
         }}
       >
         <Field label="Tháng báo cáo">
-          <input
+          <CalendarField
             type="month"
             required
             value={draftMonth}

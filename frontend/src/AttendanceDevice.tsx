@@ -1,3 +1,4 @@
+import { CalendarField } from "./CalendarField";
 import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Wifi,
@@ -714,14 +715,14 @@ export function AttendanceCapture({
                   bạn khai cần được quản lý đối chiếu.
                 </p>
                 <Field label="Bắt đầu nghỉ không hưởng lương">
-                  <input
+                  <CalendarField
                     type="datetime-local"
                     value={breakStart}
                     onChange={(e) => setBreakStart(e.target.value)}
                   />
                 </Field>
                 <Field label="Kết thúc nghỉ không hưởng lương">
-                  <input
+                  <CalendarField
                     type="datetime-local"
                     value={breakEnd}
                     onChange={(e) => setBreakEnd(e.target.value)}

@@ -2682,3 +2682,8 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - ERR-013: Edge fixture dừng ở selector strong span vì khớp cả span số cha lẫn span hiển thị con. Đổi locator sang .aan-number để đọc aria-label.
 - ERR-013: cây accessibility cho thấy bộ lọc đã chọn Ngừng hoạt động đúng, nhưng getByLabel exact không khớp label bọc select. Chuyển sang getByRole combobox theo tên hiển thị.
 - Xác nhận: Edge fixture 390/1440 px exit 0, đúng ba số trạng thái, tổng hợp và chi tiết hợp đồng nhiều cơ sở, mở đúng bộ lọc cơ sở khóa. Hai test PostgreSQL quyền/phạm vi đạt.
+
+### Bộ chọn ngày giờ dùng chung — 08/12/2026
+
+- ERR-017 tái diễn: PowerShell không mở được pipe khi nối rg và Windows sandbox chặn Node sinh tiến trình Git (spawnSync git EPERM). Gọi Git trực tiếp từ PowerShell, dùng Node chỉ để sửa AST. Glob VPS* chuyển sang bộ lọc -g của rg.
+- ERR-017: Vite từ thư mục gốc báo MODULE_NOT_FOUND, sau đó esbuild bị spawn EPERM trong sandbox. Gọi Vite từ frontend với quyền khởi tạo tiến trình cục bộ, loopback 5211 đã sẵn sàng. Nhật ký lần đầu dùng nhầm thư mục frontend, đã ghi lại từ gốc.

@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { PageNavigation } from "../PageNavigation";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -252,7 +253,7 @@ function ContractForm({
               </Field>
               <div className="contract-form-dates">
                 <Field label="Ngày bắt đầu hợp đồng *">
-                  <input
+                  <CalendarField
                     type="date"
                     required
                     value={start}
@@ -272,7 +273,7 @@ function ContractForm({
                 </Field>
               </div>
               <Field label="Ngày ký trên hợp đồng *">
-                <input
+                <CalendarField
                   type="date"
                   required
                   value={signed}

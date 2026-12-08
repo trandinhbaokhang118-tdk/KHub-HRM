@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -179,14 +180,14 @@ export function TaskDirectory({
             <span className="td-current-branch">{me.branch.name}</span>
           )}
           <div className="td-date-range">
-            <input
+            <CalendarField
               type="date"
               aria-label="Hạn từ ngày"
               value={draft.from}
               onChange={(e) => setDraft({ ...draft, from: e.target.value })}
             />
             <span>–</span>
-            <input
+            <CalendarField
               type="date"
               aria-label="Hạn đến ngày"
               value={draft.to}

@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -257,7 +258,7 @@ export function AdminAnalytics() {
           </button>
           <div className="aan-calendar-control">
             {mode === "day" ? (
-              <input
+              <CalendarField
                 aria-label="Ngày phân tích"
                 type="date"
                 value={anchor}
@@ -273,7 +274,7 @@ export function AdminAnalytics() {
                 }}
               />
             ) : mode === "month" ? (
-              <input
+              <CalendarField
                 aria-label="Tháng phân tích"
                 type="month"
                 value={anchor.slice(0, 7)}
@@ -322,27 +323,29 @@ export function AdminAnalytics() {
                 )}
               </>
             )}
-            <button
-              type="button"
-              className="aan-calendar-trigger"
-              aria-label="Mở bộ chọn thời gian"
-              title="Mở bộ chọn thời gian"
-              onClick={(event) => {
-                const control =
-                  event.currentTarget.parentElement?.querySelector<
-                    HTMLInputElement | HTMLSelectElement
-                  >("input, select");
-                if (!control) return;
-                control.focus();
-                try {
-                  control.showPicker();
-                } catch {
-                  /* Keyboard/manual input remains available. */
-                }
-              }}
-            >
-              <CalendarDays size={22} aria-hidden="true" />
-            </button>
+            {(mode === "year" || mode === "quarter") && (
+              <button
+                type="button"
+                className="aan-calendar-trigger"
+                aria-label="Mở bộ chọn thời gian"
+                title="Mở bộ chọn thời gian"
+                onClick={(event) => {
+                  const control =
+                    event.currentTarget.parentElement?.querySelector<
+                      HTMLInputElement | HTMLSelectElement
+                    >("input, select");
+                  if (!control) return;
+                  control.focus();
+                  try {
+                    control.showPicker();
+                  } catch {
+                    /* Keyboard/manual input remains available. */
+                  }
+                }}
+              >
+                <CalendarDays size={22} aria-hidden="true" />
+              </button>
+            )}
           </div>
           <button aria-label="Kỳ sau" onClick={() => shift(1)}>
             <ChevronRight size={17} />

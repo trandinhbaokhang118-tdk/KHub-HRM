@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -207,7 +208,7 @@ function FundEditor({
             <span>
               Tháng áp dụng <b>*</b>
             </span>
-            <input
+            <CalendarField
               name="month"
               aria-label="Tháng áp dụng"
               type="month"

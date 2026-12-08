@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -294,7 +295,11 @@ export function IncidentsPage() {
               />
             </Field>
             <Field label="Thời điểm xảy ra">
-              <input name="occurred_at" type="datetime-local" required />
+              <CalendarField
+                name="occurred_at"
+                type="datetime-local"
+                required
+              />
             </Field>
             <Field label="Ước tính thiệt hại (VND)">
               <input

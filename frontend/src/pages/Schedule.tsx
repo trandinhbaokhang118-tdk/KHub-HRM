@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -401,7 +402,7 @@ export function ShiftsPage() {
             </Field>
             <div className="form-grid">
               <Field label="Giờ bắt đầu mẫu">
-                <input
+                <CalendarField
                   type="time"
                   name="start"
                   required
@@ -409,7 +410,7 @@ export function ShiftsPage() {
                 />
               </Field>
               <Field label="Giờ kết thúc mẫu">
-                <input
+                <CalendarField
                   type="time"
                   name="end"
                   required
@@ -474,10 +475,10 @@ export function ShiftsPage() {
           }}
         >
           <Field label="Ngày bắt đầu (thứ Hai)">
-            <input type="date" name="start" required />
+            <CalendarField type="date" name="start" required />
           </Field>
           <Field label="Hạn đăng ký (giờ Việt Nam)">
-            <input type="datetime-local" name="deadline" required />
+            <CalendarField type="datetime-local" name="deadline" required />
           </Field>
         </Form>
       </Modal>
@@ -523,7 +524,7 @@ export function ShiftsPage() {
           </Field>
           <div className="form-grid">
             <Field label="Bắt đầu (giờ Việt Nam)">
-              <input
+              <CalendarField
                 name="start"
                 defaultValue={
                   editingShift
@@ -540,7 +541,7 @@ export function ShiftsPage() {
               />
             </Field>
             <Field label="Kết thúc (chọn đúng ngày nếu qua đêm)">
-              <input
+              <CalendarField
                 name="end"
                 type="datetime-local"
                 defaultValue={

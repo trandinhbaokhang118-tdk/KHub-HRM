@@ -1,7 +1,8 @@
+import { CalendarField } from "../CalendarField";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Clock3, Copy } from "lucide-react";
+import { Copy } from "lucide-react";
 import { api } from "../api";
 import { Button, ErrorBox, Form } from "../components";
 import { useWorkspace } from "../workspace";
@@ -68,73 +69,6 @@ function Toggle({
         {description && <small>{description}</small>}
       </span>
     </label>
-  );
-}
-function TimePicker({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [hour, minute] = value.split(":");
-  return (
-    <div
-      className="rr-time"
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-      }}
-    >
-      <button
-        type="button"
-        aria-label={label}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            setOpen(false);
-          }
-        }}
-      >
-        {value}
-        <Clock3 size={18} />
-      </button>
-      {open && (
-        <div
-          className="rr-time-options"
-          role="group"
-          aria-label={label + " — chọn giờ phút"}
-        >
-          {[24, 60].map((length, column) => (
-            <div
-              key={column}
-              role="listbox"
-              aria-label={column === 0 ? "Giờ" : "Phút"}
-            >
-              {Array.from({ length }, (_, n) =>
-                n.toString().padStart(2, "0"),
-              ).map((n) => (
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={n === (column === 0 ? hour : minute)}
-                  key={n}
-                  onClick={() =>
-                    onChange(column === 0 ? `${n}:${minute}` : `${hour}:${n}`)
-                  }
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }
 export function RegistrationPolicyForm({
@@ -302,11 +236,18 @@ export function RegistrationPolicyForm({
                           ))}
                         </select>
                       )}
-                      <TimePicker
-                        label={isOpen ? "Giờ mở đăng ký" : "Giờ đóng đăng ký"}
+                      <CalendarField
+                        type="time"
+                        required
+                        aria-label={
+                          isOpen ? "Giờ mở đăng ký" : "Giờ đóng đăng ký"
+                        }
                         value={isOpen ? data.open_time : data.close_time}
-                        onChange={(value) =>
-                          update(isOpen ? "open_time" : "close_time", value)
+                        onChange={(event) =>
+                          update(
+                            isOpen ? "open_time" : "close_time",
+                            event.target.value,
+                          )
                         }
                       />
                     </div>

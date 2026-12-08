@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { EmployeeBackButton } from "../EmployeeBackButton";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -557,25 +558,25 @@ function RequestDetailsFields({ category }: { category: Category }) {
   return (
     <>
       <Field label="Ngày áp dụng">
-        <input name="day" type="date" min={today} required />
+        <CalendarField name="day" type="date" min={today} required />
       </Field>
       {category.serviceKind === "late_arrival" && (
         <Field label="Giờ dự kiến đến">
-          <input name="time" type="time" required />
+          <CalendarField name="time" type="time" required />
         </Field>
       )}
       {category.serviceKind === "early_departure" && (
         <Field label="Giờ dự kiến rời ca">
-          <input name="time" type="time" required />
+          <CalendarField name="time" type="time" required />
         </Field>
       )}
       {category.serviceKind === "leave_workplace" && (
         <div className="form-grid">
           <Field label="Từ giờ">
-            <input name="start_time" type="time" required />
+            <CalendarField name="start_time" type="time" required />
           </Field>
           <Field label="Đến giờ">
-            <input name="end_time" type="time" required />
+            <CalendarField name="end_time" type="time" required />
           </Field>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -553,7 +554,7 @@ export function TaskRuleEditor({
             <div className="tre-times">
               <label className="tre-field">
                 <span>Giờ bắt đầu</span>
-                <input
+                <CalendarField
                   type="time"
                   required
                   value={time}
@@ -562,7 +563,7 @@ export function TaskRuleEditor({
               </label>
               <label className="tre-field">
                 <span>Giờ kết thúc</span>
-                <input
+                <CalendarField
                   type="time"
                   required
                   value={end}

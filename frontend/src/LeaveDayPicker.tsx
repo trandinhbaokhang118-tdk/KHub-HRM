@@ -1,3 +1,4 @@
+import { CalendarField } from "./CalendarField";
 import { CalendarEventMark } from "./CalendarEventMark";
 import { calendarEvent } from "./calendar-events";
 import { useState } from "react";
@@ -62,7 +63,7 @@ export function LeaveDayPicker() {
       </div>
       <label>
         Tháng{" "}
-        <input
+        <CalendarField
           type="month"
           value={month}
           required

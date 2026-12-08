@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import { api } from "../api";
@@ -53,7 +54,7 @@ export function EmployeeTerminationDialog({
         }}
       >
         <Field label="Ngày nghỉ việc *">
-          <input
+          <CalendarField
             type="date"
             name="leave_date"
             defaultValue={today}

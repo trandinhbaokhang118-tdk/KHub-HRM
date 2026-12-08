@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -209,7 +210,7 @@ export function PayrollActions({
                     Thời hạn xác nhận phiếu lương <span>*</span>
                   </legend>
                   <div>
-                    <input
+                    <CalendarField
                       aria-label="Ngày hết hạn xác nhận"
                       type="date"
                       name="deadline_date"
@@ -218,7 +219,7 @@ export function PayrollActions({
                         new Date(Date.now() + 86400000).toISOString(),
                       ).slice(0, 10)}
                     />
-                    <input
+                    <CalendarField
                       aria-label="Giờ hết hạn xác nhận"
                       type="time"
                       name="deadline_time"

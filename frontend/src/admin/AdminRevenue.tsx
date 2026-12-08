@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
@@ -120,7 +121,7 @@ export function AdminRevenue({ compact = false }: { compact?: boolean }) {
           </button>
           <label>
             Kỳ báo cáo{" "}
-            <input
+            <CalendarField
               type="month"
               aria-label="Kỳ thu nhập"
               value={month}
@@ -384,7 +385,7 @@ export function AdminRevenue({ compact = false }: { compact?: boolean }) {
               />
             </Field>
             <Field label="Ngày đã thu">
-              <input
+              <CalendarField
                 name="date"
                 value={receivedDate}
                 onChange={(e) => setReceivedDate(e.target.value)}
@@ -397,7 +398,7 @@ export function AdminRevenue({ compact = false }: { compact?: boolean }) {
               />
             </Field>
             <Field label="Giờ đã thu (giờ Việt Nam)">
-              <input
+              <CalendarField
                 name="time"
                 type="time"
                 required

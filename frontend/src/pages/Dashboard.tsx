@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { KnowledgeSupportButton } from "../KnowledgeAssistant";
 import { OwnerHomeTotals, OwnerBranchSummary } from "./OwnerBranchSummary";
 import { useState } from "react";
@@ -248,7 +249,7 @@ export function Dashboard() {
               </label>
               <label>
                 <CalendarDays />
-                <input
+                <CalendarField
                   aria-label="Ngày"
                   type="date"
                   value={selectedDay}
@@ -323,7 +324,7 @@ export function Dashboard() {
         ) : (
           <span className="od-branch-name">{me.branch.name}</span>
         )}
-        <input
+        <CalendarField
           type="date"
           required
           aria-label="Ngày tổng quan"

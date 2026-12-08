@@ -25,6 +25,7 @@ import type {
   Schedule,
   Shift,
 } from "./types";
+import { CalendarField } from "./CalendarField";
 import { ScheduleWeekPicker } from "./ScheduleWeekPicker";
 import { weekLabel } from "./schedule-week";
 import "./schedule-views.css";
@@ -1170,7 +1171,7 @@ function ExtraShiftForm({
           <div className="sw-extra-times">
             <label>
               Giờ bắt đầu
-              <input
+              <CalendarField
                 type="time"
                 required
                 value={start}
@@ -1180,7 +1181,7 @@ function ExtraShiftForm({
             </label>
             <label>
               Giờ kết thúc
-              <input
+              <CalendarField
                 type="time"
                 required
                 value={end}

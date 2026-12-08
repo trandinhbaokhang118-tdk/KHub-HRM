@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { BranchFilter } from "../BranchFilter";
 import "./payroll-table.css";
 import { MoreHorizontal, RotateCcw, RefreshCw } from "lucide-react";
@@ -232,7 +233,7 @@ export function PayrollPage({
               <BranchFilter label="Chi nhánh bảng lương" />
             </Field>
             <Field label="Tháng lương">
-              <input
+              <CalendarField
                 aria-label="Tháng lương"
                 type="month"
                 value={month}
@@ -685,7 +686,7 @@ export function PayrollPage({
             }}
           >
             <Field label="Ngày hiệu lực đơn giá">
-              <input type="date" name="effective_day" required />
+              <CalendarField type="date" name="effective_day" required />
             </Field>
             <Field label="Hình thức lương">
               <select value={basis} onChange={(e) => setBasis(e.target.value)}>
@@ -821,7 +822,7 @@ export function PayrollPage({
               </select>
             </Field>
             <Field label="Thời điểm đã trả">
-              <input
+              <CalendarField
                 name="paid_at"
                 type="datetime-local"
                 max={localInput(new Date().toISOString())}
@@ -996,7 +997,7 @@ function PayrollDraftForm({
       }}
     >
       <Field label="Tháng lập bảng lương">
-        <input
+        <CalendarField
           type="month"
           value={target}
           required

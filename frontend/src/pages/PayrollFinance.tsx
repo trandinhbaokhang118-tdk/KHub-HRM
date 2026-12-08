@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import "./payroll-finance.css";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -353,7 +354,7 @@ function VoucherEditor({
       {kind === "performance" && (
         <>
           <Field label="Tháng đánh giá">
-            <input
+            <CalendarField
               type="month"
               max={month}
               value={assessmentMonth}
@@ -441,7 +442,7 @@ export function PayrollVouchersPage({ kind }: { kind: PayrollVoucherKind }) {
         }
       />
       <Field label="Tháng chứng từ">
-        <input
+        <CalendarField
           type="month"
           value={month}
           required
@@ -895,7 +896,7 @@ export function KpiPage() {
         }
       />
       <Field label="Tháng đánh giá">
-        <input
+        <CalendarField
           type="month"
           value={month}
           required
@@ -1159,7 +1160,7 @@ export function CompanyPayrollPage() {
       />
       <section className="pf-toolbar">
         <Field label="Tháng tổng hợp">
-          <input
+          <CalendarField
             type="month"
             value={month}
             required

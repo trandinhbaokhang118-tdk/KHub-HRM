@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import "./payroll-policy.css";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -132,7 +133,7 @@ function Editor({
       }}
     >
       <Field label="Ngày hiệu lực">
-        <input
+        <CalendarField
           name="effective"
           type="date"
           min={
@@ -670,7 +671,7 @@ function PolicyDirectory({ kind }: { kind: PayrollPolicyKind }) {
                     ["allowance", "raises"].includes(kind) && (
                       <>
                         <Field label="Tháng xem trước">
-                          <input
+                          <CalendarField
                             type="month"
                             value={month}
                             required

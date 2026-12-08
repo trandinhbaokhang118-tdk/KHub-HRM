@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import "./staff-record-tables.css";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -241,7 +242,7 @@ function ContractEditor({
       </Field>
       <div className="form-grid">
         <Field label="Hiệu lực từ (giờ Việt Nam)">
-          <input
+          <CalendarField
             type="datetime-local"
             name="start"
             required
@@ -249,7 +250,7 @@ function ContractEditor({
           />
         </Field>
         <Field label="Hiệu lực đến (không bao gồm, tùy chọn)">
-          <input
+          <CalendarField
             type="datetime-local"
             name="end"
             defaultValue={content?.end_at ? localInput(content.end_at) : ""}

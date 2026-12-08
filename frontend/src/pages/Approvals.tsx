@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import {
   ApprovalStatusFilter,
   approvalStatusLabel,
@@ -237,7 +238,7 @@ export function ApprovalsPage() {
               >
                 <strong>Thời gian gửi yêu cầu</strong>
                 <Field label="Từ ngày">
-                  <input
+                  <CalendarField
                     type="date"
                     value={dates.from}
                     max={dates.to || undefined}
@@ -247,7 +248,7 @@ export function ApprovalsPage() {
                   />
                 </Field>
                 <Field label="Đến ngày">
-                  <input
+                  <CalendarField
                     type="date"
                     value={dates.to}
                     min={dates.from || undefined}

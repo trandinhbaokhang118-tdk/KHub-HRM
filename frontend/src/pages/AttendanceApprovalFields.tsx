@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -138,7 +139,7 @@ export function AttendanceApprovalFields({ item }: { item: Approval }) {
             <>
               <div className="aaf-grid">
                 <Field label="Bắt đầu được chấp nhận *">
-                  <input
+                  <CalendarField
                     type="datetime-local"
                     name="approved_start_at"
                     required
@@ -146,7 +147,7 @@ export function AttendanceApprovalFields({ item }: { item: Approval }) {
                   />
                 </Field>
                 <Field label="Kết thúc được chấp nhận *">
-                  <input
+                  <CalendarField
                     type="datetime-local"
                     name="approved_end_at"
                     required

@@ -1,3 +1,4 @@
+import { CalendarField } from "./CalendarField";
 import { useRef, useState } from "react";
 import {
   AlarmClock,
@@ -363,7 +364,7 @@ export function ChatComposer({
             </Field>
           ) : (
             <Field label="Ngày và giờ nhắc">
-              <input name="due_at" type="datetime-local" required />
+              <CalendarField name="due_at" type="datetime-local" required />
             </Field>
           )}
           <p>

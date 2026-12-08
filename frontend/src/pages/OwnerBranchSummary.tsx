@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -396,7 +397,7 @@ export function OwnerBranchSummary({
           </label>
           <label className="obs-field">
             Kỳ lương
-            <input
+            <CalendarField
               type="month"
               value={month}
               onChange={(e) => {

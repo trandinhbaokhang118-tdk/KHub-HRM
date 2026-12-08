@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -462,7 +463,7 @@ function WorkAddition({
             </Field>
             <div className="work-time-grid">
               <Field label="Giờ bắt đầu *">
-                <input
+                <CalendarField
                   type="time"
                   required
                   value={start}
@@ -470,7 +471,7 @@ function WorkAddition({
                 />
               </Field>
               <Field label="Giờ kết thúc *">
-                <input
+                <CalendarField
                   type="time"
                   required
                   value={end}

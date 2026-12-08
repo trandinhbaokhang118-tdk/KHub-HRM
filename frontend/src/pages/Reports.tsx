@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { OwnerSettingsPage } from "./OwnerSettings";
 import { ChangePasswordButton } from "../ChangePasswordButton";
 import { WifiSettingsLink } from "./AttendanceWifi";
@@ -460,7 +461,7 @@ export function LegacySettingsPage() {
                     }}
                   >
                     <Field label="Hạn đăng ký (giờ Việt Nam)">
-                      <input
+                      <CalendarField
                         name="deadline"
                         type="datetime-local"
                         defaultValue={localInput(registrationSnapshot.deadline)}

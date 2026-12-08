@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { AttendanceCapture } from "../AttendanceDevice";
 import { WorkflowBadge, type WorkflowProgress } from "../ApprovalWorkflows";
 import { useState } from "react";
@@ -181,7 +182,7 @@ export function AttendancePage({
             <Clock3 size={22} /> Công đã duyệt
           </h2>
           <Field label="Tháng công">
-            <input
+            <CalendarField
               type="month"
               value={month}
               onChange={(e) => {
@@ -462,7 +463,7 @@ export function AttendancePage({
             }}
           >
             <Field label="Bắt đầu làm thực tế">
-              <input
+              <CalendarField
                 name="start_at"
                 type="datetime-local"
                 max={localInput(new Date().toISOString())}
@@ -470,7 +471,7 @@ export function AttendancePage({
               />
             </Field>
             <Field label="Kết thúc làm thực tế">
-              <input
+              <CalendarField
                 name="end_at"
                 type="datetime-local"
                 max={localInput(new Date().toISOString())}
@@ -482,10 +483,10 @@ export function AttendancePage({
               là tùy chọn, cần điền đủ hai giờ nếu có.
             </p>
             <Field label="Bắt đầu nghỉ không hưởng lương">
-              <input name="break_start" type="datetime-local" />
+              <CalendarField name="break_start" type="datetime-local" />
             </Field>
             <Field label="Kết thúc nghỉ không hưởng lương">
-              <input name="break_end" type="datetime-local" />
+              <CalendarField name="break_end" type="datetime-local" />
             </Field>
             <Field label="Lý do và căn cứ kiểm tra">
               <textarea

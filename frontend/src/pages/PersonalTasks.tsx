@@ -1,3 +1,4 @@
+import { CalendarField } from "../CalendarField";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Filter, Headphones, Home } from "lucide-react";
@@ -200,7 +201,7 @@ export function PersonalTasks({ onOpen }: { onOpen: (task: Task) => void }) {
             <legend>Khoảng thời gian</legend>
             <label>
               Từ ngày
-              <input
+              <CalendarField
                 type="date"
                 value={draft.from}
                 max={draft.to || undefined}
@@ -211,7 +212,7 @@ export function PersonalTasks({ onOpen }: { onOpen: (task: Task) => void }) {
             </label>
             <label>
               Đến ngày
-              <input
+              <CalendarField
                 type="date"
                 value={draft.to}
                 min={draft.from || undefined}

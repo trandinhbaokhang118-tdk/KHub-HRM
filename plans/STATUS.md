@@ -2080,3 +2080,9 @@ Commit bbcbdef: bỏ dòng ghi chú dự án trong footer công khai, thay liên
 - KHub web Windows thêm nút hướng dẫn lấy WiFi bằng PowerShell, sao chép lệnh, nhập hai dòng kết quả qua clipboard hoặc dán. Xác nhận trước lưu; giữ scope/kiểm tra API và luồng native hiện có.
 - Edge fixture pass copy/paste, lỗi thiếu BSSID, điền đủ và không PUT trước khi bấm Lưu. Lệnh sinh ra được chạy trên Windows hiện tại với ghi clipboard bị thay bằng xuất nội bộ để kiểm parser; qua đọc mạng và loại MAC rỗng. Không lưu SSID/BSSID thật vào nhật ký hoặc thay đổi chi nhánh thật. Chưa push/deploy.
 - VPS đã cập nhật bbcbdef lúc 22:42:27, release success và API health ok. Edge kiểm tra trực tiếp bằng `node .run/verify-landing-floating.mjs --live` exit 0 tại 390 và 1440px. Ảnh `.run/landing-floating-live-390.png` và `.run/landing-floating-live-1440.png`.
+
+## Bộ chọn ngày giờ dùng chung — 08/12/2026
+
+Các màn hình dùng chung khung, biểu tượng và bảng bật lên cho ngày, tuần, tháng, giờ và ngày kèm giờ. Tuần vẫn chỉ chọn trong kỳ đã tạo. Giờ dùng định dạng 24 giờ. Giữ nguyên các giá trị ISO và tên trường khi gửi form; Hôm nay tính theo Asia/Ho_Chi_Minh. Edge fixture 1440/360px đạt chọn tuần, ngày có giới hạn, giờ, ngày kèm giờ, Escape và dữ liệu gửi form. TypeScript đạt. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bộ-chọn-ngày-giờ-dùng-chung--08122026).
+
+Vitest đạt 25/25. ESLint không có lỗi, còn 3 cảnh báo Fast Refresh có sẵn.
