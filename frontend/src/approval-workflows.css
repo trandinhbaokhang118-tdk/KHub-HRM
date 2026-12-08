@@ -1,0 +1,83 @@
+.aw-tabs,
+.aw-toolbar,
+.aw-toolbar form,
+.aw-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.aw-tabs,
+.aw-toolbar {
+  margin-bottom: 12px;
+}
+.aw-toolbar {
+  justify-content: space-between;
+}
+.aw-tabs button[aria-pressed="true"] {
+  background: #e8f2fa;
+  border-color: #b5d4eb;
+  color: #144f7c;
+}
+.aw-toolbar select {
+  min-height: 42px;
+}
+.aw-table-wrap {
+  overflow: auto;
+  border: 1px solid #e1e8ef;
+  border-radius: 12px;
+  background: #fff;
+}
+.aw-table {
+  width: 100%;
+  min-width: 610px;
+  border-collapse: collapse;
+  color: #253950;
+}
+.aw-table th,
+.aw-table td {
+  text-align: start;
+  padding: 12px 16px;
+  border-bottom: 1px solid #edf1f5;
+}
+.aw-table thead {
+  background: #edf3f8;
+}
+.aw-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+.aw-table tbody th {
+  font-weight: 600;
+}
+.aw-actions {
+  flex-wrap: nowrap;
+}
+.aw-actions .button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 7px;
+}
+.aw-status {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #465b71;
+  background: #ecf1f6;
+}
+.aw-status[data-active="true"] {
+  color: #17634b;
+  background: #e5f5ee;
+}
+.aw-count {
+  text-align: end;
+  color: #52667d;
+  font-size: 13px;
+  margin-block: 8px 12px;
+}
+.aw-guide {
+  margin-top: 12px;
+}
+.aw-guide summary {
+  cursor: pointer;
+  font-weight: 600;
+}

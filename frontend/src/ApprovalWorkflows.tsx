@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { Copy, Pencil, Plus, RotateCcw } from "lucide-react";
+import "./approval-workflows.css";
 import { api } from "./api";
 import {
   Button,
@@ -294,14 +296,16 @@ function StepsEditor({
 }
 
 function DefinitionForm({
+  initial,
   item,
   saved,
 }: {
+  initial?: Definition;
   item: Definition;
   saved: () => Promise<unknown>;
 }) {
-  const [steps, setSteps] = useState<Step[]>(item.steps),
-    [active, setActive] = useState(item.active),
+  const [steps, setSteps] = useState<Step[]>(initial?.steps ?? item.steps),
+    [active, setActive] = useState(initial?.active ?? item.active),
     [busy, setBusy] = useState(false);
   return (
     <Form
@@ -399,6 +403,10 @@ function RerouteForm({
 
 export function ApprovalWorkflowSettings() {
   const client = useQueryClient();
+  const [tab, setTab] = useState<"directory" | "progress">("directory");
+  const [kind, setKind] = useState("");
+  const [filter, setFilter] = useState("");
+  const [action, setAction] = useState<{ source?: Definition } | null>(null);
   const [editing, setEditing] = useState<Definition | null>(null),
     [selected, setSelected] = useState<Case | null>(null),
     [history, setHistory] = useState<string | null>(null),
@@ -415,111 +423,232 @@ export function ApprovalWorkflowSettings() {
         `/approval-cases?status=${status}&page=${page}`,
       ),
   });
+  const rows = definitions.data ?? [];
+  const visible = rows.filter((item) => !filter || item.kind === filter);
+  const available = rows.filter((item) =>
+    action?.source ? item.kind !== action.source.kind : item.version === 0,
+  );
   return (
     <>
-      <section className="panel padded completed-feature">
-        <h2>Cấu hình theo loại yêu cầu</h2>
-        {definitions.isLoading ? (
-          <Loading />
-        ) : definitions.error ? (
-          <ErrorBox
-            error={definitions.error}
-            retry={() => definitions.refetch()}
-          />
-        ) : (
-          definitions.data?.map((item) => (
-            <div className="section-heading" key={item.kind}>
-              <p>
-                <strong>{labels[item.kind]}</strong> · Phiên bản {item.version}{" "}
-                ·{" "}
-                {item.active
-                  ? `${item.steps.length} bước`
-                  : "Duyệt độc lập một bước"}
-              </p>
-              <Button variant="secondary" onClick={() => setEditing(item)}>
-                Cấu hình {labels[item.kind].toLowerCase()}
-              </Button>
-            </div>
-          ))
-        )}
-      </section>
-      <section className="panel padded completed-feature">
-        <h2>Theo dõi quy trình đã gửi</h2>
-        <Field label="Trạng thái quy trình">
-          <select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="pending">Đang chờ</option>
-            <option value="all">Tất cả</option>
-          </select>
-        </Field>
-        <Button variant="secondary" onClick={() => cases.refetch()}>
-          Tải lại tiến trình
+      <div className="aw-tabs" role="group" aria-label="Nội dung quy trình">
+        <Button
+          variant="secondary"
+          aria-pressed={tab === "directory"}
+          onClick={() => setTab("directory")}
+        >
+          Cấu hình quy trình
         </Button>
-        {cases.isLoading ? (
-          <Loading />
-        ) : cases.error ? (
-          <ErrorBox error={cases.error} retry={() => cases.refetch()} />
-        ) : !cases.data?.items.length ? (
-          <Empty
-            title="Chưa có quy trình phù hợp"
-            description="Yêu cầu dùng cấu hình nhiều bước sẽ xuất hiện ở đây."
-          />
-        ) : (
-          cases.data.items.map((item) => (
-            <article className="panel padded" key={item.id}>
-              <h3>
-                {labels[item.kind]} · {item.name}
-              </h3>
-              <p>
-                {statuses[item.status]} · Bước{" "}
-                {Math.min(item.current_step + 1, item.steps.length)}/
-                {item.steps.length} · Lần gửi {item.cycle}
-              </p>
-              <div className="row-actions">
-                <Button variant="secondary" onClick={() => setHistory(item.id)}>
-                  Xem tiến trình
-                </Button>
-                {item.can_reroute && (
-                  <Button variant="secondary" onClick={() => setSelected(item)}>
-                    Đổi người duyệt còn lại
+        <Button
+          variant="secondary"
+          aria-pressed={tab === "progress"}
+          onClick={() => setTab("progress")}
+        >
+          Theo dõi tiến trình
+        </Button>
+      </div>
+      {tab === "directory" ? (
+        <section className="aw-directory" aria-label="Danh sách quy trình">
+          <div className="aw-toolbar">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                setFilter(kind);
+              }}
+            >
+              <select
+                aria-label="Loại yêu cầu"
+                value={kind}
+                onChange={(event) => setKind(event.target.value)}
+              >
+                <option value="">Tất cả loại yêu cầu</option>
+                {rows.map((item) => (
+                  <option key={item.kind} value={item.kind}>
+                    {labels[item.kind]}
+                  </option>
+                ))}
+              </select>
+              <Button type="submit">Lọc</Button>
+              <Button
+                variant="secondary"
+                aria-label="Đặt lại bộ lọc và tải lại"
+                title="Đặt lại và tải lại"
+                onClick={() => {
+                  setKind("");
+                  setFilter("");
+                  void definitions.refetch();
+                }}
+              >
+                <RotateCcw size={16} />
+              </Button>
+            </form>
+            <Button
+              disabled={!rows.some((item) => item.version === 0)}
+              onClick={() => setAction({})}
+            >
+              <Plus size={17} /> Thêm cấu hình
+            </Button>
+          </div>
+          {definitions.isLoading ? (
+            <Loading />
+          ) : definitions.error ? (
+            <ErrorBox
+              error={definitions.error}
+              retry={() => definitions.refetch()}
+            />
+          ) : (
+            <div
+              className="aw-table-wrap"
+              role="region"
+              aria-label="Bảng cấu hình quy trình"
+              tabIndex={0}
+            >
+              <table className="aw-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Loại yêu cầu</th>
+                    <th scope="col">Các cấp phê duyệt</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col">Phiên bản</th>
+                    <th scope="col">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {!visible.length && (
+                    <tr>
+                      <td colSpan={5}>Chưa có quy trình phù hợp.</td>
+                    </tr>
+                  )}
+                  {visible.map((item) => (
+                    <tr key={item.kind}>
+                      <th scope="row">{labels[item.kind]}</th>
+                      <td>
+                        {item.active ? `${item.steps.length} bước` : "1 bước"}
+                      </td>
+                      <td>
+                        <span className="aw-status" data-active={item.active}>
+                          {item.active ? "Đang áp dụng" : "Duyệt mặc định"}
+                        </span>
+                      </td>
+                      <td>{item.version ? `v${item.version}` : "—"}</td>
+                      <td>
+                        <div className="aw-actions">
+                          <Button
+                            variant="secondary"
+                            aria-label={`Cấu hình ${labels[item.kind].toLowerCase()}`}
+                            title="Cấu hình"
+                            onClick={() => setEditing(item)}
+                          >
+                            <Pencil size={16} />
+                          </Button>
+                          {item.version > 0 && (
+                            <Button
+                              variant="secondary"
+                              aria-label={`Sao chép ${labels[item.kind].toLowerCase()}`}
+                              title="Sao chép"
+                              onClick={() => setAction({ source: item })}
+                            >
+                              <Copy size={16} />
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {definitions.data && (
+            <p className="aw-count" role="status">
+              Hiển thị {visible.length}/{rows.length} loại yêu cầu
+            </p>
+          )}
+        </section>
+      ) : (
+        <section className="panel padded completed-feature">
+          <h2>Theo dõi quy trình đã gửi</h2>
+          <Field label="Trạng thái quy trình">
+            <select
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="pending">Đang chờ</option>
+              <option value="all">Tất cả</option>
+            </select>
+          </Field>
+          <Button variant="secondary" onClick={() => cases.refetch()}>
+            Tải lại tiến trình
+          </Button>
+          {cases.isLoading ? (
+            <Loading />
+          ) : cases.error ? (
+            <ErrorBox error={cases.error} retry={() => cases.refetch()} />
+          ) : !cases.data?.items.length ? (
+            <Empty
+              title="Chưa có quy trình phù hợp"
+              description="Yêu cầu dùng cấu hình nhiều bước sẽ xuất hiện ở đây."
+            />
+          ) : (
+            cases.data.items.map((item) => (
+              <article className="panel padded" key={item.id}>
+                <h3>
+                  {labels[item.kind]} · {item.name}
+                </h3>
+                <p>
+                  {statuses[item.status]} · Bước{" "}
+                  {Math.min(item.current_step + 1, item.steps.length)}/
+                  {item.steps.length} · Lần gửi {item.cycle}
+                </p>
+                <div className="row-actions">
+                  <Button
+                    variant="secondary"
+                    onClick={() => setHistory(item.id)}
+                  >
+                    Xem tiến trình
                   </Button>
-                )}
-                <Link className="text-button" to={item.path}>
-                  Mở trang nghiệp vụ
-                </Link>
-              </div>
-            </article>
-          ))
-        )}
-        <div className="row-actions">
-          <Button
-            variant="secondary"
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            Trang trước
-          </Button>
-          <span>Trang {page}</span>
-          <Button
-            variant="secondary"
-            disabled={page * 30 >= (cases.data?.total || 0)}
-            onClick={() => setPage(page + 1)}
-          >
-            Trang sau
-          </Button>
-        </div>
-      </section>
+                  {item.can_reroute && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => setSelected(item)}
+                    >
+                      Đổi người duyệt còn lại
+                    </Button>
+                  )}
+                  <Link className="text-button" to={item.path}>
+                    Mở trang nghiệp vụ
+                  </Link>
+                </div>
+              </article>
+            ))
+          )}
+          <div className="row-actions">
+            <Button
+              variant="secondary"
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+            >
+              Trang trước
+            </Button>
+            <span>Trang {page}</span>
+            <Button
+              variant="secondary"
+              disabled={page * 30 >= (cases.data?.total || 0)}
+              onClick={() => setPage(page + 1)}
+            >
+              Trang sau
+            </Button>
+          </div>
+        </section>
+      )}
       <Modal
-        open={!!editing}
+        open={!!editing && !action}
         onClose={() => setEditing(null)}
         title="Cấu hình quy trình phê duyệt"
       >
-        {editing && (
+        {editing && !action && (
           <DefinitionForm
             key={`${editing.kind}:${editing.version}`}
             item={editing}
@@ -528,6 +657,58 @@ export function ApprovalWorkflowSettings() {
               await client.invalidateQueries();
             }}
           />
+        )}
+      </Modal>
+      <Modal
+        open={!!action}
+        title={action?.source ? "Sao chép cấu hình" : "Thêm cấu hình"}
+        onClose={() => {
+          setAction(null);
+          setEditing(null);
+        }}
+      >
+        {action && (
+          <>
+            <Field label="Loại yêu cầu đích">
+              <select
+                value={editing?.kind ?? ""}
+                onChange={(event) =>
+                  setEditing(
+                    available.find(
+                      (item) => item.kind === event.target.value,
+                    ) ?? null,
+                  )
+                }
+              >
+                <option value="">Chọn loại yêu cầu</option>
+                {available.map((item) => (
+                  <option key={item.kind} value={item.kind}>
+                    {labels[item.kind]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {action.source &&
+              editing?.version !== undefined &&
+              editing.version > 0 && (
+                <p>
+                  Lưu sẽ tạo phiên bản mới cho{" "}
+                  {labels[editing.kind].toLowerCase()}.
+                </p>
+              )}
+            {editing && (
+              <DefinitionForm
+                key={editing.kind}
+                item={editing}
+                initial={action.source}
+                saved={async () => {
+                  setEditing(null);
+                  setAction(null);
+                  await client.invalidateQueries();
+                }}
+              />
+            )}
+          </>
         )}
       </Modal>
       <Modal

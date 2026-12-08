@@ -820,9 +820,7 @@ export function ApprovalWorkflowPage() {
   return (
     <>
       <PageHeading
-        eyebrow="DANH MỤC"
         title="Quy trình phê duyệt"
-        description="Cấu hình các bước duyệt độc lập và theo dõi người đang xử lý. Chủ cơ sở quản lý phiên bản quy trình và quyền được giao."
         action={
           me.role === "owner" && (
             <Button onClick={() => setManage(true)}>
@@ -831,7 +829,9 @@ export function ApprovalWorkflowPage() {
           )
         }
       />
-      <section className="panel padded">
+      {me.role === "owner" && <ApprovalWorkflowSettings />}
+      <details className="panel padded aw-guide">
+        <summary>Quy tắc phê duyệt mặc định</summary>
         <p>
           Khi chưa bật cấu hình nhiều bước, áp dụng quy tắc độc lập bên dưới.
           Khi bật, chỉ người còn quyền được giao ở bước hiện tại quyết định;
@@ -872,8 +872,7 @@ export function ApprovalWorkflowPage() {
           chế, cần xác nhận thu hồi quyền cũ. Chức vụ trong hồ sơ không tự cấp
           quyền duyệt.
         </p>
-      </section>
-      {me.role === "owner" && <ApprovalWorkflowSettings />}
+      </details>
       {manage && (
         <ManagementModal branch={me.branch} onClose={() => setManage(false)} />
       )}
