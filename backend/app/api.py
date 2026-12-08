@@ -803,7 +803,15 @@ def shifts(pid: str, user=Depends(actor), db=Depends(get_db)):
 def template_dict(x):
     return {
         k: getattr(x, k)
-        for k in ["id", "name", "start_minute", "end_minute", "requirements", "version"]
+        for k in [
+            "id",
+            "name",
+            "start_minute",
+            "end_minute",
+            "requirements",
+            "version",
+            "settings",
+        ]
     }
 
 
@@ -817,19 +825,33 @@ def check_requirement_references(db, branch_id, requirements):
                 raise HTTPException(422, "Danh mục đã chọn không phải chức vụ.")
 
 
+def check_template_department(db, branch, data):
+    if data.settings.department_id:
+        department = db.get(m.Department, data.settings.department_id)
+        if (
+            not department
+            or not branch.organization_id
+            or department.organization_id != branch.organization_id
+        ):
+            raise HTTPException(404, "Không tìm thấy bộ phận trong doanh nghiệp.")
+
+
 @router.get("/shift-templates")
 def templates(user=Depends(manager), db=Depends(get_db)):
     branch = db.get(m.Branch, user.branch_id)
 
     def load():
-        return [
-            template_dict(x)
-            for x in db.scalars(
-                select(m.ShiftTemplate)
-                .where(m.ShiftTemplate.branch_id == user.branch_id)
-                .order_by(m.ShiftTemplate.name)
-            )
-        ]
+        return sorted(
+            [
+                template_dict(x)
+                for x in db.scalars(
+                    select(m.ShiftTemplate)
+                    .where(m.ShiftTemplate.branch_id == user.branch_id)
+                    .order_by(m.ShiftTemplate.name)
+                )
+            ],
+            key=lambda item: item["settings"].get("sort_order", 1),
+        )
 
     return reference_cache(user.branch_id, branch.revision, "templates", load)
 
@@ -839,6 +861,7 @@ def template_create(data: s.TemplateCreate, user=Depends(manager), db=Depends(ge
     branch = svc.lock_branch(db, user)
     branch.revision += 1
     check_requirement_references(db, branch.id, data.requirements)
+    check_template_department(db, branch, data)
     item = m.ShiftTemplate(branch_id=user.branch_id, **data.model_dump())
     db.add(item)
     db.flush()
@@ -855,6 +878,16 @@ def template_update(
     item = svc.scoped(db, m.ShiftTemplate, tid, user.branch_id)
     svc.expected(item.version, data.version)
     check_requirement_references(db, branch.id, data.requirements)
+    if "settings" not in data.model_fields_set:
+        try:
+            data = s.TemplateUpdate.model_validate(
+                {**data.model_dump(), "settings": item.settings}
+            )
+        except ValueError as error:
+            raise HTTPException(
+                422, "Giờ ca không phù hợp với thiết lập hiện tại."
+            ) from error
+    check_template_department(db, branch, data)
     for key, value in data.model_dump(exclude={"version"}).items():
         setattr(item, key, value)
     item.version += 1

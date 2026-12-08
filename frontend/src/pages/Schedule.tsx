@@ -43,6 +43,7 @@ import {
 } from "../components";
 import { date, clock, hours, toISO, dayKey, localInput } from "../time";
 import "../schedule-optimizer.css";
+import "./fixed-shift.css";
 
 export function ShiftsPage() {
   const { period, me, refresh } = useWorkspace();
@@ -104,6 +105,12 @@ export function ShiftsPage() {
       skills: {} as Record<string, number>,
     },
   ]);
+  const departments = useQuery({
+    queryKey: ["fixed-shift-departments", me.branch.id],
+    queryFn: () =>
+      api<{ id: string; name: string; active: boolean }[]>("/departments"),
+    enabled: !!savingTemplate,
+  });
   const templates = useQuery({
     queryKey: ["shift-templates"],
     queryFn: () => api<ShiftTemplate[]>("/shift-templates"),
@@ -186,26 +193,49 @@ export function ShiftsPage() {
       {!!templates.error && (
         <ErrorBox error={templates.error} retry={() => templates.refetch()} />
       )}
-      {!!templates.data?.length && (
-        <section className="panel padded">
+      {!templates.error && (
+        <section
+          className="panel padded"
+          id="fixed-shift-catalog"
+          tabIndex={-1}
+        >
           <div className="section-heading">
-            <div>
-              <h2>Mẫu ca của cơ sở</h2>
-              <p>Dùng lại giờ và nhu cầu; ca đã tạo giữ dữ liệu riêng.</p>
-            </div>
+            <h2>Ca làm việc cố định</h2>
+            {hasPermission(me, "schedule.write") && (
+              <Button
+                onClick={() =>
+                  setSavingTemplate({
+                    name: "",
+                    start_minute: 420,
+                    end_minute: 960,
+                    requirements: [
+                      { label: "Nhân viên", headcount: 1, skills: {} },
+                    ],
+                  })
+                }
+              >
+                <Plus size={16} /> Thêm ca cố định
+              </Button>
+            )}
           </div>
+          {templates.isLoading ? (
+            <Loading />
+          ) : (
+            !templates.data?.length && <p>Chưa có ca cố định.</p>
+          )}
           <div className="skill-tags">
-            {templates.data.map((t) => (
+            {templates.data?.map((t) => (
               <div className="template-card" key={t.id}>
                 <strong>{t.name}</strong>
                 <small>
                   {templateTime(t.start_minute)} — {templateTime(t.end_minute)}
                   {t.end_minute <= t.start_minute ? " · qua đêm" : ""}
+                  {t.settings?.active === false ? " · Ngừng hoạt động" : ""}
                 </small>
                 <div className="row-actions">
                   <Button
                     variant="secondary"
-                    disabled={!period}
+                    disabled={!period || t.settings?.active === false}
                     onClick={() => {
                       setEditingShift(null);
                       setChosenTemplate(t);
@@ -385,18 +415,63 @@ export function ShiftsPage() {
       <Modal
         open={!!savingTemplate}
         onClose={() => setSavingTemplate(null)}
-        title={savingTemplate?.id ? "Cập nhật mẫu ca" : "Lưu mẫu từ ca này"}
-        description="Nhu cầu được sao chép từ ca gốc; mẫu không thay đổi lịch đã có."
+        title={
+          savingTemplate?.id
+            ? "Sửa ca làm việc cố định"
+            : "Thêm mới ca làm việc"
+        }
+        description={null}
+        className="fixed-shift-modal"
+        wide
       >
         {savingTemplate && (
           <Form
-            label="Lưu mẫu ca"
+            label="Lưu"
+            disabled={departments.isPending || departments.isError}
+            footer={
+              <>
+                <Button
+                  variant="secondary"
+                  className="fixed-shift-list"
+                  onClick={() => {
+                    setSavingTemplate(null);
+                    requestAnimationFrame(() =>
+                      document.getElementById("fixed-shift-catalog")?.focus(),
+                    );
+                  }}
+                >
+                  Xem danh sách ca
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => setSavingTemplate(null)}
+                >
+                  Quay lại
+                </Button>
+              </>
+            }
             onSubmit={async (f) => {
+              const optionalTime = (name: string) => {
+                const value = String(f.get(name) ?? "");
+                return value ? minuteOf(value) : null;
+              };
               const body = {
-                name: f.get("name"),
+                name: String(f.get("name")).trim(),
                 start_minute: minuteOf(String(f.get("start"))),
                 end_minute: minuteOf(String(f.get("end"))),
                 requirements: savingTemplate.requirements,
+                settings: {
+                  department_id: f.get("department") || null,
+                  break_start_minute: optionalTime("break_start"),
+                  break_end_minute: optionalTime("break_end"),
+                  late_grace_minutes: Number(f.get("late")),
+                  early_grace_minutes: Number(f.get("early")),
+                  require_checkout: f.has("checkout"),
+                  overtime: f.has("overtime"),
+                  work_time_mode: f.get("work_time_mode"),
+                  sort_order: Number(f.get("sort_order")),
+                  active: f.has("active"),
+                },
                 ...(savingTemplate.id
                   ? { version: savingTemplate.version }
                   : {}),
@@ -407,11 +482,11 @@ export function ShiftsPage() {
                 savingTemplate.id ? "PATCH" : "POST",
                 body,
               );
-              await refresh();
+              await templates.refetch();
               setSavingTemplate(null);
             }}
           >
-            <Field label="Tên mẫu ca">
+            <Field label="Tên ca làm việc">
               <input
                 name="name"
                 required
@@ -419,31 +494,136 @@ export function ShiftsPage() {
                 defaultValue={savingTemplate.name}
               />
             </Field>
-            <div className="form-grid">
-              <Field label="Giờ bắt đầu mẫu">
-                <CalendarField
-                  type="time"
-                  name="start"
-                  required
-                  defaultValue={templateTime(savingTemplate.start_minute)}
-                />
+            <div className="fixed-shift-grid">
+              <Field label="Chi nhánh áp dụng">
+                <input readOnly value={me.branch.name} />
               </Field>
-              <Field label="Giờ kết thúc mẫu">
-                <CalendarField
-                  type="time"
-                  name="end"
-                  required
-                  defaultValue={templateTime(savingTemplate.end_minute)}
-                />
+              <Field label="Bộ phận áp dụng">
+                <select
+                  key={departments.data ? "ready" : "loading"}
+                  name="department"
+                  defaultValue={savingTemplate.settings?.department_id ?? ""}
+                >
+                  <option value="">Tất cả bộ phận</option>
+                  {departments.data
+                    ?.filter(
+                      (department) =>
+                        department.active ||
+                        department.id ===
+                          savingTemplate.settings?.department_id,
+                    )
+                    .map((department) => (
+                      <option key={department.id} value={department.id}>
+                        {department.name}
+                      </option>
+                    ))}
+                </select>
               </Field>
+              {(
+                [
+                  ["start", "Giờ bắt đầu", savingTemplate.start_minute],
+                  ["end", "Giờ kết thúc", savingTemplate.end_minute],
+                  [
+                    "break_start",
+                    "Giờ bắt đầu nghỉ giữa ca",
+                    savingTemplate.settings?.break_start_minute,
+                  ],
+                  [
+                    "break_end",
+                    "Giờ kết thúc nghỉ giữa ca",
+                    savingTemplate.settings?.break_end_minute,
+                  ],
+                ] as const
+              ).map(([name, label, value]) => (
+                <Field key={name} label={label}>
+                  <CalendarField
+                    type="time"
+                    name={name}
+                    required={name === "start" || name === "end"}
+                    defaultValue={value == null ? "" : templateTime(value)}
+                  />
+                </Field>
+              ))}
             </div>
-            <p className="muted">
-              Kết thúc bằng hoặc trước bắt đầu được hiểu là qua đêm.{" "}
-              {savingTemplate.requirements
-                .map((r) => r.label + " · " + r.headcount + " người")
-                .join(", ")}
-              .
-            </p>
+            {departments.error && (
+              <ErrorBox
+                error={departments.error}
+                retry={() => departments.refetch()}
+              />
+            )}
+            <Field label="Được phép đi muộn (phút)">
+              <input
+                name="late"
+                type="number"
+                min={0}
+                max={1439}
+                required
+                defaultValue={savingTemplate.settings?.late_grace_minutes ?? 0}
+              />
+            </Field>
+            <Field label="Được phép về sớm (phút)">
+              <input
+                name="early"
+                type="number"
+                min={0}
+                max={1439}
+                required
+                defaultValue={savingTemplate.settings?.early_grace_minutes ?? 0}
+              />
+            </Field>
+            <label className="checkbox">
+              <input
+                name="checkout"
+                type="checkbox"
+                role="switch"
+                defaultChecked={
+                  savingTemplate.settings?.require_checkout ?? true
+                }
+              />{" "}
+              Cần check-out
+            </label>
+            <label className="checkbox">
+              <input
+                name="overtime"
+                type="checkbox"
+                role="switch"
+                defaultChecked={savingTemplate.settings?.overtime ?? false}
+              />{" "}
+              Tăng ca
+            </label>
+            <Field label="Cách tính giờ làm việc">
+              <select
+                name="work_time_mode"
+                defaultValue={
+                  savingTemplate.settings?.work_time_mode ?? "scheduled"
+                }
+              >
+                <option value="scheduled">Theo ca làm việc</option>
+                <option value="actual">Theo chấm công thực tế</option>
+              </select>
+            </Field>
+            <Field label="Thứ tự trên lịch làm việc">
+              <input
+                name="sort_order"
+                type="number"
+                min={1}
+                max={9999}
+                required
+                defaultValue={savingTemplate.settings?.sort_order ?? 1}
+              />
+            </Field>
+            <label className="checkbox">
+              <input
+                name="active"
+                type="checkbox"
+                role="switch"
+                defaultChecked={savingTemplate.settings?.active ?? true}
+              />{" "}
+              Đang hoạt động
+            </label>
+            <small className="muted">
+              Thiết lập lưu trên mẫu ca. Lương dùng giờ công thực đã duyệt.
+            </small>
           </Form>
         )}
       </Modal>

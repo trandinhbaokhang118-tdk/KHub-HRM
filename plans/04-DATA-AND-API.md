@@ -1,5 +1,10 @@
 # Thiết kế dữ liệu và API
 
+## Cấu hình ca làm việc cố định
+
+Migration 0076 thêm settings vào shift_templates. API tạo/sửa mẫu kiểm tra bộ phận cùng doanh nghiệp, khoảng nghỉ nằm trong ca kể cả qua đêm và giới hạn phút đi muộn/về sớm. Mẫu theo chi nhánh đang chọn, trường settings tùy chọn cho client cũ. Trạng thái hoạt động kiểm soát nút Dùng mẫu và thứ tự sắp danh mục. Các tùy chọn nghỉ, bộ phận, chấm công và tăng ca hiện lưu ở mẫu, không đổi quy tắc phân công, công thực hoặc tính lương.
+
+
 ## So sánh phương án xếp ca
 
 Migration 0075 thêm chức vụ tùy chọn cho nhu cầu ca. Yêu cầu được kiểm tra trong cùng chi nhánh khi ghi ca hoặc mẫu ca. Kết quả tác vụ tối ưu bổ sung current_shortage và employee_hours, gồm phút mục tiêu, đăng ký rảnh, phân công hiện tại và đề xuất. Kết quả cũ có thể thiếu các trường mới.

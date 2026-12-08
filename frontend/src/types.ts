@@ -72,6 +72,18 @@ export type Shift = {
   requirements: Requirement[];
 };
 export type ShiftTemplate = {
+  settings?: {
+    department_id?: string | null;
+    break_start_minute?: number | null;
+    break_end_minute?: number | null;
+    late_grace_minutes?: number;
+    early_grace_minutes?: number;
+    require_checkout?: boolean;
+    overtime?: boolean;
+    work_time_mode?: "scheduled" | "actual";
+    sort_order?: number;
+    active?: boolean;
+  };
   id?: string;
   version?: number;
   name: string;
@@ -264,6 +276,7 @@ export type PayrollPolicy = {
     agreement_reference?: string;
     days?: string;
     hours?: string;
+    monthly_days?: (string | null)[];
     apply_on_payroll?: boolean;
     multiplier?: string;
     percent?: string;

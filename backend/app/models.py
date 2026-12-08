@@ -896,6 +896,7 @@ class AIUsage(Identity, Base):
 
 class ShiftTemplate(Identity, Base):
     __tablename__ = "shift_templates"
+    settings: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)
     name: Mapped[str] = mapped_column(String(80))
     start_minute: Mapped[int] = mapped_column(Integer)

@@ -1,6 +1,6 @@
 from datetime import date, datetime
 import re
-from typing import Annotated, ClassVar
+from typing import Annotated, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Name = Annotated[str, Field(min_length=1, max_length=120)]
@@ -190,7 +190,38 @@ class ShiftUpdate(ShiftCreate):
     version: int = Field(ge=1)
 
 
+class FixedShiftSettings(Schema):
+    department_id: str | None = Field(default=None, min_length=1, max_length=36)
+    break_start_minute: int | None = Field(default=None, ge=0, le=1439)
+    break_end_minute: int | None = Field(default=None, ge=0, le=1439)
+    late_grace_minutes: int = Field(default=0, ge=0, le=1439)
+    early_grace_minutes: int = Field(default=0, ge=0, le=1439)
+    require_checkout: bool = True
+    overtime: bool = False
+    work_time_mode: Literal["scheduled", "actual"] = "scheduled"
+    sort_order: int = Field(default=1, ge=1, le=9999)
+    active: bool = True
+
+
 class TemplateCreate(Schema):
+    settings: FixedShiftSettings = Field(default_factory=FixedShiftSettings)
+
+    @model_validator(mode="after")
+    def check_break_and_grace(self):
+        settings = self.settings
+        duration = (self.end_minute - self.start_minute) % 1440 or 1440
+        start, end = settings.break_start_minute, settings.break_end_minute
+        if start is not None or end is not None:
+            if start is None or end is None:
+                raise ValueError("Nhập đủ giờ bắt đầu và kết thúc nghỉ giữa ca.")
+            offset = (start - self.start_minute) % 1440
+            length = (end - start) % 1440
+            if not 0 < length < duration or offset + length > duration:
+                raise ValueError("Giờ nghỉ phải nằm trong ca và ngắn hơn ca.")
+        if max(settings.late_grace_minutes, settings.early_grace_minutes) >= duration:
+            raise ValueError("Số phút đi muộn hoặc về sớm phải nhỏ hơn thời lượng ca.")
+        return self
+
     name: str = Field(min_length=1, max_length=80)
     start_minute: int = Field(ge=0, le=1439)
     end_minute: int = Field(ge=0, le=1439)
