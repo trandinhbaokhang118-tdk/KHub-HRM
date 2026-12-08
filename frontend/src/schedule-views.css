@@ -1077,10 +1077,31 @@
 }
 
 .sw-extra-picker-panel {
-  gap: 0.65rem;
-  padding: 0.75rem;
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 calc(100% + 4px);
+  gap: 0;
+  overflow: hidden;
   border: 1px solid #dbe3ed;
   border-radius: 0.5rem;
+  background: var(--surface, #fff);
+  box-shadow: 0 6px 20px #18382e29;
+}
+
+.sw-extra-picker-anchor {
+  position: relative;
+  min-width: 0;
+}
+
+.sw-extra-picker-panel > input[type="search"] {
+  min-height: 2.25rem;
+  border: 0;
+  border-bottom: 1px solid #dbe3ed;
+  border-radius: 0;
+}
+
+.sw-extra-picker-panel > small {
+  padding: 0.4rem 0.75rem;
 }
 
 .sw-extra-picker-trigger {
@@ -1145,24 +1166,50 @@
 }
 
 .sw-extra-options {
-  max-height: 13rem;
+  max-height: min(12rem, 28dvh);
   overflow: auto;
-  border: 1px solid #a9c8d5;
-  border-radius: 0.5rem;
+  overscroll-behavior: contain;
 }
 
-.sw-extra-options label {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
+.sw-extra-options button {
+  display: grid;
+  width: 100%;
+  gap: 0.15rem;
   padding: 0.55rem 0.75rem;
-  border-bottom: 1px solid #a9c8d544;
-  cursor: pointer;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
 }
 
-.sw-extra-options label:has(:checked) {
-  background: #c7e7f5;
-  color: #124259;
+.sw-extra-options button:focus-visible {
+  outline-offset: -2px;
+}
+
+.sw-extra-options button.sw-extra-select-all {
+  position: sticky;
+  top: 0;
+  background: #0869ab;
+  color: #fff;
+  font-weight: 600;
+}
+
+.sw-extra-options button.sw-extra-select-all:hover:not(:disabled),
+.sw-extra-options button.sw-extra-select-all[aria-pressed="true"] {
+  background: #034879;
+}
+
+.sw-extra-options button.sw-extra-employee:hover:not(:disabled),
+.sw-extra-options button.sw-extra-employee[aria-pressed="true"] {
+  background: #0869ab;
+  color: #fff;
+}
+
+.sw-extra-options
+  button.sw-extra-employee:is(:hover:not(:disabled), [aria-pressed="true"])
+  small {
+  color: inherit;
 }
 
 .sw-extra-options small {
@@ -1174,21 +1221,10 @@
   padding: 0.55rem 0.75rem;
 }
 
-.sw-extra-chips,
 .sw-extra-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-.sw-extra-chips button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.55rem;
-  border-radius: 1rem;
-  background: #dff2fa;
-  color: #124259;
 }
 
 .sw-extra-actions {

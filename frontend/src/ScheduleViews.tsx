@@ -1223,73 +1223,60 @@ function ExtraShiftForm({
           {start && end && end < start && (
             <small>Ca kết thúc vào ngày hôm sau.</small>
           )}
-          <div className="sw-extra-picker">
-            <span className="sw-extra-label" id="sw-extra-employee-label">
-              Chọn nhân viên
-            </span>
-            <button
-              type="button"
-              className="sw-extra-picker-trigger"
-              aria-expanded={pickerOpen}
-              aria-label="Chọn nhân viên"
-              onClick={() => setPickerOpen(!pickerOpen)}
-            >
-              <span>
-                {selected.length
-                  ? `Đã chọn ${selected.length} nhân viên`
-                  : "Chọn nhân viên"}
-              </span>
-              <ChevronDown size={17} aria-hidden="true" />
-            </button>
-            {pickerOpen && (
-              <div
-                className="sw-extra-picker-panel"
-                aria-labelledby="sw-extra-employee-label"
+          <div
+            className="sw-extra-picker"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setPickerOpen(false);
+              }
+            }}
+          >
+            <span className="sw-extra-label">Chọn nhân viên</span>
+            <div className="sw-extra-picker-anchor">
+              <button
+                type="button"
+                className="sw-extra-picker-trigger"
+                aria-expanded={pickerOpen}
+                aria-controls={
+                  pickerOpen ? "sw-extra-employee-options" : undefined
+                }
+                aria-label="Chọn nhân viên"
+                onClick={() => setPickerOpen(!pickerOpen)}
               >
-                <label>
-                  Tìm nhân viên
+                <span aria-live="polite">
+                  {selected.length
+                    ? `Đã chọn ${selected.length} nhân viên`
+                    : "Chọn nhân viên"}
+                </span>
+                <ChevronDown size={17} aria-hidden="true" />
+              </button>
+              {pickerOpen && (
+                <div
+                  id="sw-extra-employee-options"
+                  className="sw-extra-picker-panel"
+                  role="group"
+                  aria-label="Danh sách nhân viên"
+                >
                   <input
                     type="search"
+                    aria-label="Tìm nhân viên"
                     autoComplete="off"
                     value={search}
                     placeholder="Nhập tên, mã hoặc email"
                     onChange={(event) => setSearch(event.target.value)}
                   />
-                </label>
-                <div className="sw-extra-chips" aria-label="Nhân viên đã chọn">
-                  {employees
-                    .filter((employee) => selected.includes(employee.id))
-                    .map((employee) => (
-                      <button
-                        type="button"
-                        key={employee.id}
-                        aria-label={`Bỏ chọn ${employee.name}`}
-                        onClick={() =>
-                          setSelected(
-                            selected.filter((id) => id !== employee.id),
-                          )
-                        }
-                      >
-                        {employee.name} <X size={14} />
-                      </button>
-                    ))}
-                </div>
-                <div
-                  className="sw-extra-options"
-                  role="group"
-                  aria-label="Danh sách nhân viên"
-                >
-                  {matches.length ? (
-                    <>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={allSelected}
+                  <div className="sw-extra-options">
+                    {matches.length ? (
+                      <>
+                        <button
+                          type="button"
+                          className="sw-extra-select-all"
+                          aria-pressed={allSelected}
                           disabled={
                             !allSelected &&
                             selectedOutsideResults.length + matches.length > 50
                           }
-                          onChange={() =>
+                          onClick={() =>
                             setSelected(
                               allSelected
                                 ? selectedOutsideResults
@@ -1299,48 +1286,51 @@ function ExtraShiftForm({
                                   ],
                             )
                           }
-                        />
-                        Chọn tất cả kết quả
-                      </label>
-                      {matches.map((employee) => (
-                        <label key={employee.id}>
-                          <input
-                            type="checkbox"
-                            checked={selected.includes(employee.id)}
+                        >
+                          {search.trim()
+                            ? "Chọn tất cả kết quả"
+                            : "Chọn tất cả"}
+                        </button>
+                        {matches.map((employee) => (
+                          <button
+                            type="button"
+                            className="sw-extra-employee"
+                            key={employee.id}
+                            aria-pressed={selected.includes(employee.id)}
                             disabled={
                               selected.length >= 50 &&
                               !selected.includes(employee.id)
                             }
-                            onChange={(event) =>
+                            onClick={() =>
                               setSelected(
-                                event.target.checked
-                                  ? [...selected, employee.id]
-                                  : selected.filter((id) => id !== employee.id),
+                                selected.includes(employee.id)
+                                  ? selected.filter((id) => id !== employee.id)
+                                  : [...selected, employee.id],
                               )
                             }
-                          />
-                          <span>
+                          >
                             <strong>{employee.name}</strong>
                             <small>
-                              {[
-                                employee.code,
-                                employee.email,
-                                employee.department_name,
-                              ]
+                              {[employee.code, employee.email]
                                 .filter(Boolean)
-                                .join(" · ")}
+                                .join(" - ")}
                             </small>
-                          </span>
-                        </label>
-                      ))}
-                    </>
-                  ) : (
-                    <p>Không có nhân viên phù hợp.</p>
+                            {employee.department_name && (
+                              <small>Bộ phận: {employee.department_name}</small>
+                            )}
+                          </button>
+                        ))}
+                      </>
+                    ) : (
+                      <p>Không có nhân viên phù hợp.</p>
+                    )}
+                  </div>
+                  {selected.length === 50 && (
+                    <small>Đã chọn tối đa 50 nhân viên.</small>
                   )}
                 </div>
-                <small>Đã chọn {selected.length}/50 nhân viên</small>
-              </div>
-            )}
+              )}
+            </div>
           </div>
           {!shift && (
             <>

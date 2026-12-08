@@ -2790,3 +2790,9 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 
 - TypeScript báo TS6133 vì state báo lỗi clipboard còn sót sau khi thay nút. Bỏ state cũ; lỗi sao chép tuần hiện trong form tại chỗ.
 - Edge 360px cho thấy CSS form toàn cục kéo checkbox rộng và che nhãn tuần trong select. Giới hạn kích thước công tắc, rút nhãn khoảng ngày và dùng mũi tên native trong hộp thoại.
+
+### Bộ chọn nhân viên trong ca phát sinh — 08/12/2026
+
+- Người dùng thấy checkbox phóng lớn và tên dồn về bên phải khi mở bộ chọn. Khối danh sách nằm trong luồng form làm hộp thoại cao thêm. Thay checkbox hiển thị bằng các hàng chọn theo trạng thái và neo danh sách xổ lên ngay trên ô chọn.
+
+- Fixture Edge lần đầu mở danh sách rồi chuyển focus sang ô giờ nên bộ chọn đóng đúng hành vi. Đổi thứ tự thao tác để mở sau khi nhập giờ. Edge 1440/360 px đạt kiểm tra danh sách xổ lên, chọn tất cả và bỏ chọn, lọc, tạo ca và thêm người vào ca có sẵn.

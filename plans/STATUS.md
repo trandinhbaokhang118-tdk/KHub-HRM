@@ -2177,3 +2177,7 @@ Form tạo ca bố trí theo ảnh tham chiếu với giờ bắt đầu/kết t
 ## Sao chép lịch sang tuần khác
 
 Nút mở form chọn nguồn, đích, bộ phận từ danh mục và công tắc ca phát sinh. Sao chép vào nháp, giữ phân công sẵn có và qua kiểm tra nghiệp vụ tuần đích. PostgreSQL riêng: test_schedule_copy.py và test_extra_shifts.py đạt 4 test. Edge fixture 1440/360px đạt gửi payload, hiển thị số phân công và mở tuần đích; ảnh .run/schedule-copy. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#sao-chép-lịch-sang-tuần-khác).
+
+## Bộ chọn nhân viên trong ca phát sinh — 08/12/2026
+
+Danh sách xổ phía trên ô chọn và cuộn riêng. Tìm theo tên, mã, email hoặc bộ phận. Giữ giới hạn 50 người và loại người đã có trong ca khi thêm phân công. Edge fixture `.run/verify-extra-employee-picker.mjs` đạt ở 1440/360 px. TypeScript, Prettier và ESLint tệp sửa đạt. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bộ-chọn-nhân-viên-trong-ca-phát-sinh--08122026).
