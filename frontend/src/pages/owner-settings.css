@@ -1,7 +1,8 @@
 .owner-settings {
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
-  min-height: calc(100dvh - 64px);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
   background: #fff;
   color: #48596d;
   font:
@@ -14,6 +15,8 @@
 }
 .owner-settings > aside {
   border-right: 1px solid #e7ebf0;
+  overflow: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -34,15 +37,24 @@
   color: #0071c5;
 }
 .os-main {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
+}
+.os-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.os-scroll:focus-visible {
+  outline-offset: -2px;
 }
 .os-main > header {
-  position: sticky;
-  top: 62px;
-  z-index: 12;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
   gap: 16px;
   padding: 14px 20px;
   border-bottom: 1px solid #e7ebf0;
@@ -58,6 +70,8 @@
   align-items: center;
   gap: 12px;
   min-height: 44px;
+  flex-shrink: 0;
+  margin-inline-start: auto;
   background: #0869af;
   border-color: #0869af;
   color: #fff;
@@ -266,8 +280,25 @@
   border: 1px dashed #86b7df;
   min-height: 44px;
 }
-.main-content:has(.owner-settings) {
+.owner-shell > .app-content:has(.owner-settings) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.owner-shell > .app-content:has(.owner-settings) > .topbar {
+  flex-shrink: 0;
+}
+.app-shell .main-content:has(.owner-settings) {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   padding: 0;
+  max-width: none;
+}
+.main-content:has(.owner-settings) > .route-scene {
+  height: 100%;
+}
+.os-company-form {
   max-width: none;
 }
 .main-content:has(.owner-settings) > .app-footer {
@@ -295,14 +326,15 @@
 }
 @media (max-width: 600px) {
   .owner-settings {
-    display: block;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
   .owner-settings > aside {
     flex-direction: row;
     overflow: auto;
-    position: sticky;
-    top: 0;
-    z-index: 15;
+    grid-column: 1;
+    border-right: 0;
+    border-bottom: 1px solid #e7ebf0;
   }
   .owner-settings > aside button {
     white-space: nowrap;
@@ -310,11 +342,17 @@
     padding: 0 10px;
   }
   .os-main > header {
-    top: 48px;
-    padding: 12px;
+    gap: 8px;
+    padding: 8px 12px;
   }
   .os-main h1 {
-    font-size: 20px;
+    font-size: 17px;
+    line-height: 1.25;
+  }
+  .os-main > header .button {
+    font-size: 13px;
+    gap: 6px;
+    padding-inline: 9px;
   }
   .os-body {
     padding: 14px;
@@ -358,38 +396,33 @@
 /* Desktop keeps the primary navigation, followed by the settings navigation. */
 @media (min-width: 701px) {
   .owner-settings {
-    grid-template-columns: 200px minmax(0, 1fr);
-  }
-  .owner-settings > aside {
-    position: sticky;
-    top: 62px;
-    align-self: start;
-    min-height: calc(100dvh - 62px);
+    grid-template-columns: clamp(200px, 15vw, 276px) minmax(0, 1fr);
   }
   .os-main > header {
     min-height: 60px;
     padding: 8px 20px;
   }
-  .os-main > .os-body {
+  .os-main .os-body {
     padding: 14px 20px;
   }
   .os-company {
-    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-columns: minmax(180px, 0.7fr) minmax(0, 1fr);
     gap: 24px;
   }
   .os-company > div:last-child {
     padding-left: 0;
   }
   .os-logo {
-    width: 180px;
-    height: 180px;
-    margin-top: 4px;
+    width: min(100%, 228px);
+    height: auto;
+    aspect-ratio: 1;
+    margin-top: 12px;
   }
   .os-company .field {
     margin-bottom: 12px;
   }
   .os-company .field input {
-    min-height: 40px;
+    min-height: 44px;
   }
   .os-company .os-row {
     padding: 10px 0;

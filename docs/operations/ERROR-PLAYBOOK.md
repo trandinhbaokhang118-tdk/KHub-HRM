@@ -1,5 +1,16 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### Màu mục Cho nghỉ việc — 09/12/2026
+
+- ERR-017: fixture Edge vào cổng 5173 báo ERR_HTTP_RESPONSE_CODE_FAILURE. Lần mở Vite riêng gặp cổng 5214 đang dùng và đường dẫn sổ lỗi bị tính từ frontend. Dùng cổng riêng 53284 và đường dẫn tuyệt đối. Vite trả 200. Fixture đi Shift+Tab từ mục đầu nên rời menu và bị đóng; sửa thành đi Tab lần lượt qua các mục. Lượt tiếp theo focus đã đến đúng nút nhưng computed outline là none; dùng :focus giới hạn ở nút Cho nghỉ việc. Edge fixture chạy lại exit 0.
+- Kiểm tra lại khub.io.vn sau khi người dùng báo chưa đổi: HTML vẫn trỏ index-C171sUhH.css, CSS còn ghi chữ trắng cho mục nghỉ việc. GitHub Actions 48171815403 đang chạy. Chờ bản mới và kiểm tra màu trên domain. Kiểm tra tiếp xác nhận run thành công qua trang GitHub sau khi REST báo rate limit. Request /employees có tham số mới và Cache-Control: no-cache vẫn trả CSS cũ. SSH BatchMode đọc trạng thái service/cursor bị từ chối xác thực. Chưa xác minh nguyên nhân VPS chậm cập nhật.
+
+
+### Theo dõi phát hành bộ chọn lịch — 08/12/2026
+
+- ERR-017 tái diễn: `gh run list` không chạy vì không có `gh` trong PATH. GitHub REST trả run 48054363831. SSH BatchMode để đọc journal bị từ chối xác thực; kiểm tra HTTPS `/api/health` trả `status: ok`. Dùng asset công khai để xác minh phiên bản nếu không đọc được journal.
+
+
 ### Kiểm tra hạn mức nhân viên và mua gói
 
 - ERR-013: fixture trình duyệt chưa tích xác nhận của biểu mẫu nhân viên nên không gửi yêu cầu tạo hồ sơ. Cập nhật thao tác fixture, gồm xác nhận email với địa chỉ mẫu qua API giả lập. Hai test lời mời dùng helper tạo hồ sơ mới cần fixture chi nhánh đã mua gói.
@@ -2791,11 +2802,13 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - Edge fixture dùng selector thanh công cụ cũ nên dừng trước bước mở form. Bỏ phép kiểm ngoài phạm vi và chạy lại fixture ở 1440/360 px, cả hai đạt.
 - `git branch -sb` dùng nhầm tuỳ chọn và mẫu wildcard đầu vào của rg không mở được trên Windows. Xác nhận nhánh bằng `git status -sb` và đọc migration bằng đường dẫn đầy đủ.
 - `git diff --check` báo CRLF trong các tệp được chỉnh trên Windows. Chạy lại với `git -c core.whitespace=cr-at-eol diff --check`, không còn cảnh báo khoảng trắng.
+- Xác nhận: ESLint và diff check đạt. Edge fixture 390/1440 px qua chuyển nhóm và Enter ở local và trên VPS. Kết quả: .run/admin-sidebar-public/results.json.
 
 ### Sao chép lịch sang tuần khác
 
 - TypeScript báo TS6133 vì state báo lỗi clipboard còn sót sau khi thay nút. Bỏ state cũ; lỗi sao chép tuần hiện trong form tại chỗ.
 - Edge 360px cho thấy CSS form toàn cục kéo checkbox rộng và che nhãn tuần trong select. Giới hạn kích thước công tắc, rút nhãn khoảng ngày và dùng mũi tên native trong hộp thoại.
+- Rà lại commit ae0fae0 sau push thấy một hunk kiểm tra sức chứa nhân viên thuộc công việc song song trong api.py. Tạo commit sửa phạm vi chỉ bỏ hunk khỏi Git index, giữ nguyên mã đang làm trong workspace. Bộ phát hành đợi CI của head.
 
 ### Bộ chọn nhân viên trong ca phát sinh — 08/12/2026
 
@@ -2803,6 +2816,49 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 
 - Fixture Edge lần đầu mở danh sách rồi chuyển focus sang ô giờ nên bộ chọn đóng đúng hành vi. Đổi thứ tự thao tác để mở sau khi nhập giờ. Edge 1440/360 px đạt kiểm tra danh sách xổ lên, chọn tất cả và bỏ chọn, lọc, tạo ca và thêm người vào ca có sẵn.
 
+### Cuộn giờ và phút trong hộp thoại
+
+- Bộ chọn cũ dùng danh sách select do trình duyệt quản lý. Giờ và phút hiện cuộn trong hai vùng riêng của bảng chọn, kể cả trong hộp thoại thêm ca. Edge dùng mouse.wheel xác nhận scrollTop tăng trên cả hai cột rồi áp dụng 17:45 ở 1440/360px.
+
+### Tổng quan để thừa khoảng trống cuối trang
+
+- Khung nội dung cao theo thẻ nên để thừa phần dưới màn hình. Cho app content và khung Tổng quan giãn dọc, hai cột nhận phần còn lại dưới bộ lọc. Edge đo cách đáy 12px ở ba độ phân giải. Lượt tìm CSS đầu dùng wildcard đường dẫn không hợp lệ trên Windows; dùng rg -l từ frontend/src để xác định tệp.
+
+### Cân hai cột Tổng quan
+
+Edge 1024×600 đo đáy thẻ vượt 2px khi chuyển Công việc xuống hàng dưới. Thu gọn khoảng đệm và ảnh trạng thái trống trên màn hình thấp rồi chạy lại.
+
+### Rà dữ liệu demo VPS
+
+- Truy vấn đọc nhãn mẫu dùng nhầm shift_templates.label. Đối chiếu schema và chạy lại bằng cột name.
+
+### Dòng tiền mô phỏng Admin
+
+- Lệnh liệt kê fixture từ frontend trỏ sai thư mục .run; chạy lại từ gốc. ESLint cho AdminAnalytics exit 0.
+
 ### Header chủ thương hiệu biến mất khi cuộn
 
 - Header nằm trong luồng nội dung và cuộn khỏi màn hình. Dùng sticky ở mép trên vùng cuộn của owner shell. Edge xác nhận cuộn xuống/lên ở 1440 và 360 px trên danh sách nhân viên và chi nhánh.
+
+### Header Admin khi cuộn
+
+- Header nằm trong luồng trang và cuộn khỏi tầm nhìn; dùng sticky top 0 dưới lớp sidebar mobile. Tìm CSS bằng wildcard Windows trả lỗi đường dẫn, sau đó đọc trực tiếp admin.css. Edge xác nhận tọa độ y=0 sau khi cuộn.
+
+### Tiêu đề trùng trong Admin
+
+- AdminConsole đã dựng tên mục nhưng trang con dựng thêm tiêu đề và mô tả. Bỏ phần giới thiệu lặp, giữ nút thao tác. Lệnh tìm ban đầu dùng wildcard đường dẫn trên Windows; dùng rg trên thư mục thật.
+- ERR-013: locator Doanh nghiệp khớp cả nút thanh điều hướng và biểu đồ. Giới hạn kiểm tra vào #admin-navigation.
+
+### Tra cứu mã khi chỉnh nhóm Lương
+
+- ERR-017 tái diễn khi tìm file bằng brace expansion và glob đường dẫn chưa mở rộng trong PowerShell. Đã chạy lại rg trên thư mục với bộ lọc -g. Tra cứu hoàn tất.
+- ERR-017: script theo dõi phát hành tiêu đề Admin dùng escape Bash trong chuỗi PowerShell làm cat chạy ở máy local. Đổi thành SSH cat trực tiếp và so mã commit ở local.
+- GitHub REST jobs trả 403 khi theo dõi tiêu đề Admin; chuyển sang cursor và journal VPS. VPS thấy main mới hơn trong khi CI đang chạy.
+
+- Lặp lỗi giới hạn GitHub REST khi theo dõi CI 48172460591 cho nhóm Lương. Dừng truy vấn REST và dùng cursor, journal của dịch vụ phát hành trên VPS.
+
+### Tiêu đề và nút lưu Cài đặt khi cuộn
+
+- Thanh tiêu đề Cài đặt dùng sticky theo vùng cuộn chung và nút lưu nằm ngay sau tiêu đề. Kiểm tra Edge ban đầu vẫn cuộn toàn trang vì route-scene chưa có chiều cao xác định. Giới hạn chiều cao route-scene riêng trang Cài đặt để vùng biểu mẫu có thể cuộn độc lập.
+
+- Khi kiểm tra toàn dự án, git diff --check mặc định báo ký tự CR cuối các dòng tài liệu dùng CRLF. Đã kiểm tra lại bằng git -c core.whitespace=cr-at-eol diff --check và không còn lỗi khoảng trắng. Xem ERR-088.

@@ -1,12 +1,20 @@
+## Màu mục Cho nghỉ việc — 09/12/2026
+
+Danh sách nhân viên hiển thị chữ và biểu tượng đỏ trên nền trắng cho mục Cho nghỉ việc. Edge fixture tại 1440 px đạt màu thường, hover, focus bàn phím và đóng menu với Escape. Prettier và diff check đạt. Commit a97dbee đã push main. Kiểm tra lại: GitHub Actions 48171815403 thành công, nhưng /employees trên domain vẫn tải index-C171sUhH.css; /api/health trả ok. SSH chỉ đọc bị từ chối xác thực nên chưa xem được phiên bản và nhật ký triển khai. Xem [ERR-017](../docs/operations/ERROR-PLAYBOOK.md#màu-mục-cho-nghỉ-việc--09122026).
+
 ## Thu gọn biểu đồ thu nhập Tổng quan admin — 08/12/2026
 
 Giảm khoảng cách từ đầu trang đến biểu đồ, thu gọn bộ lọc và thẻ số liệu. Biểu đồ dùng nền xanh đậm, trục/chú giải/chữ tóm tắt trắng. Sidebar dùng chữ trắng. Edge fixture 390/1440 px đạt kiểm tra vị trí, màu thực, bộ lọc, bàn phím, thử lại và không tràn ngang. Prettier đạt. Ảnh tại .run/admin-overview-contrast.
+
+## Bộ chọn giờ và nhân viên trong lịch — 08/12/2026
+
+Hai chat đã chạy lại và hoàn tất. Edge kiểm tra 1440/360px cho thao tác cuộn cột Giờ/Phút trong hộp thoại và chọn nhân viên khi thêm ca phát sinh. `git ls-remote origin refs/heads/main` xác nhận c0934c8 trên main, chứa c390863. GitHub Actions 48054363831 đang chạy tại thời điểm kiểm tra. HTTPS health OK, chưa xác nhận hai commit trên VPS. Xem [ERR-017](../docs/operations/ERROR-PLAYBOOK.md#theo-dõi-phát-hành-bộ-chọn-lịch--08122026).
 
 ## Hạn mức gói Free và thanh toán một lần
 
 Free có 1 hồ sơ đang hoạt động mỗi chi nhánh. Backend áp hạn mức từ gói production còn hạn khi tạo/kích hoạt hồ sơ, từ nhập Excel và tuyển dụng tới tạo tài khoản của quản trị. Hộp nâng cấp giữ form phía sau. Đơn chờ cùng lựa chọn được tái sử dụng ngay cả khi yêu cầu đến từ hai tab với hai khóa khác nhau. IPN đúng đơn cập nhật gói một lần; sandbox không mở hạn mức thật. Không tạo giao dịch tiền thật.
 
-Kiểm tra PostgreSQL: nhóm 61 test có hai fixture lời mời cần bổ sung gói trả phí. Rerun subscription và employee directory đạt 12, kiểm lại 2 test hạn mức/mua lặp sau thay đổi cuối đạt. TypeScript, Ruff, ESLint kiểm theo phạm vi và 16 Vitest API đạt. Edge fixture tại .run/verify-employee-limit.mjs đạt 1440/360px.
+Kiểm tra PostgreSQL: nhóm 61 test có hai fixture lời mời cần bổ sung gói trả phí. Rerun subscription và employee directory đạt 12, kiểm lại 2 test hạn mức/mua lặp sau thay đổi cuối đạt. TypeScript, Ruff, ESLint kiểm theo phạm vi và 16 Vitest API đạt. Edge fixture tại .run/verify-employee-limit.mjs đạt 1440/360px. Bản sửa ở workspace.
 
 ## Giữ phiên khi quay lại tab — 08/12/2026
 
@@ -14,11 +22,11 @@ Frontend chỉ báo phiên hết hạn khi refresh trả 401, giữ phiên hiệ
 
 ## Danh mục ca làm việc cố định
 
-Form tạo và sửa ca cố định gom chi nhánh, bộ phận, giờ ca/nghỉ, phút đi muộn/về sớm, check-out, tăng ca, cách tính giờ, thứ tự và trạng thái. Chi nhánh theo ngữ cảnh đang chọn. Dữ liệu lưu trên mẫu với migration 0076. Edge fixture 1440/360px kiểm tra lưu, mở lại và nút Xem danh sách ca. Ruff và diff check đạt. Push 0a93375. GitHub Actions 48042270199.
+Form tạo và sửa ca cố định gom chi nhánh, bộ phận, giờ ca/nghỉ, phút đi muộn/về sớm, check-out, tăng ca, cách tính giờ, thứ tự và trạng thái. Chi nhánh theo ngữ cảnh đang chọn. Dữ liệu lưu trên mẫu với migration 0076. Edge fixture 1440/360px kiểm tra lưu, mở lại và nút Xem danh sách ca. Ruff, TypeScript và diff check đạt. PostgreSQL test mẫu ca đạt. Push 0a93375, GitHub Actions 48042270199 success. VPS phát hành lúc 17:52:57, HTTPS health OK. Edge fixture trên VPS 1440/360px đạt, không ghi mẫu thật.
 
 ## Sidebar admin chỉ mở một nhóm — 08/12/2026
 
-Commit af9dcbc. Mở nhóm mới sẽ đóng nhóm trước đó. Nhấn lại nhóm đang mở sẽ thu gọn. Điều hướng trực tiếp chỉ mở nhóm chứa trang đích, còn Tổng quan đóng các nhóm. Edge fixture 390/1440 px xác nhận bằng click và Enter. ESLint đạt. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#sidebar-admin-chỉ-mở-một-nhóm).
+Commit af9dcbc. Mở nhóm mới sẽ đóng nhóm trước đó. Nhấn lại nhóm đang mở sẽ thu gọn. Điều hướng trực tiếp chỉ mở nhóm chứa trang đích, còn Tổng quan đóng các nhóm. Edge fixture 390/1440 px xác nhận bằng click và Enter. ESLint đạt. GitHub Actions 48042270199 success. VPS chạy 0a93375 chứa af9dcbc, release success lúc 17:52:57 giờ Việt Nam và HTTPS health OK. Edge fixture public 390/1440 px exit 0, kết quả ở .run/admin-sidebar-public. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#sidebar-admin-chỉ-mở-một-nhóm).
 
 ## Thu gọn Tổng quan trên laptop
 
@@ -2192,6 +2200,65 @@ Nút mở form chọn nguồn, đích, bộ phận từ danh mục và công t�
 
 Danh sách xổ phía trên ô chọn và cuộn riêng. Tìm theo tên, mã, email hoặc bộ phận. Giữ giới hạn 50 người và loại người đã có trong ca khi thêm phân công. Edge fixture `.run/verify-extra-employee-picker.mjs` đạt ở 1440/360 px. TypeScript, Prettier và ESLint tệp sửa đạt. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bộ-chọn-nhân-viên-trong-ca-phát-sinh--08122026).
 
+## Cuộn chuột trong bộ chọn giờ
+
+Hai cột giờ và phút hỗ trợ cuộn chuột trong popover. Edge fixture .run/time-wheel-browser.mjs đạt 1440/360px; TypeScript, ESLint và diff check đạt.
+
+## Tổng quan vừa chiều cao màn hình
+
+Hai cột tận dụng chiều cao còn lại, cách đáy 12px ở Edge fixture 1920×914, 1440×820 và 1024×600. Màn hình cao tăng chiều cao thẻ và căn giữa nội dung lịch trống. Kiểm chứng trạng thái trống, lọc ngày có ca, mở tóm tắt lương và không tràn trang. Ảnh .run/dashboard-viewport. Bản sửa trong workspace.
+VPS đã phát hành b960cb7 lúc 19:31:30 ngày 08/12/2026 (CI 48058837598 success). Edge kiểm trực tiếp khub.io.vn/app với dữ liệu giả lập ở 1920×914, 1440×820 và 1024×600, cả ba cách đáy 12px. Ảnh và kết quả tại .run/dashboard-viewport-public.
+
+## Tổng quan dùng kích thước theo nội dung
+
+Bỏ giãn thẻ theo chiều cao cửa sổ. Từ chiều cao 780px, nút lọc và ô nhập cao 44px, chữ nhãn 15px và khoảng đệm thẻ lớn hơn; laptop thấp giữ bố cục gọn. Edge fixture 1920×914, 1440×820 và 1024×600 đạt, ảnh .run/dashboard-fit-content.
+
+## Bố trí Tổng quan kín khung
+
+Công việc trải ngang bên dưới hai cột. Edge kiểm chứng ở 1920×914, 1440×820 và 1024×600, gồm trạng thái chưa có lịch và ngày có ca. Hai màn hình cao giữ lề đáy 16px. Ảnh .run/dashboard-balanced.
+Đã xác minh VPS chạy d276f9f, health OK. Edge kiểm trực tiếp /app với dữ liệu giả lập ở 1920×914, 1440×820 và 1024×600, khối Công việc trải ngang và hai kích thước lớn cách đáy 16px. Ảnh .run/dashboard-balanced-public.
+
+## Rà dữ liệu chi nhánh trình diễn trên VPS — 09/12/2026
+
+Chi nhánh KHub Coffee · Nguyễn Huệ có cờ demo. PostgreSQL đổi 10 mã MAU sang KH008–KH017 trong một giao dịch, giữ khóa định danh và tăng version. Xác nhận 19 hồ sơ, 17 mã KH, 0 mã MAU. Kiểm tra tên tác vụ, ứng viên, ca và sự cố không còn nhãn mẫu theo truy vấn.
+
+## Bổ sung dữ liệu chi nhánh trình diễn trên VPS — 09/12/2026
+
+PostgreSQL xác nhận bổ sung hai tuần 07/12 và 14/12, mỗi tuần 14 ca cố định và một lịch nháp. Thêm 7 email hồ sơ còn thiếu và đổi 6 email ứng viên giả lập sang miền khub.example. Giữ email hiện có ngoài miền example.invalid. Không tạo chấm công thiết bị, dữ liệu sinh trắc hoặc giao dịch.
+
+## Dòng tiền mô phỏng Admin
+
+Tổng quan Admin có chuyển Thu thực tế/Mô phỏng. Chế độ mô phỏng dựng dòng tiền theo kỳ đã quan sát và đọc số tài khoản từ API như cũ. Edge fixture .run/admin-sim-check.mjs xác nhận chuyển chế độ và khôi phục số thu thật. ESLint và TypeScript đạt.
+
 ## Cố định header chủ thương hiệu — 09/12/2026
 
 Edge fixture `.run/verify-owner-sticky-header.mjs` kiểm tra cuộn hai chiều trên /employees và /catalog/branches ở 1440/360 px, nút tìm kiếm và thu gọn sidebar. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#header-chủ-thương-hiệu-biến-mất-khi-cuộn).
+
+## Header Admin cố định khi cuộn
+
+Edge fixture .run/verify-admin-sticky.mjs đạt ở 390/1440px. Header giữ tọa độ y=0 sau khi cuộn hơn 100px, sidebar chỉ mở một nhóm và nhấn lại thu gọn.
+
+## Phiếu cộng tiền
+
+Commit 05406c1 thêm bố cục KHub cho bộ lọc, nút Thêm mới, bảng và phân trang API. TypeScript, Ruff và 5 test backend đạt. GitHub Actions 48168679776 success. Cursor VPS xác nhận 05406c1. Edge fixture .run/verify-payroll-credits.mjs đạt trên bản local và https://khub.io.vn ở 1440/360 px với API mô phỏng.
+
+## Biểu đồ thu nhập Admin nền trắng
+
+Đường thu ròng xanh, vùng tô chuyển sắc và chấm xanh/đỏ theo thay đổi so với mốc liền trước. Edge fixture .run/verify-admin-income-white.mjs đạt 390/1440px về nền, SVG, nhãn tăng giảm, bàn phím, bộ lọc và tải lại. TypeScript, ESLint và Prettier đạt.
+
+## Tiêu đề gọn trong Admin
+
+AdminConsole lấy tiêu đề chính từ điều hướng. Bỏ phần lặp ở Doanh nghiệp, Cơ sở, Tài khoản, Thu nhập, Xu hướng và Cài đặt. Edge fixture .run/admin-single-heading.mjs đạt 390/1440px, kiểm đúng một h1 Doanh nghiệp và mở form cấp doanh nghiệp.
+
+## Dong bo bo cuc nhom Luong
+
+Cap nhat 6 trang tham chieu va dia chi Phieu cong tien dung chung bo cuc. Tim nhan vien trong Luong con phai tra loc truoc phan trang va giu scope chu co so. .run/verify-payroll-pages.mjs dat 7 trang o 1440/360 px voi API mo phong. Pytest backend/tests/test_payroll_finance.py dat 5. Ruff, ESLint va TypeScript dat. Tra cuu PowerShell ghi ERR-017 trong so loi. Chua phat hanh VPS.
+VPS chạy cdbc6f324fffdeef7173bddf703d1e03956c1136 chứa 53e75ff. Health OK; Edge public với dữ liệu giả lập xác nhận duy nhất tiêu đề Doanh nghiệp và mở form cấp doanh nghiệp ở 390/1440px.
+
+### Phát hành nhóm Lương lên VPS
+
+Đã push cdbc6f3 lên main. Dịch vụ phát hành vượt bước kiểm tra CI và cursor VPS ghi đúng commit. .run/verify-payroll-pages.mjs chạy trên bản HTTPS của VPS, đạt cả 7 trang tại 1440/360 px với API mô phỏng. Giới hạn API theo dõi CI đã xử lý qua nhật ký VPS, xem ERR-017 trong sổ lỗi.
+
+## Cố định tiêu đề trang Cài đặt
+
+Thanh tiêu đề và nút Lưu cài đặt giữ nguyên vị trí, chỉ vùng biểu mẫu cuộn. Nút lưu canh phải, còn tab Lương, bảo hiểm dùng liên kết đến trang nghiệp vụ. Edge fixture .run/verify-owner-settings-layout.mjs đạt ở 1440 và 360 px, kiểm tra cuộn, vị trí nút, gửi một yêu cầu lưu và chuyển tab với API mô phỏng. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#tiêu-đề-và-nút-lưu-cài-đặt-khi-cuộn). Chưa phát hành VPS.
