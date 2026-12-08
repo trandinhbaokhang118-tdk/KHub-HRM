@@ -732,6 +732,7 @@ function ScheduleContent({
   const { period, me, refresh } = useWorkspace();
   const operation = useRef(false);
   const [validatedSnapshot, setValidatedSnapshot] = useState("");
+  const [checking, setChecking] = useState(false);
   const [selection, setSelection] = useState<{
       shift: Shift;
       req: Requirement;
@@ -785,7 +786,6 @@ function ScheduleContent({
     queryFn: () => api<Job>("/optimization-jobs/" + jobId),
     enabled: !!jobId,
     refetchInterval: (q) =>
-  const [checking, setChecking] = useState(false);
       ["queued", "running"].includes(q.state.data?.status || "queued")
         ? 1200
         : false,
@@ -1105,6 +1105,8 @@ function ScheduleContent({
       )}
       <ScheduleViews
         key={`${me.branch.id}:${period.id}`}
+        toolbarActions={manual ? scheduleActions : undefined}
+        toolbarFeedback={manual ? scheduleFeedback : undefined}
         shifts={displayShifts}
         employees={employees.data?.items || []}
         schedule={current}
@@ -1158,8 +1160,6 @@ function ScheduleContent({
               {Object.entries(selection.req.skills).map(([id, level]) => (
                 <Badge key={id}>
                   {skills.data?.find((s) => s.id === id)?.name} ≥ {level}
-        toolbarActions={manual ? scheduleActions : undefined}
-        toolbarFeedback={manual ? scheduleFeedback : undefined}
                 </Badge>
               ))}
             </div>
