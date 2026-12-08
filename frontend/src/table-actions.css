@@ -32,7 +32,7 @@
     .td-quick .td-quick-menu,
     .employee-actions-layer .employee-actions-popup
   )
-  > button:is(button, .button.secondary, .employee-actions-terminate) {
+  > button:is(button, .button.secondary):not(.employee-actions-terminate) {
   background: transparent;
   border-color: #ffffff35;
   color: #fff;
@@ -43,8 +43,9 @@
     .td-quick .td-quick-menu,
     .employee-actions-layer .employee-actions-popup
   )
-  > button:is(button, .button.secondary, .employee-actions-terminate):not(
-    :disabled
+  > button:is(button, .button.secondary):not(
+    :disabled,
+    .employee-actions-terminate
   ):is(:hover, :focus-visible) {
   background: var(--blue-button-active);
   border-color: #ffffff35;
@@ -56,7 +57,7 @@
     .td-quick .td-quick-menu,
     .employee-actions-layer .employee-actions-popup
   )
-  > button:focus-visible {
+  > button:not(.employee-actions-terminate):focus-visible {
   outline: 2px solid #fff;
   outline-offset: -3px;
 }

@@ -33,9 +33,24 @@
   color: #07518b;
 }
 .employee-actions-popup .employee-actions-terminate {
-  color: #dc2626;
+  background: #fff;
+  color: #b91c1c;
   border-top: 1px solid #e8edf3;
+  border-radius: 0 0 12px 12px;
   margin-top: 6px;
+}
+.employee-actions-popup
+  .employee-actions-terminate:not(:disabled):is(
+    :hover,
+    :focus-visible,
+    :active
+  ) {
+  background: #fff;
+  color: #991b1b;
+}
+.employee-actions-popup .employee-actions-terminate:focus {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
 }
 .employee-actions-popup button:disabled {
   opacity: 0.5;
