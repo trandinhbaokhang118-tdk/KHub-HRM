@@ -16,12 +16,20 @@ import {
   X,
 } from "lucide-react";
 import { useWorkspace } from "./workspace";
-import { Modal } from "./components";
-import { clock, date, dayKey, hours } from "./time";
+import { ErrorBox, Modal } from "./components";
+import { clock, date, dayKey, hours, localInput, toISO } from "./time";
 import type { Employee, Requirement, Schedule, Shift } from "./types";
 import { ScheduleWeekPicker } from "./ScheduleWeekPicker";
 import { weekLabel } from "./schedule-week";
 import "./schedule-views.css";
+
+const normalize = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
 
 type View = "shift" | "employee" | "timeline";
 const views = [
@@ -58,6 +66,8 @@ export function ScheduleViews({
   employees,
   schedule,
   onChoose,
+  canAddExtra,
+  onExtraSaved,
   showCaption,
 }: {
   shifts: Shift[];
@@ -65,6 +75,8 @@ export function ScheduleViews({
   schedule?: Schedule;
   onChoose: (shift: Shift, req: Requirement) => void;
   showCaption: boolean;
+  canAddExtra: boolean;
+  onExtraSaved: () => Promise<void>;
 }) {
   const { me, period, periods, selectPeriod } = useWorkspace();
   const branches = useQuery({
@@ -80,6 +92,9 @@ export function ScheduleViews({
     day: string;
     employee?: Employee;
   } | null>(null);
+  const [extra, setExtra] = useState<{ day: string; shift?: Shift } | null>(
+    null,
+  );
   const [transferError, setTransferError] = useState("");
   const [dayIndex, setDayIndex] = useState(() => {
     const today = dayKey(new Date().toISOString());
@@ -123,13 +138,6 @@ export function ScheduleViews({
   );
   const assignments = schedule?.assignments || [];
   const shiftMap = new Map(shifts.map((s) => [s.id, s]));
-  const normalize = (s: string) =>
-    s
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/đ/g, "d")
-      .replace(/Đ/g, "D")
-      .toLowerCase();
   const roster = employees.filter(
     (e) =>
       (!filter.department || e.department_id === filter.department) &&
@@ -161,7 +169,9 @@ export function ScheduleViews({
   }, 0);
   const assignedEmployees = new Set(assignments.map((a) => a.employee_id));
   const assignedShifts = new Set(assignments.map((a) => a.shift_id));
-  const rows = [...new Set(visibleShifts.map((s) => s.label))];
+  const rows = [
+    ...new Set(visibleShifts.filter((s) => !s.is_extra).map((s) => s.label)),
+  ];
   const selectedDay = weekStart + dayIndex * dayMs;
   const selectedDayEnd = selectedDay + dayMs;
   function employeeStats(employeeId: string, start = weekStart, end = weekEnd) {
@@ -508,6 +518,7 @@ export function ScheduleViews({
                         {visibleShifts
                           .filter(
                             (s) =>
+                              !s.is_extra &&
                               s.label === label &&
                               overlap(s, start, start + dayMs) > 0,
                           )
@@ -573,17 +584,80 @@ export function ScheduleViews({
               ))}
               <tr className="sw-extra-row">
                 <th scope="row">Ca phát sinh</th>
-                {days.map((day) => (
-                  <td key={day}>
-                    <button
-                      className="sw-cell-add"
-                      aria-label={`Thêm phân công ngày ${dayKey(day)}`}
-                      onClick={() => setAdding({ day })}
-                    >
-                      <Plus size={18} />
-                    </button>
-                  </td>
-                ))}
+                {days.map((day) => {
+                  const groups = new Map<string, Shift[]>();
+                  for (const shift of visibleShifts) {
+                    if (
+                      !shift.is_extra ||
+                      dayKey(shift.start_at) !== dayKey(day)
+                    )
+                      continue;
+                    const key = JSON.stringify([
+                      shift.label,
+                      shift.start_at,
+                      shift.end_at,
+                    ]);
+                    const group = groups.get(key) ?? [];
+                    group.push(shift);
+                    groups.set(key, group);
+                  }
+                  return (
+                    <td key={day}>
+                      {[...groups.entries()].map(([key, group]) => (
+                        <div className="sw-extra-group" key={key}>
+                          {group.flatMap((shift) =>
+                            visibleAssignments
+                              .filter((item) => item.shift_id === shift.id)
+                              .map((item) => (
+                                <button
+                                  type="button"
+                                  className="sw-extra-card"
+                                  key={item.id}
+                                  onClick={() =>
+                                    onChoose(shift, shift.requirements[0])
+                                  }
+                                >
+                                  <strong>{shift.label}</strong>
+                                  <span>
+                                    {clock(shift.start_at)} –{" "}
+                                    {clock(shift.end_at)}
+                                    {dayKey(shift.start_at) !==
+                                      dayKey(shift.end_at) && " · Qua đêm"}
+                                  </span>
+                                  <small>
+                                    {employees.find(
+                                      (employee) =>
+                                        employee.id === item.employee_id,
+                                    )?.name || "Nhân viên"}
+                                  </small>
+                                </button>
+                              )),
+                          )}
+                          {canAddExtra && (
+                            <button
+                              type="button"
+                              className="sw-cell-add"
+                              aria-label={`Thêm nhân viên vào ca ${group[0].label} ngày ${dayKey(day)}`}
+                              onClick={() => setExtra({ day, shift: group[0] })}
+                            >
+                              <Plus size={18} />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      {canAddExtra && (
+                        <button
+                          type="button"
+                          className="sw-cell-add"
+                          aria-label={`Thêm ca phát sinh ngày ${dayKey(day)}`}
+                          onClick={() => setExtra({ day })}
+                        >
+                          <Plus size={18} />
+                        </button>
+                      )}
+                    </td>
+                  );
+                })}
               </tr>
             </tbody>
           </table>
@@ -807,6 +881,32 @@ export function ScheduleViews({
           tính một lần.
         </p>
       </Modal>
+      {extra && (
+        <ExtraShiftForm
+          day={extra.day}
+          shift={extra.shift}
+          periodId={period.id}
+          employees={employees}
+          assignedIds={
+            new Set(
+              assignments
+                .filter((assignment) => {
+                  const shift = shiftMap.get(assignment.shift_id);
+                  return (
+                    extra.shift &&
+                    shift?.is_extra &&
+                    shift.label === extra.shift.label &&
+                    shift.start_at === extra.shift.start_at &&
+                    shift.end_at === extra.shift.end_at
+                  );
+                })
+                .map((assignment) => assignment.employee_id),
+            )
+          }
+          onClose={() => setExtra(null)}
+          onSaved={onExtraSaved}
+        />
+      )}
       <Modal
         open={!!adding}
         onClose={() => setAdding(null)}
@@ -908,5 +1008,257 @@ export function ScheduleViews({
         )}
       </Modal>
     </section>
+  );
+}
+
+function ExtraShiftForm({
+  day,
+  shift,
+  periodId,
+  employees,
+  assignedIds,
+  onClose,
+  onSaved,
+}: {
+  day: string;
+  shift?: Shift;
+  periodId: string;
+  employees: Employee[];
+  assignedIds: Set<string>;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const [label, setLabel] = useState(shift?.label ?? "");
+  const [start, setStart] = useState(
+    shift ? localInput(shift.start_at).slice(11) : "",
+  );
+  const [end, setEnd] = useState(
+    shift ? localInput(shift.end_at).slice(11) : "",
+  );
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const saving = useRef(false);
+  const submission = useRef<{ payload: string; key: string } | null>(null);
+  const matches = employees.filter(
+    (employee) =>
+      employee.active &&
+      !assignedIds.has(employee.id) &&
+      normalize(
+        `${employee.name} ${employee.code} ${employee.email ?? ""} ${employee.department_name ?? ""}`,
+      ).includes(normalize(search.trim())),
+  );
+  const allSelected =
+    matches.length > 0 &&
+    matches.every((employee) => selected.includes(employee.id));
+  const selectedOutsideResults = selected.filter(
+    (id) => !matches.some((employee) => employee.id === id),
+  );
+  return (
+    <Modal
+      open
+      title={`Thêm ca phát sinh · ${date(day, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}`}
+      onClose={() => {
+        if (!saving.current) onClose();
+      }}
+      wide
+      description={null}
+      dismissible={!pending}
+    >
+      <form
+        className="sw-extra-form"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (saving.current || !selected.length || !label.trim()) return;
+          saving.current = true;
+          setPending(true);
+          setError(null);
+          const endDay =
+            end <= start
+              ? dayKey(new Date(Date.parse(day) + dayMs).toISOString())
+              : dayKey(day);
+          try {
+            const body = {
+              label: label.trim(),
+              start_at: shift?.start_at ?? toISO(`${dayKey(day)}T${start}`),
+              end_at: shift?.end_at ?? toISO(`${endDay}T${end}`),
+              employee_ids: [...selected].sort(),
+            };
+            const payload = JSON.stringify(body);
+            if (submission.current?.payload !== payload) {
+              submission.current = { payload, key: crypto.randomUUID() };
+            }
+            await api(
+              `/periods/${periodId}/extra-shifts`,
+              "POST",
+              body,
+              true,
+              submission.current.key,
+            );
+            await onSaved();
+            onClose();
+          } catch (failure) {
+            setError(failure);
+          } finally {
+            saving.current = false;
+            setPending(false);
+          }
+        }}
+      >
+        <fieldset disabled={pending}>
+          <label>
+            Tên ca phát sinh
+            <input
+              required
+              maxLength={80}
+              value={label}
+              readOnly={!!shift}
+              onChange={(event) => setLabel(event.target.value)}
+            />
+          </label>
+          <div className="sw-extra-times">
+            <label>
+              Giờ bắt đầu
+              <input
+                type="time"
+                required
+                value={start}
+                readOnly={!!shift}
+                onChange={(event) => setStart(event.target.value)}
+              />
+            </label>
+            <label>
+              Giờ kết thúc
+              <input
+                type="time"
+                required
+                value={end}
+                readOnly={!!shift}
+                onChange={(event) => setEnd(event.target.value)}
+              />
+            </label>
+          </div>
+          {start && end && end < start && (
+            <small>Ca kết thúc vào ngày hôm sau.</small>
+          )}
+          <label>
+            Tìm nhân viên
+            <input
+              type="search"
+              autoComplete="off"
+              value={search}
+              placeholder="Nhập tên, mã hoặc email"
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+          <div className="sw-extra-chips" aria-label="Nhân viên đã chọn">
+            {employees
+              .filter((employee) => selected.includes(employee.id))
+              .map((employee) => (
+                <button
+                  type="button"
+                  key={employee.id}
+                  aria-label={`Bỏ chọn ${employee.name}`}
+                  onClick={() =>
+                    setSelected(selected.filter((id) => id !== employee.id))
+                  }
+                >
+                  {employee.name} <X size={14} />
+                </button>
+              ))}
+          </div>
+          <div
+            className="sw-extra-options"
+            role="group"
+            aria-label="Danh sách nhân viên"
+          >
+            {matches.length ? (
+              <>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    disabled={
+                      !allSelected &&
+                      selectedOutsideResults.length + matches.length > 50
+                    }
+                    onChange={() =>
+                      setSelected(
+                        allSelected
+                          ? selectedOutsideResults
+                          : [
+                              ...selectedOutsideResults,
+                              ...matches.map((employee) => employee.id),
+                            ],
+                      )
+                    }
+                  />
+                  Chọn tất cả kết quả
+                </label>
+                {matches.map((employee) => (
+                  <label key={employee.id}>
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(employee.id)}
+                      disabled={
+                        selected.length >= 50 && !selected.includes(employee.id)
+                      }
+                      onChange={(event) =>
+                        setSelected(
+                          event.target.checked
+                            ? [...selected, employee.id]
+                            : selected.filter((id) => id !== employee.id),
+                        )
+                      }
+                    />
+                    <span>
+                      <strong>{employee.name}</strong>
+                      <small>
+                        {[
+                          employee.code,
+                          employee.email,
+                          employee.department_name,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </span>
+                  </label>
+                ))}
+              </>
+            ) : (
+              <p>Không có nhân viên phù hợp.</p>
+            )}
+          </div>
+          <small>Đã chọn {selected.length}/50 nhân viên</small>
+        </fieldset>
+        {error != null && <ErrorBox error={error} />}
+        <div className="sw-extra-actions">
+          <button
+            type="button"
+            className="button secondary"
+            disabled={pending}
+            onClick={onClose}
+          >
+            Quay lại
+          </button>
+          <button
+            type="submit"
+            className="button"
+            disabled={
+              pending ||
+              !selected.length ||
+              !label.trim() ||
+              !start ||
+              !end ||
+              start === end
+            }
+          >
+            {pending ? "Đang thêm…" : "Thêm"}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }

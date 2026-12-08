@@ -1,5 +1,11 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### Thêm ca phát sinh từ lịch làm việc — 08/12/2026
+
+- Phiên kiểm tra TypeScript đầu phát hiện lời gọi API truyền sai kiểu tại form mới. Đã đổi sang chữ ký api(path, method, body, retry, idempotencyKey) hiện có.
+- ERR-004 tái diễn khi pytest dừng ở migration fixture với ConnectionTimeout. Kiểm tra cổng PostgreSQL của workspace trước khi thử lại.
+- ERR-017 tái diễn khi npm run dev không truyền cổng như dự kiến, làm Edge không mở được fixture. Dùng Vite CLI trực tiếp với cổng 5187.
+
 ### Theo dõi phát hành nút về đầu trang — 07/12/2026
 
 - GitHub REST jobs của run 47855083349 trả rate limit ở lượt kiểm tra không xác thực. Chuyển sang quan sát journal và cursor của khub-release; dịch vụ vẫn đọc được kết quả CI và đã bắt đầu build. Không tiếp tục poll GitHub API khi quota bị chặn.
@@ -2648,3 +2654,7 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 - 07/12 ERR-017 mini-test WiFi: Node 22 hiện tại cần --experimental-strip-types để import .ts. Kiểm tra thấy chuỗi PowerShell nhả escape; dùng String.raw và kiểm chứng lệnh tạo ra trực tiếp.
 - GitHub REST từ máy local báo rate limit khi theo dõi CI 47855083349. Chuyển sang xem nhật ký release và cursor qua SSH, nơi quy trình VPS tự kiểm CI trước khi build.
 - Quy trình VPS nhận CI thành công, triển khai bbcbdef và health OK. Kiểm tra Edge HTTPS thật exit 0; không cần retry GitHub REST local.
+
+### Bố cục admin — 08/12/2026
+
+- ERR-017: lệnh rg dùng glob theo kiểu shell khác và Prettier được gọi tương đối từ thư mục gốc nên không tìm thấy tệp/module. Đổi sang glob của rg và chạy Prettier từ frontend.

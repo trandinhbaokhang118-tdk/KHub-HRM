@@ -908,6 +908,83 @@ def shift_create(
     return svc.shift_dict(db, shift)
 
 
+@router.post("/periods/{pid}/extra-shifts", status_code=201)
+def extra_shift_create(
+    pid: str,
+    data: s.ExtraShiftCreate,
+    key: str = Header(default="", alias="Idempotency-Key"),
+    user=Depends(manager),
+    db=Depends(get_db),
+):
+    branch = svc.lock_branch(db, user)
+
+    def execute():
+        period = svc.scoped(db, m.Period, pid, user.branch_id)
+        from .owner_settings import schedule_window
+
+        schedule_window(db, branch.id, period.start_at)
+        if (
+            not period.start_at <= data.start_at < period.end_at
+            or minutes(data.start_at, data.end_at) > 1440
+        ):
+            raise HTTPException(
+                422, "Ca phải bắt đầu trong tuần và không dài quá 24 giờ."
+            )
+        versions = db.scalars(
+            select(m.Schedule).where(m.Schedule.period_id == pid)
+        ).all()
+        if any(item.state == "published" for item in versions):
+            raise HTTPException(409, "Tuần đã công bố, không thể thêm ca phát sinh.")
+        for employee_id in data.employee_ids:
+            svc.scoped(db, m.Employee, employee_id, branch.id)
+
+        schedule = next((item for item in versions if item.state == "draft"), None)
+        if schedule is None:
+            schedule = svc.draft(db, period, branch)
+            svc.audit(db, user, "schedule.draft", schedule.id)
+
+        shift = m.Shift(
+            period_id=pid,
+            label=data.label,
+            start_at=data.start_at,
+            end_at=data.end_at,
+            is_extra=True,
+        )
+        db.add(shift)
+        db.flush()
+        requirement = m.Requirement(
+            shift_id=shift.id,
+            label="Ca phát sinh",
+            headcount=len(data.employee_ids),
+            skills={},
+        )
+        db.add(requirement)
+        db.flush()
+        assignments = [
+            m.Assignment(
+                schedule_id=schedule.id,
+                employee_id=employee_id,
+                shift_id=shift.id,
+                requirement_id=requirement.id,
+                locked=True,
+            )
+            for employee_id in sorted(data.employee_ids)
+        ]
+        db.add_all(assignments)
+        db.flush()
+        svc.demand_valid(svc.check_rules(db, schedule, branch))
+        for assignment in assignments:
+            svc.audit(db, user, "assignment.create", assignment.id)
+        branch.revision += 1
+        schedule.version += 1
+        schedule.input_revision = branch.revision
+        svc.audit(db, user, "shift.create", shift.id)
+        return svc.shift_dict(db, shift)
+
+    payload = {**data.model_dump(), "employee_ids": sorted(data.employee_ids)}
+    return idem(db, user, key, f"extra-shift:{branch.id}:{pid}", payload, execute)
+
+
 @router.patch("/shifts/{sid}")
 def shift_update(
     sid: str, data: s.ShiftUpdate, user=Depends(manager), db=Depends(get_db)

@@ -180,6 +180,11 @@ class ShiftCreate(Interval):
     requirements: list[RequirementCreate] = Field(min_length=1, max_length=10)
 
 
+class ExtraShiftCreate(Interval):
+    label: str = Field(min_length=1, max_length=80)
+    employee_ids: set[str] = Field(min_length=1, max_length=50)
+
+
 class ShiftUpdate(ShiftCreate):
     version: int = Field(ge=1)
 

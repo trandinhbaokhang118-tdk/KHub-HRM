@@ -637,6 +637,9 @@ class Availability(Identity, Base):
 
 class Shift(Identity, Base):
     __tablename__ = "shifts"
+    is_extra: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
     period_id: Mapped[str] = mapped_column(ForeignKey("periods.id"), index=True)
     label: Mapped[str] = mapped_column(String(80))
     start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

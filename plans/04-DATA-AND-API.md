@@ -1,5 +1,9 @@
 # Thiết kế dữ liệu và API
 
+## Thêm ca phát sinh từ lịch tuần
+
+POST /periods/{pid}/extra-shifts nhận tên ca, khoảng thời gian và từ 1 đến 50 nhân viên thuộc chi nhánh. Yêu cầu quyền schedule.write và Idempotency-Key. API tạo ca có is_extra, vị trí và các phân công khóa trong cùng giao dịch của lịch nháp. Mọi vi phạm quy tắc phân ca hủy toàn bộ giao dịch. Lịch đã công bố được bảo vệ theo quy tắc thêm ca hiện hành.
+
 18/11 S09 migration0023 internal_posts/revisions/publications/reads/post_events. GET/POST internal-posts(kind/q/page/include_archived), GET/PUT/{id}, POST/{id}/publish|archive vớiversion/reason; archive toggle cóversion. POST/{id}/read nhậnrevision, ownemployee+activepublishedonly,idempotent; stale409, foreign/draft404. GET/{id}/receipts manager-only/page30 trên rosteractive. Events reasonmanager-only, revisions/publications/reads/events append-onlyDB. KhôngHTMLthựcthi/filepublic.
 
 18/11 S08 migration0022 task_rules/task_occurrences. GET/POST task-rules, PUT/{id}, GET/{id}/runs, POST/{id}/run với version; manager-only/scoped. Ruleweekdays0Monday..6Sunday, run_timeHH:mm HCM,due_minutes1..1440,next_run_atUTC. Worker liveauthority, branch-firstlocks, uniqueoccurrence; skipoverdue và pauseinvalid. staff-tasks GET thêm minebool cho scopeown kểcảdelegate. KhôngphụthuộcAI/chữkýsố/ảnhupload.

@@ -1,3 +1,7 @@
+## Thêm ca phát sinh từ lịch tuần — 08/12/2026
+
+Dấu + mở hộp thoại tạo ca theo ngày, nhập tên và giờ, tìm và chọn nhiều nhân viên. Lịch nhóm thẻ theo tên và khung giờ, với dấu + điền lại ca và bỏ khỏi danh sách những người đã phân công vào khung đó. API lưu toàn bộ cùng giao dịch, áp dụng quyền ghi lịch và kiểm tra quy tắc phân ca hiện có. Migration 0073 bổ sung dấu phân loại ca phát sinh. Ruff đạt. PostgreSQL local đang recovery sau ERR-004 lúc kiểm tra ban đầu. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thêm-ca-phát-sinh-từ-lịch-làm-việc--08122026).
+
 ## Bộ chọn ngôn ngữ tài khoản —30/11/2026
 
 ## Thu gọn phần dưới bảng Lịch làm việc — 08/12/2026

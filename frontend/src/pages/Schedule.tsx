@@ -1054,6 +1054,16 @@ function ScheduleContent({
         shifts={shifts.data || []}
         employees={employees.data?.items || []}
         schedule={current}
+        canAddExtra={
+          manual &&
+          hasPermission(me, "schedule.write") &&
+          !schedules.data?.some((item) => item.state === "published")
+        }
+        onExtraSaved={async () => {
+          setValidation(null);
+          setValidatedSnapshot("");
+          await Promise.all([refresh(), shifts.refetch(), schedules.refetch()]);
+        }}
         onChoose={choose}
         showCaption={!manual}
       />

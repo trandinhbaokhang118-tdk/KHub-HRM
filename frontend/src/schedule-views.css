@@ -897,3 +897,105 @@
     flex-wrap: wrap;
   }
 }
+.sw-extra-group {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.sw-extra-card {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.65rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: #096a99;
+  color: white;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.sw-extra-card small {
+  padding: 0.25rem;
+  border-radius: 0.35rem;
+  background: #d8f5e7;
+  color: #075d40;
+}
+
+.sw-extra-form fieldset {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.sw-extra-form label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.sw-extra-form input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+}
+
+.sw-extra-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.sw-extra-options {
+  max-height: 13rem;
+  overflow: auto;
+  border: 1px solid #a9c8d5;
+  border-radius: 0.5rem;
+}
+
+.sw-extra-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid #a9c8d544;
+  cursor: pointer;
+}
+
+.sw-extra-options label:has(:checked) {
+  background: #c7e7f5;
+  color: #124259;
+}
+
+.sw-extra-options small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.sw-extra-options p {
+  padding: 0.55rem 0.75rem;
+}
+
+.sw-extra-chips,
+.sw-extra-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sw-extra-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 1rem;
+  background: #dff2fa;
+  color: #124259;
+}
+
+.sw-extra-actions {
+  justify-content: flex-end;
+  margin-top: 0.85rem;
+}

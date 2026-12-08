@@ -61,6 +61,7 @@ export type Requirement = {
   skills: Record<string, number>;
 };
 export type Shift = {
+  is_extra?: boolean;
   id: string;
   period_id: string;
   label: string;
