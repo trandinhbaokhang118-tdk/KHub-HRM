@@ -48,7 +48,7 @@ export function AdminAttention() {
       ) : query.isError ? (
         <ErrorBox error={query.error} retry={() => void query.refetch()} />
       ) : (
-        <div className="ac-kpis">
+        <div className="ac-kpis ac-attention-kpis">
           {(Object.keys(indicators) as Indicator[]).map((key) => (
             <button
               type="button"
@@ -62,7 +62,6 @@ export function AdminAttention() {
                   .reduce((sum, branch) => sum + branch[key], 0)
                   .toLocaleString("vi-VN")}
               </strong>
-              <span className="ac-kpi-note">{indicators[key].period}</span>
             </button>
           ))}
         </div>

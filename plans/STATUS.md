@@ -1,3 +1,11 @@
+## Bỏ tiêu đề trùng trên trang Xu hướng — 08/12/2026
+
+Trang Xu hướng và Tổng quan dùng một tiêu đề chính của khối phân tích. Bỏ dòng phụ dưới tiêu đề, mô tả đơn vị thời gian và lời hướng dẫn dưới biểu đồ. Giữ chú giải, bộ lọc và chức năng xem số liệu. Edge fixture theo `node scripts/verify-admin-analytics.mjs` exit 0 tại 390/1440 px, xác nhận một H1 và biểu đồ hiển thị sau khi điều hướng từ sidebar. Prettier và ESLint theo phạm vi đạt. Ảnh tại `.run/admin-trends-clean`.
+
+## Thu gọn Tổng quan admin — 08/12/2026
+
+Theo AC06, đưa khối xu hướng lên đầu nội dung và chuyển các thẻ theo dõi, thẻ doanh nghiệp/cơ sở xuống phần Vận hành nền tảng. Thẻ chỉ giữ nhãn, số và biểu tượng khi có. Rút gọn mô tả biểu đồ và giữ bộ lọc, làm mới, trạng thái tải/lỗi cùng chi tiết từng mốc. Phạm vi frontend admin, dùng API hiện có. Prettier, ESLint và TypeScript đạt. `node scripts/verify-admin-analytics.mjs` exit 0 với fixture Edge 390/1440 px, xác nhận biểu đồ ở đầu, thẻ gọn, bộ lọc, bàn phím, thử lại khi lỗi và không tràn ngang. Kết quả và ảnh tại `.run/admin-compact`. Nhật ký kiểm chứng tại [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bố-cục-admin--08122026).
+
 ## Thêm ca phát sinh từ lịch tuần — 08/12/2026
 
 Dấu + mở hộp thoại tạo ca theo ngày, nhập tên và giờ, tìm và chọn nhiều nhân viên. Lịch nhóm thẻ theo tên và khung giờ, với dấu + điền lại ca và bỏ khỏi danh sách những người đã phân công vào khung đó. API lưu toàn bộ cùng giao dịch, áp dụng quyền ghi lịch và kiểm tra quy tắc phân ca hiện có. Migration 0073 bổ sung dấu phân loại ca phát sinh. Ruff đạt. PostgreSQL local đang recovery sau ERR-004 lúc kiểm tra ban đầu. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#thêm-ca-phát-sinh-từ-lịch-làm-việc--08122026).

@@ -484,10 +484,6 @@ export function AdminAccountOverview() {
       <div className="ac-panel-title">
         <div>
           <h2>Phân bố tài khoản theo vai trò</h2>
-          <p>
-            Mỗi thanh biểu thị số tài khoản hoạt động và đã khóa của một vai
-            trò.
-          </p>
         </div>
       </div>
       {query.isLoading ? (

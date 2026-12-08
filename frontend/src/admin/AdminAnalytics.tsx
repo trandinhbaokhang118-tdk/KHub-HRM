@@ -217,14 +217,7 @@ export function AdminAnalytics() {
       aria-label="Phân tích tăng trưởng nền tảng"
     >
       <div className="aan-heading">
-        <div>
-          <span className="aan-eyebrow">HIỆU QUẢ NỀN TẢNG</span>
-          <h2>Xu hướng thu nhập & quy mô người dùng</h2>
-          <p>
-            Số liệu KHub · giờ Việt Nam (UTC+7) · tự cập nhật mỗi 60 giây khi
-            trang đang mở.
-          </p>
-        </div>
+        <h1>Xu hướng thu nhập & quy mô người dùng</h1>
         <button
           className="aan-refresh"
           disabled={q.isFetching}
@@ -401,13 +394,6 @@ export function AdminAnalytics() {
                 <AnimatedNumber value={data.metrics.net.current} currency />
               </strong>
               <Delta metric={data.metrics.net} />
-              <p>
-                So với {localDate(data.previous_start)}{" "}
-                {localTime(data.previous_start)} →{" "}
-                {localDate(data.previous_end_exclusive)}{" "}
-                {localTime(data.previous_end_exclusive)} (không gồm thời điểm
-                kết thúc).
-              </p>
               <div className="aan-breakdown">
                 <span>
                   Tổng thu <b>{money(data.metrics.gross.current)}</b>
@@ -421,29 +407,22 @@ export function AdminAnalytics() {
                 </span>
               </div>
               <div className="aan-conclusion">
-                <strong>Nhận định từ số liệu</strong>
                 <p>
                   {data.future
-                    ? "Kỳ này chưa bắt đầu, chưa có dữ liệu để đánh giá."
+                    ? "Kỳ này chưa bắt đầu"
                     : data.metrics.count.current === 0
-                      ? "Chưa có bút toán trong khoảng đã qua của kỳ. Kiểm tra chứng từ và nguồn thu trước khi đánh giá xu hướng."
-                      : data.metrics.net.previous <= 0
-                        ? "Kỳ trước chưa có mức thu ròng dương để tính tỷ lệ tăng trưởng đáng tin cậy. Theo dõi chênh lệch tuyệt đối."
-                        : data.metrics.net.delta > 0
-                          ? `Thu ròng tăng ${money(data.metrics.net.delta)}. Theo dõi tổng thu và các khoản đảo để đánh giá mức tăng bền vững.`
-                          : data.metrics.net.delta < 0
-                            ? `Thu ròng giảm ${money(Math.abs(data.metrics.net.delta))}. Rà soát khoản đảo và các chứng từ thu trước khi điều chỉnh.`
-                            : "Thu ròng không đổi so với kỳ đối chiếu."}
+                      ? "Chưa có bút toán"
+                      : data.metrics.net.delta > 0
+                        ? "Thu ròng tăng"
+                        : data.metrics.net.delta < 0
+                          ? "Thu ròng giảm"
+                          : "Thu ròng không đổi"}
                 </p>
               </div>
             </aside>
           </div>
           <div className="aan-comparison">
             <ClockNote partial={data.partial} future={data.future} />
-            <span>
-              Nguồn: sổ thu phí dịch vụ KHub. Không phải dữ liệu toàn thị
-              trường.
-            </span>
           </div>
           <div className="aan-cards aan-reveal">
             {[
@@ -471,7 +450,6 @@ export function AdminAnalytics() {
                   <AnimatedNumber value={c.value} currency />
                 </strong>
                 <Delta metric={c.metric} inverse={c.tone === "amber"} />
-                <small>So với kỳ đối chiếu cùng khoảng thời gian</small>
               </article>
             ))}
             <article className="aan-card blue">
@@ -490,10 +468,6 @@ export function AdminAnalytics() {
                   : 0}
                 % đang hoạt động
               </span>
-              <small>
-                {data.accounts.employees} nhân viên + {data.accounts.owners} chủ
-                cơ sở · không gồm admin
-              </small>
             </article>
             <article className="aan-card violet">
               <div>
@@ -512,9 +486,6 @@ export function AdminAnalytics() {
                   : 0}
                 % tổng người dùng
               </span>
-              <small>
-                Quy mô hiện tại · chưa có lịch sử tăng trưởng tài khoản
-              </small>
             </article>
           </div>
         </>
@@ -532,10 +503,10 @@ function ClockNote({ partial, future }: { partial: boolean; future: boolean }) {
   return (
     <span>
       {future
-        ? "Kỳ chưa bắt đầu: chưa đủ dữ liệu để so sánh."
+        ? "Chưa đến kỳ"
         : partial
-          ? "Kỳ đang diễn ra: so cùng vị trí ngày/giờ kỳ trước; cuối tháng ngắn được giới hạn theo lịch."
-          : "Kỳ đã kết thúc: so với toàn bộ kỳ liền trước."}
+          ? "So với cùng thời điểm kỳ trước"
+          : "So với kỳ trước"}
     </span>
   );
 }
@@ -603,17 +574,7 @@ function RevenueChart({ data }: { data: Analytics }) {
   return (
     <div className="aan-chart">
       <div className="aan-chart-heading">
-        <div>
-          <h3>Diễn biến thu nhập</h3>
-          <p>
-            {data.grain === "hour"
-              ? "Theo giờ trong ngày"
-              : data.grain === "day"
-                ? "Theo ngày trong tháng"
-                : "Theo từng tháng"}{" "}
-            · đơn vị VND
-          </p>
-        </div>
+        <h3>Diễn biến thu nhập</h3>
         <span className="aan-chart-chip">
           {data.partial
             ? "Đang diễn ra"
@@ -785,12 +746,6 @@ function RevenueChart({ data }: { data: Analytics }) {
           )}
         </div>
       )}
-      <p className="aan-chart-help">
-        Chạm, rê chuột hoặc dùng phím mũi tên trên biểu đồ để xem số liệu.{" "}
-        {data.metrics.count.current === 0
-          ? "Chưa phát sinh bút toán trong khoảng quan sát."
-          : ""}
-      </p>
       <button
         className="aan-detail-button"
         aria-expanded={details}

@@ -2,13 +2,13 @@ import {createRequire} from "node:module";
 import fs from "node:fs/promises";
 const require=createRequire(new URL("../frontend/package.json",import.meta.url));
 const {chromium,expect}=require("@playwright/test");
-const dir="docs/verification/admin-analytics-2026-12-02";
+const dir=".run/admin-trends-clean";
 await fs.mkdir(dir,{recursive:true});
 const browser=await chromium.launch({channel:"msedge",headless:true});
 const results=[];
 try {
  for(const width of [390,1440]) {
-  const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:width===390?"reduce":"no-preference",timezoneId:"America/New_York"});
+  const page=await browser.newPage({serviceWorkers:"block",viewport:{width,height:1000},reducedMotion:width===390?"reduce":"no-preference",timezoneId:"America/New_York"});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   let analyticsReads=0, fail=false;
   const metric=(current,previous)=>({current,previous,delta:current-previous,percent:previous>0?Math.round((current-previous)/previous*10000)/100:null});
@@ -19,6 +19,9 @@ try {
     else if(p==="/branches")body=[{id:"b",name:"Cơ sở thử",address:"Địa chỉ thử",active:true,owner_name:"Chủ thử",version:1}];
     else if(p==="/organizations")body={items:[{id:"org",name:"Doanh nghiệp thử",active:true,owner_active:true,owner_name:"Chủ thử",branch_count:1}],total:1};
     else if(p==="/admin/overview")body={accounts:[{role:"employee",total:1080,active:1000,inactive:80},{role:"owner",total:120,active:100,inactive:20}],generated_at:new Date().toISOString()};
+    else if(p==="/admin/operations")body={database:{status:"ok"},generated_at:new Date().toISOString()};
+    else if(p==="/admin/backups")body={provider:{configured:true},items:[]};
+    else if(p==="/admin/attention")body={branches:[]};
     else if(p==="/admin/analytics"){
       analyticsReads++;
       await new Promise(resolve=>setTimeout(resolve,350));
@@ -35,12 +38,20 @@ try {
     }
     await route.fulfill({status,json:body});
   });
-  await page.goto("http://localhost:5173/app");
+  await page.goto("http://localhost:5173/app",{waitUntil:"domcontentloaded",timeout:90000});
   await expect(page.getByRole("heading",{name:"Xu hướng thu nhập & quy mô người dùng",exact:true})).toBeVisible();
-  await expect(page.getByRole("group",{name:/Biểu đồ tổng thu/})).toBeVisible();
-  // The chart leads the old KPI wall on the overview.
-  const layout=await page.evaluate(()=>({chart:document.querySelector(".aan-hero").getBoundingClientRect().top,kpis:document.querySelector(".ac-kpis").getBoundingClientRect().top}));
+  try {
+    await expect(page.getByRole("group",{name:/Biểu đồ tổng thu/})).toBeVisible({timeout:20000});
+  } catch (error) {
+    console.error({analyticsReads,errors});
+    throw error;
+  }
+  await expect(page.locator("#admin-main > :first-child")).toHaveClass("aan-dashboard");
+  await expect(page.locator(".ac-platform-kpis .ac-kpi")).toHaveCount(4);
+  await expect(page.locator(".ac-attention-kpis .ac-kpi")).toHaveCount(3);
+  const layout=await page.evaluate(()=>({chart:document.querySelector(".aan-hero").getBoundingClientRect().top,kpis:document.querySelector(".ac-platform-kpis").getBoundingClientRect().top,cardHeight:document.querySelector(".ac-platform-kpis .ac-kpi").getBoundingClientRect().height}));
   expect(layout.chart).toBeLessThan(layout.kpis);
+  expect(layout.cardHeight).toBeLessThan(120);
   const chart=page.locator(".aan-svg");
   await chart.locator('[role="button"]').nth(1).focus();await page.keyboard.press("ArrowRight");
   await expect(chart.locator('[role="button"]').nth(2)).toBeFocused();
@@ -73,8 +84,18 @@ try {
   await expect(chart).toBeVisible();
   await page.getByLabel("Tự cập nhật",{exact:true}).uncheck();
   await expect(page.getByLabel("Tự cập nhật",{exact:true})).not.toBeChecked();
+  await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:`${dir}/overview-${width}.png`,fullPage:false});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  if(width===390) await page.getByRole("button",{name:"Mở điều hướng"}).click();
+  await page.getByRole("button",{name:"Thu nhập",exact:true}).click();
+  await page.getByRole("button",{name:"Xu hướng thu nhập và người dùng",exact:true}).click();
+  const main=page.locator("#admin-main");
+  await expect(main.locator("h1")).toHaveCount(1);
+  await expect(main.getByRole("heading",{level:1,name:"Xu hướng thu nhập & quy mô người dùng"})).toBeVisible();
+  await expect(main.locator(".aan-heading p, .aan-chart-heading p, .aan-chart-help")).toHaveCount(0);
+  await expect(chart).toBeVisible();
+  await page.screenshot({path:`${dir}/trends-${width}.png`,fullPage:false});
   expect(errors).toEqual([]);
   results.push({width,chartFirst:true,modes:"day/month/quarter/year",upDownPercent:true,zeroBase:true,future:true,keyboard:true,errorRetry:true,accountTotals:true,rootOverflow:false,analyticsReads,errors});
   await page.close();

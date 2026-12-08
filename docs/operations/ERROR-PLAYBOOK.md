@@ -2658,3 +2658,9 @@ ERR-157 xác nhận cuối: PostgreSQL weekly_operations + attendance 6passed/2w
 ### Bố cục admin — 08/12/2026
 
 - ERR-017: lệnh rg dùng glob theo kiểu shell khác và Prettier được gọi tương đối từ thư mục gốc nên không tìm thấy tệp/module. Đổi sang glob của rg và chạy Prettier từ frontend.
+- ERR-017 tái diễn khi PowerShell phân tích brace expansion trong lệnh kiểm Prettier. Dùng danh sách đường dẫn tường minh cho các tệp đã sửa.
+
+- ERR-025 tái diễn: Edge fixture timeout 30 giây ở page.goto /app trước mọi assertion. Thử lại khi Vite đã khởi động, chờ DOMContentLoaded và chặn service worker để tránh cache ảnh hưởng fixture.
+- ERR-013 tái diễn: lượt Edge sau khi khởi động được trang tìm thấy tiêu đề nhưng chưa thấy nhóm SVG sau 5 giây. Tăng thời gian chờ riêng cho biểu đồ và ghi cây accessibility, số lượt API cùng lỗi JavaScript khi thất bại.
+- Đối chiếu AdminHeaderAlerts: fixture cũ trả mảng rỗng cho /admin/backups, trong khi widget đọc items và provider. Bổ sung shape cho /admin/backups và /admin/operations. Diagnostic chỉ ghi số request và lỗi JavaScript để không đợi DOM đã mất.
+- Xác nhận: Edge exit 0 tại 390 và 1440 px sau khi cập nhật fixture; không có lỗi JavaScript hoặc tràn ngang. Khi tái sử dụng fixture admin, trả đúng shape cho các API của thanh đầu trang. Evidence: .run/admin-compact/results.json.

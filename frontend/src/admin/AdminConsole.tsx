@@ -547,18 +547,6 @@ export function AdminConsole({
           })}
         </nav>
         <div className="ac-sidebar-footer">
-          <div className="ac-safety">
-            <ShieldCheck size={20} />
-            <strong>Quản trị có kiểm soát</strong>
-            <p>
-              Mỗi vai trò, đúng phạm vi.
-              <br />
-              Dữ liệu riêng được bảo vệ.
-            </p>
-            <button onClick={() => navigate("roles")}>
-              Xem nguyên tắc quyền <ArrowRight size={14} />
-            </button>
-          </div>
           <div className="ac-user">
             <span className="ac-avatar">{initials(name)}</span>
             <div>
@@ -591,31 +579,26 @@ export function AdminConsole({
           </div>
         </header>
         <main className="ac-main" id="admin-main">
-          <div className="ac-heading">
-            <div>
-              <div className="ac-eyebrow">KHUB / PLATFORM</div>
-              <h1>
-                {section === "overview" ? "Toàn cảnh nền tảng" : current.label}
-              </h1>
-              <p>
-                {section === "overview"
-                  ? "Theo dõi quy mô, trạng thái và quyền truy cập trong một không gian."
-                  : section === "roles"
-                    ? "Phân tách quyền nền tảng, doanh nghiệp và cá nhân."
-                    : "Dữ liệu rõ ràng. Quyết định đúng phạm vi."}
-              </p>
-            </div>
-            {["overview", "reports", "organizations", "branches"].includes(
-              section,
-            ) &&
-              !(section === "organizations" && organizationContent) &&
-              !(section === "branches" && branchContent) && (
-                <button className="ac-button" onClick={exportData}>
-                  <ArrowDownToLine size={16} />
-                  Xuất dữ liệu
-                </button>
+          {section === "overview" && revenueSummary}
+          {!(section === "trends" && extraSections?.trends) && (
+            <div className="ac-heading">
+              {section === "overview" && revenueSummary ? (
+                <h2>Vận hành nền tảng</h2>
+              ) : (
+                <h1>{current.label}</h1>
               )}
-          </div>
+              {["overview", "reports", "organizations", "branches"].includes(
+                section,
+              ) &&
+                !(section === "organizations" && organizationContent) &&
+                !(section === "branches" && branchContent) && (
+                  <button className="ac-button" onClick={exportData}>
+                    <ArrowDownToLine size={16} />
+                    Xuất dữ liệu
+                  </button>
+                )}
+            </div>
+          )}
           {notice && (
             <div role="status" className="ac-notice">
               <Check size={16} />
@@ -632,17 +615,15 @@ export function AdminConsole({
           {section === "overview" && (
             <>
               {attentionContent}
-              {revenueSummary}
               {!metadataReady ? (
                 metadataStatus
               ) : (
                 <>
-                  <div className="ac-kpis">
+                  <div className="ac-kpis ac-platform-kpis">
                     {[
                       {
-                        label: "Cần xem xét",
+                        label: "Cơ sở tạm khóa",
                         value: branches.length - active,
-                        note: "Cơ sở đang tạm khóa",
                         icon: LockKeyhole,
                         color: "amber",
                         next: "branches" as Section,
@@ -650,7 +631,6 @@ export function AdminConsole({
                       {
                         label: "Doanh nghiệp",
                         value: total,
-                        note: "Đã đăng ký trên nền tảng",
                         icon: Building2,
                         color: "blue",
                         next: "organizations" as Section,
@@ -658,7 +638,6 @@ export function AdminConsole({
                       {
                         label: "Tổng cơ sở",
                         value: branches.length,
-                        note: "Trong danh mục hệ thống",
                         icon: Store,
                         color: "violet",
                         next: "branches" as Section,
@@ -666,7 +645,6 @@ export function AdminConsole({
                       {
                         label: "Cơ sở hoạt động",
                         value: active,
-                        note: `${branches.length ? Math.round((active / branches.length) * 100) : 0}% tổng số cơ sở`,
                         icon: Activity,
                         color: "green",
                         next: "branches" as Section,
@@ -687,25 +665,8 @@ export function AdminConsole({
                         <strong>
                           <AnimatedNumber value={k.value} />
                         </strong>
-                        <span className="ac-kpi-note">
-                          {k.note}
-                          <ArrowRight size={14} />
-                        </span>
                       </button>
                     ))}
-                  </div>
-                  <div className="ac-command-strip">
-                    <div>
-                      <span className="ac-live-dot" />
-                      <strong>Trung tâm điều hành</strong>
-                      <span>Danh mục và trạng thái từ dữ liệu đã tải</span>
-                    </div>
-                    <button
-                      className="ac-text-button"
-                      onClick={() => navigate("backup")}
-                    >
-                      Quy trình sao lưu <ArrowRight size={16} />
-                    </button>
                   </div>
                   <LazyAdminRegion>
                     <AdminDataCharts
@@ -719,9 +680,6 @@ export function AdminConsole({
                       <div className="ac-panel-title">
                         <div>
                           <h2>Quy mô doanh nghiệp</h2>
-                          <p>
-                            Số cơ sở theo doanh nghiệp trong danh sách hiện tại
-                          </p>
                         </div>
                         <span className="ac-tag">
                           {organizations.length} đơn vị
@@ -768,7 +726,6 @@ export function AdminConsole({
                       <div className="ac-panel-title">
                         <div>
                           <h2>Trạng thái cơ sở</h2>
-                          <p>Phân bổ trạng thái hiện tại</p>
                         </div>
                         <Activity size={19} />
                       </div>
@@ -780,10 +737,6 @@ export function AdminConsole({
                       <div className="ac-panel-title">
                         <div>
                           <h2>Trạng thái doanh nghiệp</h2>
-                          <p>
-                            Doanh nghiệp hoạt động và tạm khóa trong danh sách
-                            đã tải
-                          </p>
                         </div>
                         <Building2 size={19} />
                       </div>
@@ -817,9 +770,6 @@ export function AdminConsole({
                       <div className="ac-panel-title">
                         <div>
                           <h2>Tài khoản chủ doanh nghiệp</h2>
-                          <p>
-                            Trạng thái chủ sở hữu theo từng doanh nghiệp đã tải
-                          </p>
                         </div>
                         <Users size={19} />
                       </div>
@@ -854,7 +804,6 @@ export function AdminConsole({
                       <div className="ac-panel-title">
                         <div>
                           <h2>Thông tin danh mục cơ sở</h2>
-                          <p>Đủ tên, địa chỉ và tên chủ cơ sở</p>
                         </div>
                         <Database size={19} />
                       </div>

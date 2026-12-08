@@ -67,7 +67,6 @@ export function AdminDataCharts({
         <div className="ac-panel-title">
           <div>
             <h2>Nhóm quy mô doanh nghiệp</h2>
-            <p>Có bao nhiêu doanh nghiệp ở mỗi mức quy mô?</p>
           </div>
         </div>
         <div
@@ -109,7 +108,6 @@ export function AdminDataCharts({
         <div className="ac-panel-title">
           <div>
             <h2>Chất lượng từng trường dữ liệu</h2>
-            <p>Định vị thông tin còn thiếu trong danh mục cơ sở.</p>
           </div>
         </div>
         <div className="acd-checks">
@@ -150,7 +148,6 @@ export function AdminDataCharts({
         <div className="ac-panel-title">
           <div>
             <h2>Đối chiếu doanh nghiệp & chủ sở hữu</h2>
-            <p>Ưu tiên rà soát trạng thái truy cập chưa đồng nhất.</p>
           </div>
         </div>
         <div className="acd-matrix">
