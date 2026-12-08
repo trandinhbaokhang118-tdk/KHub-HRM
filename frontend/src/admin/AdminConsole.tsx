@@ -253,7 +253,7 @@ export function AdminConsole({
   extraSections?: Partial<Record<Section, ReactNode>>;
   headerContent?: ReactNode;
 }) {
-  const [openGroups, setOpenGroups] = useState<string[]>([]);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [section, setSection] = useState<Section>("overview");
   const [menu, setMenu] = useState(false),
     [search, setSearch] = useState(""),
@@ -350,10 +350,7 @@ export function AdminConsole({
     const group = navigationGroups.find((item) =>
       item.items.some((id) => id === next),
     );
-    if (group)
-      setOpenGroups((previous) =>
-        previous.includes(group.label) ? previous : [...previous, group.label],
-      );
+    setOpenGroup(group?.label ?? null);
     setSearch("");
     setStatus("all");
     setMenu(false);
@@ -496,7 +493,7 @@ export function AdminConsole({
             <span>Tổng quan</span>
           </button>
           {navigationGroups.map((group, index) => {
-            const expanded = openGroups.includes(group.label);
+            const expanded = openGroup === group.label;
             const groupId = `admin-nav-group-${index}`;
             return (
               <div className="ac-nav-group" key={group.label}>
@@ -505,13 +502,7 @@ export function AdminConsole({
                   className="ac-nav-toggle"
                   aria-expanded={expanded}
                   aria-controls={groupId}
-                  onClick={() =>
-                    setOpenGroups((previous) =>
-                      expanded
-                        ? previous.filter((label) => label !== group.label)
-                        : [...previous, group.label],
-                    )
-                  }
+                  onClick={() => setOpenGroup(expanded ? null : group.label)}
                 >
                   <group.icon size={19} />
                   <span title={group.label}>{group.label}</span>
