@@ -218,7 +218,7 @@ export function Dashboard() {
               <h3>Công việc</h3>
               <p>
                 {tasks.data?.total
-                  ? `${tasks.data.total} công việc đến hạn trong ngày`
+                  ? `${tasks.data.total} việc đến hạn`
                   : "Chưa có công việc nào. Cấu hình giao việc tự động để theo dõi tiến độ tại đây"}
               </p>
               <Link to="/tasks/automatic">Cấu hình ngay</Link>
@@ -341,11 +341,9 @@ export function Dashboard() {
               </div>
             ))}
           </section>
-          <p className="od-data-note">
-            Các chỉ số chấm công chưa có dữ liệu tổng hợp để xác định theo ngày.
-          </p>
+          <p className="od-data-note">Chưa tổng hợp chấm công theo ngày.</p>
           <section className="od-tasks">
-            <ClipboardCheck size={40} />
+            <ClipboardCheck size={24} aria-hidden="true" />
             <h2>Công việc</h2>
             {!hasPermission(me, "tasks.read") ? (
               <p>Bạn chưa có quyền xem công việc của cơ sở.</p>
@@ -354,11 +352,11 @@ export function Dashboard() {
             ) : tasks.error ? (
               <ErrorBox error={tasks.error} retry={() => tasks.refetch()} />
             ) : !tasks.data?.total ? (
-              <p>Chưa có công việc đến hạn trong ngày này.</p>
+              <p>Chưa có việc đến hạn.</p>
             ) : (
               <>
                 <p>{tasks.data.total} công việc đến hạn trong ngày</p>
-                <ul>
+                <ul tabIndex={0} aria-label="Công việc đến hạn">
                   {tasks.data.items.slice(0, 3).map((t) => (
                     <li key={t.id}>
                       {t.title}
@@ -370,12 +368,12 @@ export function Dashboard() {
             )}
             {routeAllowed(me, "/tasks") && (
               <Link to="/tasks">
-                Xem danh sách công việc <ChevronRight size={15} />
+                Xem công việc <ChevronRight size={15} />
               </Link>
             )}
             {hasPermission(me, "tasks.automation") && (
               <Link to="/tasks/automatic">
-                Cấu hình giao việc tự động <ChevronRight size={15} />
+                Cấu hình tự động <ChevronRight size={15} />
               </Link>
             )}
           </section>
@@ -385,11 +383,11 @@ export function Dashboard() {
             <Coffee className="od-payroll-art" size={150} />
             <div>
               <strong>—</strong>
-              <span>Tổng lương ngày dự kiến</span>
+              <span>Lương dự kiến</span>
             </div>
             <div>
               <strong>—</strong>
-              <span>Tổng lương ngày tới thời điểm hiện tại</span>
+              <span>Lương đến hiện tại</span>
             </div>
             {canViewPayroll && (
               <button
@@ -402,10 +400,7 @@ export function Dashboard() {
                 <ChevronRight size={25} aria-hidden="true" />
               </button>
             )}
-            <small>
-              Chưa có dữ liệu lương theo ngày. Giờ phân công chưa phải giờ công
-              tính lương.
-            </small>
+            <small>Chưa có dữ liệu lương ngày.</small>
           </section>
           {canViewPayroll && payrollSummaryOpen && (
             <Modal
@@ -484,10 +479,7 @@ export function Dashboard() {
                   alt=""
                   decoding="async"
                 />
-                <p>
-                  {selectedDay === today ? "Hôm nay" : "Ngày đã chọn"} chưa có
-                  lịch làm việc được công bố
-                </p>
+                <p>Chưa có lịch công bố</p>
                 {routeAllowed(me, "/schedule") && (
                   <Link to="/schedule">
                     Mở lịch làm việc <ChevronRight size={16} />
@@ -497,7 +489,7 @@ export function Dashboard() {
             ) : (
               <>
                 <div className="od-schedule-heading">
-                  <h2>Lịch làm việc trong ngày</h2>
+                  <h2>Lịch trong ngày</h2>
                   <CalendarDays size={23} />
                 </div>
                 <p className="od-day-summary">
@@ -505,26 +497,34 @@ export function Dashboard() {
                   {new Set(assigned.map((a) => a.employee_id)).size} nhân viên ·{" "}
                   {hours(scheduledMinutes)} giờ phân công
                 </p>
-                {staffed.map((s) => (
-                  <Link className="od-shift-row" key={s.id} to="/schedule">
-                    <span className="od-shift-icon">
-                      <CalendarDays size={21} />
-                    </span>
-                    <span>
-                      <strong>{s.label}</strong>
-                      <small>
-                        {clock(s.start_at)} – {clock(s.end_at)}
-                        {dayKey(s.start_at) !== dayKey(s.end_at)
-                          ? " · qua đêm"
-                          : ""}
-                      </small>
-                    </span>
-                    <b>
-                      {assigned.filter((a) => a.shift_id === s.id).length} người
-                    </b>
-                    <ChevronRight size={16} />
-                  </Link>
-                ))}
+                <div
+                  className="od-shift-list"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Các ca trong ngày"
+                >
+                  {staffed.map((s) => (
+                    <Link className="od-shift-row" key={s.id} to="/schedule">
+                      <span className="od-shift-icon">
+                        <CalendarDays size={21} />
+                      </span>
+                      <span>
+                        <strong>{s.label}</strong>
+                        <small>
+                          {clock(s.start_at)} – {clock(s.end_at)}
+                          {dayKey(s.start_at) !== dayKey(s.end_at)
+                            ? " · qua đêm"
+                            : ""}
+                        </small>
+                      </span>
+                      <b>
+                        {assigned.filter((a) => a.shift_id === s.id).length}{" "}
+                        người
+                      </b>
+                      <ChevronRight size={16} />
+                    </Link>
+                  ))}
+                </div>
                 <Link className="od-all-schedule" to="/schedule">
                   Xem lịch làm việc <ChevronRight size={16} />
                 </Link>

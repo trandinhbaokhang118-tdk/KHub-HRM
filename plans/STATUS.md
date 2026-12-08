@@ -1,3 +1,11 @@
+## Thu gọn Tổng quan trên laptop
+
+Tổng quan giảm đệm, nút lọc cao 34px, rút nhãn và bỏ chân trang lặp. Giữ chọn chi nhánh/ngày, chỉ số, tóm tắt lương, lịch và liên kết công việc. Danh sách dài cuộn trong thẻ. Edge fixture 1440×768, 1366×768 và 1024×600 đạt kiểm tra không cuộn toàn trang với dữ liệu trống và có ca/công việc, mở tóm tắt lương và lọc ngày. ESLint đạt. Ảnh .run/dashboard-compact.
+
+## Phát hành toàn bộ thay đổi — 08/12/2026
+
+Commit 7f6bf01 gồm 29 tệp, đã push main. GitHub Actions 48037012869 qua frontend/backend/images. TypeScript, ESLint (3 cảnh báo Fast Refresh hiện có), Vitest 25 test, Ruff và PostgreSQL 5 test đạt. VPS chạy commit này từ 17:21:05 giờ Việt Nam, migration 0075 và HTTPS health OK. Edge fixture trực tiếp bản public đạt ở 1440/390px cho màu ca quên check-in và chú thích. Ảnh `.run/attendance-colors-vps-1440.png`.
+
 ## Màu trạng thái bảng chấm công — 08/12/2026
 
 Bảng chi tiết hiện ca từ ActiveAssignment của lịch công bố. Ca đã kết thúc thiếu check-in hiện đỏ theo từng nhân viên; ca tương lai hiện xám. Chấm công thiết bị, bổ sung công gắn ca và nghỉ đã duyệt được dùng khi phân loại. Chú thích dùng cùng màu với bảng và giải thích biểu tượng chỉnh sửa/tăng ca. Tổng giờ và Excel vẫn lấy giờ công đã duyệt. PostgreSQL test_weekly_operations.py 3 passed, gồm hai người cùng bỏ lỡ ca, cập nhật trạng thái sau khi có check-in, quyền nhân viên và giữ tổng giờ 0. Edge fixture 1440/390px, Ruff, ESLint, TypeScript, Prettier và diff check đạt. Ảnh `.run/attendance-colors-1440.png`. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#màu-trạng-thái-bảng-chấm-công--08122026).

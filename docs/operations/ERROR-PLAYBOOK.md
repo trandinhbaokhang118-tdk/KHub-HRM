@@ -1,5 +1,11 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### Thu gọn Tổng quan trên laptop
+
+- Fixture có ba công việc làm màn hình thấp vượt viewport. Giảm khe giữa thẻ và đệm thẻ tổng ca ở chiều cao tối đa 650px, cuộn riêng danh sách dài.
+- Lệnh thêm nhãn bàn phím ban đầu dùng Python bytes literal chứa Unicode và lỗi cú pháp. Đổi sang chuỗi UTF-8 có encode rõ ràng, rồi chạy định dạng lại.
+
+
 ### Màu trạng thái bảng chấm công — 08/12/2026
 
 - Bảng tuần chỉ trả bản ghi bổ sung công nên thiếu hẳn ô ca đã qua mà chưa check-in. Bổ sung projection từ lịch công bố hiện hành trong cùng phạm vi chi nhánh/nhân viên; giờ công vẫn lấy từ ApprovedWork.
