@@ -626,53 +626,82 @@
 }
 
 @media (min-width: 801px) {
-  .app-content:has(.owner-dashboard) {
-    display: flex;
-    flex-direction: column;
-    min-height: 100dvh;
-  }
-  .app-content:has(.owner-dashboard) > .topbar {
-    flex-shrink: 0;
-  }
-  .main-content:has(.owner-dashboard),
-  .route-scene:has(> .owner-dashboard),
-  .owner-dashboard {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-  }
-  .main-content:has(.owner-dashboard) {
-    width: 100%;
-    max-width: none;
-  }
   .od-columns {
-    flex: 1;
+    align-items: start;
   }
-  .od-tasks {
-    flex: 1;
+  .od-schedule-panel {
+    flex: none;
   }
 }
 
 @media (min-width: 801px) and (min-height: 780px) {
-  .od-hero {
-    min-height: clamp(160px, 23dvh, 270px);
-    align-content: center;
+  .app-shell .main-content:has(.owner-dashboard) {
+    padding: 16px 20px;
+  }
+  .od-filter {
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .od-filter select,
+  .od-filter input,
+  .od-branch-name {
+    width: clamp(170px, 17vw, 265px);
+    height: 44px;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 15px;
+  }
+  .od-primary,
+  .od-reset {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 15px;
+  }
+  .od-columns,
+  .od-left,
+  .od-right {
+    gap: 14px;
+  }
+  .od-hero,
+  .od-tasks,
+  .od-payroll,
+  .od-schedule-panel {
+    padding: 18px;
+  }
+  .od-payroll:has(.od-payroll-open) {
+    padding-inline-end: 46px;
+  }
+  .od-hero h2,
+  .od-tasks h2,
+  .od-schedule-heading h2 {
+    font-size: 19px;
+  }
+  .od-total {
+    font-size: 44px;
+  }
+  .od-hero p,
+  .od-metric span,
+  .od-payroll span,
+  .od-schedule-panel > p {
+    font-size: 15px;
   }
   .od-metric {
-    min-height: clamp(56px, 7.4dvh, 90px);
+    padding: 10px 12px;
+    gap: 4px;
   }
-  .od-payroll {
-    min-height: clamp(94px, 13dvh, 148px);
-    align-content: center;
+  .od-metric strong,
+  .od-payroll strong {
+    font-size: 27px;
   }
-  .od-schedule-panel:has(.od-empty-art) {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+  .od-tasks a {
     align-items: center;
+    min-height: 36px;
   }
   .od-schedule-panel .od-empty-art {
-    width: min(78%, clamp(230px, 35dvh, 390px));
+    width: min(78%, 300px);
+  }
+  .od-shift-row {
+    padding: 8px 6px;
   }
 }
