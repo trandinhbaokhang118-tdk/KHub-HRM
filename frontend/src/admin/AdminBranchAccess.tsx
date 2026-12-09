@@ -46,10 +46,8 @@ export function AdminBranchAccess({
 }) {
   const client = useQueryClient();
   const [rolePage, setRolePage] = useState(1),
-    [grantPage, setGrantPage] = useState(1),
     [candidatePage, setCandidatePage] = useState(1);
   const [roleSize, setRoleSize] = useState(30);
-  const [grantSize, setGrantSize] = useState(30);
   const [candidateSize, setCandidateSize] = useState(30);
   const [editing, setEditing] = useState<Role | null | undefined>();
   const [permissions, setPermissions] = useState<string[]>([]);
@@ -66,12 +64,22 @@ export function AdminBranchAccess({
       ),
   });
   const grants = useQuery({
-    queryKey: ["admin-access", bid, "grants", grantPage, grantSize],
-    placeholderData: keepPreviousData,
-    queryFn: () =>
-      api<Result<Grant>>(
-        `/admin/branches/${bid}/access?kind=grants&page=${grantPage}&page_size=${grantSize}`,
-      ),
+    queryKey: ["admin-access", bid, "grants"],
+    queryFn: async () => {
+      const pageSize = 100;
+      const getPage = (page: number) =>
+        api<Result<Grant>>(
+          `/admin/branches/${bid}/access?kind=grants&page=${page}&page_size=${pageSize}`,
+        );
+      const first = await getPage(1);
+      const items = new Map(first.items.map((grant) => [grant.id, grant]));
+      for (let page = 2; (page - 1) * pageSize < first.total; page += 1) {
+        const next = await getPage(page);
+        for (const grant of next.items) items.set(grant.id, grant);
+        if (page * pageSize >= next.total) break;
+      }
+      return { ...first, items: [...items.values()] };
+    },
   });
   const candidates = useQuery({
     queryKey: ["admin-access", bid, "candidates", candidatePage, candidateSize],
@@ -458,16 +466,6 @@ export function AdminBranchAccess({
         </table>
       </div>
       {!grants.data?.items.length && <p>Chưa có quyền được cấp.</p>}
-      {(grants.data?.total ?? 0) > grantSize && (
-        <AdminPagination
-          page={grantPage}
-          pageSize={grantSize}
-          onPageSize={setGrantSize}
-          total={grants.data?.total || 0}
-          onPage={setGrantPage}
-          label="phân công quyền"
-        />
-      )}
       {decision && (
         <section className="aca-access-editor">
           <h3>
