@@ -112,12 +112,15 @@
   font-size: 12px;
 }
 .account-menu-language .account-language-choice {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+  margin-inline-start: auto;
+  width: auto;
+  min-height: 32px;
   border: 1px solid #e8edf2;
   border-radius: 5px;
   padding: 2px 6px;
+  color: inherit;
+  font-size: 14px;
+  cursor: pointer;
 }
 .employee-account-panel > button:last-of-type > svg {
   color: #d12b33;
@@ -146,9 +149,4 @@
 .employee-account .employee-account-panel > button:hover {
   background: #fff0f0;
   color: #a62128;
-}
-.account-menu-language span {
-  margin-left: auto;
-  font-size: 12px;
-  color: #64748b;
 }

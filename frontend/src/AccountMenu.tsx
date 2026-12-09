@@ -12,12 +12,12 @@ import {
   Building2,
   Cookie,
   Download,
-  ChevronDown,
 } from "lucide-react";
 import { api } from "./api";
 import { Avatar, Button, ErrorBox, Modal } from "./components";
 import { installApp, canInstall } from "./pwa";
 import { useWorkspace } from "./workspace";
+import { languageOptions, useLocale, type Locale } from "./locale";
 import "./account-menu.css";
 export function LogoutControl({
   onLogout,
@@ -93,6 +93,7 @@ export function EmployeeAccountMenu({
 }) {
   const [open, setOpen] = useState(false);
   const { me } = useWorkspace();
+  const { locale, setLocale } = useLocale();
   const [details, setDetails] = useState<"cookies" | "download" | null>(null);
   const region = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -142,15 +143,20 @@ export function EmployeeAccountMenu({
           <NavLink to="/account/security" onClick={() => setOpen(false)}>
             <ShieldCheck size={18} /> Bảo mật tài khoản
           </NavLink>
-          <div className="account-menu-language">
-            <Globe size={18} /> Ngôn ngữ{" "}
-            <span
+          <label className="account-menu-language">
+            <Globe size={18} aria-hidden="true" /> Ngôn ngữ
+            <select
               className="account-language-choice"
-              title="Hiện hỗ trợ Tiếng Việt"
+              value={locale}
+              onChange={(event) => setLocale(event.target.value as Locale)}
             >
-              🇻🇳 <ChevronDown size={14} />
-            </span>
-          </div>
+              {languageOptions.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             className="account-unavailable"
             disabled
