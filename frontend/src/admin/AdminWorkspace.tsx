@@ -98,7 +98,7 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
           <AdminCapabilities />
         </>
       }
-      usersContent={<AdminAccounts />}
+      usersContent={<AdminAccounts branches={branches.data || []} />}
       expiringContractsCard={<AdminAttention />}
       overviewContent={<AdminAccountOverview />}
       revenueSummary={<AdminAnalytics />}

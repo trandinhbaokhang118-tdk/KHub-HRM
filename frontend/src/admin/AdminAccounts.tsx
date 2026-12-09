@@ -24,9 +24,14 @@ type Account = {
   version: number;
   branch_name: string | null;
 };
-export function AdminAccounts() {
+export function AdminAccounts({
+  branches,
+}: {
+  branches: { id: string; name: string }[];
+}) {
   const client = useQueryClient();
-  const [role, setRole] = useState("");
+  const [role, setRole] = useState("owner");
+  const [branchId, setBranchId] = useState("");
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -38,10 +43,19 @@ export function AdminAccounts() {
   const [accountForm, setAccountForm] = useState<Account | null | undefined>();
   const [removing, setRemoving] = useState(false);
   const query = useQuery({
-    queryKey: ["admin-accounts", role, status, search, page, pageSize],
+    queryKey: [
+      "admin-accounts",
+      role,
+      branchId,
+      status,
+      search,
+      page,
+      pageSize,
+    ],
+    enabled: role !== "employee" || branchId !== "" || search.trim() !== "",
     queryFn: () =>
       api<{ items: Account[]; total: number; page_size: number }>(
-        `/admin/accounts?${new URLSearchParams({ page: String(page), page_size: String(pageSize), status, search, ...(role ? { role } : {}) })}`,
+        `/admin/accounts?${new URLSearchParams({ page: String(page), page_size: String(pageSize), status, search, role, ...(role === "employee" && branchId ? { branch_id: branchId } : {}) })}`,
       ),
   });
   return (
@@ -55,9 +69,9 @@ export function AdminAccounts() {
           Thêm tài khoản nhân viên
         </button>
       </div>
-      <div className="ac-toolbar">
+      <div className="ac-toolbar aca-directory-toolbar">
         <label className="aca-search-field">
-          Tìm tên
+          {role === "owner" ? "Tìm tên chủ cơ sở" : "Tìm tên nhân viên"}
           <input
             aria-label="Tìm tài khoản"
             value={search}
@@ -69,7 +83,7 @@ export function AdminAccounts() {
           />
         </label>
         <label>
-          Vai trò
+          Danh sách
           <select
             aria-label="Lọc vai trò tài khoản"
             value={role}
@@ -78,11 +92,29 @@ export function AdminAccounts() {
               setPage(1);
             }}
           >
-            <option value="">Tất cả</option>
             <option value="owner">Chủ cơ sở</option>
             <option value="employee">Nhân viên</option>
           </select>
         </label>
+        {role === "employee" && (
+          <label>
+            Phạm vi tìm nhân viên
+            <select
+              value={branchId}
+              onChange={(event) => {
+                setBranchId(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Tất cả cơ sở</option>
+              {branches.map((branch) => (
+                <option key={branch.id} value={branch.id}>
+                  {branch.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           Trạng thái
           <select
@@ -104,14 +136,19 @@ export function AdminAccounts() {
           {notice}
         </p>
       )}
-      {query.isLoading ? (
+      {role === "employee" && !branchId && !search.trim() ? (
+        <p className="aca-directory-hint muted">
+          Nhập tên để tìm toàn hệ thống hoặc chọn một cơ sở để xem danh sách
+          nhân viên.
+        </p>
+      ) : query.isLoading ? (
         <Loading />
       ) : query.error ? (
         <ErrorBox error={query.error} retry={() => void query.refetch()} />
       ) : (
         <>
           <div className="ac-table-scroll">
-            <table className="ac-table">
+            <table className="ac-table aca-directory-table">
               <thead>
                 <tr>
                   <th>Tài khoản</th>
@@ -389,7 +426,7 @@ function BranchEmployees({ branch }: { branch: OwnedBranch }) {
   });
   return (
     <>
-      <div className="ac-toolbar">
+      <div className="ac-toolbar aca-directory-toolbar">
         <Field label="Tìm nhân viên">
           <input
             maxLength={120}
@@ -429,7 +466,7 @@ function BranchEmployees({ branch }: { branch: OwnedBranch }) {
         <ErrorBox error={query.error} retry={() => void query.refetch()} />
       ) : query.data?.items.length ? (
         <div className="ac-table-scroll">
-          <table className="ac-table">
+          <table className="ac-table aca-directory-table">
             <thead>
               <tr>
                 <th>Nhân viên</th>
