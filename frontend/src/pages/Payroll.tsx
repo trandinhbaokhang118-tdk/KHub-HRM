@@ -56,6 +56,8 @@ type Payslip = {
     days: {
       day: string;
       seconds: number;
+      sources?: string[];
+      overtime_segments?: { seconds: number }[];
       hourly_vnd: number | null;
       monthly_vnd?: number;
       factor_policy?: { version: number; config: { multiplier: string } };
@@ -399,7 +401,16 @@ export function PayrollPage({
                         "Thao tác",
                       ]
                   ).map((h) => (
-                    <th key={h}>{h}</th>
+                    <th
+                      key={h}
+                      title={
+                        h === "Số ca"
+                          ? "Số lượt công đã duyệt dùng để tính lương, gồm công bổ sung."
+                          : undefined
+                      }
+                    >
+                      {h}
+                    </th>
                   ))}
                 </tr>
               </thead>
@@ -414,115 +425,136 @@ export function PayrollPage({
                     </td>
                   </tr>
                 ) : (
-                  list.data.items.map((item, index) => (
-                    <tr key={item.id}>
-                      <td>{(page - 1) * 30 + index + 1}</td>
-                      <td>
-                        <strong>{item.name}</strong>
-                      </td>
-                      {!outstanding && (
-                        <>
-                          <td>{item.department_name || "—"}</td>
-                          <td>{item.level_name || "—"}</td>
-                          <td>
-                            {(
-                              {
-                                probation: "Thử việc",
-                                permanent: "Chính thức",
-                                part_time: "Bán thời gian",
-                              } as Record<string, string>
-                            )[item.employment_status || ""] || "Chưa xác định"}
-                          </td>
-                          <td>
-                            {money(
-                              item.snapshot.base_vnd ??
-                                item.snapshot.days.reduce(
-                                  (sum, d) => sum + d.amount_vnd,
-                                  0,
-                                ),
-                            )}
-                          </td>
-                          <td>—</td>
-                          <td>{hours(item.snapshot.seconds / 60)}</td>
-                          <td>—</td>
-                          <td>—</td>
-                          <td>{money(item.snapshot.credits_vnd ?? 0)}</td>
-                          <td>
-                            {money(
-                              (item.snapshot.deductions_vnd ?? 0) +
-                                (item.snapshot.statutory_vnd ?? 0),
-                            )}
-                          </td>
-                        </>
-                      )}
-                      <td>
-                        <strong>{money(item.total_vnd)}</strong>
-                      </td>
-                      <td>{money(item.paid_vnd)}</td>
-                      <td>{money(item.remaining_vnd)}</td>
-                      {!outstanding && (
+                  list.data.items.map((item, index) => {
+                    const { days, seconds } = item.snapshot;
+                    const workCount = days.every((day) =>
+                      Array.isArray(day.sources),
+                    )
+                      ? new Set(days.flatMap((day) => day.sources ?? [])).size
+                      : null;
+                    const overtimeSeconds = days.reduce(
+                      (total, day) =>
+                        total +
+                        (day.overtime_segments ?? []).reduce(
+                          (sum, segment) => sum + segment.seconds,
+                          0,
+                        ),
+                      0,
+                    );
+                    return (
+                      <tr key={item.id}>
+                        <td>{(page - 1) * 30 + index + 1}</td>
                         <td>
-                          <Badge
-                            tone={
-                              item.status === "approved" ? "green" : "amber"
-                            }
-                          >
-                            {item.status === "approved"
-                              ? "Đã chốt"
-                              : "Bản nháp"}
-                          </Badge>
-                          {item.delivery_status && (
-                            <small className="payroll-delivery-status">
-                              {
-                                {
-                                  sent: "Đã gửi phiếu",
-                                  confirmed: "Nhân viên đã xác nhận",
-                                  cancelled: "Đã hủy gửi",
-                                }[item.delivery_status]
-                              }
-                            </small>
-                          )}
+                          <strong>{item.name}</strong>
                         </td>
-                      )}
-                      <td>
-                        <div className="payroll-row-actions">
-                          <Button
-                            variant="secondary"
-                            onClick={() => setDetail(item)}
-                          >
-                            Chi tiết và chứng từ
-                          </Button>
-                          {me.role === "owner" &&
-                            (item.status === "draft" ? (
-                              <>
-                                <Button
-                                  variant="secondary"
-                                  onClick={() => {
-                                    if (access.data?.enabled)
-                                      setRegenerating(item);
-                                    else setUpgrade(true);
-                                  }}
-                                >
-                                  Tính lại bản nháp
-                                </Button>
-                                <Button onClick={() => setApproving(item)}>
-                                  Kiểm tra và chốt kỳ
-                                </Button>
-                              </>
-                            ) : (
-                              <Button
-                                disabled={item.remaining_vnd === 0}
-                                onClick={() =>
-                                  setPayment({ item, key: crypto.randomUUID() })
+                        {!outstanding && (
+                          <>
+                            <td>{item.department_name || "—"}</td>
+                            <td>{item.level_name || "—"}</td>
+                            <td>
+                              {(
+                                {
+                                  probation: "Thử việc",
+                                  permanent: "Chính thức",
+                                  part_time: "Bán thời gian",
+                                } as Record<string, string>
+                              )[item.employment_status || ""] ||
+                                "Chưa xác định"}
+                            </td>
+                            <td>
+                              {money(
+                                item.snapshot.base_vnd ??
+                                  item.snapshot.days.reduce(
+                                    (sum, d) => sum + d.amount_vnd,
+                                    0,
+                                  ),
+                              )}
+                            </td>
+                            <td>{workCount ?? "—"}</td>
+                            <td>{hours(seconds / 60)}</td>
+                            <td>{hours((seconds - overtimeSeconds) / 60)}</td>
+                            <td>{hours(overtimeSeconds / 60)}</td>
+                            <td>{money(item.snapshot.credits_vnd ?? 0)}</td>
+                            <td>
+                              {money(
+                                (item.snapshot.deductions_vnd ?? 0) +
+                                  (item.snapshot.statutory_vnd ?? 0),
+                              )}
+                            </td>
+                          </>
+                        )}
+                        <td>
+                          <strong>{money(item.total_vnd)}</strong>
+                        </td>
+                        <td>{money(item.paid_vnd)}</td>
+                        <td>{money(item.remaining_vnd)}</td>
+                        {!outstanding && (
+                          <td>
+                            <Badge
+                              tone={
+                                item.status === "approved" ? "green" : "amber"
+                              }
+                            >
+                              {item.status === "approved"
+                                ? "Đã chốt"
+                                : "Bản nháp"}
+                            </Badge>
+                            {item.delivery_status && (
+                              <small className="payroll-delivery-status">
+                                {
+                                  {
+                                    sent: "Đã gửi phiếu",
+                                    confirmed: "Nhân viên đã xác nhận",
+                                    cancelled: "Đã hủy gửi",
+                                  }[item.delivery_status]
                                 }
-                              >
-                                Ghi nhận đã trả
-                              </Button>
-                            ))}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
+                              </small>
+                            )}
+                          </td>
+                        )}
+                        <td>
+                          <div className="payroll-row-actions">
+                            <Button
+                              variant="secondary"
+                              onClick={() => setDetail(item)}
+                            >
+                              Chi tiết và chứng từ
+                            </Button>
+                            {me.role === "owner" &&
+                              (item.status === "draft" ? (
+                                <>
+                                  <Button
+                                    variant="secondary"
+                                    onClick={() => {
+                                      if (access.data?.enabled)
+                                        setRegenerating(item);
+                                      else setUpgrade(true);
+                                    }}
+                                  >
+                                    Tính lại bản nháp
+                                  </Button>
+                                  <Button onClick={() => setApproving(item)}>
+                                    Kiểm tra và chốt kỳ
+                                  </Button>
+                                </>
+                              ) : (
+                                <Button
+                                  disabled={item.remaining_vnd === 0}
+                                  onClick={() =>
+                                    setPayment({
+                                      item,
+                                      key: crypto.randomUUID(),
+                                    })
+                                  }
+                                >
+                                  Ghi nhận đã trả
+                                </Button>
+                              ))}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
