@@ -201,6 +201,7 @@ def edit_branch(
 def access(
     bid: str,
     page: int = Query(1, ge=1),
+    page_size: int = Query(30, ge=1, le=100),
     kind: str = Query("roles", pattern="^(roles|grants|candidates)$"),
     user=Depends(platform_admin),
     db=Depends(get_db),
@@ -233,8 +234,11 @@ def access(
         total = db.scalar(select(func.count()).select_from(stmt.subquery()))
         rows = db.execute(
             stmt.order_by(m.Employee.name, m.Employee.id)
-            .offset((page - 1) * 30)
-            .limit(30)
+            .offset(
+                (min(page, max(1, (total + page_size - 1) // page_size)) - 1)
+                * page_size
+            )
+            .limit(page_size)
         )
         return {
             "items": [
@@ -266,7 +270,13 @@ def access(
     }[kind]
     stmt = select(model).where(model.branch_id == bid)
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
-    rows = db.scalars(stmt.order_by(model.id).offset((page - 1) * 30).limit(30)).all()
+    rows = db.scalars(
+        stmt.order_by(model.id)
+        .offset(
+            (min(page, max(1, (total + page_size - 1) // page_size)) - 1) * page_size
+        )
+        .limit(page_size)
+    ).all()
     return {
         "items": [role_dict(r) if kind == "roles" else grant_dict(db, r) for r in rows],
         "total": total,

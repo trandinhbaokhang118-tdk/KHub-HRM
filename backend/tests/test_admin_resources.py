@@ -108,6 +108,13 @@ def test_branch_crud_permissions_versions_and_live_revocation(fixture):
     candidates = client.get(path + "/access?kind=candidates")
     assert candidates.status_code == 200, candidates.text
     by_code = {item["code"]: item for item in candidates.json()["items"]}
+    first = client.get(path + "/access?kind=candidates&page_size=1").json()
+    second = client.get(path + "/access?kind=candidates&page_size=1&page=2").json()
+    assert first["total"] == second["total"] == candidates.json()["total"]
+    assert len(first["items"]) == len(second["items"]) == 1
+    assert first["items"][0]["id"] != second["items"][0]["id"]
+    last = client.get(path + "/access?kind=candidates&page_size=1&page=999").json()
+    assert last["items"] == candidates.json()["items"][-1:]
     assert by_code["NO-ACCOUNT"]["eligibility"] == "no_account"
     assert any(
         item["id"] == uid and item["eligibility"] == "eligible"

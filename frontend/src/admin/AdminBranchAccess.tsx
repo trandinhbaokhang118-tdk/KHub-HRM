@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api } from "../api";
 import { Button, ErrorBox, Field, Form, Loading } from "../components";
 import { AdminPagination } from "./AdminPagination";
@@ -44,6 +48,9 @@ export function AdminBranchAccess({
   const [rolePage, setRolePage] = useState(1),
     [grantPage, setGrantPage] = useState(1),
     [candidatePage, setCandidatePage] = useState(1);
+  const [roleSize, setRoleSize] = useState(30);
+  const [grantSize, setGrantSize] = useState(30);
+  const [candidateSize, setCandidateSize] = useState(30);
   const [editing, setEditing] = useState<Role | null | undefined>();
   const [permissions, setPermissions] = useState<string[]>([]);
   const [person, setPerson] = useState<Candidate | null>(null),
@@ -51,24 +58,27 @@ export function AdminBranchAccess({
   const [decision, setDecision] = useState<Grant | null>(null);
   const [notice, setNotice] = useState("");
   const roles = useQuery({
-    queryKey: ["admin-access", bid, "roles", rolePage],
+    queryKey: ["admin-access", bid, "roles", rolePage, roleSize],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       api<Result<Role>>(
-        `/admin/branches/${bid}/access?kind=roles&page=${rolePage}`,
+        `/admin/branches/${bid}/access?kind=roles&page=${rolePage}&page_size=${roleSize}`,
       ),
   });
   const grants = useQuery({
-    queryKey: ["admin-access", bid, "grants", grantPage],
+    queryKey: ["admin-access", bid, "grants", grantPage, grantSize],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       api<Result<Grant>>(
-        `/admin/branches/${bid}/access?kind=grants&page=${grantPage}`,
+        `/admin/branches/${bid}/access?kind=grants&page=${grantPage}&page_size=${grantSize}`,
       ),
   });
   const candidates = useQuery({
-    queryKey: ["admin-access", bid, "candidates", candidatePage],
+    queryKey: ["admin-access", bid, "candidates", candidatePage, candidateSize],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       api<Result<Candidate>>(
-        `/admin/branches/${bid}/access?kind=candidates&page=${candidatePage}`,
+        `/admin/branches/${bid}/access?kind=candidates&page=${candidatePage}&page_size=${candidateSize}`,
       ),
   });
   async function refresh(message: string) {
@@ -188,7 +198,8 @@ export function AdminBranchAccess({
       )}
       <AdminPagination
         page={rolePage}
-        pageSize={30}
+        pageSize={roleSize}
+        onPageSize={setRoleSize}
         total={roles.data?.total || 0}
         onPage={setRolePage}
         label="vai trò"
@@ -348,10 +359,11 @@ export function AdminBranchAccess({
           ) : candidateItems.some((p) => p.eligibility === "no_account") ? (
             <p>Liên kết tài khoản với hồ sơ nhân viên để có thể cấp quyền.</p>
           ) : null}
-          {(candidates.data?.total ?? 0) > 30 && (
+          {(candidates.data?.total ?? 0) > 0 && (
             <AdminPagination
               page={candidatePage}
-              pageSize={30}
+              pageSize={candidateSize}
+              onPageSize={setCandidateSize}
               total={candidates.data?.total || 0}
               onPage={setCandidatePage}
               label="nhân viên ứng viên"
@@ -448,7 +460,8 @@ export function AdminBranchAccess({
       {!grants.data?.items.length && <p>Chưa có quyền được cấp.</p>}
       <AdminPagination
         page={grantPage}
-        pageSize={30}
+        pageSize={grantSize}
+        onPageSize={setGrantSize}
         total={grants.data?.total || 0}
         onPage={setGrantPage}
         label="phân công quyền"
