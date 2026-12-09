@@ -196,14 +196,16 @@ export function AdminBranchAccess({
           viên.
         </p>
       )}
-      <AdminPagination
-        page={rolePage}
-        pageSize={roleSize}
-        onPageSize={setRoleSize}
-        total={roles.data?.total || 0}
-        onPage={setRolePage}
-        label="vai trò"
-      />
+      {(roles.data?.total ?? 0) > roleSize && (
+        <AdminPagination
+          page={rolePage}
+          pageSize={roleSize}
+          onPageSize={setRoleSize}
+          total={roles.data?.total || 0}
+          onPage={setRolePage}
+          label="vai trò"
+        />
+      )}
       {editing !== undefined && (
         <section className="aca-access-editor">
           <h3>{editing ? "Cập nhật vai trò" : "Tạo vai trò"}</h3>
@@ -359,7 +361,7 @@ export function AdminBranchAccess({
           ) : candidateItems.some((p) => p.eligibility === "no_account") ? (
             <p>Liên kết tài khoản với hồ sơ nhân viên để có thể cấp quyền.</p>
           ) : null}
-          {(candidates.data?.total ?? 0) > 0 && (
+          {(candidates.data?.total ?? 0) > candidateSize && (
             <AdminPagination
               page={candidatePage}
               pageSize={candidateSize}
@@ -394,9 +396,7 @@ export function AdminBranchAccess({
                 ))}
             </select>
           </Field>
-          <p>
-            Danh sách vai trò theo trang bên trên. Quyền này áp dụng toàn cơ sở.
-          </p>
+          <p>Quyền này áp dụng toàn cơ sở.</p>
           <label className="checkbox">
             <input type="checkbox" name="replace_legacy" />
             Thay thế quyền quản lý toàn cơ sở cũ nếu có
@@ -458,14 +458,16 @@ export function AdminBranchAccess({
         </table>
       </div>
       {!grants.data?.items.length && <p>Chưa có quyền được cấp.</p>}
-      <AdminPagination
-        page={grantPage}
-        pageSize={grantSize}
-        onPageSize={setGrantSize}
-        total={grants.data?.total || 0}
-        onPage={setGrantPage}
-        label="phân công quyền"
-      />
+      {(grants.data?.total ?? 0) > grantSize && (
+        <AdminPagination
+          page={grantPage}
+          pageSize={grantSize}
+          onPageSize={setGrantSize}
+          total={grants.data?.total || 0}
+          onPage={setGrantPage}
+          label="phân công quyền"
+        />
+      )}
       {decision && (
         <section className="aca-access-editor">
           <h3>
