@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
 from sqlalchemy import select, func, update
+from sqlalchemy.orm import aliased
 
 from . import models as m, services as svc
 from .admin_operations import platform_admin, account_metadata
@@ -207,39 +208,67 @@ def access(
     branch = db.get(m.Branch, bid)
     if not branch:
         raise HTTPException(404, "Không tìm thấy cơ sở.")
+    if kind == "candidates":
+        ownership = db.get(m.BranchOwnership, bid)
+        if not branch.organization_id or not ownership:
+            return {"items": [], "total": 0, "catalog": []}
+        home = aliased(m.Branch)
+        home_owner = aliased(m.BranchOwnership)
+        stmt = (
+            select(m.Employee, m.User, home, home_owner)
+            .select_from(m.Employee)
+            .join(m.Branch, m.Branch.id == m.Employee.branch_id)
+            .join(m.BranchOwnership, m.BranchOwnership.branch_id == m.Branch.id)
+            .outerjoin(m.User, m.User.id == m.Employee.user_id)
+            .outerjoin(home, home.id == m.User.branch_id)
+            .outerjoin(home_owner, home_owner.branch_id == home.id)
+            .where(
+                m.Branch.organization_id == branch.organization_id,
+                m.BranchOwnership.user_id == ownership.user_id,
+                m.Branch.active.is_(True),
+                m.Employee.active.is_(True),
+                (m.User.id.is_(None) | (m.User.role == "employee")),
+            )
+        )
+        total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+        rows = db.execute(
+            stmt.order_by(m.Employee.name, m.Employee.id)
+            .offset((page - 1) * 30)
+            .limit(30)
+        )
+        return {
+            "items": [
+                {
+                    "id": account.id if account else employee.id,
+                    "name": employee.name,
+                    "code": employee.code,
+                    "eligibility": (
+                        "no_account"
+                        if not account
+                        else "eligible"
+                        if account.active
+                        and home_branch
+                        and home_branch.active
+                        and home_branch.organization_id == branch.organization_id
+                        and owner_record
+                        and owner_record.user_id == ownership.user_id
+                        else "unavailable"
+                    ),
+                }
+                for employee, account, home_branch, owner_record in rows
+            ],
+            "total": total,
+            "catalog": [],
+        }
     model = {
         "roles": m.BranchAccessRole,
         "grants": m.BranchAccessGrant,
-        "candidates": m.User,
     }[kind]
-    stmt = select(model)
-    if kind == "candidates":
-        if not branch.organization_id:
-            return {"items": [], "total": 0, "catalog": []}
-        stmt = (
-            stmt.join(m.Branch, m.Branch.id == m.User.branch_id)
-            .join(m.Employee, m.Employee.user_id == m.User.id)
-            .where(
-                m.Branch.organization_id == branch.organization_id,
-                m.User.role == "employee",
-                m.User.active.is_(True),
-                m.Employee.active.is_(True),
-                m.Branch.active.is_(True),
-            )
-        )
-    else:
-        stmt = stmt.where(model.branch_id == bid)
+    stmt = select(model).where(model.branch_id == bid)
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     rows = db.scalars(stmt.order_by(model.id).offset((page - 1) * 30).limit(30)).all()
     return {
-        "items": [
-            role_dict(r)
-            if kind == "roles"
-            else grant_dict(db, r)
-            if kind == "grants"
-            else {"id": r.id, "name": r.name}
-            for r in rows
-        ],
+        "items": [role_dict(r) if kind == "roles" else grant_dict(db, r) for r in rows],
         "total": total,
         "catalog": [
             {"code": k, "label": v[1], "group": v[0]} for k, v in PERMISSIONS.items()

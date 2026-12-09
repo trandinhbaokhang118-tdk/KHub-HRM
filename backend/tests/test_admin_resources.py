@@ -103,6 +103,16 @@ def test_branch_crud_permissions_versions_and_live_revocation(fixture):
     role = response.json()
     assert set(role["permissions"]) == {"employees.read", "employees.write"}
     uid = fixture["users"][1]
+    with SessionLocal.begin() as db:
+        db.add(m.Employee(branch_id=bid, code="NO-ACCOUNT", name="Profile only"))
+    candidates = client.get(path + "/access?kind=candidates")
+    assert candidates.status_code == 200, candidates.text
+    by_code = {item["code"]: item for item in candidates.json()["items"]}
+    assert by_code["NO-ACCOUNT"]["eligibility"] == "no_account"
+    assert any(
+        item["id"] == uid and item["eligibility"] == "eligible"
+        for item in by_code.values()
+    )
     grant = {
         "user_id": uid,
         "role_id": role["id"],
@@ -117,6 +127,9 @@ def test_branch_crud_permissions_versions_and_live_revocation(fixture):
     assert client.put(path + "/grants", json=grant).status_code == 409
     grants = client.get(path + "/access?kind=grants").json()["items"]
     assert len(grants) == 1 and grants[0]["effective"]
+    assert grants[0]["employee_code"] == next(
+        item["code"] for item in by_code.values() if item["id"] == uid
+    )
     assert (
         client.put(
             path + "/grants", json={**grant, "active": False, "version": 1}

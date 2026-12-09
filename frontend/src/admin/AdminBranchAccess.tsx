@@ -16,6 +16,7 @@ type Grant = {
   id: string;
   user_id: string;
   name: string;
+  employee_code?: string | null;
   role_id: string;
   role_name: string;
   active: boolean;
@@ -23,7 +24,12 @@ type Grant = {
   department_id: string | null;
   version: number;
 };
-type Candidate = { id: string; name: string };
+type Candidate = {
+  id: string;
+  name: string;
+  code?: string;
+  eligibility?: "eligible" | "no_account" | "unavailable";
+};
 type Catalog = { code: string; label: string; group: string };
 type Result<T> = { items: T[]; total: number; catalog: Catalog[] };
 
@@ -73,6 +79,7 @@ export function AdminBranchAccess({
     await client.invalidateQueries({ queryKey: ["admin-accounts"] });
   }
   const error = roles.error || grants.error || candidates.error;
+  const candidateItems = candidates.data?.items ?? [];
   if (error)
     return (
       <ErrorBox
@@ -293,8 +300,11 @@ export function AdminBranchAccess({
               required
               onChange={(e) =>
                 setPerson(
-                  candidates.data?.items.find((p) => p.id === e.target.value) ||
-                    null,
+                  candidateItems.find(
+                    (p) =>
+                      p.id === e.target.value &&
+                      (!p.eligibility || p.eligibility === "eligible"),
+                  ) || null,
                 )
               }
             >
@@ -303,20 +313,50 @@ export function AdminBranchAccess({
                 !candidates.data?.items.some((p) => p.id === person.id) && (
                   <option value={person.id}>{person.name}</option>
                 )}
-              {candidates.data?.items.map((p) => (
-                <option key={p.id} value={p.id}>
+              {candidateItems.map((p) => (
+                <option
+                  key={p.id}
+                  value={p.id}
+                  disabled={
+                    p.eligibility !== undefined && p.eligibility !== "eligible"
+                  }
+                >
                   {p.name}
+                  {p.code ? ` · ${p.code}` : ""}
+                  {p.eligibility === "no_account"
+                    ? " · Chưa có tài khoản"
+                    : p.eligibility === "unavailable"
+                      ? " · Không đủ điều kiện"
+                      : ""}
                 </option>
               ))}
             </select>
           </Field>
-          <AdminPagination
-            page={candidatePage}
-            pageSize={30}
-            total={candidates.data?.total || 0}
-            onPage={setCandidatePage}
-            label="nhân viên ứng viên"
-          />
+          {person && (
+            <p>
+              Người nhận quyền:{" "}
+              <strong>
+                {person.name}
+                {person.code ? ` · ${person.code}` : ""}
+              </strong>
+            </p>
+          )}
+          {!candidateItems.length ? (
+            <p>
+              Chưa có hồ sơ nhân viên đang hoạt động trong phạm vi cơ sở này.
+            </p>
+          ) : candidateItems.some((p) => p.eligibility === "no_account") ? (
+            <p>Liên kết tài khoản với hồ sơ nhân viên để có thể cấp quyền.</p>
+          ) : null}
+          {(candidates.data?.total ?? 0) > 30 && (
+            <AdminPagination
+              page={candidatePage}
+              pageSize={30}
+              total={candidates.data?.total || 0}
+              onPage={setCandidatePage}
+              label="nhân viên ứng viên"
+            />
+          )}
           <Field label="Vai trò sẽ cấp">
             <select
               value={selectedRole?.id || ""}
@@ -368,7 +408,10 @@ export function AdminBranchAccess({
           <tbody>
             {grants.data?.items.map((g) => (
               <tr key={g.id}>
-                <td>{g.name}</td>
+                <td>
+                  {g.name}
+                  {g.employee_code ? ` · ${g.employee_code}` : ""}
+                </td>
                 <td>
                   {g.role_name}
                   {g.department_id && " · Theo bộ phận"}

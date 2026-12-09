@@ -58,6 +58,7 @@ def role_dict(row):
 
 def grant_dict(db, row):
     role, account = db.get(m.BranchAccessRole, row.role_id), db.get(m.User, row.user_id)
+    employee = db.scalar(select(m.Employee).where(m.Employee.user_id == row.user_id))
     dept = db.get(m.Department, row.department_id) if row.department_id else None
     access, legacy = resolve_access(db, account, row.branch_id)
     return {
@@ -74,7 +75,8 @@ def grant_dict(db, row):
             )
         },
         "role_name": role.name,
-        "name": account.name,
+        "name": employee.name if employee else account.name,
+        "employee_code": employee.code if employee else None,
         "department_name": dept.name if dept else None,
         "effective": bool(
             row.active
