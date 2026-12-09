@@ -253,7 +253,7 @@
 .aca-access .aca-pagination {
   padding: 8px 0;
 }
-.ac-root .aca-access .admin-shared-pagination.list-pagination {
+.aca-access .admin-shared-pagination.admin-shared-pagination.list-pagination {
   position: static;
   z-index: auto;
 }
