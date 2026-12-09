@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { Button, ErrorBox, Field, Form, Loading } from "../components";
 import { AdminPagination } from "./AdminPagination";
+import { ShieldCheck } from "lucide-react";
 
 type Role = {
   id: string;
@@ -85,19 +86,34 @@ export function AdminBranchAccess({
     );
   if (roles.isLoading || grants.isLoading || candidates.isLoading)
     return <Loading />;
+  const groups = new Map<string, Catalog[]>();
+  for (const item of roles.data?.catalog ?? []) {
+    const group = groups.get(item.group) ?? [];
+    group.push(item);
+    groups.set(item.group, group);
+  }
   return (
     <div className="aca-access">
-      <p>
-        Quyền áp dụng cho cơ sở đang chọn. Không cấp quyền admin, chủ sở hữu,
-        lương, sinh trắc hoặc hợp đồng. Thay đổi quyền thu hồi phiên đăng nhập
-        của người nhận.
-      </p>
+      <header className="aca-access-intro">
+        <ShieldCheck size={22} aria-hidden="true" />
+        <div>
+          <h2>Phân quyền nghiệp vụ</h2>
+          <p>
+            Áp dụng tại cơ sở đang chọn. Người nhận cần đăng nhập lại sau khi
+            quyền thay đổi.
+          </p>
+        </div>
+      </header>
       {!active && (
         <p role="status">
           Cơ sở đã ngừng hoạt động; có thể thu hồi quyền, không cấp mới.
         </p>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && (
+        <p className="aca-access-notice" role="status">
+          {notice}
+        </p>
+      )}
       <div className="aca-section-heading">
         <h3>Vai trò nghiệp vụ</h3>
         <Button
@@ -133,7 +149,13 @@ export function AdminBranchAccess({
                     )
                     .join(" · ")}
                 </td>
-                <td>{r.active ? "Đang dùng" : "Đã thu hồi"}</td>
+                <td>
+                  <span
+                    className={`aca-status ${r.active ? "active" : "inactive"}`}
+                  >
+                    {r.active ? "Đang dùng" : "Đã thu hồi"}
+                  </span>
+                </td>
                 <td>
                   <Button
                     variant="secondary"
@@ -168,6 +190,7 @@ export function AdminBranchAccess({
         <section className="aca-access-editor">
           <h3>{editing ? "Cập nhật vai trò" : "Tạo vai trò"}</h3>
           <Form
+            key={editing?.id ?? "new"}
             label="Lưu vai trò và quyền"
             disabled={!permissions.length || !active}
             onSubmit={async (f) => {
@@ -196,25 +219,29 @@ export function AdminBranchAccess({
                 defaultValue={editing?.name}
               />
             </Field>
-            <fieldset>
-              <legend>Hành động được phép</legend>
-              {roles.data?.catalog.map((c) => (
-                <label key={c.code} className="checkbox">
-                  <input
-                    type="checkbox"
-                    checked={permissions.includes(c.code)}
-                    onChange={(e) =>
-                      setPermissions(
-                        e.target.checked
-                          ? [...permissions, c.code]
-                          : permissions.filter((p) => p !== c.code),
-                      )
-                    }
-                  />
-                  {c.group} · {c.label}
-                </label>
+            <div className="aca-permission-grid">
+              {[...groups].map(([group, items]) => (
+                <fieldset key={group}>
+                  <legend>{group}</legend>
+                  {items.map((c) => (
+                    <label key={c.code} className="checkbox">
+                      <input
+                        type="checkbox"
+                        checked={permissions.includes(c.code)}
+                        onChange={(e) =>
+                          setPermissions(
+                            e.target.checked
+                              ? [...permissions, c.code]
+                              : permissions.filter((p) => p !== c.code),
+                          )
+                        }
+                      />
+                      {c.label}
+                    </label>
+                  ))}
+                </fieldset>
               ))}
-            </fieldset>
+            </div>
             <p>
               Quyền đọc cần thiết được thêm tự động cho hành động ghi. Xóa vai
               trò bằng cách bỏ chọn “Đang sử dụng”; lịch sử phân quyền vẫn được
@@ -347,11 +374,15 @@ export function AdminBranchAccess({
                   {g.department_id && " · Theo bộ phận"}
                 </td>
                 <td>
-                  {g.effective
-                    ? "Có hiệu lực"
-                    : g.active
-                      ? "Chưa có hiệu lực"
-                      : "Đã thu hồi"}
+                  <span
+                    className={`aca-status ${g.effective ? "active" : "inactive"}`}
+                  >
+                    {g.effective
+                      ? "Có hiệu lực"
+                      : g.active
+                        ? "Chưa có hiệu lực"
+                        : "Đã thu hồi"}
+                  </span>
                 </td>
                 <td>
                   {g.department_id ? (
