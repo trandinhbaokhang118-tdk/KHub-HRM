@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import {
+  ArrowLeftFromLine,
   LogOut,
   UserRoundPlus,
   ShieldCheck,
@@ -65,7 +66,7 @@ export function LogoutControl({
           }
         }}
       >
-        {admin && <LogOut size={19} aria-hidden="true" />}
+        {admin && <ArrowLeftFromLine size={19} aria-hidden="true" />}
         {!admin &&
           (addAccount ? <UserRoundPlus size={19} /> : <LogOut size={19} />)}
         {!admin &&

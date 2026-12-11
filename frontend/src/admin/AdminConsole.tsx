@@ -539,12 +539,12 @@ export function AdminConsole({
         </nav>
         <div className="ac-sidebar-footer">
           <div className="ac-user">
+            {logout}
             <span className="ac-avatar">{initials(name)}</span>
             <div>
               <strong>{name}</strong>
               <small>Quản trị viên</small>
             </div>
-            {logout}
           </div>
         </div>
       </aside>
