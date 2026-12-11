@@ -136,7 +136,20 @@ def listing(
     if priority:
         stmt = stmt.where(m.StaffTask.priority == priority)
     if mine or not is_manager(user):
-        stmt = stmt.where(m.StaffTask.employee_id == own_employee(db, user).id)
+        if user.role == "owner" and db.get(m.Branch, user.branch_id).demo:
+            employee_id = db.scalar(
+                select(m.Employee.id).filter_by(
+                    branch_id=user.branch_id,
+                    user_id=user.id,
+                )
+            )
+            stmt = stmt.where(
+                m.StaffTask.employee_id == employee_id
+                if employee_id
+                else m.StaffTask.created_by == user.id
+            )
+        else:
+            stmt = stmt.where(m.StaffTask.employee_id == own_employee(db, user).id)
     if status:
         if status not in ("assigned", "submitted", "completed", "cancelled"):
             raise HTTPException(422, "Trạng thái không hợp lệ.")

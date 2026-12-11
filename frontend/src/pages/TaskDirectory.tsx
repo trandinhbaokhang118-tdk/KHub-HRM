@@ -129,7 +129,11 @@ export function TaskDirectory({
   return (
     <section className="task-directory">
       <h1 className="sr-only">
-        {mine ? "Công việc cá nhân" : "Danh sách công việc"}
+        {mine && me.role === "owner" && me.branch.demo && !me.employee_id
+          ? "Công việc tôi đã giao"
+          : mine
+            ? "Công việc cá nhân"
+            : "Danh sách công việc"}
       </h1>
       <div className="td-toolbar">
         <div className="td-views" role="group" aria-label="Chế độ công việc">

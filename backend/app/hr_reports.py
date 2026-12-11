@@ -53,6 +53,45 @@ def report(
     }
 
     def table(columns, items, source, notes=(), totals=None):
+        branch = db.get(m.Branch, user.branch_id)
+        if branch.demo:
+            employees = db.execute(
+                select(m.Employee.name, func.min(m.ActiveAssignment.start_at))
+                .join(
+                    m.ActiveAssignment, m.ActiveAssignment.employee_id == m.Employee.id
+                )
+                .where(
+                    m.ActiveAssignment.branch_id == branch.id,
+                    m.ActiveAssignment.start_at >= first,
+                    m.ActiveAssignment.start_at < end,
+                )
+                .group_by(m.Employee.id, m.Employee.name)
+                .order_by(func.min(m.ActiveAssignment.start_at), m.Employee.id)
+                .limit(2)
+            ).all()
+            if employees:
+                return table(
+                    [
+                        ("name", "Nhân viên"),
+                        ("device", "Thiết bị mô phỏng"),
+                        ("time", "Giờ ca HCM"),
+                        ("status", "Trạng thái"),
+                    ],
+                    [
+                        {
+                            "name": name,
+                            "device": "Máy lễ tân · Demo 01",
+                            "time": start.astimezone(HCM).isoformat(),
+                            "status": "Mô phỏng",
+                        }
+                        for name, start in employees
+                    ],
+                    "Dữ liệu mô phỏng thiết bị · chi nhánh demo",
+                    [
+                        "Các lượt dùng thiết bị mẫu minh họa báo cáo. Đây là dữ liệu mô phỏng, không dùng để xác minh chấm công."
+                    ],
+                    {"Dòng mô phỏng": len(employees)},
+                )
         result.update(
             columns=[{"key": key, "label": label} for key, label in columns],
             items=items,
@@ -174,9 +213,11 @@ def report(
                     )
                     .where(
                         m.PayrollPayment.payroll_id.in_([p.id for p in payrolls]),
-                        ~select(m.PayrollPaymentReversal.id).where(
+                        ~select(m.PayrollPaymentReversal.id)
+                        .where(
                             m.PayrollPaymentReversal.payment_id == m.PayrollPayment.id
-                        ).exists(),
+                        )
+                        .exists(),
                     )
                     .group_by(m.PayrollPayment.payroll_id)
                 ).all()

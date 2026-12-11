@@ -19,7 +19,7 @@ import {
   Modal,
   PageHeading,
 } from "../components";
-import { localInput, toISO, hours, date, clock } from "../time";
+import { currentMonth, localInput, toISO, hours, date, clock } from "../time";
 
 type Payslip = {
   department_name?: string | null;
@@ -131,7 +131,7 @@ export function PayrollPage({
   const client = useQueryClient();
   const [month, setMonth] = useState(
       new URLSearchParams(window.location.search).get("month") ||
-        localInput(new Date().toISOString()).slice(0, 7),
+        currentMonth(me.branch.demo && outstanding),
     ),
     [page, setPage] = useState(1);
   const calculationOpened = useRef(false);

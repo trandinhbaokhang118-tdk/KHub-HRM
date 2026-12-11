@@ -12,7 +12,8 @@ import {
   Loading,
   PageHeading,
 } from "../components";
-import { localInput } from "../time";
+import { currentMonth } from "../time";
+import { useWorkspace } from "../workspace";
 
 import { reportLinks } from "../report-links";
 
@@ -25,9 +26,9 @@ function csvCell(value: string | number) {
   );
 }
 export function HrReportsPage({ kind }: { kind: HrReportKind }) {
-  const [month, setMonth] = useState(() =>
-    localInput(new Date().toISOString()).slice(0, 7),
-  );
+  const { me } = useWorkspace();
+  const defaultMonth = currentMonth(me.branch.demo && kind === "salary");
+  const [month, setMonth] = useState(defaultMonth);
   const [draftMonth, setDraftMonth] = useState(month);
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
@@ -141,9 +142,8 @@ export function HrReportsPage({ kind }: { kind: HrReportKind }) {
         <Button
           variant="secondary"
           onClick={() => {
-            const current = localInput(new Date().toISOString()).slice(0, 7);
-            setMonth(current);
-            setDraftMonth(current);
+            setMonth(defaultMonth);
+            setDraftMonth(defaultMonth);
             setSearch("");
             setAppliedSearch("");
             setPage(1);

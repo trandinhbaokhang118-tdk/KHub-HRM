@@ -22,3 +22,10 @@ export function toISO(value: string) {
 export function dayKey(value: string) {
   return localInput(value).slice(0, 10);
 }
+export function currentMonth(previous = false) {
+  const month = localInput(new Date().toISOString()).slice(0, 7);
+  if (!previous) return month;
+  return new Date(Date.parse(month + "-01T00:00:00Z") - 86400000)
+    .toISOString()
+    .slice(0, 7);
+}

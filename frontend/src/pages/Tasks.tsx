@@ -49,7 +49,7 @@ function TasksContent({ mine }: { mine: boolean }) {
     action: string;
   } | null>(null);
   const [busy, setBusy] = useState(false);
-  if (mine && !me.employee_id)
+  if (mine && !me.employee_id && !(me.role === "owner" && me.branch.demo))
     return (
       <Empty
         title="Tài khoản chưa có hồ sơ nhân viên"
