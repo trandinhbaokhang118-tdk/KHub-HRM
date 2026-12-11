@@ -26,7 +26,13 @@ import {
   type AdminBranch,
   type AdminOrganization,
 } from "./AdminConsole";
-export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
+export function AdminWorkspace({
+  me,
+  logout,
+}: {
+  me: Me;
+  logout: (avatar?: ReactNode) => ReactNode;
+}) {
   const client = useQueryClient();
   const allowed =
     me.role === "admin" &&
@@ -59,7 +65,7 @@ export function AdminWorkspace({ me, logout }: { me: Me; logout: ReactNode }) {
           <h1>Bảo mật quản trị KHub</h1>
           <p>Hoàn tất xác thực hai bước để mở không gian quản trị.</p>
           {security}
-          {logout}
+          {logout()}
         </section>
       </div>
     );

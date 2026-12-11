@@ -235,7 +235,7 @@ export function AdminConsole({
   organizations: AdminOrganization[];
   branches: AdminBranch[];
   organizationTotal?: number;
-  logout?: ReactNode;
+  logout?: (avatar: ReactNode) => ReactNode;
   security?: ReactNode;
   organizationContent?: ReactNode;
   branchContent?: (status: string) => ReactNode;
@@ -254,6 +254,11 @@ export function AdminConsole({
   headerContent?: ReactNode;
 }) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const avatar = (
+    <span className="ac-avatar" aria-hidden="true">
+      {initials(name)}
+    </span>
+  );
   const [section, setSection] = useState<Section>("overview");
   const [menu, setMenu] = useState(false),
     [search, setSearch] = useState(""),
@@ -539,8 +544,7 @@ export function AdminConsole({
         </nav>
         <div className="ac-sidebar-footer">
           <div className="ac-user">
-            {logout}
-            <span className="ac-avatar">{initials(name)}</span>
+            {logout ? logout(avatar) : avatar}
             <div>
               <strong>{name}</strong>
               <small>Quản trị viên</small>

@@ -238,12 +238,7 @@
   order: 1;
   flex-basis: 100%;
 }
-.ac-user button {
-  padding: 7px !important;
-  min-width: 0 !important;
-  font-size: 10px !important;
-}
-.ac-root .ac-logout {
+.ac-root .ac-user .ac-logout {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -254,10 +249,10 @@
   padding: 0;
   color: #fff;
   background: transparent;
-  border: 1px solid #ffffff40;
+  border: 1px solid transparent;
   border-radius: 8px;
 }
-.ac-root .ac-logout:hover:not(:disabled) {
+.ac-root .ac-user .ac-logout:hover:not(:disabled) {
   color: #fff;
   background: #ffffff14;
   border-color: #ffffff80;

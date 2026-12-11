@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import {
   ArrowLeftFromLine,
@@ -24,10 +24,12 @@ export function LogoutControl({
   onLogout,
   admin = false,
   addAccount = false,
+  children,
 }: {
   onLogout: () => void;
   admin?: boolean;
   addAccount?: boolean;
+  children?: ReactNode;
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -66,7 +68,8 @@ export function LogoutControl({
           }
         }}
       >
-        {admin && <ArrowLeftFromLine size={19} aria-hidden="true" />}
+        {admin &&
+          (children ?? <ArrowLeftFromLine size={17} aria-hidden="true" />)}
         {!admin &&
           (addAccount ? <UserRoundPlus size={19} /> : <LogOut size={19} />)}
         {!admin &&

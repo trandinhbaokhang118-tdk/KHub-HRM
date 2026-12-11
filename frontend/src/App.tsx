@@ -2259,7 +2259,11 @@ export default function App() {
           me.data.role === "admin" ? (
             <AdminWorkspace
               me={me.data}
-              logout={<LogoutControl onLogout={logout} admin />}
+              logout={(avatar) => (
+                <LogoutControl onLogout={logout} admin>
+                  {avatar}
+                </LogoutControl>
+              )}
             />
           ) : (
             <KnowledgeAssistant key={me.data.id + me.data.branch.id}>
