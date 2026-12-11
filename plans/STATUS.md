@@ -1575,7 +1575,7 @@ AC03 generalplatformfixturecuối390/1440 exit0 sauđồngbộAC04label/history,
 
 ## Ảnh chân thực cho landing —02/12/2026
 
-Theo yêu cầu thay hoạt hình: dùng built-in image_gen tạo6ảnh photorealistic người trưởng thành trong quán cà phê Việt Nam: team/availability/schedule/tasks/attendance/payroll. Lưu12WebP640/1280 tại frontend/public/media/workforce (khoảng42–165KB/file); nguồnPNG giữ trong Codex generated_images. Prompt recipe và từng cảnh ở frontend/public/media/workforce/prompts.json. WorkforceArt dùng img/srcset/lazy/alt/draggable=false; CSS crop3:2 giữ mặt và thao tác; ghi nhãn ảnh AI ở hero và hành trình, không nhận khách hàng thật. Không thay nghiệp vụ/cấu hình homepage.
+Theo yêu cầu thay hoạt hình: dùng built-in image_gen tạo6ảnh photorealistic người trưởng thành trong quán cà phê Việt Nam: team/availability/schedule/tasks/attendance/payroll. Lưu12WebP640/1280 tại frontend/public/media/workforce (khoảng42–165KB/file); nguồnPNG giữ trong Codex generated_images. Prompt recipe và từng cảnh ở docs/ux/WORKFORCE-IMAGE-PROMPTS.json. WorkforceArt dùng img/srcset/lazy/alt/draggable=false; CSS crop3:2 giữ mặt và thao tác; ghi nhãn ảnh AI ở hero và hành trình, không nhận khách hàng thật. Không thay nghiệp vụ/cấu hình homepage.
 
 npm run typecheck và ESLint2TSX exit0, Prettier3file exit0. Browser360/768/1440 pass rail6bước,6ảnh tínhnăng, arrow/Home/End/drag/nooverflow/noerrors; [evidence](../docs/verification/landing-photo-2026-12-02/results.json). Fixture đầu timeout do ảnh lazy ngoài viewport, đổi fixture eager+decode trước ảnh toàntrang; không đổi lazy sảnphẩm. Đã xem ảnh nguồn6cảnh và ảnh trang360/1440. Không kiểm thiết bị touch thật hoặc productionbuild.
 02/12/2026 — Theo ảnh bỏ phần / Nội dung ở tiêu đề cột bảng Yêu cầu duyệt dùng chung các loại; còn Ngày làm việc & ca. Chỉ sửa text Approvals.tsx, focused diffcheck exit0.
@@ -2409,3 +2409,7 @@ Tra nguồn trên web theo yêu cầu. FastAPI Docs và PostgreSQL Wiki trả t�
 ## Kiểm tra trước push toàn bộ thay đổi — 11/12/2026
 
 Edge scripts/verify-privacy.mjs đạt 1440/390 px với API giả lập. ESLint, Ruff và diff check đạt. PostgreSQL local không phản hồi trong lần đầu chạy lại ca Phiếu cộng tiền; cluster workspace đã được khởi động và đang phục hồi. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#kiểm-tra-trước-push-ngày-11122026).
+
+## Dọn tệp thừa trên GitHub — 11/12/2026
+
+Xóa hai ảnh web cũ không còn tham chiếu, cây thư mục sinh tự động, lockfile rỗng ở gốc và tóm tắt hướng dẫn AI không dùng. Chuyển prompt tạo ảnh sang docs/ux. npm run build đạt; npm test đạt 30/30; Edge tải ảnh đăng nhập/trang chủ thành công. Bản dist vẫn có ảnh theo kích thước, sprite công việc, icon PWA và service worker. Backend và cấu hình triển khai giữ nguyên.
