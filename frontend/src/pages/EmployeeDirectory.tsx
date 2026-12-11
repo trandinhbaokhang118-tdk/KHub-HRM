@@ -447,14 +447,16 @@ export function EmployeeDirectory({
                         >
                           <ContactRound size={16} />
                         </Button>
-                        <Button
-                          variant="secondary"
-                          title="Thiết bị chấm công"
-                          aria-label={`Thiết bị chấm công ${e.name}`}
-                          onClick={() => setDeviceEmployee(e)}
-                        >
-                          <Smartphone size={16} />
-                        </Button>
+                        {me.role === "owner" && (
+                          <Button
+                            variant="secondary"
+                            title="Thiết bị chấm công"
+                            aria-label={`Thiết bị chấm công ${e.name}`}
+                            onClick={() => setDeviceEmployee(e)}
+                          >
+                            <Smartphone size={16} />
+                          </Button>
+                        )}
                         <EmployeeActions
                           employee={e}
                           onEdit={() =>

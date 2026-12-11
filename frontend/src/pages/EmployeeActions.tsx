@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   BriefcaseBusiness,
   Building2,
   Calculator,
+  ChevronRight,
+  Smartphone,
   MoreHorizontal,
   Ticket,
   UserRoundX,
@@ -229,7 +232,9 @@ export function EmployeeDevices({
   return (
     <Modal
       open
-      title={`Thiết bị chấm công · ${employee.name}`}
+      title={`Thiết bị chấm công của ${employee.name}`}
+      wide
+      className="employee-device-dialog"
       onClose={onClose}
     >
       {devices.isLoading ? (
@@ -238,16 +243,24 @@ export function EmployeeDevices({
         <ErrorBox error={devices.error} retry={() => devices.refetch()} />
       ) : (
         <>
-          {!devices.data?.items.length ? (
-            <p>Nhân viên chưa có thiết bị chấm công đang hoạt động.</p>
-          ) : (
-            <ul>
+          <div className="employee-device-summary">
+            <span className="employee-device-icon" aria-hidden="true">
+              <Smartphone size={34} />
+            </span>
+            <strong>
+              {devices.data?.total
+                ? `${devices.data.total} passkey đang hoạt động`
+                : "Chưa có thiết bị chấm công đã đăng ký"}
+            </strong>
+          </div>
+          {!!devices.data?.items.length && (
+            <ul className="employee-device-list">
               {devices.data.items.map((device) => (
                 <li key={device.id}>
                   {device.label} ·{" "}
                   {device.backed_up
                     ? "Passkey có thể đồng bộ"
-                    : "Passkey gắn với thiết bị"}
+                    : "Passkey chưa được sao lưu"}
                 </li>
               ))}
             </ul>
@@ -273,6 +286,11 @@ export function EmployeeDevices({
           )}
         </>
       )}
+      <div className="employee-device-config">
+        <Link to="/settings?section=attendance" onClick={onClose}>
+          Xem cấu hình chấm công <ChevronRight size={16} aria-hidden="true" />
+        </Link>
+      </div>
     </Modal>
   );
 }

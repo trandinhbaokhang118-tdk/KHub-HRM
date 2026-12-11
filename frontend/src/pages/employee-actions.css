@@ -71,3 +71,46 @@
   opacity: 0.5;
   cursor: default;
 }
+.modal.wide.employee-device-dialog {
+  width: min(760px, calc(100vw - 32px));
+}
+.employee-device-summary {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: clamp(20px, 5vw, 44px) 8px 10px;
+  text-align: center;
+}
+.employee-device-icon {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #e8f3f9;
+  color: #145a77;
+}
+.employee-device-summary strong {
+  font-size: 1.1rem;
+  color: #23374c;
+}
+.employee-device-config a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #08659b;
+  font-weight: 650;
+}
+.employee-device-config a:hover {
+  text-decoration: underline;
+}
+.employee-device-list {
+  margin: 0 0 12px;
+  padding-inline-start: 20px;
+  overflow-wrap: anywhere;
+}
+
+.employee-device-config {
+  text-align: center;
+  padding: 8px 0 20px;
+}
