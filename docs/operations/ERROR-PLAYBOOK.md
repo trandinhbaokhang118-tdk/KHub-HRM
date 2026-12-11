@@ -3035,3 +3035,7 @@ GitHub API trả 403 giới hạn tần suất. Bốn đường dẫn JSON khôn
 ### Kiểm tra trước push ngày 11/12/2026
 
 - ERR-004 tái diễn: pytest ca Phiếu cộng tiền dừng ở bước Alembic vì PostgreSQL thử nghiệm không phản hồi. Không có tiến trình PostgreSQL local tại thời điểm kiểm tra. Ruff và ESLint đạt.
+
+### Menu thao tác ở Danh sách nhân viên — 11/12/2026
+
+- CSS dropdown dùng chung ép nền xanh cho popup nhân viên, trong khi mục Cho nghỉ việc dùng nền trắng riêng, tạo dải xanh thừa. Tách màu popup khỏi bộ áp màu dùng chung để menu có nền trắng, chữ tối và nhóm cho nghỉ việc màu đỏ.

@@ -5,12 +5,6 @@
     :hover,
     :focus-visible,
     [aria-expanded="true"]
-  ),
-.app-shell
-  .employee-actions-trigger.button.secondary:not(:disabled):is(
-    :hover,
-    :focus-visible,
-    [aria-expanded="true"]
   ) {
   background: var(--blue-button-hover);
   border-color: var(--blue-button-hover);
@@ -19,8 +13,7 @@
 :is(
   .employee-add-menu > div,
   .payroll-bulk-controls .payroll-action-list,
-  .td-quick .td-quick-menu,
-  .employee-actions-layer .employee-actions-popup
+  .td-quick .td-quick-menu
 ) {
   background: var(--blue-button-hover);
   border-color: var(--blue-button-hover);
@@ -29,10 +22,9 @@
 :is(
     .employee-add-menu > div,
     .payroll-bulk-controls .payroll-action-list,
-    .td-quick .td-quick-menu,
-    .employee-actions-layer .employee-actions-popup
+    .td-quick .td-quick-menu
   )
-  > button:is(button, .button.secondary):not(.employee-actions-terminate) {
+  > button:is(button, .button.secondary) {
   background: transparent;
   border-color: #ffffff35;
   color: #fff;
@@ -40,13 +32,12 @@
 :is(
     .employee-add-menu > div,
     .payroll-bulk-controls .payroll-action-list,
-    .td-quick .td-quick-menu,
-    .employee-actions-layer .employee-actions-popup
+    .td-quick .td-quick-menu
   )
-  > button:is(button, .button.secondary):not(
-    :disabled,
-    .employee-actions-terminate
-  ):is(:hover, :focus-visible) {
+  > button:is(button, .button.secondary):not(:disabled):is(
+    :hover,
+    :focus-visible
+  ) {
   background: var(--blue-button-active);
   border-color: #ffffff35;
   color: #fff;
@@ -54,10 +45,9 @@
 :is(
     .employee-add-menu > div,
     .payroll-bulk-controls .payroll-action-list,
-    .td-quick .td-quick-menu,
-    .employee-actions-layer .employee-actions-popup
+    .td-quick .td-quick-menu
   )
-  > button:not(.employee-actions-terminate):focus-visible {
+  > button:focus-visible {
   outline: 2px solid #fff;
   outline-offset: -3px;
 }

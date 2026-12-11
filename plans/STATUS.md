@@ -2417,3 +2417,7 @@ Xóa hai ảnh web cũ không còn tham chiếu, cây thư mục sinh tự độ
 ## Chuẩn hóa cách viết tên KHub — 11/12/2026
 
 Tiêu đề web, nhãn ứng dụng iOS trên web, chú thích migration 0001 và đề mục tài liệu dùng KHub. Giữ định danh cũ trong nhật ký và hướng dẫn khôi phục lịch sử. Alembic heads trả 0077; HTTP local /login xác nhận tiêu đề KHub; tìm lại trong mã và cấu hình không thấy tên cũ.
+
+## Menu thao tác nhân viên nền trắng — 11/12/2026
+
+Menu theo tông trắng, chữ và icon tối, hover xám nhẹ, Cho nghỉ việc đỏ và có đường phân cách. Edge local 390/1440 px đạt màu, hover, thao tác bàn phím và Escape với API mô phỏng. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#menu-thao-tác-ở-danh-sách-nhân-viên--11122026).

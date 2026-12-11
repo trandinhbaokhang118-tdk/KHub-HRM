@@ -7,21 +7,35 @@
   position: absolute;
   inset: 0;
 }
+.app-shell
+  .employee-actions-trigger.button.secondary:not(:disabled):is(
+    :hover,
+    [aria-expanded="true"]
+  ) {
+  background: #f3f4f6;
+  border-color: #aeb7c4;
+  color: #20252c;
+}
 .employee-actions-popup {
   position: absolute;
   width: min(290px, calc(100vw - 16px));
-  background: var(--surface, white);
-  color: var(--text, #262626);
-  padding: 8px 0;
-  border-radius: 12px;
-  box-shadow: 0 8px 30px #0002;
+  overflow: hidden;
+  background: #fff;
+  color: #202124;
+  padding: 6px 0;
+  border: 1px solid #eceef0;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px #18213024;
 }
 .employee-actions-popup button {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding: 14px 18px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   text-align: left;
@@ -29,14 +43,15 @@
 }
 .employee-actions-popup button:hover:not(:disabled),
 .employee-actions-popup button:focus-visible {
-  background: #eef5fb;
-  color: #07518b;
+  background: #f3f4f6;
+  color: inherit;
+}
+.employee-actions-popup button > svg {
+  flex: none;
 }
 .employee-actions-popup .employee-actions-terminate {
-  background: #fff;
-  color: #b91c1c;
-  border-top: 1px solid #e8edf3;
-  border-radius: 0 0 12px 12px;
+  color: #c81e24;
+  border-top: 1px solid #eceef0;
   margin-top: 6px;
 }
 .employee-actions-popup
@@ -45,10 +60,10 @@
     :focus-visible,
     :active
   ) {
-  background: #fff;
+  background: #fff3f3;
   color: #991b1b;
 }
-.employee-actions-popup .employee-actions-terminate:focus {
+.employee-actions-popup button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
