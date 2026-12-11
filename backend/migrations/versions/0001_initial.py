@@ -1,4 +1,4 @@
-"""Initial Ca Moc schema and active interval exclusion.
+"""Initial KHub schema and active interval exclusion.
 
 Revision ID: 0001
 """

@@ -1803,7 +1803,7 @@ Frontend host build sau khi giải phóng RAM: Vite 4.800 modules, exit0, sealed
 
 Giới hạn còn lại: máy chưa có Ollama runtime/model (docker pull trước đó bị EOF do memory pressure), nên `local_verified=false`; RAG hiện chạy keyword/sources_only và adapter local đã test mock/citation nhưng chưa gọi mô hình local thật. Không claim provider online, model quality hoặc fine-tuning. Bước tiếp theo nếu muốn AI trả lời sinh câu thật: cài Ollama và model chat đa ngôn ngữ + embedding trên máy/host, đặt `RAG_CHAT_MODEL`/`RAG_EMBED_MODEL`, chạy `scripts/evaluate_project_knowledge.py --local` và `scripts/verify-project-knowledge.mjs` trên container isolated.
 
-## Đổi project Docker local camoc → khub và rà soát ngoài RAG —04/12/2026
+## Chuẩn hóa tên dự án Docker local thành KHub và rà soát ngoài RAG — 04/12/2026
 
 Theo yêu cầu trực tiếp, giữ nguyên RAG/sourceđanglàm. Source Compose đã namekhub nhưng runtime container còn nhãncamoc. Đã backupcustom/listcatalog, stopold→copyvolume riêngkhub_khub_db→đối chiếu số dòng từngbảng→DBRedis2APIhealthy/workerup→gỡcontainerold. Volumecamoc_camoc_db giữrollback; web/migrateCreated như trạng thái trước, không tựmigrate/deploysource mới. Runtime vẫn DB/rolecamoc bêntrong theo imagecũ, cấuhình vận hành đúng `.run/docker-rename-20261204-115532/compose.runtime.json`; không gọi source/runtime đãđồngbộtoànbộ. Sửa mô tả lỗi thời ởIMPLEMENTATION; ERD/class vẫn lõi. Evidence/hướngdẫn [đổi project](../docs/operations/DOCKER-PROJECT-RENAME-2026-12-04.md). ERR143createflag đãsửa, Redishealth dollarCompose đãescape/rerunhealthy. Không chạm projectkhác hoặc xóa volume/DB, không chạy lại suite để suy passcho worktree đangthayđổi.
 
@@ -2413,3 +2413,7 @@ Edge scripts/verify-privacy.mjs đạt 1440/390 px với API giả lập. ESLint
 ## Dọn tệp thừa trên GitHub — 11/12/2026
 
 Xóa hai ảnh web cũ không còn tham chiếu, cây thư mục sinh tự động, lockfile rỗng ở gốc và tóm tắt hướng dẫn AI không dùng. Chuyển prompt tạo ảnh sang docs/ux. npm run build đạt; npm test đạt 30/30; Edge tải ảnh đăng nhập/trang chủ thành công. Bản dist vẫn có ảnh theo kích thước, sprite công việc, icon PWA và service worker. Backend và cấu hình triển khai giữ nguyên.
+
+## Chuẩn hóa cách viết tên KHub — 11/12/2026
+
+Tiêu đề web, nhãn ứng dụng iOS trên web, chú thích migration 0001 và đề mục tài liệu dùng KHub. Giữ định danh cũ trong nhật ký và hướng dẫn khôi phục lịch sử. Alembic heads trả 0077; HTTP local /login xác nhận tiêu đề KHub; tìm lại trong mã và cấu hình không thấy tên cũ.
