@@ -113,6 +113,23 @@ def test_report_scope_missing_sources_and_published_staffing(fixture):
     )
 
 
+def test_demo_device_samples_do_not_replace_other_reports(fixture):
+    assign_all(fixture)
+    with SessionLocal.begin() as db:
+        period = db.get(m.Period, fixture["period"])
+        db.get(m.Branch, period.branch_id).demo = True
+        month = period.start_at.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).strftime(
+            "%Y-%m"
+        )
+
+    devices = read(fixture, "devices", month)
+    assert devices["availability"] == "available"
+    assert devices["items"]
+    assert all(row["status"] == "Mô phỏng" for row in devices["items"])
+    assert len(read(fixture, "personnel", month)["items"]) == len(fixture["employees"])
+    assert read(fixture, "hourly", month)["totals"]["Giây phân công"] == 480 * 60
+
+
 def test_report_approved_work_and_financial_reconciliation(fixture):
     f = fixture
     approved_work(f)
