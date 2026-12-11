@@ -1,3 +1,11 @@
+## VietQR ngay trên đơn nâng cấp gói — 09/12/2026
+
+P03/P04. Chủ cơ sở mở đơn chuyển khoản production còn hạn sẽ thấy VietQR theo số tiền và mã giao dịch do server cấp khi đã cấu hình tài khoản nhận và webhook. Webhook HMAC chỉ kích hoạt quyền một lần, kiểm đúng tài khoản, mã, số tiền và thời hạn. Sai số tiền hoặc thời hạn được ghi để đối soát. Thẻ và sandbox giữ checkout SePay. Không có migration cho lát cắt này.
+
+`scripts/run-subscription-tests.py` đạt 12 ca trên PostgreSQL thử nghiệm riêng. Edge `.run/verify-subscription-inline-qr.mjs` đạt 1440/390 px với API giả lập tại local và trên khub.io.vn. Bản `6e328ef` đã lên VPS, GitHub Actions `48190494896` đạt, HTTPS health OK. Đã bật webhook HMAC riêng cho MBBank theo xác nhận của người dùng. SePay gửi sự kiện mẫu và nhận HTTP 200. Đọc DTO đơn thật 200.000đ qua VPS xác nhận đúng mã, đúng tài khoản đã chọn và ảnh PNG từ VietQR; sau kiểm tra đơn vẫn chờ tiền vào. Trình duyệt Edge không có phiên KHub đã xác thực nên kiểm giao diện công khai bằng fixture. Chưa chuyển tiền thật. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#qr-nâng-cấp-gói-chỉ-hiện-biểu-tượng--09122026).
+
+Kiểm lại theo ảnh đơn 600.000đ: VPS đang chạy `6e328ef`, API trả VietQR đúng đơn, URL chuyển hướng rỗng. Edge với phiên chủ cơ sở thật trên khub.io.vn tải được ảnh VietQR (naturalWidth 360) trên chính đơn đó, 0 nút Tiếp tục qua SePay. Tab được giữ mở. Chưa xác định được vì sao phiên trong ảnh giữ giao diện cũ.
+
 ## Quản lý tài khoản nhân viên theo chủ cơ sở — 09/12/2026
 
 AC04/AC07. Từ tên chủ cơ sở hoặc nút Quản lý nhân viên, admin có thể chọn một cơ sở thuộc người đó, tìm tên, lọc trạng thái và phân trang tài khoản nhân viên. Nút Cấp / thu hồi quyền mở luồng phân quyền nghiệp vụ hiện có của cơ sở. API danh sách cơ sở dựa vào BranchOwnership và giữ gate admin. TypeScript, ESLint, Ruff và 10 test PostgreSQL đạt. Edge fixture 390/1440 px xác nhận mở danh sách, tìm, đổi cơ sở và mở phân quyền. Ảnh tại .run/admin-owner-accounts. Commit 5e938de đã push main, CI 48184622812 đạt. VPS chạy c5573ab chứa sửa đổi, release success lúc 06:29:13 giờ Việt Nam, HTTPS health OK. Edge fixture trên domain 390/1440 px exit 0, ảnh và kết quả tại .run/admin-owner-accounts-public. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#quản-lý-nhân-viên-theo-chủ-cơ-sở--09122026).
@@ -2309,3 +2317,95 @@ VPS: chạy thử rồi áp dụng luồng nghiệp vụ qua container API. Truy
 Edge fixture 390/1440px xác nhận tự mở mô phỏng khi kỳ trống, có điểm tăng và giảm, chọn SePay trả lại số thu thực. Push c5573ab.
 VPS xác nhận c5573ab, HTTPS health ok. Edge public với fixture xác nhận kỳ trống tự hiển thị mô phỏng có điểm tăng/giảm và chuyển về SePay ở 390/1440px.
 Đã push d2c44ba; VPS chạy c5573ab chứa bản sửa. Edge HTTPS 1440/360 px đạt với API mô phỏng.
+
+## Tối ưu tuần 51 của chi nhánh demo
+
+Đã xác định 14 vị trí không có ứng viên rảnh trọn ca. Bổ sung 14 khoảng giờ rảnh mẫu vào hồ sơ trình diễn không liên kết tài khoản. Chạy lại OR-Tools từ PostgreSQL sau commit giao dịch đạt 14 phân công, 0 thiếu và validate full hợp lệ; chưa áp dụng lịch. UI 5b889ca giải thích phương án rỗng và ẩn nút áp dụng; Edge local đạt 1440/360 px. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#tối-ưu-lịch-demo-trả-0-phân-công).
+
+## Trùng mã chứng từ Phiếu cộng tiền
+
+API trả thông báo rõ khi mã chứng từ đã dùng tại chi nhánh. Kiểm tra PostgreSQL test_credit_pending_stale_close_idempotency_and_immutability đạt, Ruff đạt. Bản sửa trong workspace. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#trùng-mã-chứng-từ-phiếu-cộng-tiền).
+VPS xác nhận commit 5b889ca. Edge HTTPS kiểm tra phương án rỗng và liên kết đăng ký ở 1440/360 px đạt.
+
+## Rà ảnh và danh mục Chương 4 báo cáo Word — 09/12/2026
+
+Đối chiếu trực tiếp 18 ảnh Chương 4, sửa chú thích/mô tả, đánh số 4.1–4.24 và đặt 6 vị trí dán ảnh có nội dung. Thêm mục 4.4.8 về trợ lý hỏi đáp tài liệu KHub. Cập nhật mục lục và danh mục hình/bảng, nối lại các tham chiếu danh mục Chương 3. Word `Fields.Update=0`, PDF nội bộ 91 trang. Đối chiếu DOCX xác nhận 24 mục hình và 6 mục bảng Chương 4 khớp chú thích, 18 ảnh Chương 4 được giữ nguyên và không có lỗi trường hiển thị. Bước tiếp theo là dán ảnh vào vị trí tô vàng rồi cập nhật số trang trong Word. [Bản Word đã chỉnh](../output/docx/KHub_BaoCaoDoAn_QuanTri_Chuong4_DaChinhSua.docx) · [ERR-017](../docs/operations/ERROR-PLAYBOOK.md#err-017-tái-diễn--09122026-rà-ảnh-chương-4-báo-cáo).
+
+## Bảng lương theo chi nhánh demo tháng 12/2026
+
+VPS xác nhận 5 phiếu nháp tổng 2.980.000đ, đã trả 0, chi nhánh demo KHub Coffee · Nguyễn Huệ. Dùng luồng duyệt công và lập nháp, không chốt kỳ đang mở. Mở /payroll?month=2026-12. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bảng-lương-trình-diễn-tháng-đang-mở).
+
+## Giao diện phân quyền nghiệp vụ nhân viên trong admin
+
+Form nhóm quyền theo nghiệp vụ, dùng màu admin hiện có và badge trạng thái. Dùng chung từ danh sách tài khoản và cơ sở. Edge local 390/1440 px đạt tạo vai trò, cấp và thu hồi quyền với API mô phỏng. Commit 8913233 đã push.
+
+## Chẩn đoán nguồn trả lời chatbot VPS
+
+Kiểm trực tiếp container API: chế độ local, không có provider AI được cấu hình, không có model chat/embedding local. Probe câu công bố lịch trả sources_only, keyword và 4 nguồn. Không đổi cấu hình VPS.
+
+## Số ca và số giờ trên bảng lương
+
+60047cf đã chạy trên VPS. Số ca đếm ID nguồn công đã duyệt duy nhất trong snapshot. Giờ thường lấy tổng trừ giờ tăng ca. PostgreSQL VPS xác nhận 5 phiếu demo tháng 12 có 3–5 lượt công mỗi phiếu. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#cột-số-ca-bảng-lương-bỏ-trống).
+- VPS đang chạy 60047cf có chứa 8913233. CI 48197814278 thành công, HTTPS health ok. Edge trực tiếp trên khub.io.vn đạt 390/1440 px cho tạo vai trò, cấp và thu hồi với API giả lập.
+Chatbot VPS bật RAG_GENERATION_MODE=providers với Gemini/Groq. Probe trên cả hai API với câu đăng ký ca đều online, có nguồn. Không in khóa API.
+
+## Hiển thị hồ sơ nhân viên trong form phân quyền admin
+
+Tên/mã hồ sơ xuất hiện ở bộ chọn, người nhận và bảng quyền đã cấp. Hồ sơ chưa có tài khoản có nhãn riêng; quyền ghi vẫn kiểm tra ở backend. PostgreSQL test_branch_crud_permissions_versions_and_live_revocation và Edge local 390/1440 px đạt.
+
+## Bộ chọn Ngôn ngữ trong menu tài khoản
+
+Thay nhãn tĩnh bằng bộ chọn bốn ngôn ngữ từ locale store. Edge .run/verify-account-language.mjs đạt 1440/1280 px, kiểm tra lưu qua tải lại và thao tác mở/chọn bằng chuột. Prettier và diff check đạt. Bản sửa ở workspace.
+
+## Chèn ảnh hỗ trợ và thanh toán, rà soát báo cáo Word — 09/12/2026
+
+Chèn 5 ảnh người dùng gửi, giữ ảnh RAG đã có và cập nhật mô tả theo ảnh thật. Gộp hai ảnh cùng màn hình bảng lương, giữ ảnh tháng 12. Rà chính tả, số mục và thứ tự ERD, biên tập các mục 5.1–5.4 theo bằng chứng Chương 4 và cập nhật mục lục, danh mục hình/bảng. Word `Fields.Update=0`, PDF kiểm tra 95 trang, danh mục khớp 49 mục hình và 31 mục bảng. Phụ lục là một section riêng và hiển thị số trang 1. Còn vị trí Hình 4.22 dành cho ảnh hộp thoại phân quyền theo cơ sở vì bộ ảnh gửi chưa có màn hình này. [Bản Word rà soát](../output/docx/KHub_BaoCaoDoAn_QuanTri_BanRaSoat.docx) · [ERR-017](../docs/operations/ERROR-PLAYBOOK.md#err-017--rà-soát-bản-word-nộp-khóa-luận-09122026).
+- Push fa8f5b9, CI 48202469985 thành công. VPS cursor fa8f5b9, HTTPS health ok. Edge trên domain 1440/1280px đạt mở, đổi ngôn ngữ và tải lại.
+
+## Chuẩn hóa tài liệu tham khảo báo cáo — 09/12/2026
+
+Sắp 18 nguồn theo nhóm tiếng Việt và tiếng Anh, chuẩn hóa mô tả nguồn và ngày truy cập. So khớp 30 trích dẫn trong thân tài liệu với số mới, đưa trích dẫn nguồn ảnh xuống chú thích phù hợp, chèn 22 hyperlink Word và thử HTTP. Word Fields.Update=0, PDF kiểm tra 95 trang, danh mục nguồn ở hai trang trước phụ lục, số phụ lục vẫn là 1. Các tệp JSON nội bộ giữ tên tệp và gắn nhật ký công khai. [Bản Word](../output/docx/KHub_BaoCaoDoAn_QuanTri_TaiLieuThamKhao.docx) · [ERR-017](../docs/operations/ERROR-PLAYBOOK.md#err-017--kiểm-tra-liên-kết-tài-liệu-tham-khảo-word-09122026).
+
+## Đối chiếu mục lục bản Word cuối — 09/12/2026
+
+Word kiểm 90 mục lục, 49 mục hình và 31 mục bảng khớp tiêu đề, số trang và thứ tự sau khi tách Hình 3.3 khỏi đoạn chú thích. Sửa ba khoảng trắng dính với tên tệp/lệnh Docker. PDF 95 trang và phụ lục số 1. Bước tiếp theo là bổ sung ảnh phân quyền Hình 4.22 và làm mới số trang. [Bản kiểm tra cuối](../output/docx/KHub_BaoCaoDoAn_QuanTri_BanKiemTraCuoi.docx) · [Sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#rà-mục-lục-và-lỗi-dính-chữ-trong-báo-cáo-word).
+
+## Phân trang phân quyền cơ sở trong admin
+
+API page_size 1–100, mặc định 30. Các bảng vai trò, quyền đã cấp và ứng viên chọn số dòng riêng; giữ form khi tải trang tiếp theo. PostgreSQL test_branch_crud_permissions_versions_and_live_revocation và Edge .run/verify-admin-access-pagination.mjs tại 390/1440px đạt.
+
+## Danh sách tài khoản Admin theo chủ cơ sở
+
+Mặc định chỉ tải tài khoản chủ. Nút Quản lý nhân viên dùng danh sách cơ sở thuộc chủ đã có. Chế độ Nhân viên cho chọn cơ sở hoặc nhập tên tìm toàn hệ thống, dùng branch_id hiện có và reset phân trang khi đổi lọc. TypeScript, diff check và Edge fixture .run/verify-admin-account-group.mjs đạt 390/1440px. Bản sửa trong workspace.
+Tăng khoảng cách bộ lọc, chiều cao ô nhập và khoảng đệm hàng bảng; Edge fixture 390/1440px đạt. Push 3b00b08.
+- Push 401c986, CI 48210186885 đạt, VPS cursor 401c986 và HTTPS health ok. Edge trên domain 390/1440px kiểm đổi 10 dòng, qua trang 2, giữ nhân viên/lý do và cấp/thu hồi bằng API giả lập.
+- Bổ sung: form phân quyền chỉ hiện điều khiển cho danh sách có nhiều trang; footer nằm đúng vị trí trong form. Edge local 390/1440 px đã kiểm cả dữ liệu một và nhiều trang.
+- Bổ sung selector cho modal portal; Edge nhiều trang đã đạt vị trí static và chuyển đúng dữ liệu.
+- VPS cursor 154ba05, CI 48212186327 đạt, Edge public 390/1440px xác nhận không có thanh phân trang khi ba danh sách tối đa một trang, danh sách nhiều trang vẫn đổi trang và giữ nội dung.
+
+## Bỏ phân trang cuối mục Phân quyền cho cơ sở
+
+Danh sách phân công quyền tải nối các trang API và hiển thị liên tục. Edge fixture .run/admin-grants-check.mjs xác nhận đủ 102 bản ghi qua 2 trang API và không còn footer phân trang. ESLint đạt. Bản sửa trong workspace.
+Đã push 0404c42 lên main.
+
+## Đăng ký ngay mở thẳng form
+
+Bỏ chuyển hướng /register tới trang chọn loại tài khoản. Giữ link riêng đăng ký nhân viên có mã mời, API gửi mã owner và luồng Google. Edge verify-privacy.mjs đạt 1440/390px với API fixture, ESLint đạt. Bản sửa trong workspace.
+
+## Rà soát báo cáo tốt nghiệp — 10/12/2026
+
+Word xuất PDF từ bản báo cáo và mẫu ở chế độ chỉ đọc, lần lượt 94 và 16 trang. Đối chiếu thêm PDF quy định một trang, văn bản trích xuất, trường danh mục, trang minh chứng và hồ sơ kiểm chứng cục bộ. Báo cáo có 76 trang của năm chương, 78 trang đến hết tài liệu tham khảo, thiếu hai hình trong danh mục và có mục danh mục bảng lệch số trang. Ghi nhận nội dung nhạy cảm trong phần minh họa, khác biệt giới hạn giữa hai tài liệu và các vị trí cần sửa. Bản nguồn giữ nguyên. Xem [ERR-017](../docs/operations/ERROR-PLAYBOOK.md#rà-soát-báo-cáo-tốt-nghiệp).
+
+Rà lại bản Word cập nhật. Word COM trên bản sao chỉ đọc xuất PDF 91 trang, gồm 73 trang của năm chương và 75 trang đến hết tài liệu tham khảo. Đối chiếu văn bản, trường TOC, số trang bản xuất, kiểu chú thích, ảnh và vị trí đã sửa. Hai hình thiếu lần trước đã có trong danh mục. Mục lục chính còn dùng số trang cũ, Bảng 4.6 lệch một trang và hình minh chứng nhạy cảm giữ nguyên. Phản hồi ghi lại các lỗi còn tồn tại và lỗi câu chữ mới theo số in trên trang. Bản nguồn không thay đổi.
+
+Kiểm thêm lỗi nội dung ảnh hưởng nghiệp vụ và hình thức. SHA-256 của tệp đính kèm trùng bản sao đã xuất 91 trang. Đọc thuộc tính Word, trích font và tọa độ từ PDF, xem sáu trang đại diện và đối chiếu luồng email tại revision `0a93375`. Kết quả gồm bước xác thực email chưa được đặc tả, mốc lược đồ chưa gắn rõ, hình ERD vật lý vượt vùng chữ, lệch cỡ chữ ở hai trang nhiệm vụ và tiểu đề trang 43, căn lề không đều ở đoạn văn trang 13 và hyperlink xanh ở tài liệu tham khảo. Không chỉnh báo cáo. [ERR-017](../docs/operations/ERROR-PLAYBOOK.md#rà-soát-báo-cáo-tốt-nghiệp).
+
+Rà nguồn 10 hình Chương 2. Đối chiếu vị trí ảnh nhúng, danh mục hình bản trước và hyperlink trong Tài liệu tham khảo của bản hiện tại. Bảy ảnh có nguồn tương ứng đã ghi trong Word. React, FastAPI và PostgreSQL có nguồn thay thế được kiểm tra trên Devicon. Tên nguồn được cung cấp trong phản hồi, không chỉnh báo cáo.
+
+Tra nguồn trên web theo yêu cầu. FastAPI Docs và PostgreSQL Wiki trả tệp trùng từng byte. SVG Devicon v2.17.0 của React, Tailwind CSS và Docker khớp pixel sau raster hóa. Ảnh JWT, OIDC và RBAC khớp pixel với các nguồn trong Word. Ảnh Argon2 khớp về thiết kế khi chuẩn hóa kích thước. TypeScript có bản gần trùng sau đổi kích thước trong bài Medium của Muhammad Adeel. Cập nhật cách ghi nguồn theo kết quả đối chiếu, không chỉnh báo cáo.
+
+Đối chiếu bảng 10 liên kết mới do người dùng gửi. Tách trang đăng ảnh khỏi trang kết quả Bing, xác nhận React theo FreeLogoVectors, FastAPI theo Wikimedia Commons, PostgreSQL và Docker theo 1000logos, OpenID theo PNGEgg khi dùng ảnh từ các liên kết mới. Các ảnh mới tra được ở FastAPI, PostgreSQL, OpenID, Docker và Tailwind có kích thước hoặc pixel khác ảnh trong bản Word đã rà. Tệp ảnh Theodo chưa xác minh được. Cung cấp dòng nguồn theo lựa chọn ảnh, không chỉnh tài liệu.
+
+## Kiểm tra trước push toàn bộ thay đổi — 11/12/2026
+
+Edge scripts/verify-privacy.mjs đạt 1440/390 px với API giả lập. ESLint, Ruff và diff check đạt. PostgreSQL local không phản hồi trong lần đầu chạy lại ca Phiếu cộng tiền; cluster workspace đã được khởi động và đang phục hồi. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#kiểm-tra-trước-push-ngày-11122026).

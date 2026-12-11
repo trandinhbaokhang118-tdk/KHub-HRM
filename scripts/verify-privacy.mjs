@@ -28,9 +28,9 @@ try{for(const width of [1440,390]){
  page.once('dialog',confirmation=>confirmation.accept());
  await googleButton.click();await expect.poll(()=>google).toBe(1);
  await page.screenshot({path:`${out}/login-${width}.png`,fullPage:true});
- await page.goto(origin+'/register',{waitUntil:'domcontentloaded'});
- await page.getByRole('radio',{name:/Tạo công ty mới/}).check();
- await page.getByRole('button',{name:'Tiếp tục',exact:true}).click();
+ await page.getByRole('link',{name:'Đăng ký ngay',exact:true}).click();
+ await expect(page).toHaveURL(origin+'/register');
+ await expect(page.getByRole('link',{name:'Đăng ký bằng mã mời nhân viên'})).toBeVisible();
  await page.locator('input[name=login]').fill('fixture@example.test');await page.locator('input[name=password]').fill('Fixture1!');await page.locator('input[name=confirm]').fill('Fixture1!');const signupForm=page.locator('form').first();
  const policyLink=signupForm.getByRole('link',{name:'Chính sách bảo mật',exact:true});await expect(policyLink).toHaveAttribute('href','/privacy');await expect(policyLink).toHaveAttribute('target','_blank');
  await expect(signupForm.locator('.privacy-acknowledgement input')).not.toBeChecked();

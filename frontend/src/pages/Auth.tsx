@@ -933,6 +933,15 @@ export function AuthPage({
               <Link to={route("/register")}>{t("Đăng ký ngay")}</Link>
             </p>
           )}
+          {mode === "register" &&
+            !employeeRegistration &&
+            !emailVerification && (
+              <p className="portal-switch">
+                <Link to={route("/register-employee")}>
+                  Đăng ký bằng mã mời nhân viên
+                </Link>
+              </p>
+            )}
           {mode === "activate" && (
             <div className="portal-secondary">
               {mode === "activate" ? (

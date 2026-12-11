@@ -1,5 +1,21 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+### QR nâng cấp gói chỉ hiện biểu tượng — 09/12/2026
+
+- Ảnh đơn đang chờ hiển thị biểu tượng QR và hướng sang SePay. Đã xác minh `Subscription.tsx` chỉ vẽ biểu tượng và API chỉ trả form checkout. Đã bổ sung VietQR trên đơn còn hạn và webhook tiền vào đã ký, cùng cơ chế kích hoạt gói hiện có.
+- ERR-017 tái diễn: `rg` qua PowerShell báo từ chối pipe. Đã dùng `git grep` và đọc trực tiếp các file.
+- ERR-017: patch CSP đầu thiếu host hiện có nên công cụ dừng trước khi ghi. Đổi đúng đoạn `img-src`, giữ phần còn lại của CSP.
+- ERR-017 tái diễn: `git ls-files` qua pipeline PowerShell bị từ chối pipe, gọi lệnh trực tiếp đã đọc được. Vite local báo `spawn EPERM` khi esbuild khởi tạo tiến trình, kiểm lại bằng quyền khởi tạo tiến trình local.
+- ERR-017 tái diễn: runner PostgreSQL dừng tại fixture vì `WinError 5` trên thư mục tạm mặc định của pytest. Dùng quyền chạy suite trên DB test riêng như các lần trước. Vite đã chạy tại 127.0.0.1:53286 sau khi chạy ngoài sandbox.
+- ERR-017 tái diễn với pipe khi lọc danh sách tài liệu release. Tra trực tiếp bằng Git khi cần. Kiểm ảnh VietQR bằng tài khoản mẫu trong sandbox bị từ chối qua proxy; cùng yêu cầu với quyền mạng trả HTTP 200, `image/png`, 0 redirect.
+- VPS xác nhận qua SSH rằng `SEPAY_QR_BANK`, `SEPAY_QR_ACCOUNT` và `SEPAY_BANK_WEBHOOK_SECRET` chưa có trong env KHub. Tránh bật QR khi chưa chọn tài khoản nhận và chưa nối webhook riêng. Edge local 1440/390 px xác nhận cùng URL, ảnh tải, fallback khi lỗi ảnh và biên nhận sau xác nhận từ API giả lập.
+- Khi kiểm tra bản phát hành, `git -C /opt/khub rev-parse` báo thư mục phục vụ ứng dụng không chứa Git. Dịch vụ release dùng clone riêng và ghi revision phát hành thành công tại `/var/lib/khub-release/cursor`. Bản VietQR `6e328ef` đã push, kiểm tra GitHub Actions `48190494896`.
+- Đã tạo webhook SePay cho MBBank theo xác nhận của người dùng. Khóa lấy bằng clipboard của phiên Edge không xuất hiện trong clipboard PowerShell. Chuyển bằng POST tới công cụ nội bộ chỉ nghe loopback, rồi SSH stdin tới VPS.
+- Điều hướng Edge tới đơn người dùng bị chuyển sang giao diện đăng nhập vì phiên KHub hiện không có quyền truy cập. Kiểm tiếp qua DTO đơn thật trên VPS và fixture trình duyệt trên bản public, không tạo phiên thay người dùng.
+- Trong lúc release thay hai container API, probe webhook trả 502 khi cả hai container còn ở trạng thái Waiting. Cursor sau đó lên `6e328ef`, HTTPS health OK, webhook thiếu chữ ký trả 401 đúng kỳ vọng.
+- Đọc DTO đơn 200.000đ trên VPS đã khớp cấu hình. urllib mặc định gọi ảnh VietQR nhận HTTP 403, yêu cầu dùng header ảnh của trình duyệt trả PNG hợp lệ. CSP trên khub.io.vn cho phép ảnh VietQR; Edge fixture public 1440/390 px đạt. SePay Gửi thử trả HTTP 200 sau 273 ms, kiểm tra chỉ đọc sau đó xác nhận đơn vẫn pending.
+- Kiểm tra lại khi người dùng gửi ảnh đơn 600.000đ có bố cục cũ và nút Tiếp tục qua SePay. Cursor VPS vẫn là `6e328ef`. DTO của đúng đơn chuyển khoản production còn hạn có ảnh VietQR đúng số tiền/mã tham chiếu và checkout URL rỗng. Tab chụp ảnh không còn trong Edge để xác định vì sao nó giữ giao diện cũ. Mở lại đúng đơn bằng phiên KHub xác thực trên Edge, ảnh VietQR thật tải thành công (naturalWidth 360) và có 0 nút Tiếp tục qua SePay. Giữ tab mới để người dùng quét.
+
 ### Ghi chú ngắn trong form Bổ sung công — 09/12/2026
 
 - Form Bổ sung công đặt minLength=10 và API kiểm lại giới hạn qua schema Correction. Gỡ ngưỡng trong form, cho schema dùng chung nhận ghi chú không trống, giữ quy tắc riêng cho endpoint đề nghị công. Thông báo thời gian trong ảnh xuất phát từ kiểm tra giờ kết thúc so với giờ máy chủ.
@@ -2922,3 +2938,100 @@ Edge 1024×600 đo đáy thẻ vượt 2px khi chuyển Công việc xuống hà
 - GitHub REST giới hạn lượt khi kiểm bản phát hành. Xác nhận bằng cursor VPS và chạy lại Edge công khai, cả hai kích thước đạt.
 - Xác nhận cursor c5573ab chứa e4052f8, HTTPS health ok. Edge trên khub.io.vn với dữ liệu giả lập đạt 1917/1575/1440/1280/360px. Chờ bước Vite hoàn tất trong dịch vụ phát hành sẵn có.
 - Xác nhận: cursor c5573ab chứa 5e938de, release success, HTTPS health OK. Edge public fixture 390/1440 px đạt. Không ghi quyền tài khoản thật trong fixture.
+
+### Tối ưu lịch demo trả 0 phân công
+
+- Snapshot job VPS cho tuần 51 có 14 vị trí và 19 hồ sơ hoạt động. Cả 266 lượt đối chiếu đều thiếu giờ rảnh phủ toàn ca. Chạy OR-Tools thử với giờ rảnh mẫu chỉ trên hồ sơ demo không liên kết tài khoản cho kết quả 14 phân công và kiểm đủ điều kiện. Lượt chạy thử đã rollback. Git glob models* dùng sai cú pháp trên Windows; đọc trực tiếp models.py.
+
+### Trùng mã chứng từ Phiếu cộng tiền
+
+- VPS ghi 409 khi POST /payroll/vouchers; PostgreSQL ghi trùng payroll_vouchers_branch_id_reference_key. Thêm thông báo riêng trong giao dịch đã khóa chi nhánh, sau kiểm tra idempotency.
+- PostgreSQL test_credit_pending_stale_close_idempotency_and_immutability đạt: mã trùng với nhân viên khác trả 409 có lý do, retry phiếu cũ vẫn trả đúng phiếu.
+
+### ERR-017 tái diễn — 09/12/2026, rà ảnh Chương 4 báo cáo
+
+PowerShell báo từ chối pipe khi chuyển kết quả từ executable `rg`, `git` hoặc Python qua pipeline. Dùng `git grep` trực tiếp và lọc ngay trong script Python, đã đọc được mã liên quan và bố cục Word. Đối chiếu ảnh nhúng phát hiện mục lục, danh mục hình/bảng Chương 4 và một số chú thích còn từ bản trước. Bản sửa ghép lại theo ảnh thật và làm mới tham chiếu trang trên một bản DOCX riêng. Cần kiểm tra danh mục sau khi cập nhật trường trong Word.
+
+- Word `ExportAsFixedFormat` báo tệp chỉ đọc khi xuất đè PDF kiểm tra. Tài liệu DOCX đã lưu trước bước xuất. Đổi sang tên PDF kiểm tra mới để tránh ghi đè và kiểm lại trên bản xuất mới.
+
+- Kiểm tra danh mục phát hiện đoạn chú thích Hình 3.9 gộp cả ghi chú và có ngắt dòng trước phần chú thích. Tách phần tiêu đề theo nội dung đoạn gốc để trường số trang trỏ về đúng vị trí. Kiểm thử DOCX yêu cầu mục này hiện diện trong danh mục.
+
+- Đã xác minh chú thích Hình 3.9 nằm trong một ô bảng Word, khác với các đoạn cấp thân tài liệu. Duyệt cả đoạn trong bảng để đặt bookmark trên chính chú thích và giữ riêng ghi chú.
+
+- Xác nhận bản cuối trong Word: `Fields.Update=0`, không còn lỗi tham chiếu hiển thị. Bản PDF kiểm tra 91 trang xuất thành công sang tên mới. So khớp DOCX xác nhận đủ 24 mục hình, 6 mục bảng Chương 4 và bộ ảnh nhúng giữ nguyên.
+
+### Bảng lương trình diễn tháng đang mở
+
+- Chạy thử luồng bảng lương demo tháng 12 trả 409 khi chốt do tháng chưa kết thúc. Giao dịch thử đã rollback. Giữ kỳ tháng 12 ở trạng thái nháp theo API.
+- Thay chuỗi trạng thái trong script quá rộng làm sai assertion của duyệt công. Đã khôi phục approved cho công và giữ draft cho lương. Chạy thử rollback rồi commit riêng thành công.
+
+### Giao diện phân quyền nghiệp vụ trong admin
+
+- ERR-092: ESLint chạy từ root thiếu cấu hình. Chạy lại từ frontend, exit 0. Edge fixture 390/1440px kiểm tra nhóm quyền, nội dung gửi khi tạo vai trò, cấp và thu hồi.
+
+### Cột số ca bảng lương bỏ trống
+
+- Trang gán dấu gạch cố định dù snapshot có ID nguồn công và chi tiết tăng ca. Tính từ snapshot, gộp ID trùng giữa các ngày để một lượt qua đêm chỉ tính một lần.
+
+### Kiểm tra nguồn trả lời chatbot
+
+- SSH truyền Python bằng -c vướng dấu nháy PowerShell. Chạy lại qua stdin và chỉ in tên provider, model, chế độ và số nguồn.
+- Lần rà lịch sử dùng glob đầu vào không hợp lệ trên Windows. Kiểm tra lại bằng rg -g theo phần mở rộng; không xuất giá trị credential.
+
+### Danh sách người nhận quyền trống
+
+- Endpoint ứng viên cũ lọc bỏ hồ sơ chưa liên kết tài khoản. Đối chiếu chỉ đọc trên VPS có 12 hồ sơ hoạt động chưa liên kết. Trả tên/mã hồ sơ và khả năng cấp quyền theo phạm vi; hồ sơ chưa có tài khoản hiển thị ở trạng thái không chọn được. Test PostgreSQL và fixture Edge 390/1440 px đạt.
+
+### ERR-017 — Rà soát bản Word nộp khóa luận, 09/12/2026
+
+Script chèn trường tham chiếu Word dừng tại `el()` vì tham số tên phần tử trùng tên thuộc tính bookmark, chưa ghi DOCX. Đổi tham số hàm dựng XML thành `tag_name`, chạy lại trên bản sao và kiểm tra số hình/bảng trước khi lưu.
+
+### Bộ chọn ngôn ngữ trong menu tài khoản
+
+- Dòng Ngôn ngữ desktop chỉ có span và biểu tượng tĩnh. Đổi thành select dùng locale store sẵn có. Edge xác nhận đổi và lưu qua reload; assertion phím Home không đổi giá trị, kiểm lại bằng thao tác phím mũi tên trên select.
+- Edge dùng appearance:base-select; phím mũi tên ở trạng thái đóng cũng không đổi giá trị. Fixture mở bằng chuột, bấm Tiếng Việt và xác nhận lưu thành công ở 1440/1280px.
+
+- Bản dựng Word phát hiện một trang trắng giữa hai danh mục. Đoạn ngắt trang đứng riêng bị đẩy sang trang kế tiếp. Đặt ngắt trang trên tiêu đề Danh mục hình và kiểm lại PDF. Rà ảnh lương phát hiện hai ảnh cùng màn hình khác tháng, giữ ảnh tháng 12 và cập nhật mô tả, số hình và danh mục.
+
+- Xác nhận lượt cuối: Word `Fields.Update=0`, PDF 95 trang, không phát hiện trang chỉ có số trang. Danh mục khớp 49 mục hình và 31 mục bảng, trang phụ lục hiển thị số 1. Lần sau đặt ngắt trang trên tiêu đề kế tiếp để tránh đoạn ngắt đứng riêng chiếm trang.
+
+### ERR-017 — Kiểm tra liên kết tài liệu tham khảo Word, 09/12/2026
+
+GitHub API trả 403 giới hạn tần suất. Bốn đường dẫn JSON không công khai trả 404. Dùng trang GitHub theo commit đã xác nhận, gắn đoạn nhật ký tương ứng và giữ vị trí tệp nội bộ trong mục nguồn. Word lưu phần fragment vào thuộc tính anchor, nên phép so khớp relation ban đầu báo thiếu. Verifier ghép relation với anchor và đối chiếu thêm liên kết trong PDF. Bản cuối có 22 liên kết truy cập được qua HTTP, 30 trích dẫn thuộc đủ 18 nguồn, Word Fields.Update=0.
+
+### Rà mục lục và lỗi dính chữ trong báo cáo Word
+
+Đối chiếu Word phát hiện chú thích Hình 3.3 chung đoạn với ảnh vẽ, khiến nội dung đích của bookmark kèm ký hiệu bức vẽ, và ba chỗ dính chữ ở các tên tệp/lệnh Docker. Tách ảnh khỏi chú thích, giữ bookmark trên đoạn chú thích. Sau sửa kiểm 170/170 mục khớp tiêu đề và trang. Bản cuối xuất 95 trang, PDF so với bản trước chỉ đổi nội dung trang có lệnh Docker, các liên kết giữ nguyên.
+
+### Phân trang quyền cơ sở trong admin
+
+- Bộ chọn số dòng bị khóa vì không có onPageSize; API luôn cắt 30 dòng. Khi bấm đổi trang, cả panel bị thay bằng trạng thái tải, làm mất nội dung chưa lưu của form. Nối page_size và giữ nội dung trong lúc tải trang kế tiếp.
+- ERR-013: fixture tìm footer bằng locator có scope dialog lồng trong has, dẫn đến không khớp. Dùng locator tương đối; cây accessibility đã xác nhận trang 1/4.
+
+### Gom tài khoản Admin theo chủ cơ sở
+
+- ERR-013: fixture dùng hai handler /admin/accounts, handler cũ trả tên khác và che handler kiểm bộ lọc. Bỏ handler cũ trong fixture và chạy lại.
+- Form còn vẽ cả ba bộ phân trang khi tổng không quá một trang; CSS sticky chung khiến footer trong form dính đáy. Ẩn bộ điều khiển theo tổng/số dòng và bỏ sticky trong panel phân quyền.
+- Edge dữ liệu nhiều trang bắt footer vẫn sticky vì modal portal nằm ngoài .ac-root. Sửa selector theo .aca-access rồi kiểm lại.
+
+### Phân trang cuối mục Phân quyền cho cơ sở
+
+- ERR-017: ghi STATUS từ frontend sai đường dẫn; ghi lại tại gốc. Edge fixture kiểm 102 bản ghi và bỏ footer, ESLint không lỗi.
+
+### Đăng ký ngay chuyển sang chọn loại tài khoản
+
+- /register bị điều hướng trước khi dựng form. Bỏ điều hướng, giữ link mã mời. ERR-013: fixture cũ chờ radio Tạo công ty mới; đổi sang bấm Đăng ký ngay và kiểm URL, form, màn hình nhận mã. Edge đạt 390/1440px.
+
+### Rà soát báo cáo tốt nghiệp
+
+- ERR-017: đường dẫn skill Documents/PDF phiên bản trong catalog không còn trên máy. Tìm thấy cả hai tại cache 26.1208.11412.
+- ERR-017 tái diễn khi truyền glob ở vị trí đối số của `rg` trên Windows và đoán nhầm tên tệp bộ giải. Dùng bộ lọc `-g` và tìm theo định nghĩa hàm; đã đọc đúng `backend/requirements.txt` và `backend/app/optimizer.py`. Lệnh kiểm PDF nội tuyến có lỗi cú pháp JavaScript ở lượt đầu, đã chạy lại với mã Python ghép từng dòng. Poppler báo thiếu font Symbol/ArialUnicode khi dựng PDF quy định; kiểm trực quan và văn bản trích xuất vẫn đọc được.
+- ERR-017 ở lượt rà lại bản mới: công cụ tóm tắt yêu cầu ba nhãn ngắn, đã cập nhật thành công. Word COM mở trực tiếp khi bản nguồn đang mở trong Word không trả kết quả, đã dừng lệnh kiểm riêng. Mở bản sao chỉ đọc và xuất PDF đạt 91 trang. Đặt stdout UTF-8 cho lượt đọc chú thích sau lỗi cp1252. Tra tên dịch vụ trong hồ sơ vận hành bằng `git grep` sau khi thư mục tìm kiếm giả định không tồn tại.
+- ERR-017 lúc kiểm form và font: `Get-FileHash` không mở được nguồn khi Word giữ tệp. Mở luồng đọc cho phép chia sẻ đọc/ghi và tính SHA-256 thành công. Bản nguồn và bản sao dùng xuất PDF có cùng hash. Đối chiếu lại font bằng cỡ hiệu lực trong PDF để tránh nhầm cỡ 13 xuất thành 12,96 pt là lỗi định dạng.
+- ERR-017 khi đối chiếu nguồn ảnh: công cụ web không mở được tệp PostgreSQL tại URL Devicon gắn tag và đường dẫn CDN. Đã xác nhận tệp PostgreSQL nguồn ở nhánh chính bằng kết quả tìm kiếm trực tiếp. Ba ảnh React, FastAPI và PostgreSQL trong Word được nhúng dạng PNG không kèm đường dẫn nguồn, nên ghi liên kết Devicon dưới dạng nguồn thay thế.
+- ERR-017 khi tra lại ảnh trên web: hai biến thể URL FastAPI thiếu thư mục `logo-margin` trả 404, và ảnh thu nhỏ React 128 px của Wikimedia trả 400. Đường dẫn tài liệu FastAPI đúng và tệp PostgreSQL Wiki khớp từng byte với ảnh Word. Biểu trưng React được kiểm bằng raster hóa SVG Devicon và so khớp RGBA ở kích thước 128 px.
+- ERR-017 khi đối chiếu bảng liên kết ảnh mới: công cụ web không mở được ảnh thu nhỏ Bing của Tailwind và asset Theodo. Đã đọc được bản xem trước Bing bằng HTTP nhưng URL không chỉ ra trang gốc. Asset Theodo qua HTTP không giải mã thành ảnh. Đã xác nhận đích của liên kết OpenID qua metadata PNGEgg và giữ nguồn đã đối chiếu trong Word cho trường hợp giữ ảnh cũ.
+
+### Kiểm tra trước push ngày 11/12/2026
+
+- ERR-004 tái diễn: pytest ca Phiếu cộng tiền dừng ở bước Alembic vì PostgreSQL thử nghiệm không phản hồi. Không có tiến trình PostgreSQL local tại thời điểm kiểm tra. Ruff và ESLint đạt.

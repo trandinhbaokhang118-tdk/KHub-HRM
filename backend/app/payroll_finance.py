@@ -521,6 +521,15 @@ def create_voucher(
         if old.details != canonical:
             raise HTTPException(409, "Mã chống trùng đã dùng với phiếu khác.")
         return voucher_output(db, old)
+    if db.scalar(
+        select(m.PayrollVoucher.id).where(
+            m.PayrollVoucher.branch_id == user.branch_id,
+            m.PayrollVoucher.reference == data.reference,
+        )
+    ):
+        raise HTTPException(
+            409, "Mã chứng từ đã được dùng tại chi nhánh này. Hãy nhập mã khác."
+        )
     ensure_month_open(db, data.employee_id, data.month)
     if data.incident_id:
         check_incident(db, user, data.incident_id, data.employee_id, data.amount_vnd)

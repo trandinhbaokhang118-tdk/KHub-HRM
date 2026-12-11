@@ -72,6 +72,21 @@ def test_credit_pending_stale_close_idempotency_and_immutability(fixture):
     owner = fixture["clients"]["manager"]
     base = generate(fixture)
     credit = voucher(fixture)
+    duplicate = post(
+        owner,
+        "/payroll/vouchers",
+        {
+            "employee_id": fixture["employees"][1],
+            "month": "2025-01",
+            "kind": "credit",
+            "amount_vnd": 20000,
+            "reference": "CREDIT-1",
+            "reason": "Căn cứ chứng từ được đối chiếu độc lập",
+        },
+        key="duplicate-reference",
+    )
+    assert duplicate.status_code == 409, duplicate.text
+    assert "Mã chứng từ đã được dùng" in duplicate.json()["message"]
     assert (
         post(owner, f"/payroll/{base['id']}/approve", {"version": 1}).status_code == 409
     )

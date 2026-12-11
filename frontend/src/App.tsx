@@ -1904,10 +1904,7 @@ function AccountType({
               onLogin();
               navigate("/branches", { replace: true });
             } else {
-              navigate(
-                { pathname: "/register", hash },
-                { state: { accountTypeSelected: true } },
-              );
+              navigate({ pathname: "/register", hash });
             }
           }}
         >
@@ -2046,13 +2043,6 @@ function PublicGateway({
         onLogin={onLogin}
       />
     );
-  if (
-    !authenticated &&
-    pathname === "/register" &&
-    !companyRegistration &&
-    !state?.accountTypeSelected
-  )
-    return <Navigate to={{ pathname: "/select-account-type", hash }} replace />;
   if (modes[pathname] && authenticated && !companyRegistration) {
     const link = registrationLink(
       `${window.location.origin}/availability${hash}`,
