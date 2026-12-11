@@ -14,9 +14,16 @@ from sqlalchemy import select
 from backend.app import api, attendance, employee_mobile, hr_reports, incidents
 from backend.app import internal_posts, leave, schemas
 from backend.app import models as m
-from backend.app import owner_settings, payroll, payroll_finance, profiles
+from backend.app import (
+    owner_settings,
+    payroll,
+    payroll_finance,
+    payroll_policy,
+    profiles,
+)
 from backend.app import registration_settings, services, staff_tasks
 from backend.app.db import SessionLocal
+from backend.app.domain import covered, validate
 from backend.app.optimizer import solve
 
 TZ = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -172,6 +179,7 @@ def seed(db):
         )
     ):
         current = services.schedule_assignments(db, published)
+        current_snapshot = services.snapshot(db, period, branch)
         for first, second in combinations(future, 2):
             a, b = (db.get(m.Employee, row.employee_id) for row in (first, second))
             if a.id == b.id or not a.user_id or not b.user_id:
@@ -182,10 +190,32 @@ def seed(db):
             proposed = deepcopy(current)
             for row in proposed:
                 row["employee_id"] = changes.get(row["id"], row["employee_id"])
-            if not services.check_rules(
-                db, published, branch, full=True, items=proposed
-            )["valid"]:
+            inputs = deepcopy(current_snapshot)
+            candidates = {row["id"]: row for row in inputs["employees"]}
+            additions = []
+            for employee, target in ((a, second), (b, first)):
+                slot = {
+                    "start_at": target.start_at.isoformat(),
+                    "end_at": target.end_at.isoformat(),
+                }
+                windows = candidates[employee.id]["availability"]
+                if not covered(windows, slot):
+                    windows.append(slot)
+                    additions.append(
+                        m.Availability(
+                            employee_id=employee.id,
+                            period_id=period.id,
+                            start_at=target.start_at,
+                            end_at=target.end_at,
+                        )
+                    )
+            if not validate(inputs, proposed, full=True)["valid"]:
                 continue
+            if additions:
+                services.preserve_published(db, branch)
+                db.add_all(additions)
+                branch.revision += 1
+                services.audit(db, owner, "demo.sidebar.swap.availability", period.id)
             swap = api.swap_create(
                 schemas.SwapCreate(
                     source_id=first.assignment_id,
@@ -289,6 +319,34 @@ def seed(db):
             db=db,
         )
 
+    for code, name, offset, hours in (
+        ("KH002", "Nghỉ ca", 11, 4),
+        ("KH003", "Nghỉ thai sản", 17, 24 * 5),
+    ):
+        kind = db.scalar(select(m.LeaveType).filter_by(branch_id=branch.id, name=name))
+        if kind is None:
+            result = leave.create_type(leave.TypeCreate(name=name), user=owner, db=db)
+            kind = db.get(m.LeaveType, result["id"])
+        reason = f"{TAG} · mẫu yêu cầu {name.lower()}"
+        if not db.scalar(
+            select(m.LeaveRequest.id).filter_by(
+                branch_id=branch.id,
+                employee_id=employees[code].id,
+                reason=reason,
+            )
+        ):
+            start = datetime.combine(monday + timedelta(days=offset), time(8), TZ)
+            leave.create(
+                leave.LeaveCreate(
+                    type_id=kind.id,
+                    start_at=start,
+                    end_at=start + timedelta(hours=hours),
+                    reason=reason,
+                ),
+                user=employee_user(code),
+                db=db,
+            )
+
     for kind, title, body in (
         (
             "announcement",
@@ -328,6 +386,16 @@ def seed(db):
                 user=owner,
                 db=db,
             )
+
+    if not db.get(m.BranchGreeting, branch.id):
+        internal_posts.update_greeting(
+            internal_posts.GreetingUpdate(
+                message="Chào đội KHub Coffee! Nhớ kiểm tra checklist trước khi bàn giao ca.",
+                version=0,
+            ),
+            user=owner,
+            db=db,
+        )
 
     title = "Kiểm tra bàn giao quầy cuối ca · Demo"
     if not db.scalar(
@@ -413,6 +481,20 @@ def seed(db):
                 user=owner,
                 db=db,
             )
+
+    if not db.get(m.PayrollFundConfig, owner.id):
+        payroll_policy.save_fund_configuration(
+            payroll_policy.FundConfiguration(
+                version=0,
+                scope="branch",
+                branch_ids=[branch.id],
+                cycle="monthly",
+                amount_vnd=42000000,
+                note=f"{TAG} · ngân sách quỹ tháng cho một chi nhánh",
+            ),
+            user=owner,
+            db=db,
+        )
 
     assessor = employees["KH001"]
     kpi_key = f"DEMO-KPI-{month}"
