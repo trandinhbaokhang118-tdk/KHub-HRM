@@ -1,6 +1,7 @@
 """Manual exceptions are explicitly separate from verified device check-in."""
 
-from datetime import datetime, timedelta, timezone, date
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone, date, time
 from zoneinfo import ZoneInfo
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -9,7 +10,8 @@ from sqlalchemy import select, func
 from . import models as m, services as svc
 from .db import get_db
 from .schemas import Schema
-from .security import actor, own_employee, is_manager
+from .security import actor, manager, own_employee, is_manager
+from .authorization import employee_condition
 
 router = APIRouter(prefix="/api/v1")
 HCM = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -379,6 +381,155 @@ def month_bounds(month):
     start = datetime.combine(first, datetime.min.time(), tzinfo=HCM)
     end = datetime.combine(following, datetime.min.time(), tzinfo=HCM)
     return start, end
+
+
+@router.get("/attendance/daily-summary")
+def daily_summary(day: date, user=Depends(manager), db=Depends(get_db)):
+    start = datetime.combine(day, time.min, HCM)
+    end = start + timedelta(days=1)
+    now = m.now()
+
+    def scoped(model):
+        return (
+            model.branch_id == user.branch_id,
+            employee_condition(db, model.employee_id),
+        )
+
+    assignments = db.execute(
+        select(m.ActiveAssignment, m.Shift)
+        .join(m.Assignment, m.Assignment.id == m.ActiveAssignment.assignment_id)
+        .join(m.Shift, m.Shift.id == m.Assignment.shift_id)
+        .where(
+            *scoped(m.ActiveAssignment),
+            m.ActiveAssignment.start_at < end,
+            m.ActiveAssignment.end_at > start,
+        )
+    ).all()
+    shifts = {shift.id for _, shift in assignments}
+    evidence_start = min([start, *(a.start_at for a, _ in assignments)])
+    evidence_end = max([end, *(a.end_at for a, _ in assignments)])
+    sessions = {}
+    for session, shift_id in db.execute(
+        select(m.AttendanceSession, m.Assignment.shift_id)
+        .join(m.Assignment, m.Assignment.id == m.AttendanceSession.assignment_id)
+        .where(*scoped(m.AttendanceSession), m.Assignment.shift_id.in_(shifts))
+        .order_by(m.AttendanceSession.start_at.desc(), m.AttendanceSession.id)
+    ):
+        sessions.setdefault((session.employee_id, shift_id), session)
+
+    corrections = defaultdict(list)
+    for row in db.scalars(
+        select(m.WorkCorrection)
+        .where(
+            *scoped(m.WorkCorrection),
+            m.WorkCorrection.status.in_(("approved", "pending")),
+            m.WorkCorrection.start_at < evidence_end,
+            m.WorkCorrection.end_at > evidence_start,
+        )
+        .order_by(m.WorkCorrection.created_at.desc(), m.WorkCorrection.id)
+    ):
+        corrections[row.employee_id].append(row)
+
+    leave = defaultdict(list)
+    for row in db.scalars(
+        select(m.LeaveRequest).where(
+            *scoped(m.LeaveRequest),
+            m.LeaveRequest.status == "approved",
+            m.LeaveRequest.start_at < evidence_end,
+            m.LeaveRequest.end_at > evidence_start,
+        )
+    ):
+        leave[row.employee_id].append(row)
+
+    counts = dict(late=0, early=0, forgot_in=0, forgot_out=0, absent=0)
+    matched_corrections = set()
+    for assignment, shift in assignments:
+        employee = assignment.employee_id
+        begins, ends = assignment.start_at, assignment.end_at
+        session = sessions.get((employee, shift.id))
+        fixes = [
+            row
+            for row in corrections[employee]
+            if row.details.get("shift_id") == shift.id
+            or (session and session.correction_id == row.id)
+            or (
+                not row.details.get("shift_id")
+                and row.start_at < ends
+                and row.end_at > begins
+            )
+        ]
+        matched_corrections.update(row.id for row in fixes)
+        approved = [row for row in fixes if row.status == "approved"]
+        clock_in = (
+            session.start_at
+            if session
+            else min((row.start_at for row in approved), default=None)
+        )
+        clock_out = (
+            session.end_at if session and session.status != "abandoned" else None
+        )
+        if clock_out is None:
+            clock_out = max((row.end_at for row in approved), default=None)
+        ended = ends <= now
+        absent = (
+            ended
+            and not session
+            and not fixes
+            and not any(
+                row.start_at <= begins and row.end_at >= ends for row in leave[employee]
+            )
+        )
+        if start <= begins:
+            grace = timedelta(minutes=shift.settings.get("late_grace_minutes", 0))
+            counts["late"] += bool(clock_in and clock_in > begins + grace)
+            counts["forgot_in"] += absent or any(
+                row.details.get("forgot_in") for row in fixes
+            )
+        if ends <= end:
+            grace = timedelta(minutes=shift.settings.get("early_grace_minutes", 0))
+            counts["early"] += bool(clock_out and clock_out < ends - grace)
+            counts["absent"] += absent
+            counts["forgot_out"] += shift.settings.get("require_checkout", True) and (
+                (ended and session is not None and clock_out is None)
+                or any(row.details.get("forgot_out") for row in fixes)
+            )
+
+    for rows in corrections.values():
+        for row in rows:
+            if row.id not in matched_corrections:
+                counts["forgot_in"] += start <= row.start_at < end and bool(
+                    row.details.get("forgot_in")
+                )
+                counts["forgot_out"] += start < row.end_at <= end and bool(
+                    row.details.get("forgot_out")
+                )
+
+    duplicate_credentials = (
+        select(m.AttendanceEvent.credential_id)
+        .join(
+            m.AttendanceSession, m.AttendanceSession.id == m.AttendanceEvent.session_id
+        )
+        .where(
+            *scoped(m.AttendanceSession),
+            m.AttendanceEvent.server_time >= start,
+            m.AttendanceEvent.server_time < end,
+            m.AttendanceEvent.credential_id.is_not(None),
+            m.AttendanceEvent.kind.in_(("in", "out")),
+        )
+        .group_by(m.AttendanceEvent.credential_id)
+        .having(func.count(m.AttendanceSession.employee_id.distinct()) > 1)
+    )
+    return {
+        **counts,
+        "leave": sum(
+            any(row.start_at < end and row.end_at > start for row in rows)
+            for rows in leave.values()
+        ),
+        "extra": len({shift.id for _, shift in assignments if shift.is_extra}),
+        "duplicate_devices": db.scalar(
+            select(func.count()).select_from(duplicate_credentials.subquery())
+        ),
+    }
 
 
 @router.get("/attendance/work")

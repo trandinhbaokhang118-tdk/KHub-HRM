@@ -150,6 +150,130 @@ def test_weekly_calendar_marks_each_missed_published_assignment(fixture, monkeyp
     assert updated[employees[1]]["days"][0]["shifts"][0]["status"] == "missed"
 
 
+def test_daily_attendance_summary_uses_local_days_and_scoped_evidence(
+    fixture, monkeypatch
+):
+    from conftest import assign_all
+
+    owner = fixture["clients"]["manager"]
+    branch = fixture["branch"]
+    employee, absent = fixture["employees"][:2]
+    with SessionLocal.begin() as db:
+        night, following = [db.get(m.Shift, sid) for sid in fixture["shifts"]]
+        night.start_at += timedelta(hours=15)
+        night.end_at += timedelta(hours=15)
+        night.settings = {"late_grace_minutes": 5, "early_grace_minutes": 10}
+        night.is_extra = True
+        start, end = night.start_at, night.end_at
+    assign_all(fixture)
+    summary = "/api/v1/attendance/daily-summary"
+
+    def daily(day):
+        result = owner.get(summary, params={"day": day})
+        assert result.status_code == 200, result.text
+        return result.json()
+
+    monkeypatch.setattr(m, "now", lambda: start + timedelta(hours=1))
+    assert daily("2030-01-08")["forgot_out"] == 0
+    assert daily("2030-01-08")["absent"] == 0
+    monkeypatch.setattr(m, "now", lambda: end + timedelta(days=2))
+    with SessionLocal.begin() as db:
+        assignment = db.scalar(
+            select(m.ActiveAssignment).filter_by(employee_id=employee)
+        )
+        session = m.AttendanceSession(
+            branch_id=branch,
+            employee_id=employee,
+            user_id=fixture["users"][1],
+            assignment_id=assignment.assignment_id,
+            start_at=start + timedelta(minutes=6),
+        )
+        db.add(session)
+        other = m.Branch(name="Foreign attendance")
+        db.add(other)
+        db.flush()
+        kind = m.LeaveType(branch_id=other.id, name="Nghỉ")
+        other_employee = m.Employee(branch_id=other.id, code="OTHER", name="Other")
+        db.add_all([kind, other_employee])
+        db.flush()
+        db.add(
+            m.LeaveRequest(
+                branch_id=other.id,
+                employee_id=other_employee.id,
+                type_id=kind.id,
+                start_at=start,
+                end_at=end,
+                status="approved",
+                minutes=240,
+                year=2030,
+                paid=False,
+                reason="Foreign leave",
+            )
+        )
+        session_id = session.id
+
+    assert daily("2030-01-07") == {
+        "late": 1,
+        "early": 0,
+        "forgot_in": 0,
+        "forgot_out": 0,
+        "leave": 0,
+        "absent": 0,
+        "extra": 1,
+        "duplicate_devices": 0,
+    }
+    assert daily("2030-01-08") == {
+        "late": 0,
+        "early": 0,
+        "forgot_in": 1,
+        "forgot_out": 1,
+        "leave": 0,
+        "absent": 1,
+        "extra": 1,
+        "duplicate_devices": 0,
+    }
+    with SessionLocal.begin() as db:
+        session = db.get(m.AttendanceSession, session_id)
+        session.end_at = end - timedelta(minutes=11)
+        session.status = "pending_review"
+        session.version += 1
+        kind = m.LeaveType(branch_id=branch, name="Nghỉ")
+        db.add(kind)
+        db.flush()
+        shift = db.get(m.Shift, fixture["shifts"][1])
+        db.add(
+            m.LeaveRequest(
+                branch_id=branch,
+                employee_id=absent,
+                type_id=kind.id,
+                start_at=shift.start_at,
+                end_at=shift.end_at,
+                status="approved",
+                minutes=240,
+                year=2030,
+                paid=False,
+                reason="Approved leave",
+            )
+        )
+    assert daily("2030-01-08") == {
+        "late": 0,
+        "early": 1,
+        "forgot_in": 0,
+        "forgot_out": 0,
+        "leave": 1,
+        "absent": 0,
+        "extra": 1,
+        "duplicate_devices": 0,
+    }
+    assert set(daily("2030-01-14").values()) == {0}
+    assert (
+        fixture["clients"]["alice"]
+        .get(summary, params={"day": "2030-01-08"})
+        .status_code
+        == 403
+    )
+
+
 def test_weekly_registration_policy_window_receipt_and_worker(fixture):
     owner = fixture["clients"]["manager"]
     alice = fixture["clients"]["alice"]

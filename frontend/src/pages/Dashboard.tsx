@@ -24,6 +24,23 @@ import type { Task } from "../task-types";
 import "./dashboard.css";
 import { WifiAttendanceAction } from "./AttendanceWifi";
 
+const attendanceMetrics = [
+  ["late", "Đi muộn"],
+  ["early", "Về sớm"],
+  ["forgot_in", "Quên check-in"],
+  ["forgot_out", "Quên check-out"],
+  ["leave", "Nghỉ phép"],
+  ["absent", "Nghỉ không phép"],
+  ["extra", "Ca phát sinh"],
+  [
+    "duplicate_devices",
+    "Trùng thiết bị",
+    "Số passkey ghi nhận ở nhiều hồ sơ trong ngày. Passkey không định danh phần cứng.",
+  ],
+] as const;
+
+type DailyAttendance = Record<(typeof attendanceMetrics)[number][0], number>;
+
 export function Dashboard() {
   const { me, periods } = useWorkspace();
   const location = useLocation();
@@ -33,6 +50,12 @@ export function Dashboard() {
   const [payrollSummaryOpen, setPayrollSummaryOpen] = useState(false);
   const canViewPayroll = routeAllowed(me, "/payroll");
   const canViewWork = hasPermission(me, "attendance.read");
+  const attendanceSummary = useQuery({
+    queryKey: ["dashboard-attendance", me.branch.id, selectedDay],
+    queryFn: () =>
+      api<DailyAttendance>(`/attendance/daily-summary?day=${selectedDay}`),
+    enabled: canViewWork,
+  });
   const period = periods?.find(
     (p) => dayKey(p.start_at) <= selectedDay && dayKey(p.end_at) > selectedDay,
   );
@@ -109,8 +132,23 @@ export function Dashboard() {
       void schedules.refetch();
     }
     if (hasPermission(me, "tasks.read")) void tasks.refetch();
-    if (hasPermission(me, "attendance.read")) void work.refetch();
+    if (canViewWork && selectedDay === today) {
+      void work.refetch();
+      void attendanceSummary.refetch();
+    }
   }
+  const attendanceValue = (key: keyof DailyAttendance) =>
+    attendanceSummary.isLoading
+      ? "…"
+      : attendanceSummary.isError
+        ? "—"
+        : (attendanceSummary.data?.[key] ?? "—");
+  const attendanceError = attendanceSummary.error && (
+    <ErrorBox
+      error={attendanceSummary.error}
+      retry={() => void attendanceSummary.refetch()}
+    />
+  );
   const summary = new URLSearchParams(location.search).get("summary");
   if (
     me.role === "owner" &&
@@ -197,22 +235,19 @@ export function Dashboard() {
               <h3>Tổng quan ngày</h3>
               <Link to="/attendance">Xem chi tiết ›</Link>
             </div>
-            <div className="omh-metrics">
-              {[
-                "Đi muộn",
-                "Về sớm",
-                "Quên check-in",
-                "Quên check-out",
-                "Nghỉ phép",
-                "Nghỉ không phép",
-                "Ca phát sinh so với kế hoạch",
-              ].map((label) => (
-                <div key={label}>
-                  <span>—</span>
-                  {label}
+            {canViewWork && (
+              <>
+                <div className="omh-metrics">
+                  {attendanceMetrics.map(([key, label, hint]) => (
+                    <div key={key} title={hint}>
+                      <span>{attendanceValue(key)}</span>
+                      {label}
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+                {attendanceError}
+              </>
+            )}
             <div className="omh-task">
               <ClipboardCheck />
               <h3>Công việc</h3>
@@ -324,24 +359,19 @@ export function Dashboard() {
               }}
             />
           )}
-          <section className="od-metrics" aria-label="Tình trạng chấm công">
-            {[
-              "Đi muộn",
-              "Về sớm",
-              "Quên check-in",
-              "Quên check-out",
-              "Nghỉ phép",
-              "Nghỉ không phép",
-              "Ca phát sinh",
-              "Trùng thiết bị",
-            ].map((label) => (
-              <div className="od-metric" key={label}>
-                <strong>—</strong>
-                <span>{label}</span>
-              </div>
-            ))}
-          </section>
-          <p className="od-data-note">Chưa tổng hợp chấm công theo ngày.</p>
+          {canViewWork && (
+            <>
+              <section className="od-metrics" aria-label="Tình trạng chấm công">
+                {attendanceMetrics.map(([key, label, hint]) => (
+                  <div className="od-metric" key={key} title={hint}>
+                    <strong>{attendanceValue(key)}</strong>
+                    <span>{label}</span>
+                  </div>
+                ))}
+              </section>
+              {attendanceError}
+            </>
+          )}
         </div>
         <div className="od-right">
           <section className="od-payroll" aria-label="Tổng lương trong ngày">

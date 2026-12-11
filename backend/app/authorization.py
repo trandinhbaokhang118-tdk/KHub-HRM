@@ -277,6 +277,8 @@ def route_policy(method, path):
         return Policy(personal=True)
     if re.fullmatch(r"/attendance-calendar/[^/]+/image", p) and not write:
         return Policy(personal=True)
+    if p == "/attendance/daily-summary" and not write:
+        return Policy(("attendance.read",))
     if p in {
         "/attendance-calendar",
         "/attendance/corrections",
