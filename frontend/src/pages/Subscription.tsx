@@ -9,7 +9,7 @@ import {
   Package,
   ShieldCheck,
 } from "lucide-react";
-import { api } from "../api";
+import { api, ApiError } from "../api";
 import { Button, ErrorBox, Field, Loading } from "../components";
 import type { BranchOption } from "./Branches";
 import {
@@ -152,9 +152,10 @@ export function SubscriptionPage() {
       setCheckout(result);
       setStep(3);
     } catch (error) {
-      sessionStorage.removeItem(
-        `khub-checkout:${branchId}:${selected.code}:${months}:${method}`,
-      );
+      if (error instanceof ApiError && error.status === 409)
+        sessionStorage.removeItem(
+          `khub-checkout:${branchId}:${selected.code}:${months}:${method}`,
+        );
       setPaymentError(
         error instanceof Error
           ? error
@@ -590,9 +591,11 @@ export function SubscriptionPage() {
                         ? "Đang kiểm tra…"
                         : order?.status === "review_required"
                           ? "Cần đối soát giao dịch"
-                          : seconds === 0 && order
-                            ? "Đơn hàng đã hết hạn"
-                            : "Đang chờ thanh toán"}
+                          : order?.status === "cancelled"
+                            ? "Đơn đã hủy"
+                            : seconds === 0 && order
+                              ? "Đơn hàng đã hết hạn"
+                              : "Đang chờ thanh toán"}
                     </dd>
                   </div>
                   {bankTransfer && (

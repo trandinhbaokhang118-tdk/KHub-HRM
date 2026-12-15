@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -199,8 +199,71 @@ const terms: Record<string, string> = {
   request: "Yêu cầu",
   settings: "Cài đặt",
   profile: "Hồ sơ",
+  access: "Quyền truy cập",
+  management: "Quản lý",
+  revoke: "Thu hồi",
+  sessions: "Phiên đăng nhập",
+  all: "Tất cả",
+  password: "Mật khẩu",
+  skill: "Kỹ năng",
+  archive: "Lưu trữ",
+  period: "Kỳ làm việc",
+  registration: "Đăng ký",
+  template: "Mẫu",
+  draft: "Bản nháp",
+  assignment: "Phân công",
+  notifications: "Thông báo",
+  read: "Đã đọc",
+  version: "Phiên bản",
+  position: "Vị trí",
+  department: "Phòng ban",
+  swap: "Đổi ca",
+  incident: "Sự cố",
+  staff: "Nhân sự",
+  catalog: "Danh mục",
+  message: "Tin nhắn",
+  bank: "Ngân hàng",
+  amount: "Số tiền",
+  timing: "Thời điểm",
+  capacity: "Hạn mức",
+  cancelled: "Đã hủy",
+  void: "Hoàn hủy",
+  send: "Gửi",
+  rejects: "Từ chối",
+  import: "Nhập",
+  export: "Xuất",
+  delete_many: "Xóa nhiều",
+  restore: "Khôi phục",
+  disable: "Tắt",
+  enable: "Bật",
+  device: "Thiết bị",
+  admin: "Quản trị",
+  branch_role: "Vai trò",
+  role: "Vai trò",
+  requester: "Người yêu cầu",
+  save: "Lưu",
+  remove: "Gỡ",
+  permission: "Phân quyền",
+  permissions: "Phân quyền",
+  account: "Tài khoản",
+  check: "Kiểm tra",
+  change: "Thay đổi",
+};
+const titles: Record<string, string> = {
+  "auth.invitation.create": "Mời nhân viên",
+  "auth.invitation.revoke": "Thu hồi lời mời",
+  "subscription.order.create": "Tạo đơn mua bản quyền",
+  "subscription.order.cancel": "Hủy đơn mua bản quyền",
+  "subscription.payment.confirm": "Xác nhận thanh toán bản quyền",
+  "referral.reward": "Nhận thưởng giới thiệu",
+  "notifications_read_all.update": "Đánh dấu tất cả thông báo đã đọc",
+  "notifications_read.update": "Đọc thông báo",
+  "employee.create": "Thêm nhân viên",
+  "employee.update": "Sửa hồ sơ nhân viên",
+  "employee.archive": "Lưu trữ nhân viên",
 };
 const label = (s: string) =>
+  titles[s] ||
   s
     .split(/[._]/)
     .map((w) => terms[w] || w)
@@ -232,6 +295,22 @@ function Buy({
   const [failure, fail] = useState("");
   const current = subscriptionPlans[plan];
   const multi = mode === "multi";
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (mode !== "menu") return;
+    function close(e: PointerEvent) {
+      if (!menu.current?.contains(e.target as Node)) set("");
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") set("");
+    }
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [mode]);
   async function buy() {
     if (!multi) return nav("/branches/" + selected[0] + "/subscription");
     wait(true);
@@ -263,7 +342,7 @@ function Buy({
     if (!failed.length) set("");
   }
   return (
-    <div className="brand-buy">
+    <div ref={menu} className="brand-buy">
       <button
         aria-expanded={mode === "menu"}
         onClick={() => set(mode ? "" : "menu")}
@@ -387,6 +466,7 @@ export function BrandPage({ path }: { path: string }) {
 function History({ activity }: { activity: boolean }) {
   const [page, go] = useState(1);
   const [size, limit] = useState(20);
+  const form = useRef<HTMLFormElement>(null);
   const [filters, apply] = useState("");
   const [detail, view] = useState<Order | Activity | null>(null);
   const [failure, fail] = useState<unknown>(null);
@@ -433,6 +513,7 @@ function History({ activity }: { activity: boolean }) {
     <section className="brand-history">
       <header>
         <form
+          ref={form}
           onSubmit={(e) => {
             e.preventDefault();
             apply(
@@ -497,6 +578,7 @@ function History({ activity }: { activity: boolean }) {
           <Buy
             branches={branches.data?.filter((b) => b.active) ?? []}
             refresh={() => {
+              form.current?.reset();
               go(1);
               apply("");
               void refetch();

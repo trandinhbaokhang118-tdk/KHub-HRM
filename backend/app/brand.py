@@ -32,10 +32,11 @@ def referrer(db, code):
     return row
 
 
-def credits(db, bid):
+def credits(db, bid, owner_id):
     return db.scalars(
         select(m.Referral).where(
             m.Referral.branch_id == bid,
+            m.Referral.owner_id == owner_id,
             m.Referral.earned_at.is_not(None),
             m.Referral.applied_at.is_(None),
         )
@@ -171,7 +172,8 @@ def orders(
     return dict(
         total=total,
         items=[
-            dict(**order_dto(i), branch=b, contact=n, login=login) for i, b, n, login in rows
+            dict(**order_dto(i), branch=b, contact=n, login=login)
+            for i, b, n, login in rows
         ],
     )
 
@@ -205,14 +207,15 @@ def activity(
         stmt = stmt.where(a.created_at >= start, a.created_at < end)
     if role:
         stmt = stmt.where(m.User.role == role)
+    action_code = func.split_part(a.action, ":", 1)
     actions = db.scalars(
-        select(a.action)
+        select(action_code)
         .where(a.branch_id.in_(owned(user)))
         .distinct()
-        .order_by(a.action)
+        .order_by(action_code)
     ).all()
     if action:
-        stmt = stmt.where(a.action == action)
+        stmt = stmt.where(action_code == action)
     total, rows = page_rows(db, stmt, a, page, size)
     return dict(
         total=total,
@@ -223,7 +226,7 @@ def activity(
                 branch=b,
                 actor=n,
                 role=r,
-                action=i.action,
+                action=i.action.partition(":")[0],
                 resource=i.resource_id,
                 created_at=i.created_at,
             )

@@ -91,7 +91,8 @@ def start(data, request, db):
     code_input = (data.referral_code or "").strip().upper()
     if code_input:
         from .brand import referrer
-        referrer(db,code_input)
+
+        referrer(db, code_input)
     lock_email(db, data.login)
     now = m.now()
     row = db.scalar(
@@ -122,7 +123,11 @@ def start(data, request, db):
     row.challenge_hash = hashed
     row.code_hash = digest(hashed, code)
     row.password_hash = password
-    row.profile = {"referral_code":code_input,"company_name": data.company_name, "owner_name": data.owner_name}
+    row.profile = {
+        "referral_code": code_input,
+        "company_name": data.company_name,
+        "owner_name": data.owner_name,
+    }
     row.expires_at = now + timedelta(minutes=5)
     row.sent_at = now
     row.sends += 1
@@ -213,8 +218,9 @@ def verify(data: Verify, request: Request, response: Response, db=Depends(get_db
     )
     if code_input := row.profile.get("referral_code"):
         from .brand import referrer
-        branch_id,owner_id=referrer(db,code_input)
-        db.add(m.Referral(customer_id=user.id,branch_id=branch_id,owner_id=owner_id))
+
+        branch_id, owner_id = referrer(db, code_input)
+        db.add(m.Referral(customer_id=user.id, branch_id=branch_id, owner_id=owner_id))
     row.consumed_at = m.now()
     row.password_hash = ""
     row.code_hash = ""

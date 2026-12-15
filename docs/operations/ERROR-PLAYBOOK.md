@@ -3095,3 +3095,5 @@ PowerShell báo ParserError với brace glob, rg báo đường dẫn wildcard k
 ERR-017 tiếp diễn khi đọc workspace.tsx sai đuôi. Dùng rg --files để tìm đúng file. Chuẩn hóa theo EOL gốc khi ghi bằng Python để tránh diff CRLF toàn file.
 ERR-017 Ruff E741 tại brand.py. Đổi biến l thành login và chạy lại lint.
 ERR-004 16/12 run-subscription-tests.py ConnectionTimeout. Kiểm tra cluster workspace.
+
+ERR-017 16/12. Đọc log ESLint trước khi typecheck kết thúc, log chưa tồn tại. Đã đọc lại khi file có mặt. Mẫu sửa before_commit thiếu khoảng trắng sau khi định dạng, đã đọc lại và sửa đúng vị trí. Ruff check backend đạt sau khi đổi tên biến. Git có commit e36b88a đồng thời, giữ lịch sử và kiểm tra diff trước push tiếp.

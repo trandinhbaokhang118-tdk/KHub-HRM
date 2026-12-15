@@ -721,7 +721,7 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
           >
             <div className="ma-referral-section-title">
               <h2>{t("Quy chế nhận thưởng", "Referral reward policy")}</h2>
-              <span>{t("Chưa áp dụng", "Not active")}</span>
+              <span>{t("Chủ cơ sở", "Owners")}</span>
             </div>
             <p>
               {t(
@@ -764,8 +764,8 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
             <strong>{t("Dành cho chủ cơ sở", "For owners")}</strong>
             <p>
               {t(
-                "Hiện chưa cần cung cấp thông tin nhận tiền. KHub sẽ cập nhật mục này khi có quy chế được phê duyệt.",
-                "You do not need to provide payment details. KHub will update this section if an approved policy becomes available.",
+                "Phần thưởng là thời gian sử dụng gói, không cần cung cấp thông tin nhận tiền.",
+                "Rewards extend subscriptions. No bank details are required.",
               )}
             </p>
             <button

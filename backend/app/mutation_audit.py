@@ -38,6 +38,11 @@ def track_changes(db, user, request):
         if state.is_delete or state.is_update or state.is_insert:
             changes.add((verb, branch))
 
+    @event.listens_for(db, "after_rollback")
+    def discard(session):
+        changes.clear()
+        explicit.clear()
+
     @event.listens_for(db, "before_commit")
     def complete(session):
         if session.in_nested_transaction():

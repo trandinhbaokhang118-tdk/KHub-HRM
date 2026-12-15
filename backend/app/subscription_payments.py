@@ -202,7 +202,9 @@ def order_dto(item):
         plan_name=item.plan_name,
         months=item.months,
         amount_vnd=item.amount_vnd,
-        status="cancelled" if item.cancelled_at and item.status=="pending" else item.status,
+        status="cancelled"
+        if item.cancelled_at and item.status == "pending"
+        else item.status,
         method=item.method,
         environment=item.environment,
         created_at=item.created_at,
@@ -362,15 +364,25 @@ def create_order(
 
 
 @router.post("/brand/orders/{oid}/resume")
-def resume_order(oid:str,user=Depends(owner),db=Depends(get_db)):
-    branch_scope(db,user,user.branch_id,lock=True)
-    item=db.get(m.SubscriptionOrder,oid)
-    environment,merchant,secret,_,ready,methods=settings()
-    if not item or item.created_by!=user.id or item.branch_id!=user.branch_id:
-        raise HTTPException(404,"Không tìm thấy đơn.")
-    if (not ready or item.method not in methods or item.environment!=environment or item.merchant_id!=merchant or item.status!="pending" or item.expires_at<=m.now()):
-        raise HTTPException(409,"Đơn không còn khả dụng.")
-    return checkout_form(item,merchant,secret)
+def resume_order(oid: str, user=Depends(owner), db=Depends(get_db)):
+    branch_scope(db, user, user.branch_id, lock=True)
+    item = db.get(m.SubscriptionOrder, oid)
+    environment, merchant, secret, _, ready, methods = settings()
+    if not item or item.created_by != user.id or item.branch_id != user.branch_id:
+        raise HTTPException(404, "Không tìm thấy đơn.")
+    if (
+        not ready
+        or item.method not in methods
+        or item.environment != environment
+        or item.merchant_id != merchant
+        or item.status != "pending"
+        or item.expires_at <= m.now()
+    ):
+        raise HTTPException(409, "Đơn không còn khả dụng.")
+    limit = PLANS[item.plan_code][1]
+    if limit is not None and active_employee_count(db, item.branch_id) > limit:
+        raise HTTPException(409, "Số nhân viên đang hoạt động vượt giới hạn gói.")
+    return checkout_form(item, merchant, secret)
 
 
 @router.get("/branches/{bid}/subscription/orders/{oid}")
@@ -549,7 +561,7 @@ def confirm_payment(db, item, txid, review_action=None):
     ):
         raise HTTPException(409, "Giao dịch đã được sử dụng.")
     if item.cancelled_at:
-        review_action="subscription.cancelled.review"
+        review_action = "subscription.cancelled.review"
     environment = item.environment
     grant = db.get(m.BranchSubscription, (item.branch_id, environment))
     now = m.now()
@@ -584,12 +596,13 @@ def confirm_payment(db, item, txid, review_action=None):
         else now
     )
     expiry = add_months(start, item.months)
-    if environment=="production":
-        from .brand import credits,earn
-        for credit in credits(db,item.branch_id):
-            expiry=add_months(expiry,3)
-            credit.applied_at=now
-        earn(db,item,now)
+    if environment == "production":
+        from .brand import credits, earn
+
+        for credit in credits(db, item.branch_id, item.created_by):
+            expiry = add_months(expiry, 3)
+            credit.applied_at = now
+        earn(db, item, now)
     if not grant:
         grant = m.BranchSubscription(
             branch_id=item.branch_id,

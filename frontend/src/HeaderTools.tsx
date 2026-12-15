@@ -76,6 +76,11 @@ export function HeaderTools() {
     null,
   );
   useEffect(() => {
+    const openSetup = () => {
+      setActiveStep(null);
+      setPanel("setup");
+    };
+    window.addEventListener("khub:open-setup", openSetup);
     const openSupport = () => setPanel("support");
     window.addEventListener("khub:open-support", openSupport);
     const handle = (e: KeyboardEvent) => {
@@ -87,6 +92,7 @@ export function HeaderTools() {
     document.addEventListener("keydown", handle);
     return () => {
       document.removeEventListener("keydown", handle);
+      window.removeEventListener("khub:open-setup", openSetup);
       window.removeEventListener("khub:open-support", openSupport);
     };
   }, []);

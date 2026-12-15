@@ -99,9 +99,7 @@ export function EmployeeAccountMenu({
   const [open, setOpen] = useState(false);
   const { me } = useWorkspace();
   const { locale, setLocale } = useLocale();
-  const [details, setDetails] = useState<
-    "cookies" | "download" | "guide" | null
-  >(null);
+  const [details, setDetails] = useState<"cookies" | "download" | null>(null);
   const region = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -179,7 +177,7 @@ export function EmployeeAccountMenu({
                 className="account-action"
                 onClick={() => {
                   setOpen(false);
-                  setDetails("guide");
+                  window.dispatchEvent(new Event("khub:open-setup"));
                 }}
               >
                 <ListChecks size={18} /> Xem lại hướng dẫn thiết lập
@@ -220,28 +218,11 @@ export function EmployeeAccountMenu({
         <Modal
           open
           title={
-            details === "guide"
-              ? "Hướng dẫn thiết lập KHub"
-              : details === "cookies"
-                ? "Cài đặt cookie"
-                : "Cài đặt ứng dụng KHub"
+            details === "cookies" ? "Cài đặt cookie" : "Cài đặt ứng dụng KHub"
           }
           onClose={() => setDetails(null)}
         >
-          {details === "guide" ? (
-            <ol>
-              <li>
-                Vào Danh mục → Chi nhánh để chọn cơ sở và cập nhật địa chỉ.
-              </li>
-              <li>Thêm vị trí, nhân viên và gửi lời mời tham gia.</li>
-              <li>
-                Thiết lập ca làm việc, giờ nghỉ và cách chấm công trong Cài đặt.
-              </li>
-              <li>
-                Kiểm tra lịch đăng ký, phân ca và công bố lịch cho nhân viên.
-              </li>
-            </ol>
-          ) : details === "cookies" ? (
+          {details === "cookies" ? (
             <>
               <p>
                 KHub sử dụng cookie phiên đăng nhập cần thiết để duy trì tài
