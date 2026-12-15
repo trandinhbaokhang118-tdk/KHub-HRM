@@ -602,6 +602,7 @@ export function AuthPage({
                     {
                       login: f.get("login"),
                       password: f.get("password"),
+                      referral_code: f.get("referral_code") || null,
                       ...(companyDraft?.companyFlow === true
                         ? {
                             company_name: companyDraft.companyName,
@@ -639,6 +640,17 @@ export function AuthPage({
                 registration
                 fresh
               />
+              {!employeeRegistration && (
+                <Field label="Mã giới thiệu (nếu có)">
+                  <input
+                    name="referral_code"
+                    defaultValue={companyDraft?.referralCode || ""}
+                    maxLength={12}
+                    autoComplete="off"
+                    placeholder="Nhập mã KHub của người giới thiệu"
+                  />
+                </Field>
+              )}
               {employeeRegistration && (
                 <Field label={t("Mã mời từ quản lý")}>
                   <input

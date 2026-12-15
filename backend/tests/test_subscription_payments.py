@@ -470,3 +470,63 @@ def test_free_capacity_and_production_purchase(fixture, monkeypatch):
         assert grant.plan_code == "kh4"
         grant.expires_at = m.now()
     assert add(7).json()["employee_limit"]["limit"] == 1
+
+
+def test_owner_history_cancel_and_late_payment(fixture,live_qr):
+    order=checkout(fixture).json()["order"]
+    c=fixture["clients"]["manager"]
+    for path in ["activity","orders","referrals"]:
+        assert fixture["clients"]["alice"].get("/api/v1/brand/"+path).status_code==403
+    assert c.get("/api/v1/brand/referrals").json()["code"]
+    assert c.get("/api/v1/brand/orders?invoice="+order["id"]).json()["total"]==1
+    assert post(c,"/brand/orders/"+order["id"]+"/cancel").status_code==200
+    assert c.get("/api/v1/brand/orders").json()["items"][0]["status"]=="cancelled"
+    assert c.get("/api/v1/brand/activity?action=subscription.order.cancel").json()["total"]==1
+    assert deliver(notification(order)).json()["processed"] is False
+    assert c.get("/api/v1/brand/orders").json()["items"][0]["status"]=="review_required"
+
+
+def test_reward_once(fixture,live_qr):
+    from backend.app.api import provision_owner
+    with SessionLocal.begin() as db:
+        sponsor=provision_owner(db,"sponsor@example.test","unusable")
+        bid=sponsor.branch_id
+        customer=db.scalar(select(m.User).where(m.User.login=="manager"))
+        db.add(m.Referral(customer_id=customer.id,branch_id=bid,owner_id=sponsor.id))
+        expiry=m.now()+timedelta(days=12)
+        db.add(m.BranchSubscription(branch_id=bid,environment="production",plan_code="kh10",expires_at=expiry))
+    event=notification(checkout(fixture).json()["order"])
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(r.json()["processed"] for r in pool.map(deliver,[event,event]))==[False,True]
+    assert deliver(notification(checkout(fixture).json()["order"])).status_code==200
+    with SessionLocal() as db:
+        assert db.get(m.BranchSubscription,(bid,"production")).expires_at==add_months(expiry,3)
+        assert db.get(m.PayrollAccess,bid).expires_at==add_months(expiry,3)
+        assert db.scalar(select(func.count()).select_from(m.Audit).where(m.Audit.action=="referral.reward"))==1
+
+
+def test_credit_waits_for_any_first_plan(fixture,live_qr,monkeypatch):
+    from test_owner_email_verification import setup,code,PASSWORD
+    messages=setup(monkeypatch)
+    c=fixture["clients"]["manager"]
+    referral=c.get("/api/v1/brand/referrals").json()["code"]
+    client=fixture["clients"]["alice"]
+    payload={"login":"brand@example.test","password":PASSWORD,"referral_code":"INVALID"}
+    assert post(client,"/auth/register-owner",payload).status_code==422
+    payload["referral_code"]=referral
+    challenge=post(client,"/auth/register-owner",payload).json()["challenge"]
+    result=post(client,"/auth/register-owner/verify",{"challenge":challenge,"code":code(messages)})
+    assert result.status_code==201
+    client.headers["Authorization"]="Bearer "+result.json()["access_token"]
+    bid=client.get("/api/v1/me").json()["branch"]["id"]
+    order=checkout({"clients":{"manager":client},"branch":bid}).json()["order"]
+    assert deliver(notification(order)).status_code==200
+    assert c.get("/api/v1/brand/referrals").json()["items"][0]["applied"] is None
+    assert c.get("/api/v1/brand/orders").json()["total"]==0
+    assert c.get("/api/v1/notifications/unread-count").json()>=1
+    paid=checkout(fixture,plan="kh20").json()["order"]
+    assert deliver(notification(paid)).status_code==200
+    with SessionLocal() as db:
+        item=db.get(m.SubscriptionOrder,paid["id"])
+        assert item.service_expires_at==add_months(add_months(item.paid_at,1),3)
+        assert db.scalar(select(m.Referral)).applied_at is not None

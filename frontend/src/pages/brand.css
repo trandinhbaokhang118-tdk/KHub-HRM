@@ -1,0 +1,350 @@
+.notice-button .brand-count {
+  position: absolute;
+  top: -3px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 20px;
+  background: #ff6565;
+  color: white;
+  font: 700 12px/1 system-ui;
+  pointer-events: none;
+}
+.owner-shell .employee-account .employee-account-panel {
+  width: min(350px, calc(100vw - 24px));
+}
+.owner-shell
+  .employee-account-panel:is(#employee-account-panel)
+  > :is(a, button, label) {
+  min-height: clamp(40px, 5.6vh, 56px);
+  padding-inline: 20px;
+  gap: 12px;
+  font-size: 15px;
+}
+.owner-shell .account-menu-identity {
+  padding: 22px;
+}
+.brand-ref,
+.brand-history {
+  background: white;
+  color: #233349;
+  min-width: 0;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.brand-ref {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  padding: 60px 25px 32px;
+  line-height: 1.55;
+}
+.brand-ref h2,
+.brand-ref h3 {
+  color: #101c30;
+  line-height: 1.25;
+  margin: 0 0 8px;
+}
+.brand-ref h2 {
+  font-size: clamp(22px, 2vw, 30px);
+}
+.brand-ref h3 {
+  font-size: 20px;
+}
+.brand-ref article {
+  border-left: 1px solid #dce4ed;
+  box-shadow: inset 20px 0 20px -22px #34405c40;
+  padding: 5px 7%;
+}
+.brand-ref p,
+.brand-ref ol {
+  margin: 0 0 22px;
+  max-width: 72ch;
+}
+.brand-ref ol {
+  list-style: decimal;
+  padding-left: 22px;
+}
+.brand-ref li {
+  margin: 6px 0;
+}
+.brand-ref li:last-child,
+.brand-grid .paid {
+  color: #09804d;
+}
+.brand-ref .brand-note,
+.brand-grid .cancelled {
+  color: #bf3636;
+}
+.brand-summary {
+  position: absolute;
+  right: 22px;
+  top: 15px;
+  border-radius: 22px;
+  background: #e3f2ff;
+  color: #0065ac;
+  padding: 6px 16px;
+  font-weight: 600;
+}
+.brand-offer {
+  padding-right: 8%;
+}
+.brand-art {
+  display: flex;
+  position: relative;
+  justify-content: center;
+  align-items: center;
+  min-height: 240px;
+  background: radial-gradient(ellipse closest-side, #efecff, transparent);
+  color: #6754cd;
+}
+.brand-art span {
+  width: 32%;
+  display: grid;
+  place-items: center;
+  height: 154px;
+  border: 5px solid;
+  border-radius: 15px;
+  transform: rotate(-9deg);
+  background: linear-gradient(white, #eeeaff);
+  box-shadow: 0 10px 20px #6d5ac729;
+}
+.brand-art span:nth-of-type(2) {
+  transform: rotate(9deg);
+}
+.brand-art > svg:first-of-type {
+  color: #fb7652;
+  fill: #ffda89;
+  z-index: 1;
+  margin: 55px -14px 0;
+}
+.brand-art > svg:last-child {
+  position: absolute;
+  top: 30px;
+  color: #ffad34;
+}
+.brand-code {
+  background: linear-gradient(110deg, #eeeaff, #dfedf6);
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px;
+  padding: 16px;
+}
+.brand-code span {
+  grid-column: 1/-1;
+}
+.brand-code strong {
+  font-size: clamp(16px, 1.6vw, 27px);
+  letter-spacing: 0.035em;
+  user-select: all;
+}
+.brand-code button {
+  display: flex;
+  align-items: center;
+  color: #524bc9;
+  gap: 4px;
+}
+.brand-history {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 116px);
+  padding: 12px;
+  gap: 14px;
+}
+.brand-history header,
+.brand-history form,
+.brand-history footer,
+.brand-actions,
+.brand-choose label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.brand-history header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.brand-history form {
+  flex-wrap: wrap;
+  padding: 7px;
+  border-radius: 10px;
+  background: #f4f5f7;
+}
+.brand-history :is(input, select, button),
+.brand-actions a,
+.brand-choose select {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  padding: 9px 12px;
+  height: 40px;
+  max-width: 230px;
+  font-size: 14px;
+  color: #34445b;
+}
+.brand-history button,
+.brand-actions a,
+.brand-ref button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.brand-history button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.brand-history form button,
+.brand-history .brand-buy button {
+  background: #0863a3;
+  color: white;
+  font-weight: 600;
+  border: 0;
+  box-shadow: 0 2px 5px #10345222;
+  gap: 18px;
+}
+.brand-history form button[type="reset"] {
+  background: #717b90;
+}
+.brand-buy {
+  position: relative;
+  margin-left: auto;
+}
+.brand-buy > button {
+  min-width: 185px;
+}
+.brand-buy > div:not([role]) {
+  position: absolute;
+  top: 45px;
+  right: 0;
+  display: grid;
+  z-index: 9;
+  min-width: 226px;
+  box-shadow: 0 12px 30px #20416529;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.brand-history .brand-buy > div > button {
+  border-radius: 0;
+  height: 46px;
+  border-bottom: 1px solid #ffffff35;
+}
+.brand-history button:not(:disabled):hover,
+.brand-actions a:hover {
+  filter: brightness(0.93);
+}
+.brand-grid {
+  flex: 1;
+  border: 1px solid #e7ebf0;
+  overflow: auto;
+  border-radius: 9px;
+}
+.brand-grid table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 800px;
+  font-size: 14px;
+}
+.brand-grid th,
+.brand-grid td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #e7ebf0;
+  text-align: left;
+}
+.brand-grid th {
+  background: #f7f8fa;
+  color: #101927;
+  font-weight: 600;
+}
+.brand-grid small {
+  display: block;
+  color: #69798c;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.brand-grid .pending,
+.brand-grid .review_required {
+  color: #c56a00;
+}
+.brand-grid > p {
+  margin: 25vh auto;
+  text-align: center;
+  color: #677689;
+}
+.brand-grid .brand-id {
+  color: #0863a3;
+  padding: 0;
+  height: auto;
+  border: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.brand-actions :is(a, button) {
+  color: #0863a3;
+  border-color: currentColor;
+  padding: 6px 9px;
+  height: 34px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.brand-actions button:nth-child(3) {
+  color: #d53541;
+}
+.brand-choose {
+  display: grid;
+  gap: 15px;
+  border: none;
+}
+.brand-choose input {
+  width: 18px;
+  height: 18px;
+}
+.brand-history footer {
+  justify-content: flex-end;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.brand-history footer :is(select, button) {
+  height: 33px;
+  padding: 4px 10px;
+}
+@media (max-width: 950px) {
+  .brand-ref {
+    grid-template-columns: 1fr;
+    padding: 65px 18px 15px;
+  }
+  .brand-offer {
+    padding: 0 0 25px;
+  }
+  .brand-ref article {
+    padding: 12px 0;
+    border: none;
+    box-shadow: none;
+  }
+  .brand-history form {
+    width: 100%;
+  }
+  .brand-history form :is(input, select) {
+    flex: 1 1 145px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .brand-history {
+    padding: 8px;
+  }
+  .brand-code {
+    font-size: 13px;
+  }
+  .brand-art {
+    min-height: 205px;
+  }
+  .brand-grid {
+    max-width: 100%;
+  }
+}

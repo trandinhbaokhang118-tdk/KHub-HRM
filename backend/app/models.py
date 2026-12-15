@@ -264,6 +264,7 @@ class CandidateEvent(Identity, Base):
 
 
 class Branch(Identity, Base):
+    referral_code: Mapped[str | None] = mapped_column(String(12),unique=True)
     __tablename__ = "branches"
     name: Mapped[str] = mapped_column(String(120))
     address: Mapped[str] = mapped_column(String(240), default="")
@@ -775,7 +776,19 @@ class PushDelivery(Identity, Base):
     __table_args__ = (UniqueConstraint("notification_id", "device_id"),)
 
 
+class Referral(Base):
+    __tablename__ = "referrals"
+    customer_id: Mapped[str] = mapped_column(ForeignKey("users.id"),primary_key=True)
+    branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"),index=True)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+    earned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (CheckConstraint("customer_id <> owner_id"),)
+
+
 class SubscriptionOrder(Identity, Base):
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __tablename__ = "subscription_orders"
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))

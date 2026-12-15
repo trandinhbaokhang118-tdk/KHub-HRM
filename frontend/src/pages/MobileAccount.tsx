@@ -725,32 +725,11 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
             </div>
             <p>
               {t(
-                "KHub hiện chưa ban hành chương trình thưởng giới thiệu. Chưa có mức thưởng, điều kiện ghi nhận hoặc thời hạn chi trả được phê duyệt.",
-                "KHub has not launched an approved referral reward program. No reward amount, qualification rules or payment dates have been approved.",
+                "Chủ cơ sở nhận 3 tháng KHub khi chủ mới đăng ký bằng mã giới thiệu và mua bản quyền thành công. Liên kết ứng dụng của nhân viên không kèm mã thưởng.",
+                "Owners earn three months when a new owner registers with their code and buys a license. Employee app links do not include a reward code.",
               )}
             </p>
-            <ul>
-              <li>
-                {t(
-                  "Chia sẻ liên kết không tự tạo tài khoản hoặc cấp quyền truy cập.",
-                  "Sharing the link does not create an account or grant access.",
-                )}
-              </li>
-              <li>
-                {t(
-                  "Lượt chia sẻ không tự phát sinh khoản thưởng hoặc khoản thu nhập.",
-                  "A share does not automatically create a reward or income.",
-                )}
-              </li>
-              <li>
-                {t(
-                  "Nếu có chương trình, KHub sẽ công bố điều kiện, cách tính, bước phê duyệt và lịch chi trả trước khi áp dụng.",
-                  "If a program is introduced, KHub will publish its eligibility, calculation, approval and payment rules before it takes effect.",
-                )}
-              </li>
-            </ul>
           </section>
-
           <section className="ma-referral-section">
             <h2>{t("Cách chia sẻ", "How to share")}</h2>
             <ol>
@@ -782,7 +761,7 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
             <h2>
               {t("Thông tin nhận thưởng của bạn", "Your reward information")}
             </h2>
-            <strong>{t("Chưa có chương trình", "No program available")}</strong>
+            <strong>{t("Dành cho chủ cơ sở", "For owners")}</strong>
             <p>
               {t(
                 "Hiện chưa cần cung cấp thông tin nhận tiền. KHub sẽ cập nhật mục này khi có quy chế được phê duyệt.",
@@ -913,7 +892,14 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
         )}
       </div>
       <div className="ma-group">
-        <Link className="ma-row" to="/employee/account?view=referral">
+        <Link
+          className="ma-row"
+          to={
+            me.role === "owner"
+              ? "/referral/overview"
+              : "/employee/account?view=referral"
+          }
+        >
           <Gift className="ma-gift" />
           <span>{t("Giới thiệu và nhận thưởng", "Refer and earn")}</span>
           <ChevronRight />

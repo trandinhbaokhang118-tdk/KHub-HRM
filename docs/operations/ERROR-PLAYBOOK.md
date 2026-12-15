@@ -1,5 +1,18 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+- ERR-017 ngày 16/12, Prettier báo JSX thiếu thẻ đóng ở AdminConsole khi thay cả hai nút xuất. Giới hạn thay đổi vào nút xuất đầu trang, kiểm tra lại bằng Prettier và Edge.
+
+- ERR-017 tái diễn 16/12, Nhân sự theo cơ sở. Python read_text dùng cp1252 báo UnicodeDecodeError trước khi ghi. Chuyển sang đọc và ghi UTF-8 rõ ràng.
+
+### ERR-017 tái diễn khi kiểm nút đăng xuất Admin — 11/12/2026
+
+- `npm run dev -- --port 53316 --strictPort` qua PowerShell làm npm nhận sai cờ và Vite mở cổng mặc định. Gọi trực tiếp `vite.cmd` với cổng riêng khi cần Vite.
+- `git diff --check` trên toàn workspace báo các dòng CRLF thuộc thay đổi đã có. Kiểm tra lại theo ERR-088 bằng `git -c core.whitespace=cr-at-eol diff --check` giới hạn vào file thuộc task.
+- Edge chạy `node .run/verify-admin-logout-left.mjs` hai lần với Vite dev và dừng ở `domcontentloaded` sau 60 giây. Chuyển sang kiểm trực tiếp bản production build qua Vite preview.
+- Lần chạy fixture đầu trên VPS thấy nút mở điều hướng bị gỡ khỏi DOM. Fixture trả mảng cho `/admin/backups`, trong khi header đọc `items[0]`. Bổ sung DTO theo endpoint và ghi lỗi JavaScript trong fixture.
+- Lần chạy lại trên VPS đạt ở 390 và 1440 px với fixture đã sửa. Dừng build và preview local khi đã xác nhận production. CI build đạt và health của VPS trả `ok`.
+- Khi đổi nút thành ảnh đại diện, Prettier lần đầu báo biểu thức JSX quá dài trong `AccountMenu.tsx`. Xuống dòng theo định dạng của dự án và chạy lại Prettier trên 5 file sửa, kết quả đạt.
+
 ### QR nâng cấp gói chỉ hiện biểu tượng — 09/12/2026
 
 - Ảnh đơn đang chờ hiển thị biểu tượng QR và hướng sang SePay. Đã xác minh `Subscription.tsx` chỉ vẽ biểu tượng và API chỉ trả form checkout. Đã bổ sung VietQR trên đơn còn hạn và webhook tiền vào đã ký, cùng cơ chế kích hoạt gói hiện có.
@@ -3039,3 +3052,46 @@ GitHub API trả 403 giới hạn tần suất. Bốn đường dẫn JSON khôn
 ### Menu thao tác ở Danh sách nhân viên — 11/12/2026
 
 - CSS dropdown dùng chung ép nền xanh cho popup nhân viên, trong khi mục Cho nghỉ việc dùng nền trắng riêng, tạo dải xanh thừa. Tách màu popup khỏi bộ áp màu dùng chung để menu có nền trắng, chữ tối và nhóm cho nghỉ việc màu đỏ.
+
+### Liên kết cấu hình chấm công từ danh sách nhân viên
+
+- Hộp thoại thiết bị thiếu liên kết đến mục Chấm công. Thêm liên kết dùng section=attendance và chỉ hiện thao tác quản lý cho chủ cơ sở. Edge lần đầu chờ sự kiện load quá 30 giây trên Vite; chạy lại bằng domcontentloaded và đợi phần tử mục tiêu.
+
+### Bổ sung dữ liệu demo sidebar VPS — 11/12/2026
+
+- ERR-017 tái diễn khi dùng wildcard đường dẫn trong PowerShell với rg. Dùng thư mục thực và bộ lọc -g; đã đọc được cấu hình sidebar và xác minh SSH bằng khóa release workspace.
+- ERR-017 tái diễn khi kiểm kê PostgreSQL dùng internal_posts.status và approval_cases.state. Đối chiếu model rồi chuyển sang cột trạng thái thực. Nhóm còn lại đọc được.
+- Dry run script VPS bị HTTP 409 khi duyệt công mô phỏng cho hồ sơ chưa có tài khoản hoạt động. Giao dịch rollback. Chỉ đối chiếu công ở phân công có tài khoản demo hoạt động; lịch vẫn có thể phân công hồ sơ hợp lệ chưa có tài khoản.
+- Dry run PostgreSQL dừng ở uq_performance_assessment vì đánh giá cũ đã có phiếu thưởng. Dùng đánh giá demo mới qua luồng duyệt KPI, giữ phiếu cũ.
+- ERR-017 tái diễn ở kiểm tra frontend: npm gọi sai thư mục/cờ PowerShell và lệnh ghi sổ dùng đường dẫn tương đối ở frontend. Đã tách bước ghi sổ tại gốc và chạy binary trực tiếp tại frontend.
+- ERR-013: Edge mở sidebar nhưng vòng lặp giữ chỉ số locator đang giảm theo nhóm vừa mở, nên timeout. Chuyển sang lấy nút đóng đầu tiên ở mỗi lượt.
+- ERR-013: xác nhận tên chi nhánh từ văn bản trước khi Dashboard tải xong. Đổi sang xác nhận trường branch.name từ phản hồi /api/v1/me trong cùng phiên Edge.
+- Edge mở từng URL bằng tải lại toàn trang khiến /api/v1/periods trả 429 ở mục Bảng lương theo công ty. Chuyển sang điều hướng trong cùng phiên SPA. Mục Thông điệp đọc /internal-posts/greeting, đã bổ sung nội dung lời chào demo qua API nghiệp vụ.
+- ERR-017: phiên SSH chạy release đã giữ lock và khởi động build đúng SHA qua CI, nhưng pipeline PowerShell không thêm dòng mới sau dấu đóng heredoc, khiến wrapper Python in NameError sau khi đã phát toàn bộ script. Theo dõi build/cursor/HTTPS trước khi kết luận; với lần sau gửi thêm LF hoặc tránh heredoc.
+
+## Tổng quan chưa có số liệu chấm công theo ngày — 11/12/2026
+
+- `rg -n 'Chưa tổng hợp chấm công theo ngày|Trùng thiết bị' frontend/src` xác nhận tám thẻ Tổng quan hiển thị dấu gạch ngang cố định. Đang nối dữ liệu theo ngày và quyền của người xem.
+- ERR-017 tái diễn khi dùng wildcard tên plan trong PowerShell. Đọc lại bằng tên tệp đầy đủ.
+- Lượt release wrapper đầu build xong bốn image nhưng cursor còn SHA cũ. Chạy lại bằng tệp shell tạm trên VPS để Docker không đọc phần còn lại của script qua stdin; tái sử dụng cache build và giữ nguyên lock, kiểm tra CI, backup, migration, health.
+- Lần khởi động Vite bằng `npm run dev -- --host ...` nhận thêm đối số vị trí và trả 404 ở `/app`. Chạy trực tiếp binary Vite ở cổng kiểm thử riêng.
+- `git diff --check` mặc định báo CRLF trên các dòng đã sửa. Kiểm tra theo quy ước Windows của repo với `core.whitespace=cr-at-eol` đạt.
+- HTTPS trả 502 trong lúc hai API ở Waiting sau Recreate. Theo dõi health và cursor sau khi khởi động xong.
+- Release retry hoàn tất migration, bốn container đều healthy và HTTPS trả ok. Cursor xác nhận 1ae0adc. Tầng bọc SSH in lỗi ký tự CR cuối sau khi release đã ghi cursor; xác nhận độc lập HTTPS và commit đang chạy.
+- Lần đầu chạy `pytest backend/tests/test_weekly_operations.py backend/tests/test_attendance.py` có 7 ca đạt, ca mới dừng ở trigger `Attendance raw time immutable` khi fixture sửa phiên chấm công. Đối chiếu luồng kết thúc phiên để sửa fixture và chạy lại.
+- Fixture đóng phiên thiếu tăng version đúng một đơn vị, trong khi luồng `attendance-device/proof` luôn tăng version lúc chốt giờ ra. Đã sửa fixture theo luồng và chạy lại ca mới. ERR-017 tái diễn khi tìm migration ở `backend/alembic`; đã đối chiếu đúng `backend/migrations/versions/0033_verified_attendance.py`.
+- Smoke Edge sau release phát hiện báo cáo thường treo, và báo cáo thiết bị còn trống. Khối dựng mẫu đã nằm trong hàm table dùng chung nên đệ quy ở chi nhánh demo. Di chuyển khối vào đúng nhánh devices và kiểm trực tiếp 10 báo cáo trên PostgreSQL VPS trước lần phát hành sửa.
+- Kiểm tra Edge qua Vite dev dừng ở timeout DOMContentLoaded 30 giây. Chờ response navigation và phần tử đích với giới hạn phù hợp để kiểm lại UI.
+- Rerun PostgreSQL của ca mới đạt 1/1 sau khi fixture cập nhật version phiên. Kết quả trước đó có 7 ca hiện hữu đạt. API đã kiểm tra ca qua đêm, ngưỡng đi muộn/về sớm, nghỉ phép theo chi nhánh và quyền của nhân viên thường.
+- Edge tìm được lỗi fixture: phản hồi mô phỏng báo cáo quỹ thiếu `totals` làm ứng dụng dừng trước khi vẽ Tổng quan. Bổ sung đúng cấu trúc phản hồi cho báo cáo quỹ.
+- Edge fixture 1440 px đã qua. 390 px thấy hai nút Thử lại vì fixture phụ thiếu danh sách thông báo. Bổ sung cấu trúc danh sách và giới hạn locator vào khối chấm công.
+- Xác nhận kiểu `/notifications` là mảng. Lỗi `next.items` thuộc dữ liệu phụ Bảng lương của Tổng quan mobile. Giữ mảng thông báo và sửa đúng fixture bảng lương.
+- Edge `.run/verify-dashboard-daily-attendance.mjs` đạt 1440/390 px với fixture. Xác nhận tám giá trị 0, tải lỗi/thử lại, hiển thị đủ tám giá trị theo ngày lọc. Ảnh tại `.run/dashboard-daily-attendance`.
+- Triển khai 9d579be lặp lại HTTP 502 thoáng qua khi cả hai API ở trạng thái Waiting; xác minh lại sau khi dịch vụ release báo Healthy.
+- GitHub Actions `48758450173` và `48758544432` đạt ba job. VPS phát hành `9d579be` chứa `cc14354`, HTTPS health OK. Edge xác nhận phản hồi API thật và tám số hiển thị ở 1440/390 px trên chi nhánh demo. Kết quả và ảnh tại `.run/dashboard-daily-attendance`.
+
+### ERR-017 — 16/12 menu thương hiệu
+PowerShell báo ParserError với brace glob, rg báo đường dẫn wildcard không hợp lệ. Dùng Get-Content với glob PowerShell hoặc rg -g trong plans.
+ERR-017 tiếp diễn khi đọc workspace.tsx sai đuôi. Dùng rg --files để tìm đúng file. Chuẩn hóa theo EOL gốc khi ghi bằng Python để tránh diff CRLF toàn file.
+ERR-017 Ruff E741 tại brand.py. Đổi biến l thành login và chạy lại lint.
+ERR-004 16/12 run-subscription-tests.py ConnectionTimeout. Kiểm tra cluster workspace.

@@ -73,6 +73,7 @@ class AccountRegister(RegistrationPassword):
 
 
 class OwnerRegister(RegistrationPassword):
+    referral_code: str | None = Field(default=None,max_length=12)
     company_name: Name | None = None
     owner_name: Name | None = None
 

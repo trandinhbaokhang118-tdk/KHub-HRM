@@ -1,6 +1,7 @@
 from .privacy import require_privacy
 from .password_email_reset import router as password_email_router
 from .project_knowledge import router as project_knowledge_router
+from .brand import router as brand_router
 from .subscription_payments import router as subscription_payments_router
 from .owner_email_verification import router as owner_email_router
 from .owner_settings import router as owner_settings_router
@@ -103,6 +104,7 @@ app.add_middleware(
 app.include_router(router)
 app.include_router(project_knowledge_router)
 app.include_router(subscription_payments_router)
+app.include_router(brand_router)
 app.include_router(owner_settings_router)
 app.include_router(owner_email_router)
 app.include_router(password_email_router)

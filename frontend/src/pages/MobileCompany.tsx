@@ -145,6 +145,7 @@ export function MobileCompany({ step }: { step: string }) {
             navigate("/register", {
               state: {
                 companyFlow: true,
+                referralCode: String(data.get("referralCode") || "").trim(),
                 companyName: String(data.get("companyName")).trim(),
                 ownerName: String(data.get("ownerName")).trim(),
               },
@@ -230,12 +231,13 @@ export function MobileCompany({ step }: { step: string }) {
           <input
             aria-label={t("Mã giới thiệu", "Referral code")}
             placeholder={t("Mã giới thiệu", "Referral code")}
-            disabled
+            name="referralCode"
+            maxLength={12}
           />
           <p className="kh-company-field-help">
             {t(
-              "Mã giới thiệu dùng để ghi nhận người giới thiệu. KHub chưa tiếp nhận mã này.",
-              "Referral codes identify who referred you. KHub does not currently accept these codes.",
+              "Nhập mã của người giới thiệu nếu có.",
+              "Enter a referral code if you have one.",
             )}
           </p>
           <label className="kh-company-consent">

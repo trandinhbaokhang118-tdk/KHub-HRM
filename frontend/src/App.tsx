@@ -49,6 +49,7 @@ const AccountSecurityPage = lazy(() =>
     default: m.AccountSecurityPage,
   })),
 );
+import { BrandPage } from "./pages/BrandPage";
 import { EmployeeAccountMenu, LogoutControl } from "./AccountMenu";
 import { HeaderTools } from "./HeaderTools";
 const Dashboard = lazy(() =>
@@ -319,6 +320,12 @@ function Notifications() {
     queryFn: () => api<Notice[]>("/notifications"),
     refetchInterval: 15000,
   });
+  const unread = useQuery({
+    queryKey: ["notifications", "unread-count"],
+    queryFn: () => api<number>("/notifications/unread-count"),
+    refetchInterval: 15000,
+  });
+  const count = unread.data ?? query.data?.filter((n) => !n.read).length ?? 0;
   const pending = categories.filter(
     (category) =>
       (approvalSummary.data?.category_counts?.[category.id] || 0) > 0,
@@ -370,7 +377,11 @@ function Notifications() {
         onClick={() => setOpen(!open)}
       >
         <Bell size={20} />
-        {query.data?.some((n) => !n.read) && <i />}
+        {count > 0 && (
+          <span className="brand-count" aria-label={count + " chưa đọc"}>
+            {count > 99 ? "99+" : count}
+          </span>
+        )}
       </button>
       {open && (
         <div className="notification-popover">
@@ -1160,6 +1171,9 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                         "/organization": "Doanh nghiệp",
                         "/profiles": "Hồ sơ nhân viên",
                         "/account/security": "Bảo mật tài khoản",
+                        "/referral/overview": "Giới thiệu và nhận thưởng",
+                        "/license-history": "Lịch sử mua bản quyền",
+                        "/activity-log": "Lịch sử thao tác",
                         "/account/profile": "Thông tin cá nhân",
                         "/shifts": "Ca làm việc",
                         "/swaps": "Yêu cầu đổi ca",
@@ -1686,6 +1700,23 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                           )
                         }
                       />
+                      {[
+                        "/referral/overview",
+                        "/license-history",
+                        "/activity-log",
+                      ].map((path) => (
+                        <Route
+                          key={path}
+                          path={path}
+                          element={
+                            me.role === "owner" ? (
+                              <BrandPage key={path} path={path} />
+                            ) : (
+                              <Navigate to="/app" replace />
+                            )
+                          }
+                        />
+                      ))}
                       <Route
                         path="/branches/:branchId/subscription"
                         element={

@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   UserRound,
   Globe,
+  ListChecks,
   Gift,
   ReceiptText,
   History,
@@ -98,7 +99,9 @@ export function EmployeeAccountMenu({
   const [open, setOpen] = useState(false);
   const { me } = useWorkspace();
   const { locale, setLocale } = useLocale();
-  const [details, setDetails] = useState<"cookies" | "download" | null>(null);
+  const [details, setDetails] = useState<
+    "cookies" | "download" | "guide" | null
+  >(null);
   const region = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -161,29 +164,28 @@ export function EmployeeAccountMenu({
               ))}
             </select>
           </label>
-          <button
-            className="account-unavailable"
-            disabled
-            title="Chưa có chương trình giới thiệu và nhận thưởng"
-          >
-            <Gift size={18} /> Giới thiệu và nhận thưởng{" "}
-            <small>Chưa hỗ trợ</small>
-          </button>
-          <button
-            className="account-unavailable"
-            disabled
-            title="Chưa kết nối mua bản quyền"
-          >
-            <ReceiptText size={18} /> Lịch sử mua bản quyền{" "}
-            <small>Chưa hỗ trợ</small>
-          </button>
-          <button
-            className="account-unavailable"
-            disabled
-            title="Chưa có trang lịch sử thao tác cá nhân"
-          >
-            <History size={18} /> Lịch sử thao tác <small>Chưa hỗ trợ</small>
-          </button>
+          {me.role === "owner" && (
+            <>
+              <NavLink to="/referral/overview" onClick={() => setOpen(false)}>
+                <Gift size={18} /> Giới thiệu và nhận thưởng
+              </NavLink>
+              <NavLink to="/license-history" onClick={() => setOpen(false)}>
+                <ReceiptText size={18} /> Lịch sử mua bản quyền
+              </NavLink>
+              <NavLink to="/activity-log" onClick={() => setOpen(false)}>
+                <History size={18} /> Lịch sử thao tác
+              </NavLink>
+              <button
+                className="account-action"
+                onClick={() => {
+                  setOpen(false);
+                  setDetails("guide");
+                }}
+              >
+                <ListChecks size={18} /> Xem lại hướng dẫn thiết lập
+              </button>
+            </>
+          )}
           {me.role === "owner" && (
             <NavLink to="/catalog/branches" onClick={() => setOpen(false)}>
               <Building2 size={18} /> Đổi công ty / chi nhánh
@@ -218,11 +220,28 @@ export function EmployeeAccountMenu({
         <Modal
           open
           title={
-            details === "cookies" ? "Cài đặt cookie" : "Cài đặt ứng dụng KHub"
+            details === "guide"
+              ? "Hướng dẫn thiết lập KHub"
+              : details === "cookies"
+                ? "Cài đặt cookie"
+                : "Cài đặt ứng dụng KHub"
           }
           onClose={() => setDetails(null)}
         >
-          {details === "cookies" ? (
+          {details === "guide" ? (
+            <ol>
+              <li>
+                Vào Danh mục → Chi nhánh để chọn cơ sở và cập nhật địa chỉ.
+              </li>
+              <li>Thêm vị trí, nhân viên và gửi lời mời tham gia.</li>
+              <li>
+                Thiết lập ca làm việc, giờ nghỉ và cách chấm công trong Cài đặt.
+              </li>
+              <li>
+                Kiểm tra lịch đăng ký, phân ca và công bố lịch cho nhân viên.
+              </li>
+            </ol>
+          ) : details === "cookies" ? (
             <>
               <p>
                 KHub sử dụng cookie phiên đăng nhập cần thiết để duy trì tài

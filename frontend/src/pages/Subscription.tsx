@@ -28,7 +28,7 @@ type Billing = {
 };
 type PaymentOrder = {
   id: string;
-  status: "pending" | "paid" | "review_required";
+  status: "cancelled" | "pending" | "paid" | "review_required";
   amount_vnd: number;
   plan_name: string;
   months: number;
@@ -152,6 +152,9 @@ export function SubscriptionPage() {
       setCheckout(result);
       setStep(3);
     } catch (error) {
+      sessionStorage.removeItem(
+        `khub-checkout:${branchId}:${selected.code}:${months}:${method}`,
+      );
       setPaymentError(
         error instanceof Error
           ? error
@@ -662,13 +665,38 @@ export function SubscriptionPage() {
                     <Button onClick={openCheckout}>Tiếp tục qua SePay</Button>
                   </>
                 ) : canPay ? (
-                  <p>Đơn này đang chờ xác nhận qua SePay.</p>
+                  <Button
+                    disabled={paying}
+                    onClick={async () => {
+                      setPaying(true);
+                      try {
+                        setCheckout(
+                          await api<CheckoutResult>(
+                            "/brand/orders/" + order.id + "/resume",
+                            "POST",
+                            undefined,
+                            true,
+                            undefined,
+                            branchId,
+                          ),
+                        );
+                      } catch (error) {
+                        setPaymentError(error as Error);
+                      } finally {
+                        setPaying(false);
+                      }
+                    }}
+                  >
+                    Tiếp tục thanh toán
+                  </Button>
                 ) : (
                   <p>
                     {order?.status === "review_required"
                       ? "Giao dịch đang chờ đối soát."
                       : order
-                        ? "Đơn hàng đã hết hạn."
+                        ? order.status === "cancelled"
+                          ? "Đơn đã hủy."
+                          : "Đơn hàng đã hết hạn."
                         : "Đang tải thông tin thanh toán…"}
                   </p>
                 )}

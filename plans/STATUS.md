@@ -1,3 +1,33 @@
+## Tiêu đề Admin — 16/12/2026
+
+Đã phát hành tiêu đề, bỏ footer và đổi viền focus ô nhập Admin sang xanh nhẹ trong commit 53f46e7. CI 49623276535 đạt, cursor VPS khớp, health ok. Edge `node .run/check-header-only.mjs https://khub.io.vn` đạt 1440/390 px với API giả lập, gồm ô nhập, tìm kiếm, bàn phím và tiêu đề dài.
+
+Đưa tên mục đang chọn lên header và bỏ footer quản trị. Edge local với API giả lập qua `node .run/check-header-only.mjs http://127.0.0.1:53327` đạt 1440/390 px, chữ 26/18 px, tiêu đề dài vừa vùng hiển thị. Prettier và git diff --check đạt sau khi sửa [ERR-017](../docs/operations/ERROR-PLAYBOOK.md). Chưa phát hành VPS.
+
+## Nhân sự theo cơ sở — 16/12/2026
+
+AC07. Commit 890b603 đã lên VPS, CI 49618674086 đạt, HTTPS health ok. TypeScript và ESLint đạt. Edge `node .run/verify-staff-ui.mjs https://khub.io.vn` đạt 390/1440 px với API giả lập cho danh sách, tìm kiếm, đổi cơ sở, báo cáo trống, thử lại, tuyển dụng, lịch và công việc. Ảnh tại .run/staff-390.png và .run/staff-1440.png. [ERR-017](../docs/operations/ERROR-PLAYBOOK.md) khi đọc mã đã xử lý bằng UTF-8. Có thể đối chiếu số liệu bằng phiên Admin thật.
+
+## Dữ liệu quay video sidebar chủ cơ sở — 11/12/2026
+
+- Chi nhánh demo KHub Coffee · Nguyễn Huệ trên PostgreSQL VPS. `scripts/seed-sidebar-demo.py` đã chạy dry run và `--apply`. Tuần 07–13/12 có 14 lượt phân công công bố sau kiểm tra quy tắc, tuần 14–20/12 có đăng ký và bản nháp để chạy tối ưu. Báo cáo tháng 12 có 31 dòng công đã duyệt và 9 dòng đối chiếu giờ. Tháng 11 có 2 phiếu lương đã chốt qua luồng duyệt, dùng cho Cơ cấu lương và Lương đang giữ; tháng 12 có 5 phiếu nháp.
+- Edge trên HTTPS dùng phiên chủ cơ sở demo mở được 57 liên kết sidebar và 7 nhóm duyệt đã kết nối. Kết quả tại `.run/sidebar-vps-2026-12-11.json`. Tin nội bộ, thông báo, thông điệp và nội quy có nội dung. Dữ liệu thiết bị minh họa ghi rõ mô phỏng và không ghi vào bảng sự kiện thiết bị. Các mục tích hợp đọc cấu hình thực. TypeScript, ESLint, Prettier và Ruff đạt. CI của `1ae0adc` đạt cả 3 job. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#bổ-sung-dữ-liệu-demo-sidebar-vps--11122026).
+- Bảy nhóm duyệt có dữ liệu chờ xử lý sau khi bổ sung hai đơn nghỉ để thay ví dụ đã xử lý. Đã kiểm lại Edge tại `.run/sidebar-vps-2026-12-11-approvals.json`. OR-Tools đọc tuần 14/12 trên PostgreSQL VPS cho 14 phân công và 0 thiếu, qua kiểm tra toàn bộ quy tắc.
+- Bản sửa `9d579be` giới hạn mẫu thiết bị đúng báo cáo Thiết bị. `pytest backend/tests/test_hr_reports.py -q --tb=short` đạt 5 ca với PostgreSQL cô lập; chạy đọc trên cơ sở demo VPS với mã sửa cho dữ liệu ở đủ 10 báo cáo, trong đó thiết bị có 2 dòng mô phỏng. CI 48758544432 đạt cả 3 job. Cursor VPS xác nhận `9d579be`, HTTPS health trả `ok`.
+- Edge trên bản phát hành `9d579be` đạt 64 lượt điều hướng với phiên chủ cơ sở thật, gồm 57 liên kết sidebar và 7 nhóm duyệt. Tất cả 10 báo cáo có dòng dữ liệu. Lương đang giữ có 2 phiếu, công việc cá nhân hiện việc chủ cơ sở đã giao, lời chào và cấu hình quỹ 42.000.000đ hiện trong biểu mẫu. Không có lỗi HTTP trong dữ liệu kiểm tra. Evidence `.run/sidebar-vps-2026-12-11-release.json`. Có thể dùng tuần 07/12 cho lịch công bố và tuần 14/12 cho tối ưu.
+
+## Nút đăng xuất ở thanh bên Admin — 11/12/2026
+
+T02, giao diện Admin Console. Nút đăng xuất nằm trước ảnh đại diện và dùng biểu tượng mũi tên hướng trái. Nhãn đọc màn hình và thao tác gửi `POST /auth/logout` được giữ. Nếu đăng xuất lỗi, thông báo hiển thị dưới cụm tài khoản.
+
+Commit `551eb4d` đã push lên `main`. ESLint và Prettier trên các file sửa, `npm test` (30 bài), kiểm tra diff và CI `48756701652` đều đạt. VPS chạy `a604159` chứa bản sửa sau khi CI `48757174219` đạt. HTTPS `/api/health` trả `ok`. Edge `node .run/verify-admin-logout-left.mjs https://khub.io.vn` đạt ở 390 và 1440 px, kiểm nút bên trái, hướng mũi tên, phím Enter, hiển thị lỗi và đăng xuất thành công khi thử lại với API giả lập. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#err-017-tái-diễn-khi-kiểm-nút-đăng-xuất-admin--11122026).
+
+Tinh chỉnh biểu tượng đăng xuất Admin từ 19 xuống 17 px. ESLint, Prettier và kiểm tra diff đạt. Biểu tượng 17 px được dùng trên màn hình xác thực hai bước.
+
+Yêu cầu tiếp theo thay biểu tượng đăng xuất ở thanh bên bằng chính ảnh đại diện cạnh tên. Edge local `node .run/verify-admin-logout-left.mjs http://127.0.0.1:53284` đạt ở 390 và 1440 px với API giả lập. Xác nhận một ảnh đại diện, vùng bấm tối thiểu 44 px, phím Enter, thông báo lỗi và thử lại thành công. TypeScript, ESLint, Prettier và kiểm tra diff đạt.
+
+Đã phát hành commit `8b8a812` lên VPS. GitHub Actions `48762574230` đạt và cursor VPS khớp commit. HTTPS `/api/health` trả `ok`. Edge `node .run/verify-admin-logout-left.mjs https://khub.io.vn` đạt ở 390 và 1440 px với API giả lập.
+
 ## VietQR ngay trên đơn nâng cấp gói — 09/12/2026
 
 P03/P04. Chủ cơ sở mở đơn chuyển khoản production còn hạn sẽ thấy VietQR theo số tiền và mã giao dịch do server cấp khi đã cấu hình tài khoản nhận và webhook. Webhook HMAC chỉ kích hoạt quyền một lần, kiểm đúng tài khoản, mã, số tiền và thời hạn. Sai số tiền hoặc thời hạn được ghi để đối soát. Thẻ và sandbox giữ checkout SePay. Không có migration cho lát cắt này.
@@ -2421,3 +2451,17 @@ Tiêu đề web, nhãn ứng dụng iOS trên web, chú thích migration 0001 v�
 ## Menu thao tác nhân viên nền trắng — 11/12/2026
 
 Menu theo tông trắng, chữ và icon tối, hover xám nhẹ, Cho nghỉ việc đỏ và có đường phân cách. Edge local 390/1440 px đạt màu, hover, thao tác bàn phím và Escape với API mô phỏng. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#menu-thao-tác-ở-danh-sách-nhân-viên--11122026).
+
+## Thiết bị chấm công từ danh sách nhân viên
+
+Hộp thoại truy vấn passkey theo hồ sơ, phân biệt danh sách trống và đưa chủ cơ sở tới /settings?section=attendance. Edge fixture .run/verify-employee-device-link.mjs đạt 1440/360 px. Pytest test_managed_devices_employee_scope đạt 1, TypeScript và ESLint đạt. Chưa phát hành VPS.
+- Commit 70d57e6 đã push. VPS cursor 1ae0adc chứa bản sửa, HTTPS health ok; Edge trên khub.io.vn đạt 1440/390 px với API mô phỏng.
+VPS chạy 1ae0adc chứa 5c220fe. Edge HTTPS 1440/360 px đạt với API mô phỏng.
+
+## T19 · Tám chỉ số chấm công trên Tổng quan — 11/12/2026
+
+Tổng quan desktop/mobile đọc `/attendance/daily-summary` theo chi nhánh, ngày Việt Nam và quyền `attendance.read`. Hiện 0 khi chỉ số không có phát sinh và cho thử lại khi API lỗi. Nguồn gồm phân công công bố, phiên thiết bị, phiếu bổ sung công và nghỉ đã duyệt. Không có migration. Giới hạn của passkey và quy tắc ca qua đêm ghi ở [plan 14](14-ATTENDANCE-PAYROLL-INCIDENTS.md#số-liệu-chấm-công-trên-tổng-quan--11122026).
+
+TypeScript, ESLint theo phạm vi, Prettier, Ruff và diff check đạt. PostgreSQL đã có 7 ca hiện hữu đạt, chạy lại riêng ca bổ sung đạt 1/1. Commit `cc14354` đã push lên main, đang theo dõi CI `48758450173` và VPS. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#tổng-quan-chưa-có-số-liệu-chấm-công-theo-ngày--11122026).
+
+CI `48758450173` và `48758544432` thành công. VPS đang chạy `9d579be` chứa `cc14354`, `/api/health` OK. Edge trên HTTPS dùng phiên chủ chi nhánh demo đã đối chiếu tám ô với API thực ở 1440/390 px và đổi ngày 11/12 sang 10/12. Ngày 11/12 có 1 đi muộn, 1 về sớm, 1 quên check-in, 1 nghỉ không phép và bốn ô còn lại là 0. Evidence `.run/dashboard-daily-attendance/vps-results.json`, `vps-desktop.png` và `vps-mobile.png`. Lượt kiểm tra chỉ đọc số liệu chấm công hiện có.

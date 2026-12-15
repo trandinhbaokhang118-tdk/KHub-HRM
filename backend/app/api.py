@@ -2157,6 +2157,11 @@ def reports(pid: str, user=Depends(actor), db=Depends(get_db)):
     }
 
 
+@router.get("/notifications/unread-count")
+def unread_count(user=Depends(actor),db=Depends(get_db)):
+    return db.scalar(select(func.count()).select_from(m.Notification).where(m.Notification.user_id==user.id,m.Notification.read.is_(False)))
+
+
 @router.get("/notifications")
 def notifications(user=Depends(actor), db=Depends(get_db)):
     return [

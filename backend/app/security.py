@@ -185,6 +185,9 @@ def actor(
             route_policy(request.method, request.url.path),
             request.method,
         )
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            from .mutation_audit import track_changes
+            track_changes(db,user,request)
         return user
     except (jwt.PyJWTError, ValueError, KeyError):
         raise HTTPException(
