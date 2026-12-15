@@ -1,3 +1,7 @@
+## Chuông thương hiệu — 16/12/2026
+
+Đưa số chưa đọc sát chuông ở header quản lý, nhãn dài mở sang phải. Prettier và `node .run/check-brand-bell.mjs preview` đạt trên Edge 1440/390 px với API giả lập, số 4 và 99+. Ảnh .run/bell-1440-4.png và .run/bell-390-120.png. [ERR-017, ERR-088](../docs/operations/ERROR-PLAYBOOK.md). Bước tiếp theo kiểm CSS trên VPS.
+
 ## Tiêu đề Admin — 16/12/2026
 
 Đã phát hành tiêu đề, bỏ footer và đổi viền focus ô nhập Admin sang xanh nhẹ trong commit 53f46e7. CI 49623276535 đạt, cursor VPS khớp, health ok. Edge `node .run/check-header-only.mjs https://khub.io.vn` đạt 1440/390 px với API giả lập, gồm ô nhập, tìm kiếm, bàn phím và tiêu đề dài.

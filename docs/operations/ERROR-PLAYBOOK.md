@@ -1,5 +1,12 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+- ERR-017 cùng lần kiểm chuông, fixture còn báo thiếu filter. Đã trả đúng dạng dữ liệu cho công, lương, duyệt và mô phỏng 503 cho API ngoài phạm vi. Edge chạy lại 4 trường hợp không còn lỗi JS.
+
+- ERR-088 ngày 16/12, `git diff --check` báo CRLF trong sổ khi chỉnh chuông. Kiểm lại với `-c core.whitespace=cr-at-eol` đạt.
+- ERR-017 ngày 16/12, `node .run/check-brand-bell.mjs preview` báo thiếu “Mục tiêu quỹ VND” do fixture trả mảng cho báo cáo quỹ. Bổ sung totals trong fixture và kiểm lại.
+
+- ERR-017 tái diễn 16/12 khi chỉnh chuông thương hiệu. PowerShell chuyển nguyên glob `docs/operations/VPS*` cho rg gây lỗi 123. Dùng `rg ... docs/operations -g 'VPS*.md'` đã hết lỗi đường dẫn.
+
 - ERR-017 ngày 16/12, Prettier báo JSX thiếu thẻ đóng ở AdminConsole khi thay cả hai nút xuất. Giới hạn thay đổi vào nút xuất đầu trang, kiểm tra lại bằng Prettier và Edge.
 
 - ERR-017 tái diễn 16/12, Nhân sự theo cơ sở. Python read_text dùng cp1252 báo UnicodeDecodeError trước khi ghi. Chuyển sang đọc và ghi UTF-8 rõ ràng.
