@@ -3,7 +3,13 @@ import {
   ChatMessageExtra,
   type ChatPayload,
 } from "../ChatActions";
-import type { Conversation, MessageEntry } from "../conversations";
+import {
+  conversationName,
+  type Conversation,
+  type MessageEntry,
+} from "../conversations";
+import { RoomPreferences, GroupOptions } from "../ChatRoom";
+import { useChatRoom, groupAvatar } from "../useChatRoom";
 import { NoticeDetail } from "./NoticeDetail";
 import { EmployeeBackButton } from "../EmployeeBackButton";
 import { useState, useRef, useEffect } from "react";
@@ -16,7 +22,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
-  MoreVertical,
+  ArrowDown,
   MessageCircle,
   Plus,
   UserRoundPlus,
@@ -74,68 +80,6 @@ function searchKey(value: string) {
     .replace(/\p{Diacritic}/gu, "")
     .replace(/đ/g, "d")
     .trim();
-}
-
-async function groupAvatar(form: FormData) {
-  const file = form.get("avatar");
-  if (!(file instanceof File) || !file.size) return undefined;
-  if (
-    file.size > 2_000_000 ||
-    !["image/jpeg", "image/png", "image/webp"].includes(file.type)
-  ) {
-    throw new Error("Chọn ảnh JPG, PNG hoặc WebP tối đa 2 MB.");
-  }
-  const bitmap = await createImageBitmap(file, {
-    imageOrientation: "from-image",
-  }).catch(() => {
-    throw new Error("Không đọc được ảnh đại diện.");
-  });
-  try {
-    const scale = Math.min(1, 128 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Không xử lý được ảnh đại diện.");
-    context.fillStyle = "#fff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.84);
-  } finally {
-    bitmap.close();
-  }
-}
-
-function GroupOptions({ conversation }: { conversation?: Conversation }) {
-  return (
-    <>
-      <Field label="Quyền riêng tư">
-        <select
-          name="privacy"
-          defaultValue={conversation?.privacy ?? "private"}
-        >
-          <option value="private">Riêng tư</option>
-          <option value="public">Công khai trong chi nhánh</option>
-        </select>
-      </Field>
-      <small>
-        Nhóm riêng tư chỉ hiển thị với người tạo và thành viên đã thêm. Nhóm
-        công khai cho phép người trong chi nhánh xem và gửi tin.
-      </small>
-      <Field label="Ảnh đại diện nhóm (JPG, PNG, WebP tối đa 2 MB)">
-        <input
-          type="file"
-          name="avatar"
-          accept="image/jpeg,image/png,image/webp"
-        />
-      </Field>
-      {conversation?.avatar_url && (
-        <label>
-          <input type="checkbox" name="remove_avatar" /> Gỡ ảnh hiện tại
-        </label>
-      )}
-    </>
-  );
 }
 
 export function EmployeeMessages() {
@@ -199,7 +143,6 @@ export function EmployeeMessages() {
     [peerSearch, setPeerSearch] = useState(""),
     [peerDepartment, setPeerDepartment] = useState(""),
     [peerBranch, setPeerBranch] = useState(""),
-    [settingsOpen, setSettingsOpen] = useState(false),
     [listBranch, setListBranch] = useState(me.branch.id),
     [page, setPage] = useState(1),
     [messagePage, setMessagePage] = useState(1);
@@ -324,9 +267,22 @@ export function EmployeeMessages() {
     queryClient,
   ]);
 
+  const current =
+    !subpage && !operationsOpen && selected
+      ? (conversations.data?.find((item) => item.id === selected.id) ??
+        selected)
+      : null;
+  const room = useChatRoom(
+    current?.id,
+    messagePage,
+    messages.data?.at(-1)?.id,
+    setMessagePage,
+  );
+  const title = current ? conversationName(current, me.id) : "Tin nhắn";
   return (
     <div
-      className={`hrm-page hrm-messages ${selected ? "chat-is-open" : ""} ${subpage || operationsOpen ? "hrm-messages-detail" : "hrm-messages-index"}`}
+      ref={room.container}
+      className={`hrm-page hrm-messages ${current ? "chat-is-open" : ""} ${subpage || operationsOpen ? "hrm-messages-detail" : "hrm-messages-index"}`}
     >
       <header
         className={`hrm-task-header hrm-messages-header${operationsOpen || subpage || selected ? " is-operations" : ""}`}
@@ -349,12 +305,12 @@ export function EmployeeMessages() {
             }}
           />
         )}
-        {selected && (
+        {current && (
           <span className="chat-avatar chat-header-avatar">
-            {selected.avatar_url ? (
-              <img src={selected.avatar_url} alt="" />
+            {current.avatar_url ? (
+              <img src={current.avatar_url} alt="" />
             ) : (
-              selected.title.slice(0, 2).toUpperCase()
+              title.slice(0, 2).toUpperCase()
             )}
           </span>
         )}
@@ -367,22 +323,37 @@ export function EmployeeMessages() {
                 ? "Kênh thông báo"
                 : operationsOpen
                   ? "Tin nhắn vận hành"
-                  : selected
-                    ? selected.title
-                    : "Tin nhắn"}
+                  : title}
+          {current?.group && (
+            <small>
+              {current.members.length} thành viên ·{" "}
+              {current.privacy === "public" ? "Công khai" : "Riêng tư"}
+            </small>
+          )}
         </h1>
         {!openedNotice && (
           <div>
-            {selected ? (
-              selected.group && selected.created_by === me.id ? (
-                <button
-                  type="button"
-                  aria-label="Cài đặt nhóm"
-                  onClick={() => setSettingsOpen(true)}
-                >
-                  <MoreVertical size={22} />
-                </button>
-              ) : null
+            {current ? (
+              <RoomPreferences
+                key={current.id}
+                conversation={current}
+                userId={me.id}
+                branch={selectedBranch}
+                onUpdate={(updated) => {
+                  setSelected(updated);
+                  queryClient.setQueryData<Conversation[]>(
+                    ["mobile-conversations", listBranch, page],
+                    (items) =>
+                      items?.map((item) =>
+                        item.id === updated.id ? updated : item,
+                      ),
+                  );
+                  void queryClient.invalidateQueries({
+                    queryKey: ["mobile-conversations"],
+                  });
+                }}
+                container={room.container}
+              />
             ) : subpage ? null : operationsOpen ? (
               <button
                 type="button"
@@ -402,33 +373,37 @@ export function EmployeeMessages() {
                 <Search size={21} />
               </button>
             )}
-            {subpage === "feedback" ? (
-              <Link to="/employee/requests" aria-label="Lịch sử yêu cầu">
-                <History size={21} />
-              </Link>
-            ) : (
-              <button
-                type="button"
-                aria-label="Góp ý, báo lỗi"
-                onClick={() => setSubpage("feedback")}
-              >
-                <Headphones size={21} />
-              </button>
+            {!current && (
+              <>
+                {subpage === "feedback" ? (
+                  <Link to="/employee/requests" aria-label="Lịch sử yêu cầu">
+                    <History size={21} />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Góp ý, báo lỗi"
+                    onClick={() => setSubpage("feedback")}
+                  >
+                    <Headphones size={21} />
+                  </button>
+                )}
+                <Link
+                  to={
+                    me.role === "employee" && !me.can_manage_branch
+                      ? "/employee"
+                      : "/app"
+                  }
+                  aria-label="Về trang chủ"
+                >
+                  <Home size={21} />
+                </Link>
+              </>
             )}
-            <Link
-              to={
-                me.role === "employee" && !me.can_manage_branch
-                  ? "/employee"
-                  : "/app"
-              }
-              aria-label="Về trang chủ"
-            >
-              <Home size={21} />
-            </Link>
           </div>
         )}
       </header>
-      {searchOpen && !operationsOpen && !subpage && (
+      {searchOpen && !selected && !operationsOpen && !subpage && (
         <input
           className="hrm-message-search"
           aria-label="Tìm tên cuộc trò chuyện"
@@ -668,114 +643,103 @@ export function EmployeeMessages() {
         </>
       ) : (
         <section className="hrm-card chat-room">
-          <div className="hrm-section-title chat-room-heading">
-            {!selected.avatar_url && (
-              <span className="chat-avatar">
-                {selected.title.slice(0, 2).toUpperCase()}
-              </span>
-            )}
-            {selected.avatar_url && (
-              <img
-                className="hrm-group-avatar"
-                src={selected.avatar_url}
-                alt=""
-              />
-            )}
-            <h2>
-              {selected.group
-                ? selected.title
-                : selected.members.find((m) => m.id !== me.id)?.name}
-            </h2>
-            {selected.group && (
-              <small>
-                {selected.members.length} thành viên ·
-                {selected.privacy === "public" ? "Công khai" : "Riêng tư"}
-              </small>
-            )}
-            {selected.group && selected.created_by === me.id && (
-              <Button variant="secondary" onClick={() => setSettingsOpen(true)}>
-                Cài đặt nhóm
-              </Button>
-            )}
-          </div>
-          <details>
-            <summary>Thành viên ({selected.members.length})</summary>
-            <p>{selected.members.map((m) => m.name).join(", ")}</p>
-          </details>
-          <div className="hrm-message-feed" aria-label="Nội dung trò chuyện">
-            {selected.group && (
-              <div className="chat-created">
-                {selected.created_at && (
-                  <span>{date(selected.created_at)}</span>
+          <div className="chat-history">
+            <div
+              className="hrm-message-feed"
+              ref={room.feed}
+              onScroll={room.onScroll}
+              aria-label="Nội dung trò chuyện"
+            >
+              <div className="chat-stream">
+                {(messagePage > 1 || (messages.data?.length ?? 0) >= 50) && (
+                  <div className="hrm-service-pagination list-pagination">
+                    <Button
+                      variant="secondary"
+                      disabled={(messages.data?.length || 0) < 50}
+                      onClick={() => setMessagePage(messagePage + 1)}
+                    >
+                      Tin cũ hơn
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={messagePage === 1}
+                      onClick={() => setMessagePage(messagePage - 1)}
+                    >
+                      Tin mới hơn
+                    </Button>
+                  </div>
                 )}
-                <span>
-                  <strong>
-                    {selected.creator_name ??
-                      selected.members.find((x) => x.id === selected.created_by)
-                        ?.name ??
-                      "Thành viên"}
-                  </strong>{" "}
-                  đã tạo nhóm {selected.title}
-                </span>
-              </div>
-            )}
-            {messages.isLoading ? (
-              <Loading />
-            ) : messages.error ? (
-              <ErrorBox
-                error={messages.error}
-                retry={() => messages.refetch()}
-              />
-            ) : !messages.data?.length ? (
-              <p>Chưa có tin nhắn trong trang này.</p>
-            ) : (
-              messages.data.map((m) => (
-                <article
-                  key={m.id}
-                  className={`hrm-message ${m.sender_id === me.id ? "is-mine" : ""}`}
-                >
-                  <small>{m.sender_name}</small>
-                  <p>{m.body}</p>
-                  <ChatMessageExtra
-                    cid={selected.id}
-                    mid={m.id}
-                    kind={m.kind}
-                    payload={m.payload}
-                    branch={selectedBranch}
-                    refresh={() => messages.refetch()}
+
+                {selected.group && (
+                  <div className="chat-created">
+                    {selected.created_at && (
+                      <span>{date(selected.created_at)}</span>
+                    )}
+                    <span>
+                      <strong>
+                        {selected.creator_name ??
+                          selected.members.find(
+                            (x) => x.id === selected.created_by,
+                          )?.name ??
+                          "Thành viên"}
+                      </strong>{" "}
+                      đã tạo nhóm {selected.title}
+                    </span>
+                  </div>
+                )}
+                {messages.isLoading ? (
+                  <Loading />
+                ) : messages.error ? (
+                  <ErrorBox
+                    error={messages.error}
+                    retry={() => messages.refetch()}
                   />
-                  <small>
-                    {date(m.created_at)} · {clock(m.created_at)}
-                  </small>
-                </article>
-              ))
+                ) : !messages.data?.length ? (
+                  <p>Chưa có tin nhắn trong trang này.</p>
+                ) : (
+                  messages.data.map((m) => (
+                    <article
+                      key={m.id}
+                      className={`hrm-message ${m.sender_id === me.id ? "is-mine" : ""}`}
+                    >
+                      <small>{m.sender_name}</small>
+                      <p>{m.body}</p>
+                      <ChatMessageExtra
+                        cid={selected.id}
+                        mid={m.id}
+                        kind={m.kind}
+                        payload={m.payload}
+                        branch={selectedBranch}
+                        refresh={() => messages.refetch()}
+                      />
+                      <small>
+                        {date(m.created_at)} · {clock(m.created_at)}
+                      </small>
+                    </article>
+                  ))
+                )}
+              </div>
+            </div>
+            {room.showJump && (
+              <button
+                type="button"
+                aria-label="Đến tin nhắn mới nhất"
+                className="chat-jump"
+                onClick={room.jump}
+              >
+                <ArrowDown size={21} />
+              </button>
             )}
           </div>
-          {(messagePage > 1 || (messages.data?.length ?? 0) >= 50) && (
-            <div className="hrm-service-pagination list-pagination">
-              <Button
-                variant="secondary"
-                disabled={(messages.data?.length || 0) < 50}
-                onClick={() => setMessagePage(messagePage + 1)}
-              >
-                Tin cũ hơn
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={messagePage === 1}
-                onClick={() => setMessagePage(messagePage - 1)}
-              >
-                Tin mới hơn
-              </Button>
-            </div>
-          )}
           <ChatComposer
             key={selected.id}
             cid={selected.id}
             branch={selectedBranch}
             onSent={async () => {
-              setMessagePage(1);
-              await messages.refetch();
+              room.jump();
+              await queryClient.invalidateQueries({
+                queryKey: ["mobile-messages", selectedBranch, selected.id, 1],
+              });
               await conversations.refetch();
             }}
           />
@@ -937,39 +901,6 @@ export function EmployeeMessages() {
                 ))
               )}
             </fieldset>
-          </Form>
-        )}
-      </Modal>
-      <Modal
-        open={settingsOpen && !!selected}
-        title="Cài đặt nhóm"
-        onClose={() => setSettingsOpen(false)}
-      >
-        {selected && settingsOpen && (
-          <Form
-            label="Lưu cài đặt"
-            onSubmit={async (form) => {
-              const avatar = await groupAvatar(form);
-              const updated = await api<Conversation>(
-                `/mobile/conversations/${selected.id}`,
-                "PATCH",
-                {
-                  privacy: form.get("privacy"),
-                  avatar_url:
-                    avatar ?? (form.has("remove_avatar") ? null : undefined),
-                },
-                true,
-                undefined,
-                selectedBranch,
-              );
-              setSelected(updated);
-              setSettingsOpen(false);
-              await queryClient.invalidateQueries({
-                queryKey: ["mobile-conversations"],
-              });
-            }}
-          >
-            <GroupOptions conversation={selected} />
           </Form>
         )}
       </Modal>

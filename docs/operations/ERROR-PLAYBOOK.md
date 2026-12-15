@@ -3114,3 +3114,8 @@ Edge node .run/search-arrows.mjs trước sửa xác nhận khi focus thẻ Chi 
 ERR-171 kiểm sau sửa vượt bước ↑, hover thẻ thứ ba khi xóa từ khóa bị detached ở fixture /app. Kiểm riêng trên trang ổn định với dữ liệu giả lập và ghi pageerror.
 ERR-171 hover lần đầu không chuyển thẻ với điều kiện movementX/Y. Dùng tọa độ clientX/Y để nhận lần đầu và bỏ qua chuột đứng yên.
 ERR-171 đã sửa local. node scripts/verify-search-arrows.mjs http://localhost:53339/referral/overview đạt 1440 và 390 px. Test đặt focus vào thẻ trước khi nhấn ↑, kiểm từng bước và ô nhập khi cuộn. Dùng lại khi đổi hộp tìm kiếm.
+
+### ERR-172 — Khung chat nhóm 16/12
+/employee/messages hiện Cài đặt, lặp ảnh và nút cài đặt, khung soạn trôi ngoài màn hình, input có viền. Đang kiểm tra EmployeeServices và CSS theo ảnh.
+ERR-172. Fixture chọn nhầm cả nút gửi trợ lý AI. Giới hạn vào .chat-composer. ESLint cảnh báo Fast Refresh do xuất hook và hàm xử lý ảnh cùng component. Tách các hàm sang useChatRoom.ts.
+Nguyên nhân ERR-172 là thiếu ánh xạ tiêu đề /employee/messages, hai khối nhận diện và min-height khung tin lớn hơn vùng nhìn thấy. Đã giữ một header, giới hạn chiều cao theo visualViewport, chỉ cuộn lịch sử và bỏ viền input soạn. Edge 390/1440 đạt cả hai vai trò với API giả lập và 70 tin, lint và TypeScript đạt. Dùng scripts/verify-room-layout.mjs để tránh lặp.

@@ -2481,3 +2481,6 @@ Kết quả cuối 16/12. [CI 49632041344](https://github.com/trandinhbaokhang11
 
 ## Tìm kiếm chức năng — 16/12/2026
 [ERR-171](../docs/operations/ERROR-PLAYBOOK.md) sửa FunctionSearch.tsx và function-search.css. Edge với API giả lập qua [kiểm thử phím mũi tên](../scripts/verify-search-arrows.mjs) trên http://localhost:53339/referral/overview đạt 1440/390 px. Từ khóa “nhân” có ba kết quả, kiểm ↑ từ thẻ, vòng đầu/cuối, cuộn dưới chuột, nhập tiếp, Enter và Esc. npm run typecheck, ESLint và Prettier theo phạm vi đạt. Chưa phát hành bản sửa lên VPS.
+
+## Phòng trò chuyện — 16/12/2026
+[ERR-172](../docs/operations/ERROR-PLAYBOOK.md) · App, EmployeeServices, ChatRoom, useChatRoom và chat-room.css. [Edge](../scripts/verify-room-layout.mjs) qua node scripts/verify-room-layout.mjs đạt owner/employee 390 và 1440 px với API giả lập, đổi chiều cao, phân trang, tin đến, gửi, nút xuống cuối, nền màu/ảnh, cập nhật avatar và quyền riêng tư. ESLint và npm run typecheck đạt. Chờ kiểm tra VPS. Chưa thử bàn phím ảo trên máy thật.

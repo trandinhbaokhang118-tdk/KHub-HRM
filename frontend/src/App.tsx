@@ -1155,6 +1155,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       {
                         "/internal/bulletins": "Tin tức",
                         "/internal/announcements": "Thông báo",
+                        "/employee/messages": "Tin nhắn",
                         "/internal/messages": "Thông điệp",
                         "/payroll":
                           me.role === "owner"
