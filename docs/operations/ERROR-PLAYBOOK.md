@@ -3097,3 +3097,5 @@ ERR-017 Ruff E741 tại brand.py. Đổi biến l thành login và chạy lại 
 ERR-004 16/12 run-subscription-tests.py ConnectionTimeout. Kiểm tra cluster workspace.
 
 ERR-017 16/12. Đọc log ESLint trước khi typecheck kết thúc, log chưa tồn tại. Đã đọc lại khi file có mặt. Mẫu sửa before_commit thiếu khoảng trắng sau khi định dạng, đã đọc lại và sửa đúng vị trí. Ruff check backend đạt sau khi đổi tên biến. Git có commit e36b88a đồng thời, giữ lịch sử và kiểm tra diff trước push tiếp.
+ERR-004 xác nhận không có postgres, cổng 55432 không phản hồi. pg_ctl đúng cluster đã chạy recovery hơn 400 giây sau khi vượt thời gian chờ, không reset. PostgreSQL sẵn sàng và 18 test đạt. ERR-017 script kiểm giao diện trùng tên verify-brand.mjs, đã khôi phục nguyên bản từ HEAD và dùng verify-brand-account.mjs riêng. Đối chiếu git diff trước push.
+ERR-017 16/12. Trong lúc CI 49631455251 chưa xong, curl /api/v1/brand/activity trả 404, /api/health OK. Đối chiếu lại sau khi CI đạt và release chạy. Bản verify-brand.mjs khôi phục từ e36b88a vì HEAD đã chuyển sang 0dcb9a2 trong lúc kiểm tra.

@@ -65,3 +65,9 @@ P01–P04 có code local; P05 đã kiểm PostgreSQL thật7passed (bao gồm ra
 UI chuyểnmodal→wizard3bước chọn6góiKHub/thôngtinđơn/thanh toán, back/consent/orderexpiry/serverpoll. Khôngsaochépgiá/brand/CCCD/referral/coupon chưa cónghiệpvụ. SePayhostedcheckout giữthật: màn3 tổngkếtvànútPOSTsignedform; QR/bankthật ởSePay, khôngfakeQR. Giữgiáserver/idempotency/paidIPN. Publicdeploy/checksghiSTATUS.
 
 03/12 bổsungảnh: mànBảnggiá6góiđứngtrướcthanh3bước, Nângcấpmởstep1vớicácchu kỳ1/3/6/12củagóiđãchọn, Chọnmớimởstep2. Back2→1→overview. Khôngápcombophíkhởitạo12/15/30iPOSchưacógiáKHub.
+
+## Tài khoản thương hiệu và thưởng giới thiệu 16/12/2026
+
+Mở rộng P03–P05 theo yêu cầu trực tiếp. Chủ cơ sở lấy mã theo chi nhánh và theo dõi lượt đăng ký, thưởng đã cộng hoặc tích lũy. Chủ mới nhập mã trước bước xác thực email. Mỗi tài khoản mới chỉ phát sinh một thưởng khi SePay xác nhận đơn production đầu tiên, không giới hạn số người mới. Gói còn hạn được nối thêm ba tháng lịch. Gói chưa mua hoặc đã hết hạn tích lũy đến lần thanh toán gói bất kỳ. Không dùng sandbox, đơn đã hủy hoặc giao dịch đang đối soát để cấp thưởng.
+
+Lịch sử mua lọc theo chi nhánh và mã đơn. Mua nhiều chi nhánh tạo từng đơn chuyển khoản độc lập, lỗi từng nơi được hiển thị riêng. Chủ được xem lịch sử thao tác thuộc các chi nhánh mình sở hữu. Bộ lọc tháng theo giờ Việt Nam. Nhật ký dùng sự kiện nghiệp vụ và bổ sung cho thay đổi ORM đã commit qua các API xác thực của chủ hoặc nhân viên. Không hồi tố thao tác chưa từng ghi. Xem [ADR-033](../docs/architecture/ADR-033-BRAND.md).

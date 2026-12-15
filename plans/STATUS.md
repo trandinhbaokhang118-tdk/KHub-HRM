@@ -2465,3 +2465,11 @@ Tổng quan desktop/mobile đọc `/attendance/daily-summary` theo chi nhánh, n
 TypeScript, ESLint theo phạm vi, Prettier, Ruff và diff check đạt. PostgreSQL đã có 7 ca hiện hữu đạt, chạy lại riêng ca bổ sung đạt 1/1. Commit `cc14354` đã push lên main, đang theo dõi CI `48758450173` và VPS. Xem [sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#tổng-quan-chưa-có-số-liệu-chấm-công-theo-ngày--11122026).
 
 CI `48758450173` và `48758544432` thành công. VPS đang chạy `9d579be` chứa `cc14354`, `/api/health` OK. Edge trên HTTPS dùng phiên chủ chi nhánh demo đã đối chiếu tám ô với API thực ở 1440/390 px và đổi ngày 11/12 sang 10/12. Ngày 11/12 có 1 đi muộn, 1 về sớm, 1 quên check-in, 1 nghỉ không phép và bốn ô còn lại là 0. Evidence `.run/dashboard-daily-attendance/vps-results.json`, `vps-desktop.png` và `vps-mobile.png`. Lượt kiểm tra chỉ đọc số liệu chấm công hiện có.
+
+## Menu tài khoản thương hiệu 16/12/2026
+
+Theo [plan 45](45-SUBSCRIPTION-PAYMENTS.md) và [ADR-033](../docs/architecture/ADR-033-BRAND.md). Commit e36b88a và 0dcb9a2 có migration 0078, API và UI chủ thương hiệu. Hạn thưởng cộng ngay khi gói còn hạn, nếu chưa mua hoặc đã hết hạn thì cộng vào lần mua gói tiếp theo. Mua nhiều chi nhánh tạo từng đơn riêng.
+
+- PostgreSQL thật trên khub_subscription_test qua .run/test-brand.py chạy test_subscription_payments và test_owner_email_verification đạt 19/19, hai cảnh báo thư viện. Log .run/brand-pg2.log. Kiểm email và SePay dùng sự kiện giả lập.
+- Ruff, TypeScript, ESLint theo file, git diff --check đạt. Edge 1440 và 390 px dùng API giả lập cho ba trang, menu thiết lập, số chưa đọc và hai đơn khác chi nhánh. Script [verify-brand-account](../scripts/verify-brand-account.mjs), log .run/brand-ui2.log. [ERR-004, ERR-017](../docs/operations/ERROR-PLAYBOOK.md).
+- CI 49630348841 đạt. Cần kiểm tra CI 49631455251 và tên miền sau phát hành. Chưa giao dịch thật.
