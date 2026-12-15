@@ -3099,3 +3099,11 @@ ERR-004 16/12 run-subscription-tests.py ConnectionTimeout. Kiểm tra cluster wo
 ERR-017 16/12. Đọc log ESLint trước khi typecheck kết thúc, log chưa tồn tại. Đã đọc lại khi file có mặt. Mẫu sửa before_commit thiếu khoảng trắng sau khi định dạng, đã đọc lại và sửa đúng vị trí. Ruff check backend đạt sau khi đổi tên biến. Git có commit e36b88a đồng thời, giữ lịch sử và kiểm tra diff trước push tiếp.
 ERR-004 xác nhận không có postgres, cổng 55432 không phản hồi. pg_ctl đúng cluster đã chạy recovery hơn 400 giây sau khi vượt thời gian chờ, không reset. PostgreSQL sẵn sàng và 18 test đạt. ERR-017 script kiểm giao diện trùng tên verify-brand.mjs, đã khôi phục nguyên bản từ HEAD và dùng verify-brand-account.mjs riêng. Đối chiếu git diff trước push.
 ERR-017 16/12. Trong lúc CI 49631455251 chưa xong, curl /api/v1/brand/activity trả 404, /api/health OK. Đối chiếu lại sau khi CI đạt và release chạy. Bản verify-brand.mjs khôi phục từ e36b88a vì HEAD đã chuyển sang 0dcb9a2 trong lúc kiểm tra.
+ERR-017 xác minh lúc 03:02. 404 xảy ra khi cursor còn 53f46e7. Sau CI đạt và release d160644, GET /api/v1/brand/activity không có phiên trả 401 đúng dự kiến, /api/health ok. Kiểm cursor trước khi đánh giá route mới.
+
+### ERR-171 — Phím lên xuống trong tìm kiếm chức năng 16/12
+Người dùng nhập “nhân” rồi nhấn ↑ thấy con trỏ trong chữ của kết quả và phải nhấn hai lần. Đang kiểm tra FunctionSearch.
+Edge node .run/search-arrows.mjs trước sửa xác nhận khi focus thẻ Chi nhánh (1) nhấn ArrowUp vẫn ở 1 thay vì 0. Keydown chỉ gắn trên input. Chuyển xử lý mũi tên lên khung, trả focus về ô nhập và tránh hover ghi đè khi danh sách cuộn.
+ERR-171 kiểm sau sửa vượt bước ↑, hover thẻ thứ ba khi xóa từ khóa bị detached ở fixture /app. Kiểm riêng trên trang ổn định với dữ liệu giả lập và ghi pageerror.
+ERR-171 hover lần đầu không chuyển thẻ với điều kiện movementX/Y. Dùng tọa độ clientX/Y để nhận lần đầu và bỏ qua chuột đứng yên.
+ERR-171 đã sửa local. node scripts/verify-search-arrows.mjs http://localhost:53339/referral/overview đạt 1440 và 390 px. Test đặt focus vào thẻ trước khi nhấn ↑, kiểm từng bước và ô nhập khi cuộn. Dùng lại khi đổi hộp tìm kiếm.

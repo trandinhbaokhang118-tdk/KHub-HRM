@@ -44,6 +44,7 @@ export function FunctionSearch({
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const results = links.filter((link) =>
     normalize(`${link.label} ${category(link.path).name}`).includes(
@@ -51,20 +52,36 @@ export function FunctionSearch({
     ),
   );
   useEffect(() => {
-    input.current?.focus();
-  }, []);
-  useEffect(() => {
     list.current
       ?.querySelector(`[data-index="${active}"]`)
       ?.scrollIntoView({ block: "nearest" });
   }, [active]);
   return (
-    <Modal open wide title="Tìm kiếm chức năng" onClose={onClose}>
-      <div className="function-search">
+    <Modal
+      open
+      wide
+      title="Tìm kiếm chức năng"
+      onClose={onClose}
+      initialFocusRef={input}
+    >
+      <div
+        className="function-search"
+        onKeyDownCapture={(e) => {
+          if (
+            e.nativeEvent.isComposing ||
+            (e.key !== "ArrowDown" && e.key !== "ArrowUp")
+          )
+            return;
+          e.preventDefault();
+          input.current?.focus({ preventScroll: true });
+          if (!results.length) return;
+          const step = e.key === "ArrowDown" ? 1 : -1;
+          setActive((i) => (i + step + results.length) % results.length);
+        }}
+      >
         <div className="function-search-input">
           <Search size={23} />
           <input
-            autoFocus
             ref={input}
             aria-label="Tìm chức năng"
             placeholder="Nhập tên chức năng cần mở, ví dụ: bảng chấm công"
@@ -74,15 +91,7 @@ export function FunctionSearch({
               setActive(0);
             }}
             onKeyDown={(e) => {
-              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                e.preventDefault();
-                if (results.length)
-                  setActive(
-                    (i) =>
-                      (i + (e.key === "ArrowDown" ? 1 : -1) + results.length) %
-                      results.length,
-                  );
-              }
+              if (e.nativeEvent.isComposing) return;
               if (e.key === "Enter" && results[active]) {
                 e.preventDefault();
                 onChoose(results[active].path);
@@ -109,7 +118,13 @@ export function FunctionSearch({
                 data-index={index}
                 className={active === index ? "is-selected" : ""}
                 onFocus={() => setActive(index)}
-                onMouseEnter={() => setActive(index)}
+                onMouseMove={(e) => {
+                  const { clientX: x, clientY: y } = e;
+                  if (pointer.current?.x === x && pointer.current.y === y)
+                    return;
+                  pointer.current = { x, y };
+                  setActive(index);
+                }}
                 onClick={() => onChoose(link.path)}
               >
                 <span className="function-search-icon">

@@ -70,6 +70,8 @@
   width: 100%;
   align-items: center;
   gap: 15px;
+  user-select: none;
+  caret-color: transparent;
   min-height: 72px;
   padding: 10px;
   background: white;
@@ -77,7 +79,9 @@
   border-radius: 8px;
   text-align: left;
 }
-.function-search .function-search-results > button:hover,
+.function-search .function-search-results > button:hover {
+  background: white;
+}
 .function-search .function-search-results > button.is-selected {
   background: #f4f6f8;
 }
