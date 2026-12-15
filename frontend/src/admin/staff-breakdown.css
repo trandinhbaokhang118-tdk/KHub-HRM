@@ -132,10 +132,6 @@
   border-radius: 9px;
   color: var(--staff-muted);
 }
-.staff-search:focus-within {
-  border-color: #147b72;
-  box-shadow: 0 0 0 2px #147b7226;
-}
 .ac-root .staff-search input,
 .ac-root .staff-search input:focus-visible {
   flex: 1;

@@ -124,15 +124,6 @@
   min-height: calc(100dvh - 78px);
   width: 100%;
 }
-.ac-root:is(
-    [data-admin-section="organizations"],
-    [data-admin-section="branches"],
-    [data-admin-section="users"]
-  )
-  .ac-main
-  > .ac-footer {
-  display: none;
-}
 .ac-root:is([data-admin-section="branches"], [data-admin-section="users"])
   .ac-main
   > .ac-panel:first-of-type {

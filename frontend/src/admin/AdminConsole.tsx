@@ -564,9 +564,7 @@ export function AdminConsole({
             >
               <Menu size={21} />
             </button>
-            <span>Không gian quản trị</span>
-            <ChevronRight size={14} />
-            <strong>{current.label}</strong>
+            <h1>{current.label}</h1>
           </div>
           <div className="ac-top-right">
             {headerContent}
@@ -574,19 +572,18 @@ export function AdminConsole({
           </div>
         </header>
         <main className="ac-main" id="admin-main">
-          <div className="ac-heading">
-            <h1>{current.label}</h1>
-            {["overview", "reports", "organizations", "branches"].includes(
-              section,
-            ) &&
-              !(section === "organizations" && organizationContent) &&
-              !(section === "branches" && branchContent) && (
+          {["overview", "reports", "organizations", "branches"].includes(
+            section,
+          ) &&
+            !(section === "organizations" && organizationContent) &&
+            !(section === "branches" && branchContent) && (
+              <div className="ac-heading">
                 <button className="ac-button" onClick={exportData}>
                   <ArrowDownToLine size={16} />
                   Xuất dữ liệu
                 </button>
-              )}
-          </div>
+              </div>
+            )}
           {section === "overview" && revenueSummary}
           {notice && (
             <div role="status" className="ac-notice">
@@ -1173,12 +1170,6 @@ export function AdminConsole({
               </section>
             ))}
           {extraSections?.[section]}
-          <footer className="ac-footer">
-            <span>© KHub · Quản trị nền tảng</span>
-            <span>
-              Phân quyền theo phạm vi <ShieldCheck size={13} />
-            </span>
-          </footer>
         </main>
       </div>
       {detail && (

@@ -141,11 +141,6 @@
   .ac-root .ac-topbar > div:first-child {
     min-width: 0;
   }
-  .ac-root .ac-topbar > div:first-child strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .aha-spin {

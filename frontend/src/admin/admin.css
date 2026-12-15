@@ -31,8 +31,7 @@
 }
 .ac-root button:focus-visible,
 .ac-root a:focus-visible,
-.ac-root input:focus-visible,
-.ac-root select:focus-visible {
+.ac-root input:is([type="checkbox"], [type="radio"]):focus-visible {
   outline: 3px solid #8db0ff;
   outline-offset: 3px;
 }
@@ -266,7 +265,7 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  height: 78px;
+  min-height: 78px;
   background: #fff;
   border-bottom: 1px solid var(--ac-line);
   display: flex;
@@ -275,6 +274,18 @@
   padding: 0 35px;
   gap: 14px;
 }
+.ac-root .ac-topbar h1 {
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.4px;
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+.ac-topbar .ac-top-right,
+.ac-topbar .ac-menu {
+  flex-shrink: 0;
+}
 .ac-topbar > div {
   display: flex;
   align-items: center;
@@ -282,10 +293,6 @@
   font-size: 11px;
   color: #8792a3;
   min-width: 0;
-}
-.ac-topbar strong {
-  font-weight: 500;
-  color: #354560;
 }
 .ac-protected {
   display: flex;
@@ -320,7 +327,7 @@
 .ac-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 20px;
   margin-bottom: 29px;
 }
@@ -685,21 +692,6 @@
 .ac-bottom-note svg {
   flex: none;
 }
-.ac-footer {
-  border-top: 1px solid #e6ebf3;
-  display: flex;
-  justify-content: space-between;
-  color: #a0a9b8;
-  font-size: 9px;
-  padding: 20px 0 24px;
-  gap: 20px;
-  margin-top: 30px;
-}
-.ac-footer > span {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
 .ac-toolbar {
   display: flex;
   align-items: center;
@@ -1059,7 +1051,7 @@
     display: inline-flex;
   }
   .ac-topbar {
-    height: 65px;
+    min-height: 65px;
   }
   .ac-topbar > div {
     gap: 9px;
@@ -1081,9 +1073,6 @@
   .ac-chart-grid {
     grid-template-columns: 1.4fr 1fr;
   }
-  .ac-heading h1 {
-    font-size: 25px;
-  }
 }
 @media (max-width: 560px) {
   .ac-main {
@@ -1103,9 +1092,6 @@
     gap: 12px;
     flex-wrap: wrap;
     margin-bottom: 23px;
-  }
-  .ac-heading h1 {
-    font-size: 25px;
   }
   .ac-heading p {
     font-size: 11px;
@@ -1196,10 +1182,6 @@
   .ac-search {
     max-width: none;
     min-height: 41px;
-  }
-  .ac-footer {
-    font-size: 8px;
-    gap: 12px;
   }
   .ac-report-intro {
     padding: 20px;
@@ -1585,9 +1567,28 @@
   background: #923015 !important;
   border-color: #923015;
 }
-.ac-root :is(button, a, input, select, textarea):focus-visible {
+.ac-root :is(button, a):focus-visible {
   outline: 2px solid var(--ac-accent);
   outline-offset: 2px;
+}
+.ac-root
+  :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus,
+.ac-root
+  :is(
+    .ac-search,
+    .br-heading label,
+    .br-controls label,
+    .staff-search
+  ):focus-within {
+  outline: none;
+  border-color: #147b72;
+  box-shadow: 0 0 0 2px #147b7226;
+}
+.ac-root
+  :is(.ac-search, .br-heading label, .br-controls label, .staff-search)
+  :is(input, select):focus {
+  border: 0;
+  box-shadow: none;
 }
 .ac-root .ac-icon:hover {
   background: #fff2ec;
