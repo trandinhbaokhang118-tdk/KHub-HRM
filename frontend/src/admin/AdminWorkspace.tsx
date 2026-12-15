@@ -52,6 +52,25 @@ export function AdminWorkspace({
     enabled: allowed,
     refetchInterval: 60_000,
   });
+  function branchReport(
+    metric: "staff" | "recruitment" | "schedule" | "tasks",
+  ) {
+    if (branches.isPending) return <Loading />;
+    if (branches.isError)
+      return (
+        <ErrorBox
+          error={branches.error}
+          retry={() => void branches.refetch()}
+        />
+      );
+    return (
+      <AdminBranchMetrics
+        key={metric}
+        branches={branches.data}
+        metric={metric}
+      />
+    );
+  }
   const security = (
     <MfaSetup
       enabled={me.mfa_enabled}
@@ -131,34 +150,10 @@ export function AdminWorkspace({
         />
       )}
       extraSections={{
-        "branch-staff": (
-          <AdminBranchMetrics
-            key="staff"
-            branches={branches.data || []}
-            metric="staff"
-          />
-        ),
-        "branch-recruitment": (
-          <AdminBranchMetrics
-            key="recruitment"
-            branches={branches.data || []}
-            metric="recruitment"
-          />
-        ),
-        "branch-schedule": (
-          <AdminBranchMetrics
-            key="schedule"
-            branches={branches.data || []}
-            metric="schedule"
-          />
-        ),
-        "branch-tasks": (
-          <AdminBranchMetrics
-            key="tasks"
-            branches={branches.data || []}
-            metric="tasks"
-          />
-        ),
+        "branch-staff": branchReport("staff"),
+        "branch-recruitment": branchReport("recruitment"),
+        "branch-schedule": branchReport("schedule"),
+        "branch-tasks": branchReport("tasks"),
         trends: <AdminAnalytics />,
         registrations: <AdminRegistrations branches={branches.data || []} />,
         sessions: <AccountSecurityPage />,

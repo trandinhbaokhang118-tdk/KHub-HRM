@@ -1,3 +1,12 @@
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  RefreshCw,
+  Search,
+  Store,
+} from "lucide-react";
+import { StaffBreakdown } from "./StaffBreakdown";
+import "./branch-reports.css";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -38,12 +47,6 @@ type BranchOperations = Record<
   Metric | "employment" | "departments",
   Record<string, number>
 >;
-const employmentLabels = {
-  permanent: "Chính thức",
-  probation: "Thử việc",
-  part_time: "Bán thời gian",
-  unspecified: "Chưa xác định",
-};
 function MetricBars({
   title,
   values,
@@ -53,9 +56,9 @@ function MetricBars({
 }) {
   const max = Math.max(1, ...values.map((value) => value.count));
   return (
-    <ul className="ac-bars" aria-label={title}>
+    <ul className="br-bars" aria-label={title}>
       {values.map(({ label, count }) => (
-        <li className="ac-bar-row" key={label}>
+        <li className="br-row" key={label}>
           <span title={label}>{label}</span>
           <div aria-hidden="true">
             <i
@@ -95,80 +98,113 @@ export function AdminBranchMetrics({
     count: query.data?.[metric][key] ?? 0,
   }));
 
-  return (
-    <section className="ac-panel">
-      <div className="ac-panel-title">
-        <div>
-          <h2>{title}</h2>
-          <p>{description}</p>
+  const [search, setSearch] = useState("");
+  if (!selected) {
+    const normalize = (value: string) =>
+      value
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replaceAll("đ", "d");
+    const term = normalize(search.trim());
+    const matches = branches.filter((branch) =>
+      normalize(
+        [branch.name, branch.owner_name, branch.address].join(" "),
+      ).includes(term),
+    );
+    return (
+      <section className="br-directory">
+        <header className="br-heading">
+          <h2>
+            Chọn cơ sở <span>{matches.length.toLocaleString("vi-VN")}</span>
+          </h2>
+          <label>
+            <Search size={17} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Tìm cơ sở, chủ cơ sở hoặc địa chỉ"
+              placeholder="Tìm cơ sở, chủ cơ sở hoặc địa chỉ"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+        </header>
+        <div className="br-grid">
+          {matches.map((branch) => (
+            <button
+              className="br-card"
+              key={branch.id}
+              onClick={() => setBranchId(branch.id)}
+            >
+              <span className="br-store">
+                <Store size={20} />
+              </span>
+              <span className="br-info">
+                <strong>{branch.name}</strong>
+                {branch.owner_name && <span>{branch.owner_name}</span>}
+                {!branch.active && <em>Tạm khóa</em>}
+              </span>
+              <ArrowUpRight size={18} aria-hidden="true" />
+              {branch.address && (
+                <span className="br-address">{branch.address}</span>
+              )}
+            </button>
+          ))}
         </div>
-      </div>
-      <div className="ac-toolbar">
+        {!matches.length && (
+          <p className="ac-empty" role="status">
+            {branches.length
+              ? "Không tìm thấy cơ sở phù hợp."
+              : "Chưa có cơ sở."}
+          </p>
+        )}
+      </section>
+    );
+  }
+  return (
+    <section className="br-report">
+      <header className="br-controls">
+        <button onClick={() => setBranchId("")}>
+          <ArrowLeft size={16} />
+          Danh sách
+        </button>
         <label>
-          Cơ sở{" "}
+          <Store size={17} aria-hidden="true" />
           <select
+            aria-label="Cơ sở"
             value={branchId}
             onChange={(event) => setBranchId(event.target.value)}
           >
-            <option value="">Chọn cơ sở</option>
             {branches.map((branch) => (
-              <option value={branch.id} key={branch.id}>
+              <option key={branch.id} value={branch.id}>
                 {branch.name}
-                {branch.owner_name ? ` · ${branch.owner_name}` : ""}
+                {branch.owner_name ? " · " + branch.owner_name : ""}
               </option>
             ))}
           </select>
         </label>
-      </div>
-      {!selected ? (
-        <p className="ac-empty">
-          {branches.length
-            ? "Chọn cơ sở để xem báo cáo."
-            : "Danh mục cơ sở chưa sẵn sàng."}
-        </p>
-      ) : query.isPending ? (
+        <button
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+          aria-label="Làm mới báo cáo"
+          title="Làm mới báo cáo"
+        >
+          <RefreshCw size={16} />
+          <span>{query.isFetching ? "Đang tải…" : "Làm mới"}</span>
+        </button>
+      </header>
+      {query.isPending ? (
         <Loading />
       ) : query.isError ? (
         <ErrorBox error={query.error} retry={() => void query.refetch()} />
+      ) : metric === "staff" ? (
+        <StaffBreakdown key={branchId} data={query.data} />
       ) : (
-        <>
+        <article className="br-summary">
+          <h2>{title}</h2>
+          <p>{description}</p>
           <MetricBars title={title} values={values} />
-          {metric === "staff" && (
-            <>
-              <div className="ac-panel-title">
-                <h2>Loại hình làm việc</h2>
-              </div>
-              <MetricBars
-                title="Loại hình làm việc của nhân sự đang hoạt động"
-                values={Object.entries(employmentLabels).map(
-                  ([key, label]) => ({
-                    label,
-                    count: query.data?.employment?.[key] ?? 0,
-                  }),
-                )}
-              />
-              <div className="ac-panel-title">
-                <h2>Nhân sự đang hoạt động theo bộ phận</h2>
-              </div>
-              {Object.keys(query.data?.departments ?? {}).length > 0 ? (
-                <MetricBars
-                  title="Nhân sự theo bộ phận"
-                  values={Object.entries(query.data?.departments ?? {})
-                    .map(([label, count]) => ({ label, count }))
-                    .sort(
-                      (a, b) =>
-                        b.count - a.count ||
-                        a.label.localeCompare(b.label, "vi"),
-                    )}
-                />
-              ) : (
-                <p className="ac-empty">
-                  Cơ sở chưa có nhân sự đang hoạt động.
-                </p>
-              )}
-            </>
-          )}
-        </>
+        </article>
       )}
     </section>
   );
