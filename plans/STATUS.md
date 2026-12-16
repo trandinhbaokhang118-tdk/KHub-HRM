@@ -1,3 +1,10 @@
+## FAQ và Semantic Cache cho RAG — 16/12/2026
+
+[X01](49-PROJECT-KNOWLEDGE-ACCEPTANCE.md) triển khai query và stream qua Redis, FAQ cố định, kho PostgreSQL mã hóa, đối chiếu ngữ nghĩa theo 11 nhóm thao tác rồi RAG. Thêm migration 0080 sau 0079, trả ngay trên ProjectKnowledge.tsx khi cached. Câu AI có nguồn không còn hết hạn sau 7 ngày. Đổi tài liệu hoặc cấu hình tạo phạm vi khóa mới.
+
+Docker Redis 8 với ACL dự án và PostgreSQL 17.11 riêng. Chạy python -m backend.app.migrate rồi python -m pytest backend/tests/test_project_knowledge.py -q --tb=short với TEST_DATABASE_URL và TEST_REDIS_URL cô lập, 23 đạt, 2 cảnh báo deprecation trong 12,57 giây. [Bài kiểm thử](../backend/tests/test_project_knowledge.py) bao gồm Redis hết hạn, trùng vị trí, nạp lại từ PostgreSQL, phân tách actor, ghi đồng thời, FAQ và vector giả lập. Ruff check backend, format --check các file cache, npm run typecheck và ESLint ProjectKnowledge.tsx đạt. [ERR-004, ERR-017, ERR-074, ERR-084, ERR-088, ERR-120](../docs/operations/ERROR-PLAYBOOK.md) đã xử lý cho đợt kiểm thử. Chưa triển khai VPS, chưa đo tải hoặc thử model thật. Tiếp theo kiểm định ngưỡng cosine trên câu diễn đạt thực tế.
+
+
 ## Số chờ duyệt và tin nhắn — 16/12/2026
 
 Đổi màu #F89523 và nâng chữ số 1px. Prettier, diff --check và node .run/check-nav-dot.mjs đạt với CSS local trên Edge 1440/390 px, API giả lập 8, 22 và 120. Ảnh .run/dot-1440-8-after.png và .run/dot-390-120-after.png. [ERR-017](../docs/operations/ERROR-PLAYBOOK.md). Chưa phát hành VPS.

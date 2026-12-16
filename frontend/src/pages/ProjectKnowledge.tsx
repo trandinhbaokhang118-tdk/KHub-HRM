@@ -5,6 +5,7 @@ import { guideEvents } from "../api";
 import "../knowledge-chat.css";
 
 type Answer = {
+  cached?: boolean;
   mode: string;
   answer: string;
   sources: { id: string; source: string; section: string; text: string }[];
@@ -228,7 +229,7 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
           text: result.answer,
           sources: result.sources,
           mode: result.mode,
-          animate: true,
+          animate: !result.cached,
         },
       ]);
     } catch (cause) {

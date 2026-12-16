@@ -3121,3 +3121,18 @@ ERR-171 đã sửa local. node scripts/verify-search-arrows.mjs http://localhost
 /employee/messages hiện Cài đặt, lặp ảnh và nút cài đặt, khung soạn trôi ngoài màn hình, input có viền. Đang kiểm tra EmployeeServices và CSS theo ảnh.
 ERR-172. Fixture chọn nhầm cả nút gửi trợ lý AI. Giới hạn vào .chat-composer. ESLint cảnh báo Fast Refresh do xuất hook và hàm xử lý ảnh cùng component. Tách các hàm sang useChatRoom.ts.
 Nguyên nhân ERR-172 là thiếu ánh xạ tiêu đề /employee/messages, hai khối nhận diện và min-height khung tin lớn hơn vùng nhìn thấy. Đã giữ một header, giới hạn chiều cao theo visualViewport, chỉ cuộn lịch sử và bỏ viền input soạn. Edge 390/1440 đạt cả hai vai trò với API giả lập và 70 tin, lint và TypeScript đạt. Dùng scripts/verify-room-layout.mjs để tránh lặp.
+
+### Cache câu trả lời KHub ngày 16/12/2026
+
+- ERR-017 ngày 16/12 khi đọc plan cache, rg plans/10*md báo 123 trên PowerShell. Dùng rg -g trên thư mục plans để lọc glob.
+- ERR-088 ngày 16/12, git diff --stat sau khi ghi bằng Python trên Windows báo 1072 dòng ở project_knowledge.py do LF chuyển CRLF. Dùng write_bytes để giữ LF theo git ls-files --eol và kiểm lại diff.
+- ERR-017 ngày 16/12, Get-Process node,python báo không thấy python sau khi pytest đã kết thúc. Kiểm tra log và exit code thay cho suy luận từ tiến trình, pytest 20 passed.
+- ERR-088 ngày 16/12, git diff --check phát hiện dấu cách trên dòng trống trước ghi chú cache do Add-Content. Đã bỏ khoảng trắng và kiểm lại với cr-at-eol.
+- ERR-017 ngày 16/12, Get-Content .run/guide-v2.log chạy trước khi tác vụ nền tạo log. Kiểm tra Test-Path và chờ session chạy trước khi đọc lại.
+- ERR-004 ngày 16/12, .run/guide-v2.py báo ConnectionTimeout khi kết nối PostgreSQL native. Đang kiểm tra cổng và chạy lại với PostgreSQL Docker cô lập.
+- ERR-120 ngày 16/12, pytest test_project_knowledge.py trên PostgreSQL Docker mới gặp 23 lỗi setup vì role khub_app chưa tồn tại. Harness gọi Alembic trực tiếp qua fixture, bổ sung python -m backend.app.migrate trước pytest như CI.
+- ERR-084 ngày 16/12, ruff format --check báo knowledge_cache.py sau thay đổi nhánh xử lý đồng thời. Chạy ruff format đúng file trước khi kiểm lại.
+- ERR-074 ngày 16/12, pytest 22 đạt, test_fixed_faq_and_semantic_actions nhận semantic thay vì faq. Python đọc nhầm UTF-8 bằng cp1252 khi sửa nhánh đồng thời, làm sai tiền tố cách. Kiểm tra mã ký tự và sửa bằng UTF-8 rõ ràng trước khi chạy lại.
+- ERR-004 và ERR-120. PostgreSQL native 55432 báo no response, chưa xác định nguyên nhân. Chuyển sang PostgreSQL 17 Docker biệt lập và chạy backend.app.migrate trước pytest để cấp role. Không thay đổi dữ liệu native.
+- ERR-017, ERR-074, ERR-084 và ERR-088. Dùng lọc glob theo thư mục, kiểm log khi tác vụ đã tạo file, đọc UTF-8 rõ ràng và giữ kiểu xuống dòng. Ruff format --check đã đạt trên năm file. Sau sửa tiền tố FAQ, chạy lại test_project_knowledge.py với Redis 8 và PostgreSQL 17 thật đạt 23 bài.
+- ERR-088 16/12, git diff --cached --check: new blank line at EOF. Trim trailing blank line before staging.

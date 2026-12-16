@@ -19,6 +19,16 @@ from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base
 
 
+class KnowledgeAnswer(Base):
+    __tablename__ = "knowledge_answers"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    payload: Mapped[str] = mapped_column(Text)
+    intent_key: Mapped[str | None] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
 class PrivateFile(Base):
     __tablename__ = "private_files"
     id: Mapped[str] = mapped_column(

@@ -17,6 +17,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .knowledge_cache import AnswerCache
+from .guide_intents import ACTIONS, FAQ, normalize
 from .security import actor
 
 router = APIRouter(prefix="/api/v1/project-knowledge", tags=["project-knowledge"])
@@ -319,7 +321,7 @@ def identity_answer(question):
     return None
 
 
-def answer(question, prepared=None):
+def direct_answer(question):
     blocked = outside_guide_scope(question)
     if blocked or requires_legal_verification(question):
         return {
@@ -337,9 +339,13 @@ def answer(question, prepared=None):
             "answer": "Chào bạn! Bạn muốn tìm hiểu thao tác hoặc quy trình nào trong KHub?",
             "sources": [],
         }
-    identity = identity_answer(question)
-    if identity:
-        return identity
+    return identity_answer(question)
+
+
+def answer(question, prepared=None):
+    direct = direct_answer(question)
+    if direct:
+        return direct
     sources, retrieval = prepared if prepared is not None else retrieve(question)
     response = {
         "mode": "sources_only",
@@ -449,29 +455,81 @@ class Question(ChatMessage):
     question: str = Field(min_length=3, max_length=1000, pattern=r"\S.*\S")
 
 
-@router.post("/query")
-def query(data: Question, user=Depends(actor)):
-    # Authenticated owner/employee access; no tenant DB facts or anonymous endpoint.
+def lookup(question, user):
+    direct = direct_answer(question)
+    if direct:
+        return None, direct
+    # The chat UI appends attachment excerpts and quoted messages on new lines.
+    if "\n" in question or "\r" in question:
+        return None, None
+    from .ai import configured_providers
+
+    mode = os.getenv("RAG_GENERATION_MODE", "local")
+    providers = (
+        [(name, base, model) for name, base, _, model in configured_providers()]
+        if mode == "providers"
+        else []
+    )
+    documents = chunks()
+
+    def vectorize(text):
+        try:
+            base, _, model = local_config()
+            return embed(base, model, [text])[0]
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError):
+            return None
+
+    cache = AnswerCache(
+        [
+            "guide-v2",
+            FAQ,
+            ACTIONS,
+            user.id,
+            user.branch_id,
+            user.role,
+            [doc["id"] for doc in documents],
+            mode,
+            providers,
+            os.getenv("RAG_LOCAL_URL"),
+            os.getenv("RAG_CHAT_MODEL"),
+            os.getenv("RAG_EMBED_MODEL"),
+            GUIDE_SYSTEM_PROMPT,
+        ],
+        normalize(question),
+        documents,
+        vectorize if os.getenv("RAG_EMBED_MODEL") else None,
+    )
+    return cache, cache.read()
+
+
+def reserve_model():
     if not MODEL_SLOTS.acquire(blocking=False):
         raise HTTPException(
             503,
             "Trợ lý đang xử lý câu hỏi khác; hãy thử lại.",
             headers={"Retry-After": "3"},
         )
+
+
+@router.post("/query")
+def query(data: Question, user=Depends(actor)):
+    cache, hit = lookup(data.question, user)
+    if hit:
+        return hit
+    reserve_model()
     try:
-        return answer(data.question.strip())
+        result = answer(data.question)
+        return cache.save(result) if cache else result
     finally:
         MODEL_SLOTS.release()
 
 
 @router.post("/stream")
 def stream_query(data: ChatMessage, user=Depends(actor)):
-    if not MODEL_SLOTS.acquire(blocking=False):
-        raise HTTPException(
-            503,
-            "Trợ lý đang xử lý câu hỏi khác; hãy thử lại.",
-            headers={"Retry-After": "3"},
-        )
+    question = data.question
+    cache, hit = lookup(question, user)
+    if not hit:
+        reserve_model()
 
     def generate():
         started = time.monotonic()
@@ -490,28 +548,21 @@ def stream_query(data: ChatMessage, user=Depends(actor)):
             )
 
         try:
-            question = data.question.strip()
             yield event("checking")
-            if (
-                len(question) < 3
-                or re.fullmatch(
-                    r"(hi|hello|chào|xin chào|alo)[!. ]*", question, re.IGNORECASE
-                )
-                or identity_answer(question)
-                or outside_guide_scope(question)
-                or requires_legal_verification(question)
-            ):
-                yield event("complete", result=answer(question))
+            if hit:
+                yield event("complete", result=hit)
                 return
             yield event("retrieving")
             prepared = retrieve(question)
             if prepared[0] or allows_general(question):
                 yield event("drafting")
-            yield event("complete", result=answer(question, prepared))
+            result = answer(question, prepared)
+            yield event("complete", result=cache.save(result) if cache else result)
         except Exception:
             yield event("error", message="Chưa trả lời được lúc này. Vui lòng thử lại.")
         finally:
-            MODEL_SLOTS.release()
+            if not hit:
+                MODEL_SLOTS.release()
 
     return StreamingResponse(
         generate(),

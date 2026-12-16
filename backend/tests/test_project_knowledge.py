@@ -377,3 +377,202 @@ def test_chat_input_validation():
         with pytest.raises(ValidationError):
             knowledge.ChatMessage.model_validate(payload)
     assert knowledge.ChatMessage(question="  Hỏi\nvề ca  ").question == "Hỏi\nvề ca"
+
+
+def test_guide_cache_layers_and_scope(fixture, monkeypatch):
+    from backend.app import knowledge_cache as store
+    from backend.app.models import KnowledgeAnswer
+    from redis import RedisError
+
+    class RedisStub:
+        data = {}
+
+        def get(self, key):
+            return self.data.get(key)
+
+        def set(self, key, value, ex):
+            assert 0 < ex <= 3600
+            self.data[key] = value
+
+    redis = RedisStub()
+    monkeypatch.setattr(store, "redis_client", lambda: redis)
+    monkeypatch.setenv("RAG_CHAT_MODEL", "synthetic")
+    monkeypatch.delenv("RAG_EMBED_MODEL", raising=False)
+    monkeypatch.setenv("RAG_GENERATION_MODE", "local")
+    calls = []
+
+    def handle(request):
+        calls.append(1)
+        prompt = json.loads(json.loads(request.content)["messages"][1]["content"])
+        content = {
+            "answer": "synthetic answer",
+            "citations": [prompt["sources"][0]["id"]],
+        }
+        return httpx.Response(200, json={"message": {"content": json.dumps(content)}})
+
+    original = httpx.Client
+    monkeypatch.setattr(
+        knowledge.httpx,
+        "Client",
+        lambda **kwargs: original(transport=httpx.MockTransport(handle)),
+    )
+    client = fixture["clients"]["alice"]
+    path = "/project-knowledge/query"
+    body = {"question": "Đăng ký ca là gì?"}
+    first = post(client, path, body).json()
+    assert first["mode"] == "local"
+    assert not redis.data
+    second = post(client, path, body).json()
+    assert second == {**first, "cached": True, "cache_layer": "postgres"}
+    key, payload = next(iter(redis.data.items()))
+    assert body["question"] not in key and first["answer"] not in payload
+    with store.SessionLocal() as db:
+        assert first["answer"] not in db.query(KnowledgeAnswer).one().payload
+
+    assert knowledge.MODEL_SLOTS.acquire(blocking=False)
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                store, "SessionLocal", lambda: pytest.fail("unexpected store read")
+            )
+            response = post(
+                client, "/project-knowledge/stream", {"question": "đăng  ký ca là gì?"}
+            )
+            events = [json.loads(line) for line in response.text.splitlines()]
+            assert [e["stage"] for e in events] == ["checking", "complete"]
+            assert events[-1]["result"] == {
+                **first,
+                "cached": True,
+                "cache_layer": "redis",
+            }
+        assert post(fixture["clients"]["bob"], path, body).status_code == 503
+        redis.data[key] = "corrupt"
+        assert post(client, path, body).json()["cached"]
+        assert redis.data[key] != "corrupt"
+
+        def offline():
+            raise RedisError()
+
+        with monkeypatch.context() as patch:
+            patch.setattr(store, "redis_client", offline)
+            assert post(client, path, body).json()["cached"]
+        with monkeypatch.context() as patch:
+            patch.setattr(knowledge, "chunks", lambda: [])
+            assert post(client, path, body).status_code == 503
+        monkeypatch.setenv("RAG_CHAT_MODEL", "changed")
+        assert post(client, path, body).status_code == 503
+    finally:
+        knowledge.MODEL_SLOTS.release()
+    assert len(calls) == 1
+
+
+def test_guide_cache_branch_and_attachment_isolation(monkeypatch):
+    from types import SimpleNamespace
+    from backend.app import knowledge_cache as store
+
+    monkeypatch.setattr(store, "redis_client", lambda: None)
+    user = SimpleNamespace(id="same", role="employee", branch_id="one")
+    first, _ = knowledge.lookup("Đăng ký ca là gì?", user)
+    assert knowledge.lookup("guide\n\nexcerpt", user) == (None, None)
+    user.branch_id = "two"
+    second, _ = knowledge.lookup("Đăng ký ca là gì?", user)
+    assert first.key != second.key
+
+
+def test_fixed_faq_and_semantic_actions(monkeypatch):
+    from types import SimpleNamespace
+    from backend.app.guide_intents import FAQ, intent, normalize
+    from backend.app import knowledge_cache as store
+
+    monkeypatch.setattr(store, "redis_client", lambda: None)
+    actor = SimpleNamespace(id="test", role="employee", branch_id="test")
+    for name in FAQ:
+        _, hit = knowledge.lookup("Cách " + name + "?", actor)
+        assert hit["cache_layer"] == "faq"
+        assert hit["answer"] == hit["sources"][0]["text"]
+    for text in [
+        "Hướng dẫn tôi đăng ký ca",
+        "Tôi muốn đăng ký ca làm việc",
+        "Đăng ký ca ở đâu?",
+    ]:
+        _, hit = knowledge.lookup(text, actor)
+        assert hit["cache_layer"] == "semantic"
+        assert hit["sources"][0]["section"] == FAQ["đăng ký ca"]
+    for text in [
+        "Hủy đăng ký ca",
+        "Không muốn đăng ký ca",
+        "Đăng ký ca hôm nay",
+        "Đăng ký ca và đổi ca",
+    ]:
+        assert intent(normalize(text)) is None
+        assert knowledge.lookup(text, actor)[1] is None
+
+
+def test_semantic_store_and_concurrent_winner(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from uuid import uuid4
+    from backend.app import knowledge_cache as store
+
+    monkeypatch.setattr(store, "redis_client", lambda: None)
+    docs = knowledge.chunks()
+    scope = [uuid4().hex]
+
+    def cache(question, vector):
+        return store.AnswerCache(scope, question, docs, lambda _: vector)
+
+    source = next(doc for doc in docs if doc["section"].startswith("Mời nhân viên"))
+
+    def save(index):
+        return cache("mời nhân viên", [1, 0]).save(
+            dict(
+                answer=f"answer {index}",
+                mode="online",
+                retrieval="hybrid",
+                sources=[source],
+            )
+        )["answer"]
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        winners = set(pool.map(save, range(8)))
+    assert len(winners) == 1
+    other = "hướng dẫn gửi lời mời nhân viên"
+    hit = cache(other, [1, 0.01]).read()
+    assert hit["cache_layer"] == "semantic" and hit["answer"] in winners
+    assert cache(other, [0, 1]).read() is None
+    assert cache(other, None).read() is None
+    assert cache("hủy lời mời nhân viên", [1, 0]).read() is None
+    assert cache("mời nhân viên", None).read()["cache_layer"] == "postgres"
+
+
+def test_guide_redis_ttl_and_refill(monkeypatch):
+    import os
+    from uuid import uuid4
+    from redis import Redis
+    from backend.app import knowledge_cache as store
+
+    if not os.getenv("TEST_REDIS_URL"):
+        pytest.skip("Requires isolated Redis")
+    client = Redis.from_url(
+        os.environ["TEST_REDIS_URL"],
+        username="app",
+        password=os.getenv("TEST_REDIS_PASSWORD"),
+        decode_responses=True,
+        protocol=2,
+    )
+    monkeypatch.setattr(store, "redis_client", lambda: client)
+    monkeypatch.setattr(store.config, "REDIS_PREFIX", f"khub:test:{uuid4().hex}:")
+    docs = knowledge.chunks()
+    cache = store.AnswerCache([uuid4().hex], "guide", docs)
+    result = dict(answer="one", mode="online", retrieval="keyword", sources=docs[:1])
+    assert cache.save(result) == result
+    assert client.get(cache.redis_key) is None
+    assert cache.read()["cache_layer"] == "postgres"
+    assert 0 < client.ttl(cache.redis_key) <= 3600
+    assert cache.read()["cache_layer"] == "redis"
+    client.pexpire(cache.redis_key, 0)
+    assert cache.read() == {**result, "cached": True, "cache_layer": "postgres"}
+    monkeypatch.setattr(store, "SLOTS", 1)
+    a = store.AnswerCache(["a"], "đăng ký ca", docs)
+    b = store.AnswerCache(["b"], "đổi ca", docs)
+    assert a.read()["answer"] != b.read()["answer"]
+    assert a.read()["cache_layer"] == "faq"
