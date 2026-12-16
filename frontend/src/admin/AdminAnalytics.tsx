@@ -3,11 +3,14 @@ import { useId, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDownRight,
+  ArrowDownToLine,
   ArrowUpRight,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  Timer,
+  TimerOff,
   Users,
   Building2,
   Wallet,
@@ -15,6 +18,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { api } from "../api";
+import { useAnalyticsStream } from "./useAnalyticsStream";
 import { ErrorBox, Loading } from "../components";
 import "./admin-analytics.css";
 
@@ -197,20 +201,21 @@ function simulatedIncome(data: Analytics): Analytics {
   return { ...data, points, metrics };
 }
 
-export function AdminAnalytics() {
+export function AdminAnalytics({ onExport }: { onExport?: () => void }) {
   const [mode, setMode] = useState("month"),
     [anchor, setAnchor] = useState(today);
   const [refresh, setRefresh] = useState(true);
   const [source, setSource] = useState<"sepay" | "receipts">("sepay");
   const [view, setView] = useState<"auto" | "actual" | "simulation">("auto");
   const [year, mo] = anchor.split("-").map(Number);
-  const q = useQuery({
+  const live = useAnalyticsStream(refresh, source);
+  const q = useQuery<Analytics>({
     queryKey: ["admin-analytics", mode, anchor, source],
     queryFn: () =>
       api<Analytics>(
         `/admin/analytics?mode=${mode}&anchor=${anchor}&source=${source}`,
       ),
-    refetchInterval: refresh ? 60000 : false,
+    refetchInterval: refresh && !live ? 15000 : false,
     refetchIntervalInBackground: false,
   });
   function shift(direction: number) {
@@ -243,16 +248,6 @@ export function AdminAnalytics() {
       className="aan-dashboard"
       aria-label="Phân tích tăng trưởng nền tảng"
     >
-      <div className="aan-heading">
-        <button
-          className="aan-refresh"
-          disabled={q.isFetching}
-          onClick={() => void q.refetch()}
-        >
-          <RefreshCw size={17} className={q.isFetching ? "spin" : ""} />
-          {q.isFetching ? "Đang tải…" : "Làm mới dữ liệu"}
-        </button>
-      </div>
       <div className="aan-filters">
         <div role="group" aria-label="Nguồn dòng tiền">
           <button
@@ -406,16 +401,52 @@ export function AdminAnalytics() {
           </button>
         </div>
         <button className="aan-current" onClick={() => setAnchor(today())}>
-          Kỳ hiện tại
+          {
+            {
+              day: "Hôm nay",
+              month: "Tháng này",
+              quarter: "Quý này",
+              year: "Năm nay",
+            }[mode]
+          }
         </button>
-        <label className="aan-auto">
-          <input
-            type="checkbox"
-            checked={refresh}
-            onChange={(e) => setRefresh(e.target.checked)}
-          />
-          Tự cập nhật
-        </label>
+        <div className="aan-actions">
+          <button
+            type="button"
+            aria-label="Tự cập nhật"
+            aria-pressed={refresh}
+            title={
+              refresh
+                ? live
+                  ? "Đang cập nhật trực tiếp · Bấm để tắt"
+                  : "Đang kết nối · Tạm cập nhật mỗi 15 giây"
+                : "Bật tự cập nhật trực tiếp"
+            }
+            onClick={() => setRefresh((enabled) => !enabled)}
+          >
+            {refresh ? <Timer size={18} /> : <TimerOff size={18} />}
+          </button>
+          <button
+            type="button"
+            aria-label="Làm mới dữ liệu"
+            title="Làm mới dữ liệu"
+            disabled={q.isFetching}
+            aria-busy={q.isFetching}
+            onClick={() => void q.refetch()}
+          >
+            <RefreshCw size={17} className={q.isFetching ? "spin" : ""} />
+          </button>
+          {onExport && (
+            <button
+              type="button"
+              aria-label="Xuất dữ liệu"
+              title="Xuất danh sách cơ sở (CSV)"
+              onClick={onExport}
+            >
+              <ArrowDownToLine size={18} />
+            </button>
+          )}
+        </div>
       </div>
       {q.error ? (
         <ErrorBox error={q.error} retry={() => void q.refetch()} />

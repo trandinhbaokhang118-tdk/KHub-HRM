@@ -4,6 +4,8 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
+from .analytics_events import feed
 from sqlalchemy import case, func, select
 
 from . import models as m
@@ -12,6 +14,17 @@ from .admin_revenue import HCM, ServiceReceipt
 from .db import get_db
 
 router = APIRouter(prefix="/api/v1/admin/analytics", tags=["Platform analytics"])
+
+
+@router.get("/events")
+def analytics_events(user=Depends(platform_admin), db=Depends(get_db)):
+    expires = min(user._token_exp, m.now().timestamp() + 120)
+    db.close()
+    return StreamingResponse(
+        feed.events(expires),
+        media_type="text/event-stream",
+        headers={"X-Accel-Buffering": "no"},
+    )
 
 
 def month_start(year, month):
@@ -187,5 +200,5 @@ def analytics(
         "scope": "sepay_production"
         if source == "sepay"
         else "platform_service_receipts",
-        "refresh_seconds": 60,
+        "refresh_seconds": 15,
     }

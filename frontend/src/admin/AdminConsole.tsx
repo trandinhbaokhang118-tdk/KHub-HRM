@@ -247,7 +247,7 @@ export function AdminConsole({
   overviewContent?: ReactNode;
   expiringContractsCard?: ReactNode;
   revenueContent?: ReactNode;
-  revenueSummary?: ReactNode;
+  revenueSummary?: (onExport: () => void) => ReactNode;
   metadataReady?: boolean;
   metadataStatus?: ReactNode;
   extraSections?: Partial<Record<Section, ReactNode>>;
@@ -572,19 +572,20 @@ export function AdminConsole({
           </div>
         </header>
         <main className="ac-main" id="admin-main">
-          {["overview", "reports", "organizations", "branches"].includes(
-            section,
-          ) &&
-            !(section === "organizations" && organizationContent) &&
-            !(section === "branches" && branchContent) && (
-              <div className="ac-heading">
-                <button className="ac-button" onClick={exportData}>
-                  <ArrowDownToLine size={16} />
-                  Xuất dữ liệu
-                </button>
-              </div>
-            )}
-          {section === "overview" && revenueSummary}
+          {section === "overview" && revenueSummary
+            ? revenueSummary(exportData)
+            : ["overview", "reports", "organizations", "branches"].includes(
+                section,
+              ) &&
+              !(section === "organizations" && organizationContent) &&
+              !(section === "branches" && branchContent) && (
+                <div className="ac-heading">
+                  <button className="ac-button" onClick={exportData}>
+                    <ArrowDownToLine size={16} />
+                    Xuất dữ liệu
+                  </button>
+                </div>
+              )}
           {notice && (
             <div role="status" className="ac-notice">
               <Check size={16} />

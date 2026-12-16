@@ -1,11 +1,49 @@
+import asyncio
+import time
+from builtins import anext
 from datetime import datetime, timezone
 
 from sqlalchemy import select
 
 from backend.app import models as m
+from backend.app.analytics_events import AnalyticsFeed
 from backend.app.admin_revenue import ServiceReceipt
 from backend.app.db import SessionLocal
 from backend.tests.test_admin_operations import admin_client
+
+
+def test_analytics_events(fixture):
+    path = "/api/v1/admin/analytics/events"
+    for role in ("manager", "alice"):
+        assert fixture["clients"][role].get(path).status_code == 403
+    unverified, _ = admin_client(fixture["branch"], False)
+    assert unverified.get(path).status_code == 403
+
+    async def check():
+        feed = AnalyticsFeed()
+        first = feed.events(time.time() + 30)
+        second = feed.events(time.time() + 30)
+        try:
+            assert await anext(first) == "data: ready\n\n"
+            listener = feed.listener
+            assert await anext(second) == "data: ready\n\n"
+            assert feed.listener is listener
+            with SessionLocal() as db:
+                db.execute(m.User.__table__.update().values(active=False))
+                db.rollback()
+            with SessionLocal.begin() as db:
+                db.execute(ServiceReceipt.__table__.delete())
+            for stream in (first, second):
+                assert await anext(stream) == "data: receipts\n\n"
+            with SessionLocal.begin() as db:
+                db.execute(m.SubscriptionOrder.__table__.delete())
+            assert await anext(first) == "data: sepay\n\n"
+        finally:
+            await first.aclose()
+            await second.aclose()
+        assert not feed.clients
+
+    asyncio.run(asyncio.wait_for(check(), 12))
 
 
 def test_analytics_boundaries_comparison_and_permissions(fixture, monkeypatch):

@@ -118,8 +118,10 @@ try {
   await expect(page.getByRole("alert")).toContainText("tạm gián đoạn");
   fail=false;await page.getByRole("button",{name:"Thử lại",exact:true}).click();
   await expect(chart).toBeVisible();
-  await page.getByLabel("Tự cập nhật",{exact:true}).uncheck();
-  await expect(page.getByLabel("Tự cập nhật",{exact:true})).not.toBeChecked();
+  const autoUpdate = page.getByRole("button", {name:"Tự cập nhật"});
+  await expect(autoUpdate).toHaveAttribute("aria-pressed", "true");
+  await autoUpdate.click();
+  await expect(autoUpdate).toHaveAttribute("aria-pressed", "false");
   await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:`${dir}/overview-${width}.png`,fullPage:false});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

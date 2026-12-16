@@ -126,7 +126,7 @@ export function AdminWorkspace({
       usersContent={<AdminAccounts branches={branches.data || []} />}
       expiringContractsCard={<AdminAttention />}
       overviewContent={<AdminAccountOverview />}
-      revenueSummary={<AdminAnalytics />}
+      revenueSummary={(onExport) => <AdminAnalytics onExport={onExport} />}
       revenueContent={<AdminRevenue />}
       operationsContent={
         <>

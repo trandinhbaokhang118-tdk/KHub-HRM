@@ -97,6 +97,38 @@ export async function refreshSession() {
   }
   return refreshPromise;
 }
+export async function analyticsStream(signal: AbortSignal) {
+  const version = sessionVersion;
+  const connect = () =>
+    fetch("/api/v1/admin/analytics/events", {
+      signal,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "text/event-stream",
+      },
+    });
+  let response = await connect();
+  if (
+    response.status === 401 &&
+    version === sessionVersion &&
+    !signal.aborted &&
+    (await refreshSession())
+  ) {
+    response = await connect();
+  }
+  if (
+    !response.ok ||
+    !response.body ||
+    !response.headers.get("content-type")?.startsWith("text/event-stream")
+  ) {
+    throw new ApiError(
+      "Không kết nối được cập nhật trực tiếp.",
+      response.status,
+    );
+  }
+  return response.body.pipeThrough(new TextDecoderStream()).getReader();
+}
+
 export async function api<T>(
   path: string,
   method = "GET",
