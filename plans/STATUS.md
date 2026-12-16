@@ -1,3 +1,7 @@
+## Số chờ duyệt và tin nhắn — 16/12/2026
+
+Đổi màu #F89523 và nâng chữ số 1px. Prettier, diff --check và node .run/check-nav-dot.mjs đạt với CSS local trên Edge 1440/390 px, API giả lập 8, 22 và 120. Ảnh .run/dot-1440-8-after.png và .run/dot-390-120-after.png. [ERR-017](../docs/operations/ERROR-PLAYBOOK.md). Chưa phát hành VPS.
+
 ## Chuông thương hiệu — 16/12/2026
 
 Đưa số chưa đọc sát chuông ở header quản lý, nhãn dài mở sang phải. Prettier và `node .run/check-brand-bell.mjs preview` đạt trên Edge 1440/390 px với API giả lập, số 4 và 99+. Ảnh .run/bell-1440-4.png và .run/bell-390-120.png. [ERR-017, ERR-088](../docs/operations/ERROR-PLAYBOOK.md). Bước tiếp theo kiểm CSS trên VPS.

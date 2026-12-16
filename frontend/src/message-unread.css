@@ -14,9 +14,9 @@
   justify-content: center;
   min-width: 18px;
   height: 18px;
-  padding: 0 4px;
+  padding: 0 4px 2px;
   border-radius: 999px;
-  background: #fb431f;
+  background: #f89523;
   color: #fff;
   font-family: var(--font-sans);
   font-size: 10px;

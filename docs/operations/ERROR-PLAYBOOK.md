@@ -1,5 +1,7 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+- ERR-017 ngày 16/12 khi kiểm huy hiệu sidebar. Hàm gọi lệnh lưu từ lượt trước không còn tồn tại, gây TypeError trước khi chạy PowerShell. Khởi tạo lại hàm trong lượt này. Với node .run/check-nav-dot.mjs, text-box trên flex không dịch chữ số. Đệm dưới 2px đã nâng chữ 1px ở cả sáu ảnh.
+
 - ERR-017 cùng lần kiểm chuông, fixture còn báo thiếu filter. Đã trả đúng dạng dữ liệu cho công, lương, duyệt và mô phỏng 503 cho API ngoài phạm vi. Edge chạy lại 4 trường hợp không còn lỗi JS.
 
 - ERR-088 ngày 16/12, `git diff --check` báo CRLF trong sổ khi chỉnh chuông. Kiểm lại với `-c core.whitespace=cr-at-eol` đạt.

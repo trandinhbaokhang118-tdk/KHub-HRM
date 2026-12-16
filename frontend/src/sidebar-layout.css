@@ -226,6 +226,8 @@
 }
 .sidebar nav > a .approval-dot {
   margin-left: auto;
+  background: #f89523;
+  padding-bottom: 2px;
 }
 
 .owner-bottom-nav {
