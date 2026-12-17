@@ -22,8 +22,15 @@
   border-radius: 9px;
   max-width: 100%;
 }
+.weekly-filter-actions {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+}
 .weekly-filter > select,
-.weekly-filter > input {
+.weekly-filter-actions > input {
   flex-grow: 1;
   width: 180px;
   min-width: 0;
@@ -491,7 +498,7 @@
     width: 100%;
   }
   .weekly-filter > select,
-  .weekly-filter > input {
+  .weekly-filter-actions > input {
     flex: 1 1 130px;
     width: 140px;
   }

@@ -204,28 +204,30 @@ export function AttendanceCalendar() {
                 </option>
               ))}
           </select>
-          <input
-            aria-label="Tìm nhân viên chấm công"
-            placeholder="Tìm nhân viên"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <Button type="submit">Lọc</Button>
-          <Button
-            aria-label="Xuất Excel chấm công"
-            disabled={me.role !== "owner"}
-            onClick={async () => {
-              try {
-                await downloadEmployeeFile(
-                  `/attendance-calendar/export/xlsx?week=${week}&${new URLSearchParams(filters)}`,
-                );
-              } catch (e) {
-                setError(e);
-              }
-            }}
-          >
-            <FileSpreadsheet size={18} />
-          </Button>
+          <div className="weekly-filter-actions">
+            <input
+              aria-label="Tìm nhân viên chấm công"
+              placeholder="Tìm nhân viên"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <Button type="submit">Lọc</Button>
+            <Button
+              aria-label="Xuất Excel chấm công"
+              disabled={me.role !== "owner"}
+              onClick={async () => {
+                try {
+                  await downloadEmployeeFile(
+                    `/attendance-calendar/export/xlsx?week=${week}&${new URLSearchParams(filters)}`,
+                  );
+                } catch (e) {
+                  setError(e);
+                }
+              }}
+            >
+              <FileSpreadsheet size={18} />
+            </Button>
+          </div>
         </form>
         <div
           className="weekly-legend"

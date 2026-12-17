@@ -376,69 +376,71 @@ export function ScheduleViews({
               </option>
             ))}
           </select>
-          <input
-            aria-label="Tìm nhân viên trong lịch"
-            placeholder="Tìm nhân viên"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <button className="sw-filter-button" type="submit">
-            Lọc
-          </button>
-          {canCopy && (
+          <div className="sw-filter-actions">
+            <input
+              aria-label="Tìm nhân viên trong lịch"
+              placeholder="Tìm nhân viên"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <button className="sw-filter-button" type="submit">
+              Lọc
+            </button>
+            {canCopy && (
+              <button
+                type="button"
+                className="sw-icon-action"
+                aria-label="Sao chép lịch làm việc"
+                title="Sao chép lịch làm việc"
+                onClick={() => setCopyOpen(true)}
+              >
+                <Copy size={18} />
+              </button>
+            )}
             <button
               type="button"
               className="sw-icon-action"
-              aria-label="Sao chép lịch làm việc"
-              title="Sao chép lịch làm việc"
-              onClick={() => setCopyOpen(true)}
-            >
-              <Copy size={18} />
-            </button>
-          )}
-          <button
-            type="button"
-            className="sw-icon-action"
-            aria-label="Xuất lịch CSV"
-            title="Xuất lịch CSV mở bằng Excel"
-            onClick={() => {
-              const csv = scheduleText()
-                .split("\n")
-                .map((line) =>
-                  line
-                    .split("\t")
-                    .map(
-                      (value) =>
-                        `"${(/^[=+@-]/.test(value) ? "'" : "") + value.replaceAll('"', '""')}"`,
-                    )
-                    .join(","),
-                )
-                .join("\r\n");
-              const url = URL.createObjectURL(
-                new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }),
-              );
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = `KHub-lich-${dayKey(period.start_at)}.csv`;
-              a.click();
-              setTimeout(() => URL.revokeObjectURL(url), 1000);
-            }}
-          >
-            <Table2 size={18} />
-          </button>
-          {filtered && (
-            <button
-              type="button"
-              className="sw-reset"
+              aria-label="Xuất lịch CSV"
+              title="Xuất lịch CSV mở bằng Excel"
               onClick={() => {
-                setSearch("");
-                setDepartment("");
-                setFilter({ search: "", department: "" });
+                const csv = scheduleText()
+                  .split("\n")
+                  .map((line) =>
+                    line
+                      .split("\t")
+                      .map(
+                        (value) =>
+                          `"${(/^[=+@-]/.test(value) ? "'" : "") + value.replaceAll('"', '""')}"`,
+                      )
+                      .join(","),
+                  )
+                  .join("\r\n");
+                const url = URL.createObjectURL(
+                  new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }),
+                );
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `KHub-lich-${dayKey(period.start_at)}.csv`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
               }}
             >
-              Đặt lại
+              <Table2 size={18} />
             </button>
-          )}
+            {filtered && (
+              <button
+                type="button"
+                className="sw-reset"
+                onClick={() => {
+                  setSearch("");
+                  setDepartment("");
+                  setFilter({ search: "", department: "" });
+                }}
+              >
+                Đặt lại
+              </button>
+            )}
+          </div>
         </form>
         <button
           className="sw-overview-button"

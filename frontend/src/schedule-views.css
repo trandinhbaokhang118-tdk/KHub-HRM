@@ -35,6 +35,9 @@
   box-shadow: 0 1px 4px #172e4826;
   color: #005fa4;
 }
+.sw-filter-actions {
+  display: contents;
+}
 .sw-filters {
   display: flex;
   flex: 1;
@@ -886,6 +889,12 @@
   .schedule-page-manual .sw-toolbar {
     flex-wrap: wrap;
   }
+  .sw-filter-actions {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: inherit;
+  }
   .schedule-page-manual .sw-filters {
     flex-wrap: wrap;
   }
@@ -917,7 +926,8 @@
     .sw-toolbar
     :is(
       .sw-week-trigger,
-      .sw-filters > :is(button, input, select, .sw-branch),
+      .sw-filter-actions > :is(button, input),
+      .sw-filters > :is(select, .sw-branch),
       .sw-view-switch > button,
       .sw-overview-button,
       .schedule-actions > .button
@@ -954,7 +964,7 @@
     .sw-toolbar
     :is(
       .sw-week-trigger,
-      .sw-filters > button,
+      .sw-filter-actions > button,
       .sw-view-switch > button,
       .sw-overview-button,
       .schedule-actions > .button
@@ -963,7 +973,8 @@
     width: 15px;
     height: 15px;
   }
-  .schedule-page-manual .sw-filters > :is(select, input) {
+  .schedule-page-manual .sw-filters > select,
+  .schedule-page-manual .sw-filter-actions > input {
     flex-grow: 1;
     width: clamp(90px, 8vw, 132px);
     min-width: 90px;
