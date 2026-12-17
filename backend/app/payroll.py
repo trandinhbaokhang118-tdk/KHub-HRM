@@ -12,6 +12,7 @@ from . import models as m, services as svc
 from .attendance import HCM, daily_segments
 from .db import get_db
 from .schemas import Schema
+from . import salary_settings as salary
 from .security import actor, owner, own_employee
 
 router = APIRouter(prefix="/api/v1")
@@ -35,7 +36,7 @@ def ensure_open(db, employee_id, start, end):
             m.Payroll.employee_id == employee_id, m.Payroll.status == "approved"
         )
     ):
-        first, following = month_bounds(closed.month)
+        first, following = salary.frozen_bounds(closed)
         if start < following and end > first:
             raise HTTPException(
                 409,
@@ -153,11 +154,13 @@ def rate_create(data: Rate, user=Depends(owner), db=Depends(get_db)):
     return dict(id=item.id)
 
 
-def calculate_base(db, employee_id, month, allow_empty=False):
+def calculate_base(db, employee_id, month, allow_empty=False, until=None):
     from .payroll_policy import effective_policy
 
     employee = db.get(m.Employee, employee_id)
-    first, following = month_bounds(month)
+    first, following = salary.period(db, employee.branch_id, month)
+    if until:
+        following = min(until, following)
     work = db.scalars(
         select(m.ApprovedWork)
         .where(
@@ -328,7 +331,9 @@ def calculate(db, employee_id, month):
             row.kind in ("credit", "performance", "insurance") for row in sources
         ),
     )
-    return combine_snapshot(base, sources)
+    return salary.finish(
+        db, db.get(m.Employee, employee_id), month, combine_snapshot(base, sources)
+    )
 
 
 def dto(db, item):
@@ -351,7 +356,13 @@ def dto(db, item):
             .exists(),
         )
     )
+    config = salary.settings(db, item.branch_id)
     return dict(
+        payment_note=salary.transfer_note(config.payment_note, item.month, employee.name),
+        payment_due=paid < item.total_vnd
+        and salary.due(
+            item, delivery, config, db.get(m.OwnerHrmSettings, (item.branch_id, "salary_jobs"))
+        ),
         id=item.id,
         employee_id=item.employee_id,
         name=employee.name,
@@ -419,6 +430,8 @@ def generate(data: Generate, user=Depends(owner), db=Depends(get_db)):
     snapshot = calculate(db, data.employee_id, data.month)
     requires_preview = (
         any("monthly_vnd" in row or "factor_policy" in row for row in snapshot["days"])
+        or "rounding_vnd" in snapshot
+        or "period_start" in snapshot
         or "union_policy" in snapshot
     )
     if requires_preview and not data.fingerprint:
@@ -454,7 +467,7 @@ def approve(pid: str, data: Approve, user=Depends(owner), db=Depends(get_db)):
     svc.expected(item.version, data.version)
     if item.status != "draft":
         raise HTTPException(409, "Kỳ lương đã chốt.")
-    first, following = month_bounds(item.month)
+    first, following = salary.period(db, item.branch_id, item.month)
     if following > m.now():
         raise HTTPException(409, "Chỉ chốt tháng đã kết thúc theo giờ Việt Nam.")
     pending = db.scalar(

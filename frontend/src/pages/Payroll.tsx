@@ -35,7 +35,13 @@ type Payslip = {
   total_vnd: number;
   paid_vnd: number;
   remaining_vnd: number;
+  payment_note?: string;
+  payment_due?: boolean;
   snapshot: {
+    period_start?: string;
+    period_end?: string;
+    rounding_vnd?: number;
+    night_tax_classification?: string;
     base_vnd?: number;
     credits_vnd?: number;
     deductions_vnd?: number;
@@ -499,6 +505,11 @@ export function PayrollPage({
                                 ? "Đã chốt"
                                 : "Bản nháp"}
                             </Badge>
+                            {item.payment_due && (
+                              <small className="payroll-delivery-status">
+                                Đến hạn thanh toán
+                              </small>
+                            )}
                             {item.delivery_status && (
                               <small className="payroll-delivery-status">
                                 {
@@ -911,7 +922,13 @@ export function PayrollPage({
               <input name="reference" minLength={3} maxLength={120} required />
             </Field>
             <Field label="Ghi chú đối soát">
-              <textarea name="reason" minLength={10} maxLength={500} required />
+              <textarea
+                name="reason"
+                defaultValue={payment.item.payment_note}
+                minLength={10}
+                maxLength={500}
+                required
+              />
             </Field>
           </Form>
         </Modal>
@@ -929,6 +946,21 @@ export function PayrollPage({
             × đơn giá /3600. Tổng tháng là tổng các ngày; không cộng tiền ngày
             thêm lần nữa.
           </p>
+          {detail.snapshot.period_start && detail.snapshot.period_end && (
+            <p>
+              Kỳ công từ {detail.snapshot.period_start.slice(0, 10)} đến trước{" "}
+              {detail.snapshot.period_end.slice(0, 10)}.
+            </p>
+          )}
+          {detail.snapshot.rounding_vnd !== undefined && (
+            <p>Chênh lệch làm tròn: {money(detail.snapshot.rounding_vnd)}</p>
+          )}
+          {detail.snapshot.night_tax_classification && (
+            <p>
+              Giờ đêm được loại khỏi thu nhập chịu thuế khi đối soát. Số thuế
+              thực tế theo chứng từ đã duyệt.
+            </p>
+          )}
           {detail.snapshot.formula && (
             <p className="muted">Công thức: {detail.snapshot.formula}</p>
           )}
@@ -1092,6 +1124,15 @@ function PayrollDraftForm({
             {preview.snapshot.seconds / 3600} giờ công thực đã duyệt. Kiểm tra
             nguồn và công thức trước khi ghi.
           </p>
+          {preview.snapshot.period_start && preview.snapshot.period_end && (
+            <p>
+              Kỳ công từ {preview.snapshot.period_start.slice(0, 10)} đến trước{" "}
+              {preview.snapshot.period_end.slice(0, 10)}.
+            </p>
+          )}
+          {preview.snapshot.rounding_vnd !== undefined && (
+            <p>Chênh lệch làm tròn: {money(preview.snapshot.rounding_vnd)}</p>
+          )}
           <p className="muted">{preview.snapshot.formula}</p>
           {preview.snapshot.employer_union_vnd !== undefined && (
             <p>

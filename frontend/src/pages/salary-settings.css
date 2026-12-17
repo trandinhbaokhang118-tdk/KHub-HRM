@@ -1,0 +1,163 @@
+.os-main.os-salary > header {
+  padding: 10px 20px;
+  min-height: 65px;
+}
+.os-main.os-salary > header .button {
+  opacity: 1;
+  min-height: 44px;
+  gap: 14px;
+  padding: 0 20px 0 0;
+  overflow: hidden;
+  box-shadow: 0 2px 5px #183d612e;
+}
+.os-salary > header .button svg {
+  width: 40px;
+  height: 44px;
+  padding: 12px;
+  background: #ffffff21;
+  border-right: 1px solid #ffffff2b;
+}
+.os-salary .os-body {
+  max-width: none;
+  padding-top: 4px;
+}
+.salary-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  font-size: 16px;
+  color: #43556c;
+}
+.salary-fields .os-row {
+  min-height: 56px;
+  padding: 15px 0;
+  flex-wrap: nowrap;
+}
+.salary-fields .os-row strong {
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+.salary-fields .os-row p,
+.salary-fields > p,
+.salary-help,
+.salary-fields small {
+  display: block;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #687487;
+  margin: 4px 0 0;
+}
+.salary-fields > p {
+  margin: 10px 0 2px;
+}
+.salary-fields label {
+  display: block;
+  margin-top: 20px;
+  font-weight: 500;
+}
+.salary-fields label + label:has(select) {
+  margin-top: 10px;
+}
+.salary-fields :is(select, textarea, input) {
+  display: block;
+  width: 100%;
+  margin: 5px 0 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 400;
+  color: #263c55;
+  background: white;
+}
+.salary-fields textarea {
+  resize: vertical;
+  min-height: 73px;
+}
+.salary-fields textarea::placeholder {
+  color: #aab7c8;
+}
+.salary-fields textarea[aria-invalid="true"] {
+  border-color: #c12c3a;
+}
+.salary-fields small[role="alert"] {
+  color: #b42332;
+}
+.salary-help {
+  margin: 18px 0 0;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e8ecf1;
+  overflow-wrap: anywhere;
+}
+.salary-fields .salary-help ~ .os-row {
+  padding: 19px 0;
+}
+.salary-fields .os-control {
+  flex: 0 0 auto;
+}
+.salary-fields .os-switch {
+  background: #fff;
+}
+.salary-fields .os-switch[aria-checked="true"] {
+  background: #0074c8;
+}
+.salary-schedule {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.salary-fields .os-links {
+  margin: 22px 0;
+}
+@media (max-width: 700px) {
+  .os-main.os-salary > header {
+    padding: 8px 12px;
+    min-height: 56px;
+  }
+  .os-main.os-salary > header .button {
+    gap: 6px;
+    padding-right: 9px;
+    min-height: 40px;
+  }
+  .os-salary > header .button svg {
+    width: 30px;
+    height: 40px;
+    padding: 8px;
+  }
+  .salary-fields .os-row strong {
+    font-size: 15px;
+  }
+  .salary-fields .os-row p,
+  .salary-fields > p,
+  .salary-help,
+  .salary-fields small {
+    font-size: 14px;
+  }
+  .salary-schedule {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .salary-fields .os-row .os-control {
+    width: auto;
+  }
+}
+.salary-feedback {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #eaf5ff;
+  color: #075f9f;
+  padding: 10px 14px;
+  border-radius: 6px;
+}
+@supports (appearance: base-select) {
+  .salary-fields select:not([multiple]):not([size]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 16px;
+    min-height: 45px;
+  }
+}

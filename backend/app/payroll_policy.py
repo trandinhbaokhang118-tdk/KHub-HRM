@@ -304,7 +304,13 @@ def save(
 
 
 def preview_data(db, user, row, month):
+    from .salary_settings import period, settings
+
     first, end = month_bounds(month)
+    allowances = row.kind == "allowance"
+    restrict_leave = allowances and not settings(db, user.branch_id).paid_leave_allowance
+    if allowances:
+        first, end = period(db, user.branch_id, month)
     day = row.effective_day if row.kind == "raises" else first.date().isoformat()
     if row.kind not in {"allowance", "raises"}:
         raise HTTPException(
@@ -336,6 +342,17 @@ def preview_data(db, user, row, month):
             )
         ensure_month_open(db, eid, month)
         if row.kind == "allowance":
+            if restrict_leave and db.scalar(
+                select(m.LeaveRequest.id).where(
+                    m.LeaveRequest.branch_id == user.branch_id,
+                    m.LeaveRequest.employee_id == eid,
+                    m.LeaveRequest.paid,
+                    m.LeaveRequest.status == "approved",
+                    m.LeaveRequest.start_at < end,
+                    m.LeaveRequest.end_at > first,
+                )
+            ):
+                continue
             amount = row.config["amount_vnd"]
             items.append(
                 {
@@ -378,6 +395,8 @@ def preview_data(db, user, row, month):
                     "source_id": old.id,
                 }
             )
+    if not items:
+        raise HTTPException(409, "Không có nhân viên đủ điều kiện nhận phụ cấp trong kỳ.")
     fingerprint = sha256(
         json.dumps(
             {"policy": row.id, "month": month, "items": items},

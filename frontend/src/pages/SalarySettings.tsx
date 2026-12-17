@@ -1,0 +1,220 @@
+import { Link } from "react-router-dom";
+import "./salary-settings.css";
+
+type Props = {
+  draft: Record<string, unknown>;
+  update: (key: string, value: unknown) => void;
+  toggle: (key: string, label: string, description?: string) => React.ReactNode;
+  busy: boolean;
+};
+
+export function SalarySettings({ draft: d, update, toggle, busy }: Props) {
+  const start = Number(d.start_day);
+  const month = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    month: "numeric",
+    year: "numeric",
+  }).formatToParts(new Date());
+  const cycle =
+    "thang " +
+    month.find((x) => x.type === "month")?.value +
+    " nam " +
+    month.find((x) => x.type === "year")?.value;
+  const day = (key: string, label: string) => (
+    <label>
+      {label}
+      <select
+        value={Number(d[key])}
+        onChange={(e) => update(key, Number(e.target.value))}
+      >
+        {Array.from({ length: 31 }, (_, i) => (
+          <option key={i} value={i + 1}>
+            Ngày {i + 1}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const schedule = (key: string, label: string) => (
+    <div className="salary-schedule">
+      {day(key + "_day", "Ngày " + label)}
+      <label>
+        Giờ {label}
+        <input
+          type="time"
+          required
+          value={String(d[key + "_time"])}
+          onChange={(e) => update(key + "_time", e.target.value)}
+        />
+      </label>
+    </div>
+  );
+  const note = (key: string, label: string) => {
+    const value = String(d[key] ?? "");
+    const invalid =
+      /[^ -~]/.test(value) ||
+      /[{}]/.test(value.replace(/\{(?:cycle_date|emp_name)\}/g, ""));
+    return (
+      <label>
+        {label}
+        <textarea
+          rows={2}
+          maxLength={200}
+          placeholder="Nhập nội dung"
+          value={value}
+          aria-invalid={invalid}
+          onChange={(e) => {
+            update(key, e.target.value);
+          }}
+          ref={(el) =>
+            el?.setCustomValidity(
+              invalid
+                ? "Nhập một dòng không dấu và chỉ dùng {cycle_date}, {emp_name}."
+                : "",
+            )
+          }
+        />
+        {invalid ? (
+          <small role="alert">
+            Nhập một dòng không dấu, chỉ dùng biến {"{cycle_date}"} và{" "}
+            {"{emp_name}"}.
+          </small>
+        ) : (
+          value && (
+            <small>
+              Ghi chú hiển thị:{" "}
+              {value
+                .replaceAll("{cycle_date}", cycle)
+                .replaceAll("{emp_name}", "Nguyen Van A")}
+            </small>
+          )
+        )}
+      </label>
+    );
+  };
+  return (
+    <fieldset className="salary-fields" disabled={busy}>
+      {toggle(
+        "paid_leave_allowance",
+        "Được nhận phụ cấp khi xin nghỉ có lương",
+        d.paid_leave_allowance
+          ? ""
+          : "Khi lập đề xuất phụ cấp tháng, bỏ qua nhân viên có đơn nghỉ hưởng lương đã duyệt trong kỳ.",
+      )}
+      {toggle(
+        "taxable_night",
+        "Tiền lương giờ làm đêm tính vào thu nhập chịu thuế TNCN",
+        d.taxable_night
+          ? ""
+          : "Đánh dấu loại trừ giờ đêm khi đối soát. Thuế thực tế vẫn theo chứng từ đã xác nhận.",
+      )}
+      {toggle(
+        "round_salary",
+        "Sử dụng tổng lương làm tròn để thanh toán lương và gen QR",
+      )}
+      {!!d.round_salary && (
+        <label>
+          Đơn vị làm tròn
+          <select
+            value={Number(d.round_unit)}
+            onChange={(e) => update("round_unit", Number(e.target.value))}
+          >
+            {[100, 1000, 10000].map((n) => (
+              <option key={n} value={n}>
+                {n.toLocaleString("vi-VN")} đồng
+              </option>
+            ))}
+          </select>
+          <small>
+            Làm tròn đến mức gần nhất trên phiếu mới. Xem lại chênh lệch trước
+            khi chốt.
+          </small>
+        </label>
+      )}
+      <label>
+        Chu kỳ lương
+        <select
+          value={d.split ? "split" : "monthly"}
+          onChange={(e) => update("split", e.target.value === "split")}
+        >
+          <option value="monthly">Hàng tháng</option>
+          <option value="split">Hàng tháng, trả 2 lần</option>
+        </select>
+      </label>
+      {day("start_day", "Ngày bắt đầu kỳ")}
+      <p>
+        {start === 1
+          ? "Thời gian tính lương từ ngày đầu tiên đến ngày cuối cùng của tháng."
+          : "Kỳ lương bắt đầu ngày " +
+            start +
+            " và kết thúc trước ngày " +
+            start +
+            " tháng sau. Nếu tháng thiếu ngày, dùng ngày cuối tháng."}
+      </p>
+      {note("payment_note", "Ghi chú chuyển khoản thanh toán lương mặc định")}
+      {note("advance_note", "Ghi chú chuyển khoản ứng lương mặc định")}
+      <div className="salary-help">
+        Vui lòng nhập nội dung không dấu.
+        <br />
+        Nếu muốn thêm chu kỳ lương, vui lòng sử dụng biến {"{cycle_date}"}. Nếu
+        muốn thêm tên nhân viên, vui lòng sử dụng biến {"{emp_name}"}.<br />
+        Ví dụ: diem ban hang ha noi thanh toan luong {"{cycle_date}"}
+        <br />
+        Ghi chú hiển thị: diem ban hang ha noi thanh toan luong {cycle}
+      </div>
+      {toggle(
+        "split",
+        "Trả lương 2 lần",
+        "Lần đầu tính tiền công đã duyệt từ đầu kỳ đến hết ngày đã chọn, chưa trừ thuế và bảo hiểm. Phần còn lại trả cùng phiếu lương cuối kỳ.",
+      )}
+      {!!d.split && (
+        <>
+          {day("advance_day", "Ngày tính lương lần đầu")}
+          <p>
+            Chủ cơ sở nhận đề xuất để đối soát. Hệ thống không tự chuyển tiền.
+          </p>
+        </>
+      )}
+      {toggle(
+        "auto_send",
+        "Tự động gửi phiếu lương",
+        "Độc lập với thanh toán tự động — có thể bật một hoặc cả hai.",
+      )}
+      {!!d.auto_send && (
+        <>
+          {schedule("send", "gửi phiếu")}
+          <p>
+            Gửi trong ứng dụng cho phiếu mới đã chốt. Nhân viên có 7 ngày để xác
+            nhận.
+          </p>
+        </>
+      )}
+      {toggle(
+        "auto_status",
+        "Tự động đổi trạng thái thanh toán lương",
+        "Ngày giờ riêng, không theo lịch gửi phiếu lương ở trên — nhưng luôn diễn ra sau khi phiếu lương được xác nhận.",
+      )}
+      {!!d.auto_status && (
+        <>
+          {schedule("status", "đổi trạng thái")}
+          <p>
+            Phiếu đã xác nhận chuyển sang Đến hạn thanh toán. Số đã trả chỉ thay
+            đổi khi có chứng từ.
+          </p>
+        </>
+      )}
+      {(!!d.auto_send || !!d.auto_status) && (
+        <p>
+          Lịch theo giờ Việt Nam, tính từ ngày kết thúc kỳ. Ngày không có trong
+          tháng được thay bằng ngày cuối tháng.
+        </p>
+      )}
+      <div className="os-links">
+        <Link to="/payroll/company">Bảng lương công ty</Link>
+        <Link to="/payroll/insurance">Cấu hình bảo hiểm</Link>
+        <Link to="/payroll-config/allowance">Cấu hình phụ cấp</Link>
+        <Link to="/payroll-config/fines">Hồ sơ bồi thường</Link>
+      </div>
+    </fieldset>
+  );
+}

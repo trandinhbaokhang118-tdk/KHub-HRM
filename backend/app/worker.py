@@ -10,6 +10,7 @@ from .task_rules import run_due_once
 from .employee_mail import run_mail_once
 from .registration_settings import run_registration_reviews
 from .payroll_delivery import run_reminders
+from .salary_settings import run_salary_jobs
 from .private_files import purge_expired_once
 from .google_auth import purge_google_flows_once
 from .attendance_device import purge_once as purge_attendance_once
@@ -86,6 +87,7 @@ def main():
                 purge_google_flows_once()
                 purge_attendance_once()
                 last_purge = time.monotonic()
+                run_salary_jobs()
             if not solver_work and not task_work and not mail_work and not push_work:
                 time.sleep(1)
         except Exception:

@@ -9,6 +9,7 @@ import { AttendanceDeviceSettings } from "../AttendanceDevice";
 import { SigningSettings } from "../ContractDocuments";
 import { LegacySettingsPage } from "./Reports";
 import "./owner-settings.css";
+import { SalarySettings } from "./SalarySettings";
 const tabs = [
   ["company", "Thông tin công ty"],
   ["employees", "Nhân viên"],
@@ -49,32 +50,6 @@ export function OwnerSettingsPage() {
         <Loading />
       ) : query.error ? (
         <ErrorBox error={query.error} retry={() => query.refetch()} />
-      ) : section === "salary" ? (
-        <section className="os-main">
-          <header>
-            <h1>Lương, bảo hiểm</h1>
-          </header>
-          <div
-            className="os-scroll os-body"
-            role="region"
-            aria-label="Cài đặt lương và bảo hiểm"
-            tabIndex={0}
-          >
-            <p>
-              Cấu hình kỳ lương, các khoản cộng/trừ và bảo hiểm tại các trang
-              nghiệp vụ.
-            </p>
-            <div className="os-links">
-              <Link to="/payroll/company">Bảng lương công ty</Link>
-              <Link to="/payroll/insurance">Cấu hình bảo hiểm</Link>
-              <Link to="/payroll-config/allowance">Cấu hình phụ cấp</Link>
-              <Link to="/payroll-config/fines">Hồ sơ bồi thường</Link>
-            </div>
-            <p className="os-muted">
-              Thay đổi cấu hình không sửa phiếu lương đã chốt.
-            </p>
-          </div>
-        </section>
       ) : query.data ? (
         <SectionEditor
           key={`${me.branch.id}:${section}`}
@@ -194,11 +169,11 @@ function SectionEditor({
     maximum: number;
   }[];
   return (
-    <section className="os-main">
+    <section className={section === "salary" ? "os-main os-salary" : "os-main"}>
       <header>
         <h1>{title}</h1>
         <Button
-          disabled={busy || !changed}
+          disabled={busy || (!changed && section !== "salary")}
           onClick={() => form.current?.requestSubmit()}
         >
           <Save size={18} />
@@ -213,6 +188,8 @@ function SectionEditor({
           }
           onSubmit={async (e) => {
             e.preventDefault();
+            if (busy) return;
+            setSaved(false);
             setBusy(true);
             setError(null);
             try {
@@ -246,6 +223,13 @@ function SectionEditor({
             }
           }}
         >
+          {section === "salary" && (saved || !!error) && (
+            <div className="salary-feedback" role="status">
+              {saved
+                ? "Đã lưu cài đặt."
+                : "Không lưu được cài đặt. Kiểm tra lỗi đầu trang."}
+            </div>
+          )}
           {!!error && (
             <ErrorBox
               error={error}
@@ -262,7 +246,17 @@ function SectionEditor({
               }}
             />
           )}
-          {saved && <p role="status">Đã lưu cài đặt.</p>}
+          {saved && section !== "salary" && (
+            <p role="status">Đã lưu cài đặt.</p>
+          )}
+          {section === "salary" && (
+            <SalarySettings
+              draft={draft}
+              update={update}
+              toggle={toggle}
+              busy={busy}
+            />
+          )}
           {section === "company" && (
             <div className="os-company">
               <div className="os-logo">

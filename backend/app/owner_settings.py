@@ -11,6 +11,7 @@ from PIL import Image, UnidentifiedImageError
 from . import models as m, services as svc
 from .db import get_db
 from .schemas import Schema
+from .salary_settings import Salary
 from .security import owner
 
 router = APIRouter(prefix="/api/v1/owner-settings")
@@ -62,6 +63,7 @@ SCHEMAS = {
     "contracts": Contracts,
     "scheduling": Scheduling,
     "attendance": Attendance,
+    "salary": Salary,
 }
 
 
@@ -104,7 +106,9 @@ def read(user=Depends(owner), db=Depends(get_db)):
 
 @router.put("/{section}")
 def save(
-    section: Literal["company", "employees", "contracts", "scheduling", "attendance"],
+    section: Literal[
+        "company", "employees", "contracts", "scheduling", "attendance", "salary"
+    ],
     data: Update,
     user=Depends(owner),
     db=Depends(get_db),
@@ -175,6 +179,10 @@ def save(
             "enabled": payload["allow_preferences"],
         }
         registration.version = config.version + 1
+    if section == "salary":
+        from .salary_settings import save_schedule
+
+        save_schedule(db, user, current, payload)
     row.values = payload
     row.version += 1
     branch.revision += 1

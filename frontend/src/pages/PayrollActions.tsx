@@ -15,7 +15,13 @@ import { api } from "../api";
 import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
 import { localInput, toISO } from "../time";
 
-type Slip = { id: string; name: string; status: string; remaining_vnd: number };
+type Slip = {
+  payment_note?: string;
+  id: string;
+  name: string;
+  status: string;
+  remaining_vnd: number;
+};
 type Receipt = {
   id: string;
   amount_vnd: number;
@@ -308,6 +314,11 @@ export function PayrollActions({
                         method: String(data.get("method")),
                         note: String(
                           data.get("note") ||
+                            (data.get("method") === "bank_transfer" &&
+                              s.payment_note &&
+                              (s.payment_note.length >= 10
+                                ? s.payment_note
+                                : "Thanh toan luong " + s.payment_note)) ||
                             "Ghi nhận thanh toán lương chi nhánh",
                         ),
                       }));
@@ -346,7 +357,9 @@ export function PayrollActions({
                   <span>
                     Ghi nhận đã thanh toán lương cho các phiếu đã chốt còn phải
                     trả, kỳ lương{" "}
-                    <strong>{`01/${month.slice(5)}/${month.slice(0, 4)} - ${new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate()}/${month.slice(5)}/${month.slice(0, 4)}`}</strong>
+                    <strong>
+                      {month.slice(5)}/{month.slice(0, 4)}
+                    </strong>
                   </span>
                 </p>
                 {slips.isLoading ? (
@@ -369,7 +382,7 @@ export function PayrollActions({
                 <Field label="Ghi chú chuyển khoản">
                   <textarea
                     name="note"
-                    placeholder="Nhập ghi chú (nếu có)"
+                    placeholder="Để trống để dùng ghi chú mặc định của từng nhân viên"
                     minLength={10}
                     maxLength={500}
                     rows={3}
