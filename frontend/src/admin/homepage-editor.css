@@ -141,7 +141,7 @@
   width: auto;
 }
 .hpe-save {
-  background: #b63d1c !important;
+  background: var(--primary) !important;
   color: #fff !important;
 }
 .hpe-preview.is-phone .hrm-hero,
@@ -213,7 +213,7 @@
 }
 .hpe-preview input[type="range"],
 .hpe-inspector input[type="range"] {
-  accent-color: #b63d1c;
+  accent-color: var(--primary);
 }
 .hpe-expanded .hpe-preview,
 .hpe-expanded .hpe-inspector {

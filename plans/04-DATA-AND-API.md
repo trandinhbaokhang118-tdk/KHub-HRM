@@ -1,5 +1,9 @@
 # Thiết kế dữ liệu và API
 
+## Nhật ký nhân viên 18/12/2026
+
+GET `/api/v1/employee-records/{eid}/activity?page=1` dành cho chủ cơ sở. Kiểm tra nhân viên trong chi nhánh hiện hành rồi lọc audit theo chi nhánh, đối tượng và loại sự kiện được phép. Trả total và tối đa 30 items gồm id, section, label, created_at, mới nhất trước. Không trả giá trị lương hay giấy tờ. Nhật ký ghi nhận thao tác lưu, không suy diễn mức thay đổi.
+
 Khi tạo ca phát sinh hoặc thêm người vào một ca, API kiểm tra giờ rảnh đã đăng ký phủ đủ từ đầu đến cuối ca, kể cả khi bật Tăng ca. Nếu người vừa chọn thiếu giờ rảnh, phản hồi 422 nêu tên và khung giờ ca theo giờ Việt Nam, kèm danh sách vi phạm. Phản hồi cũng nêu giờ rảnh đã lưu trong ngày của ca, hoặc báo ngày chưa có giờ rảnh. Yêu cầu bị từ chối được hoàn tác toàn bộ.
 
 ## Cấu hình ca làm việc cố định

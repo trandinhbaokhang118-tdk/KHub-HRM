@@ -5,7 +5,7 @@
 }
 .acr-eyebrow {
   display: block;
-  color: #b63d1c;
+  color: var(--primary);
   font-size: 11px;
   font-weight: 750;
   letter-spacing: 1.5px;
@@ -16,16 +16,16 @@
 }
 .ac-root .acr-primary,
 .acr-receipt-modal .form button[type="submit"] {
-  background: #b63d1c;
+  background: var(--primary);
   color: #fff;
-  border: 1px solid #b63d1c;
-  box-shadow: 0 4px 10px #b63d1c24;
+  border: 1px solid var(--primary);
+  box-shadow: 0 4px 10px #0869af24;
   font-weight: 650;
 }
 .ac-root .acr-primary:hover:not(:disabled),
 .acr-receipt-modal .form button[type="submit"]:hover:not(:disabled) {
-  background: #923015;
-  border-color: #923015;
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
   color: #fff;
 }
 .acr-period {

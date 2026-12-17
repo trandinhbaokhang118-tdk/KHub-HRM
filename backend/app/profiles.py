@@ -578,6 +578,45 @@ def account_profile_edit(
     return account_profile(user, db)
 
 
+@router.get("/employee-records/{eid}/activity")
+def employee_activity(
+    eid: str, page: int = Query(1, ge=1), user=Depends(owner), db=Depends(get_db)
+):
+    svc.scoped(db, m.Employee, eid, user.branch_id)
+    labels = {
+        "employee.create": "Tạo hồ sơ nhân viên",
+        "employee.update": "Cập nhật thông tin nhân viên",
+        "employee.archive": "Cho nhân viên nghỉ việc",
+        "employee.record.save": "Lưu hồ sơ nhân viên",
+        "profile.employment": "Cập nhật thông tin công việc",
+    }
+    criteria = (
+        m.Audit.branch_id == user.branch_id,
+        m.Audit.resource_id == eid,
+        m.Audit.action.in_(list(labels))
+        | m.Audit.action.startswith("employee.profile_section.", autoescape=True),
+    )
+    rows = db.scalars(
+        select(m.Audit)
+        .where(*criteria)
+        .order_by(m.Audit.created_at.desc(), m.Audit.id.desc())
+        .offset((page - 1) * 30)
+        .limit(30)
+    )
+    return {
+        "items": [
+            {
+                "id": row.id,
+                "label": labels.get(row.action),
+                "section": row.action.split(".")[-1],
+                "created_at": row.created_at,
+            }
+            for row in rows
+        ],
+        "total": db.scalar(select(func.count()).select_from(m.Audit).where(*criteria)),
+    }
+
+
 @router.get("/account/profile-history")
 def account_profile_history(
     page: int = Query(1, ge=1), user=Depends(owner), db=Depends(get_db)

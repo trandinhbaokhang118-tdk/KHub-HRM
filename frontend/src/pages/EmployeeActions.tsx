@@ -4,7 +4,6 @@ import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   BriefcaseBusiness,
-  Building2,
   Calculator,
   ChevronRight,
   Smartphone,
@@ -43,17 +42,15 @@ export function EmployeeActions({
     right: number;
     trigger: HTMLButtonElement;
   } | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [notice, setNotice] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   function close() {
     anchor?.trigger.focus();
     setAnchor(null);
   }
-  function edit() {
+  function edit(field: string) {
     close();
-    if (onEdit) onEdit();
-    else setEditing(true);
+    setEditing(field);
   }
   if (
     employee.account_role === "owner" ||
@@ -111,28 +108,45 @@ export function EmployeeActions({
                 node?.querySelector<HTMLButtonElement>("button")?.focus();
               }}
             >
-              <button type="button" disabled={!canWrite} onClick={edit}>
-                <WalletCards size={18} />
-                Thay đổi lương, loại nhân viên
-              </button>
-              <button type="button" disabled={!canWrite} onClick={edit}>
-                <BriefcaseBusiness size={18} />
-                Thay đổi chức vụ
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  close();
-                  setNotice(true);
-                }}
-              >
-                <Building2 size={18} />
-                Đổi chi nhánh làm việc
-              </button>
-              <button type="button" disabled={!canWrite} onClick={edit}>
-                <Calculator size={18} />
-                Đổi kiểu hạch toán lương
-              </button>
+              {onEdit ? (
+                <button
+                  type="button"
+                  disabled={!canWrite}
+                  onClick={() => {
+                    close();
+                    onEdit();
+                  }}
+                >
+                  <BriefcaseBusiness size={18} /> Chỉnh sửa thành viên
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={!canWrite}
+                    onClick={() => edit("official_salary")}
+                  >
+                    <WalletCards size={18} />
+                    Thay đổi lương, loại nhân viên
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canWrite}
+                    onClick={() => edit("position_id")}
+                  >
+                    <BriefcaseBusiness size={18} />
+                    Thay đổi chức vụ
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canWrite}
+                    onClick={() => edit("salary_accounting")}
+                  >
+                    <Calculator size={18} />
+                    Đổi kiểu hạch toán lương
+                  </button>
+                </>
+              )}
               {canInvite && !employee.has_account && employee.active && (
                 <button
                   type="button"
@@ -177,21 +191,10 @@ export function EmployeeActions({
               ? "probation"
               : "permanent"
           }
-          onClose={() => setEditing(false)}
+          focusField={editing}
+          onClose={() => setEditing(null)}
           onSaved={onSaved}
         />
-      )}
-      {notice && (
-        <Modal
-          open
-          title="Đổi chi nhánh làm việc"
-          onClose={() => setNotice(false)}
-        >
-          <p>
-            Chức năng chuyển hồ sơ nhân viên giữa các chi nhánh chưa được hỗ
-            trợ. Chọn chi nhánh trong bộ lọc chỉ thay đổi danh sách đang xem.
-          </p>
-        </Modal>
       )}
       {!!error && (
         <Modal

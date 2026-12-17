@@ -17,7 +17,7 @@ import {
   Plus,
   ArrowLeft,
 } from "lucide-react";
-import { Avatar, ErrorBox, Loading, Button, Modal } from "../components";
+import { Avatar, ErrorBox, Loading, Button } from "../components";
 import { useWorkspace } from "../workspace";
 import { api } from "../api";
 import "./personal-profile.css";
@@ -95,7 +95,6 @@ export function PersonalProfilePage({
   const [recordEditing, setRecordEditing] = useState(false);
   const [recordFocus, setRecordFocus] = useState("last_name");
   const [terminating, setTerminating] = useState(false);
-  const [branchNotice, setBranchNotice] = useState(false);
   const ownerProfile = useQuery({
     queryKey: ["account-profile", me.id],
     queryFn: () =>
@@ -107,30 +106,49 @@ export function PersonalProfilePage({
       }>("/account/profile"),
     enabled: me.role === "owner" && !employeeId,
   });
+  const [tab, setTab] = useState("personal");
+  const ownEmployee = me.role === "employee" ? me.employee_id : null;
   const history = useQuery({
-    queryKey: ["account-profile-history", employeeId || me.id, historyPage],
-    queryFn: async () => {
-      if (employeeId) {
+    queryKey: [
+      "account-profile-history",
+      me.branch.id,
+      me.id,
+      employeeId,
+      ownEmployee,
+      ownEmployee ? 1 : historyPage,
+    ],
+    staleTime: 0,
+    enabled: tab === "history" && (me.role === "owner" || !!ownEmployee),
+    queryFn: async (): Promise<{
+      items: {
+        id: string;
+        section: string;
+        label?: string | null;
+        created_at: string;
+      }[];
+      total: number;
+    }> => {
+      if (ownEmployee) {
         const rows = await api<{ created_at: string; reason: string }[]>(
-          `/employees/${employeeId}/profile-history`,
+          `/employees/${ownEmployee}/profile-history`,
         );
         return {
-          items: rows.map((r, i) => ({
-            id: String(i),
-            section: r.reason,
-            created_at: r.created_at,
+          items: rows.map((row, index) => ({
+            id: String(index),
+            section: "",
+            label: row.reason,
+            created_at: row.created_at,
           })),
           total: rows.length,
         };
       }
-      return api<{
-        items: { id: string; section: string; created_at: string }[];
-        total: number;
-      }>(`/account/profile-history?page=${historyPage}`);
+      return api(
+        employeeId
+          ? `/employee-records/${employeeId}/activity?page=${historyPage}`
+          : `/account/profile-history?page=${historyPage}`,
+      );
     },
-    enabled: me.role === "owner",
   });
-  const [tab, setTab] = useState("personal");
   const profile = useQuery({
     queryKey: ["mobile-own-profile", employeeId || me.id, me.branch.id],
     queryFn: () =>
@@ -180,7 +198,7 @@ export function PersonalProfilePage({
       employeeId || me.role !== "owner"
         ? profile.refetch()
         : ownerProfile.refetch(),
-      me.role === "owner" ? history.refetch() : Promise.resolve(),
+      tab === "history" ? history.refetch() : Promise.resolve(),
     ]);
   };
   const days =
@@ -245,9 +263,6 @@ export function PersonalProfilePage({
             >
               <BriefcaseBusiness size={18} /> Thay đổi chức vụ
             </Button>
-            <Button variant="secondary" onClick={() => setBranchNotice(true)}>
-              <Building2 size={18} /> Đổi chi nhánh
-            </Button>
             <Button
               variant="secondary"
               onClick={() => {
@@ -274,13 +289,28 @@ export function PersonalProfilePage({
           {[
             ["personal", "Cá nhân"],
             ["work", "Công việc"],
-            ["history", "Lịch sử hoạt động"],
+            ...(me.role === "owner" || ownEmployee
+              ? [
+                  [
+                    "history",
+                    ownEmployee ? "Lịch sử công việc" : "Lịch sử hoạt động",
+                  ],
+                ]
+              : []),
           ].map(([key, label]) => (
             <button
               key={key}
               type="button"
               aria-current={tab === key ? "page" : undefined}
-              onClick={() => setTab(key)}
+              onClick={(event) => {
+                setTab(key);
+                if (window.matchMedia("(max-width: 800px)").matches) {
+                  const tabs = event.currentTarget.parentElement;
+                  requestAnimationFrame(() =>
+                    tabs?.scrollIntoView({ block: "start" }),
+                  );
+                }
+              }}
             >
               {label}
             </button>
@@ -307,138 +337,71 @@ export function PersonalProfilePage({
           >
             <div className="personal-sections">
               {tab === "history" ? (
-                <>
-                  <div className="personal-activity-cards">
-                    {[
-                      ["Thử việc", "Chưa có dữ liệu thử việc"],
-                      ["Thay đổi lương", "Chưa có dữ liệu"],
-                      ["Thay đổi chi nhánh", "Chưa có dữ liệu"],
-                      ["Thay đổi bộ phận", "Chưa có dữ liệu"],
-                    ].map(([title, text]) => (
-                      <Card key={title} title={title}>
-                        <div className="personal-activity-empty">
-                          <svg
-                            width="180"
-                            height="128"
-                            viewBox="0 0 180 128"
-                            fill="none"
-                            aria-hidden="true"
+                <Card
+                  title={
+                    ownEmployee
+                      ? "Thay đổi công việc gần đây"
+                      : "Nhật ký cập nhật hồ sơ"
+                  }
+                >
+                  {history.isLoading ? (
+                    <Loading variant="list" label="Đang tải lịch sử…" />
+                  ) : history.error ? (
+                    <ErrorBox
+                      error={history.error}
+                      retry={() => void history.refetch()}
+                    />
+                  ) : history.data?.items.length ? (
+                    <>
+                      <ol className="personal-history">
+                        {history.data.items
+                          .slice(
+                            ownEmployee ? (historyPage - 1) * 30 : 0,
+                            ownEmployee ? historyPage * 30 : 30,
+                          )
+                          .map((item) => (
+                            <li key={item.id}>
+                              <strong>
+                                {item.label ||
+                                  "Cập nhật " +
+                                    (Object.entries(profileSections)
+                                      .find(
+                                        ([, spec]) => spec.key === item.section,
+                                      )?.[0]
+                                      .toLocaleLowerCase("vi") || "hồ sơ")}
+                              </strong>
+                              <time>
+                                {new Intl.DateTimeFormat("vi-VN", {
+                                  dateStyle: "medium",
+                                  timeStyle: "short",
+                                  timeZone: "Asia/Ho_Chi_Minh",
+                                }).format(new Date(item.created_at))}
+                              </time>
+                            </li>
+                          ))}
+                      </ol>
+                      {history.data.total > 30 && (
+                        <div className="row-actions">
+                          <Button
+                            disabled={historyPage === 1}
+                            onClick={() => setHistoryPage(historyPage - 1)}
                           >
-                            <path
-                              d="M18 100L42 34L86 19L153 57L166 106Z"
-                              fill="#f5f6f7"
-                            />
-                            <path
-                              d="M52 26L85 37L74 78L40 66Z"
-                              fill="#eceff1"
-                            />
-                            <path
-                              d="M82 16L116 28L101 70L69 57Z"
-                              fill="#f1f3f4"
-                            />
-                            <path
-                              d="M31 56Q29 50 37 50H76L84 59H137L129 114H39Z"
-                              fill="#bfd7e6"
-                            />
-                            <path
-                              d="M109 57H141L132 108Q130 116 119 114Z"
-                              fill="#90b3c9"
-                            />
-                            <path
-                              d="M64 77L83 96M83 77L64 96"
-                              stroke="#eaf3f8"
-                              strokeWidth="5"
-                            />
-                            <circle cx="145" cy="35" r="7" fill="#d7ac8b" />
-                            <path
-                              d="M140 29Q144 17 150 29L151 42L142 41Z"
-                              fill="#3d4a50"
-                            />
-                            <path
-                              d="M139 43L151 42L157 66L139 70Z"
-                              fill="#e9bd7a"
-                            />
-                            <path
-                              d="M140 68L155 66L153 99L139 100Z"
-                              fill="#626f76"
-                            />
-                            <path
-                              d="M141 98L138 116M152 98L156 116"
-                              stroke="#bd9276"
-                              strokeWidth="4"
-                            />
-                            <path
-                              d="M132 117H143M151 117H162"
-                              stroke="#48565e"
-                              strokeWidth="3"
-                            />
-                            <path
-                              d="M18 113L15 104M20 117L27 112"
-                              stroke="#eea34a"
-                              strokeWidth="3"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                          <p>{text}</p>
+                            Trước
+                          </Button>
+                          <span>Trang {historyPage}</span>
+                          <Button
+                            disabled={historyPage * 30 >= history.data.total}
+                            onClick={() => setHistoryPage(historyPage + 1)}
+                          >
+                            Sau
+                          </Button>
                         </div>
-                      </Card>
-                    ))}
-                  </div>
-                  <details className="personal-audit-details">
-                    <summary>Nhật ký cập nhật hồ sơ</summary>
-                    <Card title="Nhật ký cập nhật hồ sơ">
-                      {history.isLoading ? (
-                        <Loading variant="list" label="Đang tải lịch sử…" />
-                      ) : history.error ? (
-                        <ErrorBox
-                          error={history.error}
-                          retry={() => void history.refetch()}
-                        />
-                      ) : history.data?.items.length ? (
-                        <>
-                          <ol className="personal-history">
-                            {history.data.items.map((item) => (
-                              <li key={item.id}>
-                                <strong>
-                                  Cập nhật{" "}
-                                  {Object.entries(profileSections)
-                                    .find(
-                                      ([, spec]) => spec.key === item.section,
-                                    )?.[0]
-                                    .toLocaleLowerCase("vi") || "hồ sơ"}
-                                </strong>
-                                <time>
-                                  {new Intl.DateTimeFormat("vi-VN", {
-                                    dateStyle: "medium",
-                                    timeStyle: "short",
-                                    timeZone: "Asia/Ho_Chi_Minh",
-                                  }).format(new Date(item.created_at))}
-                                </time>
-                              </li>
-                            ))}
-                          </ol>
-                          <div className="row-actions">
-                            <Button
-                              disabled={historyPage === 1}
-                              onClick={() => setHistoryPage(historyPage - 1)}
-                            >
-                              Trước
-                            </Button>
-                            <span>Trang {historyPage}</span>
-                            <Button
-                              disabled={historyPage * 30 >= history.data.total}
-                              onClick={() => setHistoryPage(historyPage + 1)}
-                            >
-                              Sau
-                            </Button>
-                          </div>
-                        </>
-                      ) : (
-                        <NoData text="Chưa có hoạt động cập nhật hồ sơ được ghi nhận" />
                       )}
-                    </Card>
-                  </details>
-                </>
+                    </>
+                  ) : (
+                    <NoData text="Chưa có hoạt động cập nhật hồ sơ được ghi nhận" />
+                  )}
+                </Card>
               ) : tab === "personal" ? (
                 <>
                   <Card title="Thông tin cơ bản">
@@ -653,21 +616,7 @@ export function PersonalProfilePage({
             onSaved={refreshProfile}
           />
         )}
-        {branchNotice && (
-          <Modal
-            open
-            title="Đổi chi nhánh làm việc"
-            onClose={() => setBranchNotice(false)}
-          >
-            <p>
-              Chức năng chuyển hồ sơ nhân viên giữa các chi nhánh chưa được hỗ
-              trợ. Chọn chi nhánh trong bộ lọc chỉ thay đổi danh sách đang xem.
-            </p>
-            <Button variant="secondary" onClick={() => setBranchNotice(false)}>
-              Quay lại
-            </Button>
-          </Modal>
-        )}
+
         {editing && editing !== "Thông tin định danh" && (
           <PersonalProfileEditor
             title={editing}

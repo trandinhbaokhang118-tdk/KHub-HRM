@@ -163,20 +163,20 @@
   color: #352d28;
 }
 .sidebar nav a.active {
-  background: #fae8db;
-  color: #923015;
+  background: #e3f1ff;
+  color: var(--primary-hover);
 }
 .sidebar nav a.active:after {
-  background: #b63d1c;
+  background: var(--primary);
 }
 .sidebar nav a:hover,
 .sidebar-bottom > a:hover,
 .sidebar-bottom > button:hover:not(:disabled) {
-  background: #fff1e7;
+  background: #eef6ff;
 }
 .sidebar nav a.active:hover {
-  background: #fae8db;
-  color: #923015;
+  background: #e3f1ff;
+  color: var(--primary-hover);
 }
 .portal-editorial .portal-visual-title em {
   color: #f6d6b9;

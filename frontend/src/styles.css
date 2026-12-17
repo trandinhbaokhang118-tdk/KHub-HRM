@@ -1,6 +1,6 @@
 @import "tailwindcss" source("./");
 @theme {
-  --color-primary: #b63d1c;
+  --color-primary: #0869af;
   --font-sans:
     "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
@@ -12,8 +12,8 @@
   color: #342e2b;
   background: #f8f9fb;
   font-synthesis: none;
-  --primary: #b63d1c;
-  --primary-hover: #923015;
+  --primary: var(--color-primary);
+  --primary-hover: var(--blue-button-hover);
   --blue-button-hover: #07558b;
   --blue-button-active: #06436e;
   --cream: #f7ebdc;
@@ -168,10 +168,10 @@ small {
 .button.secondary {
   background: #fff;
   color: var(--primary);
-  border-color: #cad7cd;
+  border-color: #c4d6e6;
 }
 .button.secondary:hover:not(:disabled) {
-  background: #fff1e7;
+  background: #eef6ff;
   border-color: var(--primary);
   color: var(--primary-hover);
 }
@@ -206,7 +206,7 @@ small {
   color: #5d7067;
 }
 .icon-button:hover:not(:disabled) {
-  background: #fff1e7;
+  background: #eef6ff;
   color: var(--primary);
 }
 .text-button {
@@ -402,12 +402,12 @@ small {
   flex: 1;
 }
 .sidebar .nav-group-toggle:hover {
-  background: #fff1e7;
-  color: #923015;
+  background: #eef6ff;
+  color: var(--primary-hover);
 }
 .sidebar .nav-group-toggle.selected {
-  color: #923015;
-  background: #fae8db;
+  color: var(--primary-hover);
+  background: #e3f1ff;
 }
 .sidebar .nav-group-toggle .expanded {
   transform: rotate(90deg);
@@ -1570,7 +1570,7 @@ td strong {
   padding: 8px 12px;
 }
 .next-shift {
-  background: #b63d1c;
+  background: var(--primary);
   color: #fff;
   border-radius: 18px;
   padding: 28px 32px;

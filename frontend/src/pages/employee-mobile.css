@@ -3340,7 +3340,7 @@ html[data-hrm-appearance="black"] .employee-shell .hrm-bottom-nav {
   display: none;
 }
 .hrm-checkout-result {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
 }
 .hrm-result-congratulations {
   background: #fff;

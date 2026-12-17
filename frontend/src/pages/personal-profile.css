@@ -311,6 +311,10 @@
   line-height: 1.6;
   color: #737e8b;
 }
+.personal-history + .row-actions {
+  scroll-margin-bottom: calc(var(--owner-nav-height, 0px) + 12px);
+  flex-wrap: wrap;
+}
 .personal-history {
   list-style: none;
   padding: 0;
@@ -447,51 +451,16 @@
   font-size: 15px;
   font-weight: 400;
 }
-.personal-activity-cards {
-  display: grid;
-  gap: 20px;
+.personal-history strong {
+  overflow-wrap: anywhere;
 }
-.personal-activity-cards > .personal-card {
-  min-height: 268px;
-  padding: 24px 20px;
-}
-.personal-activity-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 168px;
-  gap: 8px;
-}
-.personal-activity-empty p {
-  margin: 0;
-  color: #778597;
-  font-size: 15px;
-  font-weight: 400;
-}
-.personal-audit-details {
-  color: #778597;
-  font-size: 15px;
-}
-.personal-audit-details > summary {
-  cursor: pointer;
-  padding: 8px 0;
-}
-.personal-audit-details > .personal-card {
-  margin-top: 12px;
-}
-@media (max-width: 700px) {
-  .personal-activity-cards {
-    gap: 12px;
-  }
-  .personal-activity-cards > .personal-card {
-    min-height: 240px;
-    padding: 20px 16px;
-  }
+.personal-history time {
+  flex-shrink: 0;
+  color: #53647a;
 }
 /* Reference employee detail layout. Scoped to profile pages. */
 .main-content:has(.personal-profile) {
-  padding: 0;
+  padding: 0 0 var(--owner-nav-height, 0px);
   background: #fff;
 }
 .personal-profile {
@@ -499,9 +468,7 @@
   border: 0;
   border-radius: 0;
   min-height: calc(100dvh - 76px);
-  font:
-    18px/1.45 Arial,
-    sans-serif;
+  font: 18px/1.45 var(--font-sans);
   color: #4a5564;
 }
 .personal-summary {
@@ -516,15 +483,11 @@
 .personal-portrait .avatar {
   width: 214px;
   height: 214px;
-  font:
-    600 76px Arial,
-    sans-serif;
+  font: 600 76px var(--font-sans);
   border-radius: 50%;
 }
 .personal-summary h1 {
-  font:
-    500 23px/1.4 Arial,
-    sans-serif;
+  font: 500 23px/1.4 var(--font-sans);
   margin: 0 0 10px;
 }
 .personal-summary > p {
@@ -555,9 +518,7 @@
   align-items: stretch;
 }
 .personal-tabs button {
-  font:
-    400 18px Arial,
-    sans-serif;
+  font: 400 18px var(--font-sans);
   padding: 14px 20px;
   white-space: nowrap;
 }
@@ -577,15 +538,11 @@
   gap: 12px;
 }
 .personal-card > header h2 {
-  font:
-    500 22px/1.4 Arial,
-    sans-serif;
+  font: 500 22px/1.4 var(--font-sans);
   margin: 0;
 }
 .personal-card .personal-update {
-  font:
-    400 18px Arial,
-    sans-serif;
+  font: 400 18px var(--font-sans);
   border: 0;
   border-radius: 5px;
   padding: 3px 12px;
@@ -604,9 +561,7 @@
   line-height: 26px;
 }
 .personal-rows :is(dt, dd) {
-  font:
-    400 18px/26px Arial,
-    sans-serif;
+  font: 400 18px/26px var(--font-sans);
 }
 .personal-identity-empty {
   min-height: 166px;
@@ -624,9 +579,7 @@
   background: #0867a9;
   color: #fff;
   border: 0;
-  font:
-    600 16px Arial,
-    sans-serif;
+  font: 600 16px var(--font-sans);
   min-height: 45px;
   padding: 12px 22px;
   border-radius: 7px;
@@ -658,9 +611,7 @@
   justify-content: flex-start;
   min-height: 45px;
   padding: 10px 16px;
-  font:
-    400 18px Arial,
-    sans-serif;
+  font: 400 18px var(--font-sans);
   background: #fff;
   border: 1px solid #006cc3;
   color: #006cc3;
@@ -680,9 +631,7 @@
   background: none;
   color: #0867a9;
   cursor: pointer;
-  font:
-    14px Arial,
-    sans-serif;
+  font: 14px var(--font-sans);
 }
 @media (max-width: 1400px) {
   .personal-profile {

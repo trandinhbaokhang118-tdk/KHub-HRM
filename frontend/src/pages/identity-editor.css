@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-sans);
   color: #505861;
 }
 .identity-editor .modal-heading {
@@ -53,9 +53,7 @@
   background: white;
   color: #006cc3;
   padding: 12px 18px;
-  font:
-    600 16px Arial,
-    sans-serif;
+  font: 600 16px var(--font-sans);
   min-height: 45px;
   cursor: pointer;
 }
@@ -75,16 +73,12 @@
   gap: 30px;
 }
 .identity-columns .field > label {
-  font:
-    500 18px Arial,
-    sans-serif;
+  font: 500 18px var(--font-sans);
   display: block;
   margin: 0 0 10px;
 }
 .identity-columns .field input {
-  font:
-    17px Arial,
-    sans-serif;
+  font: 17px var(--font-sans);
   border: 1px solid #cbd2df;
   border-radius: 6px;
   padding: 11px 14px;
@@ -176,7 +170,5 @@
   opacity: 1;
 }
 .identity-editor .form-footer .button {
-  font:
-    500 16px Arial,
-    sans-serif;
+  font: 500 16px var(--font-sans);
 }

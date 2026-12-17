@@ -451,7 +451,7 @@ html[data-hrm-appearance="black"] :is(.ma-profile small, .ma-muted) {
   height: 52px;
   border-radius: 16px;
   background: #fffaf4;
-  color: #b63d1c;
+  color: var(--primary);
 }
 .ma-referral-hero > p {
   margin: 0;
@@ -585,7 +585,7 @@ html[data-hrm-appearance="black"] :is(.ma-profile small, .ma-muted) {
   line-height: 1.5;
 }
 .ma-referral-policy {
-  border-left: 3px solid #b63d1c;
+  border-left: 3px solid var(--primary);
   padding: 2px 0 2px 15px;
 }
 .ma-referral-reward-card {

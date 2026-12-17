@@ -32,6 +32,13 @@ def test_department_employment_and_profile_history(fixture):
         == 403
     )
     assert bob.get(f"/api/v1/employees/{eid}/profile-history").status_code == 404
+    activity_url = f"/api/v1/employee-records/{eid}/activity"
+    assert alice.get(activity_url).status_code == 403
+    assert owner.get("/api/v1/employee-records/missing/activity").status_code == 404
+    result = owner.get(activity_url).json()
+    assert result["items"][0]["label"] == "Cập nhật thông tin công việc"
+    assert set(result["items"][0]) == {"id", "label", "section", "created_at"}
+    assert owner.get(activity_url + "?page=2").json()["items"] == []
     history = alice.get(f"/api/v1/employees/{eid}/profile-history").json()
     assert history[0]["before"]["position"] == "Nhân viên"
     assert history[0]["after"]["employment_status"] == "probation"

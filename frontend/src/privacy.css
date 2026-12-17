@@ -1,7 +1,5 @@
 .privacy-acknowledgement {
-  font:
-    14px/1.6 Arial,
-    sans-serif;
+  font: 14px/1.6 var(--font-sans);
   margin: 14px 0;
   color: #475467;
   min-width: 0;
@@ -36,9 +34,7 @@
   display: block;
   margin: 6px 0 0 28px;
   color: #667085;
-  font:
-    12px/1.5 Arial,
-    sans-serif;
+  font: 12px/1.5 var(--font-sans);
 }
 .privacy-acknowledgement :focus-visible {
   outline: 2px solid #0867a9;
@@ -52,9 +48,7 @@
   max-width: 1000px;
   padding: 56px 24px 80px;
   margin: 0 auto;
-  font:
-    16px/1.8 Arial,
-    sans-serif;
+  font: 16px/1.8 var(--font-sans);
   color: #344054;
 }
 .privacy-policy h1 {

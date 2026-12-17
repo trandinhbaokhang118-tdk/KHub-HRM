@@ -45,19 +45,19 @@
 }
 .branches-table-page .button,
 .branches-table-page .button.secondary {
-  border: 1px solid #076bb2;
-  background: #076bb2;
+  border: 1px solid var(--primary);
+  background: var(--primary);
   color: white;
   border-radius: 6px;
   min-height: 40px;
   padding: 9px 12px;
 }
 .branches-table-page .button.secondary {
-  color: #0764a6;
+  color: var(--primary);
   background: white;
 }
 .branches-table-page .button:hover:not(:disabled) {
-  background: #05518a;
+  background: var(--primary-hover);
   color: white;
 }
 .branches-table-page .button:disabled {

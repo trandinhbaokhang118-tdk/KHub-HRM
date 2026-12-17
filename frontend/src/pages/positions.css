@@ -1,5 +1,5 @@
 .positions-page {
-  font-family: Arial, sans-serif;
+  font-family: var(--font-sans);
   color: #465264;
   min-width: 0;
 }
@@ -175,7 +175,7 @@
   max-height: calc(100dvh - 24px);
   padding: 0;
   border-radius: 10px;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-sans);
   overflow: hidden;
   display: flex;
   flex-direction: column;

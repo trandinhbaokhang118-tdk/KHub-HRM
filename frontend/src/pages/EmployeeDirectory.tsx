@@ -459,15 +459,6 @@ export function EmployeeDirectory({
                         )}
                         <EmployeeActions
                           employee={e}
-                          onEdit={() =>
-                            setEditor({
-                              id: e.id,
-                              employment:
-                                e.employment_status === "probation"
-                                  ? "probation"
-                                  : "permanent",
-                            })
-                          }
                           onArchive={() => setArchiving(e)}
                           onSaved={refresh}
                           invitationsOnly={invitationsOnly}

@@ -1,3 +1,7 @@
+## Đồng bộ nút và nhật ký hồ sơ — 18/12/2026
+
+[ERR-179, ERR-004, ERR-017](../docs/operations/ERROR-PLAYBOOK.md). [API](04-DATA-AND-API.md) và [UI](07-UI-UX.md). Ruff, npm run typecheck và ESLint các TSX đã kiểm tra đạt. PostgreSQL 17.11 riêng, python -m pytest backend/tests/test_profiles.py backend/tests/test_account_profile.py -q đạt 5 test, 2 cảnh báo. [Kiểm quyền](../backend/tests/test_profiles.py). Edge node .run/act-ui.mjs với API mô phỏng đạt 1440/360, thêm chi nhánh, ba trường hồ sơ và chuyển trang lịch sử. Không hỗ trợ đồng bộ FABi hay chuyển dữ liệu nhân viên giữa cơ sở. Tiếp theo kiểm CI và VPS.
+
 ## Bảo mật và cấu hình khác — 18/12/2026
 
 A14. Hộp thoại chủ cơ sở mở vào tài khoản và MFA, tách thiết bị, nghiệp vụ và nhật ký. ESLint ba tệp TSX, tsc -b và git diff --check đạt. Edge với API giả lập qua node .run/security.mjs đạt 1440 và 360 px, bốn nhóm không tràn ngang, giữ giờ nghỉ khi đổi nhóm và đóng bằng Escape. [Giao diện](../frontend/src/pages/Reports.tsx) và [ERR-017, ERR-088](../docs/operations/ERROR-PLAYBOOK.md). Tiếp theo xác nhận CI và giao diện trên VPS.

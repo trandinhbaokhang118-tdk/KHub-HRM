@@ -1,5 +1,5 @@
 .ac-root {
-  --ac-blue: var(--ac-accent, #b63d1c);
+  --ac-blue: var(--ac-accent, var(--primary));
   --ac-text: #17243b;
   --ac-muted: #738096;
   --ac-line: #e7ebf2;
@@ -163,7 +163,7 @@
   color: white;
 }
 .ac-sidebar nav button.is-current {
-  background: var(--ac-accent, #b63d1c);
+  background: var(--ac-accent, var(--primary));
   color: #fff;
   box-shadow: 0 4px 12px #0002;
 }
@@ -376,7 +376,7 @@
 }
 .ac-icon:hover {
   background: #edf2fa;
-  color: var(--ac-accent, #b63d1c);
+  color: var(--ac-accent, var(--primary));
 }
 .ac-menu {
   display: none;
@@ -412,7 +412,7 @@
   display: flex;
 }
 .ac-kpi-icon.blue {
-  color: var(--ac-accent, #b63d1c);
+  color: var(--ac-accent, var(--primary));
   background: #eef3ff;
 }
 .ac-kpi-icon.violet {
@@ -583,7 +583,7 @@
   width: 7px;
   height: 7px;
   border-radius: 2px;
-  background: var(--ac-accent, #b63d1c);
+  background: var(--ac-accent, var(--primary));
 }
 .ac-legend > span + span i {
   background: #e1e7f1;
@@ -600,7 +600,7 @@
   align-items: center;
   gap: 7px;
   font-size: 10px !important;
-  color: var(--ac-accent, #b63d1c);
+  color: var(--ac-accent, var(--primary));
 }
 .ac-table-scroll {
   overflow-x: auto;
@@ -811,7 +811,7 @@
   border-top: 1px solid var(--ac-line);
   padding-top: 15px;
   font-size: 11px;
-  color: var(--ac-accent, #b63d1c);
+  color: var(--ac-accent, var(--primary));
 }
 .ac-report-card:hover,
 .ac-role-card:hover {
@@ -834,9 +834,9 @@
   color: #8a98ae;
 }
 .ac-role-card.is-selected {
-  border-color: var(--ac-accent, #b63d1c);
+  border-color: var(--ac-accent, var(--primary));
   background: #f7faff;
-  box-shadow: 0 0 0 1px var(--ac-accent, #b63d1c);
+  box-shadow: 0 0 0 1px var(--ac-accent, var(--primary));
 }
 .ac-matrix th,
 .ac-matrix td {
@@ -1265,7 +1265,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--ac-accent, #b63d1c);
+  background: var(--ac-accent, var(--primary));
   flex: none;
 }
 .ac-insight-grid {
@@ -1320,7 +1320,7 @@
 .ac-stacked-track i {
   display: block;
   height: 100%;
-  background: var(--ac-accent, #b63d1c);
+  background: var(--ac-accent, var(--primary));
   border-radius: 5px;
 }
 .ac-track-violet i {
@@ -1505,10 +1505,10 @@
   }
 }
 
-/* KHub identity: approved artwork, shared typography and coral actions. */
+/* KHub identity: approved artwork, shared typography and actions. */
 .ac-root {
-  --ac-accent: #b63d1c;
-  --ac-accent-soft: #efb59f;
+  --ac-accent: var(--primary);
+  --ac-accent-soft: #9ac9ed;
   --ac-blue: var(--ac-accent);
 }
 .ac-brand {
@@ -1554,9 +1554,9 @@
   min-height: 40px;
 }
 .ac-root .ac-button:hover:not(:disabled) {
-  background: #fff2ec;
-  border-color: #d5866e;
-  color: #923015;
+  background: #eef6ff;
+  border-color: #79b0d9;
+  color: var(--primary-hover);
 }
 .ac-root .acs-primary {
   background: var(--ac-accent) !important;
@@ -1564,8 +1564,8 @@
   color: #fff !important;
 }
 .ac-root .acs-primary:hover:not(:disabled) {
-  background: #923015 !important;
-  border-color: #923015;
+  background: var(--primary-hover) !important;
+  border-color: var(--primary-hover);
 }
 .ac-root :is(button, a):focus-visible {
   outline: 2px solid var(--ac-accent);
@@ -1591,7 +1591,7 @@
   box-shadow: none;
 }
 .ac-root .ac-icon:hover {
-  background: #fff2ec;
+  background: #eef6ff;
   color: var(--ac-accent);
 }
 .ac-root .ac-command-strip {
@@ -1600,7 +1600,7 @@
 }
 .ac-root .ac-command-strip strong,
 .ac-root .ac-command-strip > div > span {
-  color: #923015;
+  color: var(--primary-hover);
 }
 .ac-root .ac-kpi-icon.blue {
   color: var(--ac-accent);

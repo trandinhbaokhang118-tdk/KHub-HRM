@@ -95,7 +95,7 @@
 }
 .aan-current {
   background: #fff1e9;
-  color: #923015;
+  color: var(--primary-hover);
   border: 1px solid #e7bda9;
   border-radius: 6px;
   padding: 9px 12px;
@@ -190,7 +190,7 @@
   cursor: crosshair;
 }
 .aan-svg [role="button"]:focus-visible {
-  outline: 2px solid #b63d1c;
+  outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
 .aan-point {

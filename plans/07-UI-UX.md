@@ -1,6 +1,10 @@
 # Thiết kế UI và UX
 
-## Màu nút cập nhật 17/11/2026
+## Thao tác trong ứng dụng 18/12/2026
+
+Nút chính dùng xanh #0869af, hover #07558b và chữ trắng. Dùng font chung --font-sans. Giữ màu cảnh báo, nguy hiểm và nhận diện trang công khai. Quy tắc cố định hiển thị trạng thái khóa. Các mục thao tác phải mở đúng biểu mẫu hoặc dữ liệu được phép xem. Kiểm tra thao tác cuối trang ở 360 px khi thanh điều hướng dưới đang hiện.
+
+## Lịch sử màu nút 17/11/2026
 
 Theo yêu cầu sửa lỗi trực tiếp: nút dùng cặp foreground/background rõ cho normal/hover/active/focus; primary KHub cam, auth teal và onboarding xanh theo thiết kế hiện hành. Danger filled dùng chữ trắng/nền đỏ, danger outline giữ chữ đỏ/nền sáng; hover không đổi ý nghĩa hành động. Nút disabled không đổi màu khi hover. Navigation đang chọn giữ nền/màu selected; keyboard focus có outline rõ. Kiểm tra chữ enabled theo ngưỡng4.5:1, icon cũng được script kiểm tra ở ngưỡng này; disabled kiểm tra trạng thái riêng. Bằng chứng và giới hạn tại [kiểm chứng màu nút](../docs/verification/BUTTON-COLORS-2026-11-17.md); bảng token khởi điểm bên dưới là thiết kế lịch sử.
 

@@ -180,10 +180,6 @@ export function BranchOnboarding({
                     có thể thêm nhân viên, giao quyền quản lý và tạo lịch tại
                     chi nhánh mới.
                   </p>
-                  <p>
-                    KHub chưa kết nối FABi. Hãy khai báo trực tiếp bằng biểu mẫu
-                    bên dưới.
-                  </p>
                 </div>
               )}
               <div className="onboarding-section-title">
@@ -547,11 +543,10 @@ function AttendanceSetup({
                   Kiểm tra kết nối máy chủ và tên mạng đã lưu trước khi bắt đầu.
                 </p>
                 <div className="onboarding-guide">
-                  <strong>Chưa bật check-in tự động</strong>
+                  <strong>Kiểm tra kết nối không ghi giờ công</strong>
                   <p>
-                    Xác thực Wi-Fi, vị trí và thiết bị chưa được tích hợp. Bước
-                    kiểm tra này không ghi giờ công; công điều chỉnh vẫn cần
-                    người quản lý khác duyệt.
+                    Sau khi vào chi nhánh, mở Cài đặt để cấu hình thiết bị và
+                    Wi-Fi. Nhân viên cần xác thực khi vào và ra ca.
                   </p>
                 </div>
                 <Button

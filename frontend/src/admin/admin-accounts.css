@@ -27,7 +27,7 @@
 }
 .aca-track i {
   height: 100%;
-  background: var(--ac-accent, #b63d1c);
+  background: var(--ac-accent, var(--primary));
 }
 .aca-track i + i {
   background: #d98b37;
@@ -173,17 +173,17 @@
   cursor: pointer;
 }
 .aca-pagination button:hover:not(:disabled) {
-  background: #fff2ec;
-  border-color: #b63d1c;
-  color: #923015;
+  background: #eef6ff;
+  border-color: var(--primary);
+  color: var(--primary-hover);
 }
 .aca-pagination button[aria-current="page"] {
-  background: #b63d1c;
-  border-color: #b63d1c;
+  background: var(--primary);
+  border-color: var(--primary);
   color: #fff;
 }
 .aca-pagination button[aria-current="page"]:hover {
-  background: #923015;
+  background: var(--primary-hover);
   color: #fff;
 }
 .aca-pagination button:disabled {
@@ -191,7 +191,7 @@
   cursor: not-allowed;
 }
 .aca-pagination button:focus-visible {
-  outline: 2px solid #b63d1c;
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 .aca-page-gap {
@@ -227,7 +227,7 @@
 }
 .aca-access-intro > svg {
   flex: none;
-  color: var(--ac-accent, #b63d1c);
+  color: var(--ac-accent, var(--primary));
 }
 .aca-access-intro h2 {
   font-size: 17px;
@@ -305,7 +305,7 @@
   width: 18px;
   height: 18px;
   flex: none;
-  accent-color: var(--ac-accent, #b63d1c);
+  accent-color: var(--ac-accent, var(--primary));
 }
 
 .aca-search-field {

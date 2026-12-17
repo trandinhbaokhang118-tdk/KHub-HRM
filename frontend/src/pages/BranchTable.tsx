@@ -11,7 +11,7 @@ import {
   UserCog,
   Wifi,
 } from "lucide-react";
-import { Button, Empty, Modal } from "../components";
+import { Button, Empty } from "../components";
 import type { BranchOption } from "./Branches";
 import "./branches-table.css";
 
@@ -42,7 +42,6 @@ export function BranchTable({
   const [filters, setFilters] = useState(draft);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
-  const [syncInfo, setSyncInfo] = useState(false);
   const normalized = (s: string) =>
     s
       .normalize("NFD")
@@ -115,11 +114,8 @@ export function BranchTable({
         </form>
         {role === "owner" && (
           <div className="row-actions">
-            <Button variant="secondary" onClick={() => setSyncInfo(true)}>
-              <RefreshCw size={16} /> Đồng bộ từ FABi
-            </Button>
             <Button onClick={onCreate}>
-              <Plus size={17} /> Thêm mới
+              <Plus size={17} /> Thêm chi nhánh
             </Button>
           </div>
         )}
@@ -274,19 +270,6 @@ export function BranchTable({
         <span role="status">Tổng {visible.length}</span>
         <PageNavigation page={current} pages={pages} onChange={setPage} />
       </footer>
-      {syncInfo && (
-        <Modal open title="Đồng bộ từ FABi" onClose={() => setSyncInfo(false)}>
-          <p>
-            Chưa kết nối tài khoản FABi. KHub chưa có cấu hình API đồng bộ chi
-            nhánh với FABi.
-          </p>
-          <p>
-            Bạn có thể dùng “Thêm mới” để tạo chi nhánh và thiết lập WiFi/QR
-            ngay trong KHub.
-          </p>
-          <Button onClick={() => setSyncInfo(false)}>Đã hiểu</Button>
-        </Modal>
-      )}
     </div>
   );
 }
