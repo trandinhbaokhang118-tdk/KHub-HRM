@@ -52,7 +52,16 @@
 .td-filter > select {
   width: 150px;
 }
-.td-filter > input {
+.td-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.td-filter-actions > input {
+  flex: 1 1 auto;
+  min-width: 0;
   width: 180px;
 }
 .td-date-range {
@@ -423,7 +432,6 @@
   .td-filter {
     flex-basis: 100%;
   }
-  .td-filter > input,
   .td-filter > select {
     width: 100%;
   }
@@ -546,8 +554,7 @@
     flex-grow: 1;
     width: 110px;
   }
-  .td-filter > input {
-    flex-grow: 1;
+  .td-filter-actions > input {
     width: 140px;
   }
   .td-date-range input {

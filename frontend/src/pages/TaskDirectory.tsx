@@ -199,39 +199,41 @@ export function TaskDirectory({
               onChange={(e) => setDraft({ ...draft, to: e.target.value })}
             />
           </div>
-          <input
-            aria-label="Tìm công việc"
-            placeholder="Tìm công việc"
-            value={draft.q}
-            maxLength={120}
-            onChange={(e) => setDraft({ ...draft, q: e.target.value })}
-          />
-          <button
-            type="button"
-            className="td-advanced-toggle"
-            aria-label="Bộ lọc công việc mở rộng"
-            aria-expanded={advanced}
-            onClick={() => setAdvanced(!advanced)}
-          >
-            <Ellipsis size={19} />
-            <b>3</b>
-          </button>
-          <button className="td-blue" type="submit">
-            Lọc
-          </button>
-          <button
-            type="button"
-            className="td-reset"
-            aria-label="Đặt lại bộ lọc công việc"
-            onClick={() => {
-              const next = initial();
-              setDraft(next);
-              setFilter(next);
-              void query.refetch();
-            }}
-          >
-            <RotateCw size={18} />
-          </button>
+          <div className="td-filter-actions">
+            <input
+              aria-label="Tìm công việc"
+              placeholder="Tìm công việc"
+              value={draft.q}
+              maxLength={120}
+              onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+            />
+            <button
+              type="button"
+              className="td-advanced-toggle"
+              aria-label="Bộ lọc công việc mở rộng"
+              aria-expanded={advanced}
+              onClick={() => setAdvanced(!advanced)}
+            >
+              <Ellipsis size={19} />
+              <b>3</b>
+            </button>
+            <button className="td-blue" type="submit">
+              Lọc
+            </button>
+            <button
+              type="button"
+              className="td-reset"
+              aria-label="Đặt lại bộ lọc công việc"
+              onClick={() => {
+                const next = initial();
+                setDraft(next);
+                setFilter(next);
+                void query.refetch();
+              }}
+            >
+              <RotateCw size={18} />
+            </button>
+          </div>
         </form>
         {!mine && hasPermission(me, "tasks.write") && (
           <div
