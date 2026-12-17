@@ -1,14 +1,21 @@
+/* Keep the last page control clear of the fixed mobile navigation. */
+.app-shell .main-content:has(
+  > .route-scene > :not(.approval-inbox) > .list-pagination:last-child
+) {
+  padding-bottom: var(--owner-nav-height, 0px);
+}
+@media (max-width: 700px) {
+  .owner-shell .main-content:has(> .route-scene > .list-pagination:last-child) {
+    padding-bottom: var(--owner-nav-height);
+  }
+}
+
 @media (min-width: 701px) {
   .app-shell .main-content:has(> .list-pagination),
   .app-shell .main-content:has(> :not(.approval-inbox) > .list-pagination) {
     display: flex;
     flex-direction: column;
     min-height: calc(100dvh - 62px);
-    padding-bottom: 0;
-  }
-
-  /* The route wrapper sits between main and each list. */
-  .app-shell .main-content:has(> .route-scene > :not(.approval-inbox) > .list-pagination:last-child) {
     padding-bottom: 0;
   }
 

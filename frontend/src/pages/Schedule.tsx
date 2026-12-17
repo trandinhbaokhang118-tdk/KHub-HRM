@@ -1209,8 +1209,12 @@ function ScheduleContent({
         </Button>
       ) : (
         routeAllowed(me, "/schedule/review") && (
-          <Link className="button secondary" to="/schedule/review">
-            Chuyển sang duyệt lịch
+          <Link
+            className="button secondary"
+            to="/schedule/review"
+            aria-label="Chuyển sang duyệt lịch"
+          >
+            {mode === "automatic" ? "Duyệt lịch" : "Chuyển sang duyệt lịch"}
           </Link>
         )
       )}
