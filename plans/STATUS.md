@@ -1,3 +1,9 @@
+## Chatbot hướng dẫn thao tác — 17/12/2026
+
+Đã push và phát hành 6b2ef87, gồm cả bản đọc chỉ mục embedding. [CI](https://github.com/trandinhbaokhang118-tdk/KHub-HRM/actions/runs/50042748590) đạt. .run/guide-real.ps1 25 passed, 2 cảnh báo. Ruff, TypeScript và ESLint đạt. Docker Compose build api web, hai API healthy, Nginx -t đạt và health 200. [X01](49-PROJECT-KNOWLEDGE-ACCEPTANCE.md) và [ERR-001, ERR-017, ERR-088, ERR-174](../docs/operations/ERROR-PLAYBOOK.md).
+
+Edge trực tiếp khub.io.vn với phiên demo đã logout. node .run/guide-ui.mjs ở 1440/390 kiểm 5 bước, nút ngoài căn giữa, ô nhập tự giãn và mở biểu mẫu Tạo ca làm mà không lưu. node .run/guide-employee.mjs không có nút tạo ca và mở được /availability từ 3 bước đăng ký. node .run/guide-history.mjs kiểm spinner, 4 câu HTTP 200 và cuộn sát cuối khi tăng chiều cao ô nhập. Chưa thử bàn phím điện thoại vật lý. Theo dõi thêm chất lượng câu ngoài FAQ.
+
 ## FAQ và Semantic Cache cho RAG — 16/12/2026
 
 [X01](49-PROJECT-KNOWLEDGE-ACCEPTANCE.md) triển khai query và stream qua Redis, FAQ cố định, kho PostgreSQL mã hóa, đối chiếu ngữ nghĩa theo 11 nhóm thao tác rồi RAG. Thêm migration 0080 sau 0079, trả ngay trên ProjectKnowledge.tsx khi cached. Câu AI có nguồn không còn hết hạn sau 7 ngày. Đổi tài liệu hoặc cấu hình tạo phạm vi khóa mới.

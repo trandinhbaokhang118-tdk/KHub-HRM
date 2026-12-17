@@ -3149,3 +3149,4 @@ Trên VPS, POST /api/embed cho 46 đoạn sổ tay với EmbeddingGemma mất 22
 - ERR-001 17/12, .run/guide-real.ps1 báo thiếu dockerDesktopLinuxEngine và không có backend desktop đang chạy. Khởi động Docker Desktop cho container test riêng.
 - ERR-001 ngày 17/12, Docker 29.1.3 hoạt động lại. .run/guide-real.ps1 đạt 25 bài với PostgreSQL và Redis riêng.
 - ERR-088 ngày 17/12, git diff --check báo CRLF dòng cuối plan 49. Giữ LF cuối dòng mới và kiểm lại.
+- ERR-017 17/12, Edge .run/guide-ui.mjs và guide-employee.mjs không đọc lại được response.text của stream (Network.getResponseBody). Đổi sang HTTP status và DOM khi nhận đủ. Edge live 1440/390 mở form tạo ca và trang đăng ký đúng quyền. .run/guide-history.mjs thấy spinner, cuộn 720 px và khoảng cách cuối 0 px. Cập nhật script local để tránh đọc body sau khi client đã hủy reader.
