@@ -1,3 +1,7 @@
+## Bảo mật và cấu hình khác — 18/12/2026
+
+A14. Hộp thoại chủ cơ sở mở vào tài khoản và MFA, tách thiết bị, nghiệp vụ và nhật ký. ESLint ba tệp TSX, tsc -b và git diff --check đạt. Edge với API giả lập qua node .run/security.mjs đạt 1440 và 360 px, bốn nhóm không tràn ngang, giữ giờ nghỉ khi đổi nhóm và đóng bằng Escape. [Giao diện](../frontend/src/pages/Reports.tsx) và [ERR-017, ERR-088](../docs/operations/ERROR-PLAYBOOK.md). Tiếp theo xác nhận CI và giao diện trên VPS.
+
 ## Chatbot hướng dẫn thao tác — 17/12/2026
 
 Đã push và phát hành 6b2ef87, gồm cả bản đọc chỉ mục embedding. [CI](https://github.com/trandinhbaokhang118-tdk/KHub-HRM/actions/runs/50042748590) đạt. .run/guide-real.ps1 25 passed, 2 cảnh báo. Ruff, TypeScript và ESLint đạt. Docker Compose build api web, hai API healthy, Nginx -t đạt và health 200. [X01](49-PROJECT-KNOWLEDGE-ACCEPTANCE.md) và [ERR-001, ERR-017, ERR-088, ERR-174](../docs/operations/ERROR-PLAYBOOK.md).

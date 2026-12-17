@@ -7,7 +7,6 @@ import {
   Info,
   XCircle,
   SlidersHorizontal,
-  Settings,
   ChevronRight,
   Headphones,
   Home,
@@ -171,24 +170,11 @@ export function WifiSettingsLink() {
   const { me } = useWorkspace();
   if (me.role !== "owner") return null;
   return (
-    <section className="wifi-settings-links">
-      <h2>Cài đặt</h2>
-      <div>
-        <a href="#general-settings">
-          <span>
-            <Settings size={27} />
-          </span>
-          Cài đặt chung
-        </a>
-        <Link to="/settings/wifi">
-          <span>
-            <Wifi size={27} />
-          </span>
-          WiFi chấm công
-          <ChevronRight size={16} />
-        </Link>
-      </div>
-    </section>
+    <Link className="os-wifi" to="/settings/wifi">
+      <Wifi size={21} aria-hidden="true" />
+      WiFi chấm công
+      <ChevronRight size={18} aria-hidden="true" />
+    </Link>
   );
 }
 

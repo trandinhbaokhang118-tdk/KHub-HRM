@@ -1,46 +1,3 @@
-.wifi-settings-links {
-  background: white;
-  border: 1px solid #e7ecf1;
-  padding: 22px;
-  border-radius: 14px;
-  margin-bottom: 22px;
-}
-.wifi-settings-links h2 {
-  margin: 0 0 20px;
-  font-size: 20px;
-}
-.wifi-settings-links > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 22px;
-}
-.wifi-settings-links a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  min-width: 140px;
-  padding: 12px;
-  color: #31465d;
-  text-align: center;
-  font-size: 14px;
-  border-radius: 10px;
-}
-.wifi-settings-links a > span {
-  display: grid;
-  place-items: center;
-  background: #e6f1f7;
-  color: #176baf;
-  width: 64px;
-  height: 64px;
-  border-radius: 15px;
-}
-.wifi-settings-links a:hover {
-  background: #f3f8fc;
-}
-.wifi-settings-links a > svg {
-  display: none;
-}
 .attendance-wifi-page {
   max-width: 1000px;
   margin: 0 auto;
@@ -270,16 +227,6 @@
   }
   .wifi-config-field input {
     font-size: 18px;
-  }
-  .wifi-settings-links {
-    padding: 18px;
-  }
-  .wifi-settings-links > div {
-    gap: 10px;
-  }
-  .wifi-settings-links a {
-    min-width: 110px;
-    flex: 1;
   }
 }
 .owner-dashboard > .wifi-attendance-action {

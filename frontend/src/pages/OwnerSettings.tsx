@@ -87,6 +87,8 @@ export function OwnerSettingsPage() {
         open={extra}
         onClose={() => setExtra(false)}
         title="Bảo mật và cấu hình khác"
+        description={null}
+        className="os-security"
         wide
       >
         <LegacySettingsPage />

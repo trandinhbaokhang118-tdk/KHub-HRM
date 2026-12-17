@@ -3150,3 +3150,5 @@ Trên VPS, POST /api/embed cho 46 đoạn sổ tay với EmbeddingGemma mất 22
 - ERR-001 ngày 17/12, Docker 29.1.3 hoạt động lại. .run/guide-real.ps1 đạt 25 bài với PostgreSQL và Redis riêng.
 - ERR-088 ngày 17/12, git diff --check báo CRLF dòng cuối plan 49. Giữ LF cuối dòng mới và kiểm lại.
 - ERR-017 17/12, Edge .run/guide-ui.mjs và guide-employee.mjs không đọc lại được response.text của stream (Network.getResponseBody). Đổi sang HTTP status và DOM khi nhận đủ. Edge live 1440/390 mở form tạo ca và trang đăng ký đúng quyền. .run/guide-history.mjs thấy spinner, cuộn 720 px và khoảng cách cuối 0 px. Cập nhật script local để tránh đọc body sau khi client đã hủy reader.
+
+- ERR-017 ngày 18/12, tra cứu bảo mật bằng PowerShell thiếu tail và glob vị trí của rg. Dùng Select-Object -Last và đường dẫn A14 đầy đủ đạt. python .run/security-edit.py dừng ở assertion do lệch dòng PageHeading. Đã đọc lại dòng thực. Prettier và tsc báo TS1128 ở Reports.tsx:577 do thiếu dấu mở ngoặc sau return. Sửa cặp ngoặc, dùng Prettier và kiểm tra TypeScript đạt. ERR-088 đã trả LF cho hai tệp TSX sau khi Python ghi CRLF, git diff --check đạt.
