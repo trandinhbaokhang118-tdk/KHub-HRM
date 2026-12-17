@@ -388,6 +388,14 @@ def password(data: s.Password, user=Depends(actor), db=Depends(get_db)):
 
 @router.get("/me")
 def me(user=Depends(actor), db=Depends(get_db)):
+    preferences = dict(
+        db.execute(
+            select(m.OwnerHrmSettings.section, m.OwnerHrmSettings.values).where(
+                m.OwnerHrmSettings.branch_id == user.branch_id,
+                m.OwnerHrmSettings.section.in_(["scheduling", "employees"]),
+            )
+        ).all()
+    )
     emp = db.scalar(
         select(m.Employee).where(
             m.Employee.user_id == user.id, m.Employee.branch_id == user.branch_id
@@ -416,6 +424,12 @@ def me(user=Depends(actor), db=Depends(get_db)):
             "revision": branch.revision,
             "onboarding_pending": branch.onboarding_pending,
             "demo": branch.demo,
+            "show_positions": preferences.get("scheduling", {}).get(
+                "show_positions", True
+            ),
+            "require_identity": preferences.get("employees", {}).get(
+                "require_identity", False
+            ),
             "rest_minutes": branch.rest_minutes,
             "daily_minutes": branch.daily_minutes,
         },
@@ -832,6 +846,10 @@ def check_requirement_references(db, branch_id, requirements):
 
 
 def check_template_department(db, branch, data):
+    if 0 < data.end_minute <= data.start_minute:
+        from .owner_settings import require_overnight
+
+        require_overnight(db, branch.id)
     if data.settings.department_id:
         department = db.get(m.Department, data.settings.department_id)
         if (
@@ -918,9 +936,10 @@ def shift_create(
 ):
     branch = svc.lock_branch(db, user)
     p = svc.scoped(db, m.Period, pid, user.branch_id)
-    from .owner_settings import schedule_window
+    from .owner_settings import check_overnight, schedule_window
 
     schedule_window(db, user.branch_id, p.start_at)
+    check_overnight(db, branch.id, data.start_at, data.end_at)
     if (
         not p.start_at <= data.start_at < p.end_at
         or minutes(data.start_at, data.end_at) > 1440
@@ -1019,9 +1038,10 @@ def extra_shift_create(
 
     def execute():
         period = svc.scoped(db, m.Period, pid, user.branch_id)
-        from .owner_settings import schedule_window
+        from .owner_settings import check_overnight, schedule_window
 
         schedule_window(db, branch.id, period.start_at)
+        check_overnight(db, branch.id, data.start_at, data.end_at)
         if (
             not period.start_at <= data.start_at < period.end_at
             or minutes(data.start_at, data.end_at) > 1440
@@ -1105,9 +1125,10 @@ def shift_update(
     shift = svc.scoped(db, m.Shift, sid, user.branch_id)
     svc.expected(shift.version, data.version)
     period = db.get(m.Period, shift.period_id)
-    from .owner_settings import schedule_window
+    from .owner_settings import check_overnight, schedule_window
 
     schedule_window(db, user.branch_id, period.start_at)
+    check_overnight(db, branch.id, data.start_at, data.end_at)
     if db.scalar(
         select(m.Assignment.id).where(m.Assignment.shift_id == sid)
     ) or db.scalar(

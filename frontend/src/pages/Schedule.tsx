@@ -46,6 +46,7 @@ import {
 import { date, clock, hours, toISO, dayKey, localInput } from "../time";
 import "../schedule-optimizer.css";
 import "./fixed-shift.css";
+import "./shift-staffing.css";
 
 export function ShiftsPage() {
   const { period, me, refresh } = useWorkspace();
@@ -95,7 +96,7 @@ export function ShiftsPage() {
         if (items.length >= result.total || !result.items.length) return items;
       }
     },
-    enabled: add && hasPermission(me, "catalog.read"),
+    enabled: (add || !!savingTemplate) && hasPermission(me, "catalog.read"),
   });
   const [reqs, setReqs] = useState<
     (Omit<Requirement, "id"> & { key: number })[]
@@ -107,6 +108,193 @@ export function ShiftsPage() {
       skills: {} as Record<string, number>,
     },
   ]);
+
+  function openTemplate(template: ShiftTemplate) {
+    setReqs(template.requirements.map((row, key) => ({ ...row, key })));
+    setSavingTemplate(template);
+  }
+  const staffingRows = reqs.map(
+    ({ label, headcount, skills, position_id }) => ({
+      label: label.trim(),
+      headcount,
+      skills,
+      position_id,
+    }),
+  );
+  const total = reqs.reduce((n, r) => n + r.headcount, 0);
+  const staffing = (
+    <section className="shift-staffing" aria-label="Nhu cầu nhân sự">
+      <div className="staffing-title">
+        <h3>Nhu cầu nhân sự</h3>
+        <strong aria-live="polite">
+          {reqs.length} vị trí · {total} người
+        </strong>
+      </div>
+      <p>Mỗi dòng là một nhiệm vụ. Số người của các dòng được cộng lại.</p>
+      <datalist id="shift-job-names">
+        {[
+          ...new Set([
+            "Phục vụ",
+            "Barista",
+            "Thu ngân",
+            ...(positions.data ?? []).map((p) => p.name),
+            ...(skills.data ?? []).map((s) => s.name),
+          ]),
+        ].map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
+      {reqs.map((r, index) => {
+        const update = (patch: Partial<Omit<Requirement, "id">>) =>
+          setReqs((rows) =>
+            rows.map((row) => (row.key === r.key ? { ...row, ...patch } : row)),
+          );
+        const levels = Object.keys(r.skills).length;
+        return (
+          <div className="staffing-row" key={r.key}>
+            <div className="staffing-inputs">
+              <Field label="Vị trí / nhiệm vụ">
+                <input
+                  required
+                  maxLength={80}
+                  pattern=".*\S.*"
+                  title="Nhập tên nhiệm vụ"
+                  list="shift-job-names"
+                  placeholder="Ví dụ: Barista"
+                  value={r.label}
+                  onChange={(e) => update({ label: e.target.value })}
+                />
+              </Field>
+              <Field label="Số người">
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  required
+                  value={r.headcount || ""}
+                  onChange={(e) =>
+                    update({ headcount: Number(e.target.value) })
+                  }
+                />
+              </Field>
+              {reqs.length > 1 && (
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={"Bỏ vị trí " + (r.label || index + 1)}
+                  onClick={() => setReqs(reqs.filter((x) => x.key !== r.key))}
+                >
+                  <Trash2 size={17} />
+                </button>
+              )}
+            </div>
+            <details>
+              <summary>
+                {r.position_id || levels
+                  ? [
+                      r.position_id &&
+                        (positions.data?.find((p) => p.id === r.position_id)
+                          ?.name ||
+                          "Có yêu cầu chức vụ"),
+                      levels ? levels + " kỹ năng" : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : "Chức vụ và kỹ năng (tùy chọn)"}
+              </summary>
+              <Field label="Chức vụ bắt buộc">
+                <select
+                  value={r.position_id ?? ""}
+                  disabled={positions.isPending || positions.isError}
+                  onChange={(e) =>
+                    update({ position_id: e.target.value || null })
+                  }
+                >
+                  <option value="">Mọi chức vụ</option>
+                  {r.position_id &&
+                    !positions.data?.some((p) => p.id === r.position_id) && (
+                      <option value={r.position_id}>Chức vụ đã lưu</option>
+                    )}
+                  {positions.data?.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {positions.isError && (
+                <ErrorBox
+                  error={positions.error}
+                  retry={() => positions.refetch()}
+                />
+              )}
+              <p>
+                Mỗi người ở dòng này phải đạt tất cả kỹ năng đã chọn. Cấp 1–5 là
+                mức thành thạo, không phải số người.
+              </p>
+              {skills.isError && (
+                <ErrorBox error={skills.error} retry={() => skills.refetch()} />
+              )}
+              {skills.data?.map((skill) => (
+                <div className="staffing-skill" key={skill.id}>
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={skill.id in r.skills}
+                      disabled={levels >= 20 && !(skill.id in r.skills)}
+                      onChange={(e) => {
+                        const next = { ...r.skills };
+                        if (e.target.checked) next[skill.id] = 1;
+                        else delete next[skill.id];
+                        update({ skills: next });
+                      }}
+                    />
+                    {skill.name}
+                  </label>
+                  {skill.id in r.skills && (
+                    <select
+                      aria-label={
+                        "Cấp độ yêu cầu " + skill.name + " " + (index + 1)
+                      }
+                      value={r.skills[skill.id]}
+                      onChange={(e) =>
+                        update({
+                          skills: {
+                            ...r.skills,
+                            [skill.id]: Number(e.target.value),
+                          },
+                        })
+                      }
+                    >
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <option key={n} value={n}>
+                          Cấp {n}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              ))}
+            </details>
+          </div>
+        );
+      })}
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={reqs.length >= 10}
+        onClick={() =>
+          setReqs([
+            ...reqs,
+            { key: Date.now(), label: "", headcount: 1, skills: {} },
+          ])
+        }
+      >
+        <Plus size={16} />
+        {reqs.length >= 10 ? "Tối đa 10 vị trí" : "Thêm vị trí"}
+      </Button>
+    </section>
+  );
   const departments = useQuery({
     queryKey: ["fixed-shift-departments", me.branch.id],
     queryFn: () =>
@@ -206,7 +394,7 @@ export function ShiftsPage() {
             {hasPermission(me, "schedule.write") && (
               <Button
                 onClick={() =>
-                  setSavingTemplate({
+                  openTemplate({
                     name: "",
                     start_minute: 420,
                     end_minute: 960,
@@ -234,6 +422,11 @@ export function ShiftsPage() {
                   {t.end_minute <= t.start_minute ? " · qua đêm" : ""}
                   {t.settings?.active === false ? " · Ngừng hoạt động" : ""}
                 </small>
+                <small>
+                  {t.requirements
+                    .map((r) => r.label + " × " + r.headcount)
+                    .join(" · ")}
+                </small>
                 <div className="row-actions">
                   <Button
                     variant="secondary"
@@ -250,7 +443,7 @@ export function ShiftsPage() {
                   <button
                     className="icon-button"
                     aria-label={"Sửa mẫu " + t.name}
-                    onClick={() => setSavingTemplate(t)}
+                    onClick={() => openTemplate(t)}
                   >
                     <Pencil size={16} />
                   </button>
@@ -366,7 +559,7 @@ export function ShiftsPage() {
                           "Lưu mẫu " + s.label + " " + date(s.start_at)
                         }
                         onClick={() =>
-                          setSavingTemplate({
+                          openTemplate({
                             name: s.label,
                             start_minute: minuteOf(clock(s.start_at)),
                             end_minute: minuteOf(clock(s.end_at)),
@@ -464,7 +657,7 @@ export function ShiftsPage() {
                 name: String(f.get("name")).trim(),
                 start_minute: minuteOf(String(f.get("start"))),
                 end_minute: minuteOf(String(f.get("end"))),
-                requirements: savingTemplate.requirements,
+                requirements: staffingRows,
                 settings: {
                   department_id: f.get("department") || null,
                   break_start_minute: optionalTime("break_start"),
@@ -550,6 +743,7 @@ export function ShiftsPage() {
                 </Field>
               ))}
             </div>
+            {staffing}
             {departments.error && (
               <ErrorBox
                 error={departments.error}
@@ -690,7 +884,7 @@ export function ShiftsPage() {
         open={add}
         onClose={() => setAdd(false)}
         title={editingShift ? "Cập nhật ca làm" : "Thiết lập ca mới"}
-        description="Mỗi nhóm vị trí có số người và kỹ năng riêng. Một người chỉ lấp một vị trí."
+        description="Mỗi nhân viên chỉ được phân vào một vị trí trong ca."
         wide
       >
         <Form
@@ -706,14 +900,7 @@ export function ShiftsPage() {
                 label: f.get("label"),
                 start_at: toISO(String(f.get("start"))),
                 end_at: toISO(String(f.get("end"))),
-                requirements: reqs.map(
-                  ({ label, headcount, skills, position_id }) => ({
-                    label,
-                    headcount,
-                    skills,
-                    position_id,
-                  }),
-                ),
+                requirements: staffingRows,
               },
             );
             await refresh();
@@ -764,156 +951,7 @@ export function ShiftsPage() {
               />
             </Field>
           </div>
-          <fieldset>
-            <legend>Nhu cầu nhân sự</legend>
-            {reqs.map((r, index) => (
-              <div className="requirement-editor" key={r.key}>
-                <div className="form-grid">
-                  <Field label="Vị trí">
-                    <input
-                      value={r.label}
-                      required
-                      maxLength={80}
-                      onChange={(e) =>
-                        setReqs(
-                          reqs.map((x) =>
-                            x.key === r.key
-                              ? { ...x, label: e.target.value }
-                              : x,
-                          ),
-                        )
-                      }
-                    />
-                  </Field>
-                  <Field label="Số người">
-                    <input
-                      type="number"
-                      min={1}
-                      max={50}
-                      required
-                      value={r.headcount}
-                      onChange={(e) =>
-                        setReqs(
-                          reqs.map((x) =>
-                            x.key === r.key
-                              ? { ...x, headcount: Number(e.target.value) }
-                              : x,
-                          ),
-                        )
-                      }
-                    />
-                  </Field>
-                </div>
-                <Field label="Chức vụ bắt buộc">
-                  <select
-                    value={r.position_id ?? ""}
-                    disabled={positions.isPending || positions.isError}
-                    onChange={(event) =>
-                      setReqs(
-                        reqs.map((item) =>
-                          item.key === r.key
-                            ? {
-                                ...item,
-                                position_id: event.target.value || null,
-                              }
-                            : item,
-                        ),
-                      )
-                    }
-                  >
-                    <option value="">Mọi chức vụ</option>
-                    {positions.data?.map((position) => (
-                      <option key={position.id} value={position.id}>
-                        {position.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                {positions.isError && (
-                  <ErrorBox
-                    error={positions.error}
-                    retry={() => positions.refetch()}
-                  />
-                )}
-                <small>Kỹ năng bắt buộc cho mỗi người ở vị trí này</small>
-                <div className="skill-tags">
-                  {skills.data?.map((s) => (
-                    <label key={s.id} className="checkbox">
-                      <input
-                        type="checkbox"
-                        checked={s.id in r.skills}
-                        onChange={(e) => {
-                          const levels = { ...r.skills };
-                          if (e.target.checked) levels[s.id] = 1;
-                          else delete levels[s.id];
-                          setReqs(
-                            reqs.map((x) =>
-                              x.key === r.key ? { ...x, skills: levels } : x,
-                            ),
-                          );
-                        }}
-                      />
-                      {s.name}
-                      {s.id in r.skills && (
-                        <select
-                          aria-label={"Cấp độ yêu cầu " + s.name + " " + index}
-                          value={r.skills[s.id]}
-                          onChange={(e) =>
-                            setReqs(
-                              reqs.map((x) =>
-                                x.key === r.key
-                                  ? {
-                                      ...x,
-                                      skills: {
-                                        ...x.skills,
-                                        [s.id]: Number(e.target.value),
-                                      },
-                                    }
-                                  : x,
-                              ),
-                            )
-                          }
-                        >
-                          {[1, 2, 3, 4, 5].map((n) => (
-                            <option key={n} value={n}>
-                              {n}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </label>
-                  ))}
-                </div>
-                {reqs.length > 1 && (
-                  <button
-                    type="button"
-                    className="text-button danger"
-                    onClick={() => setReqs(reqs.filter((x) => x.key !== r.key))}
-                  >
-                    Bỏ vị trí
-                  </button>
-                )}
-              </div>
-            ))}
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={reqs.length >= 10}
-              onClick={() =>
-                setReqs([
-                  ...reqs,
-                  {
-                    key: Date.now(),
-                    label: "Vị trí mới",
-                    headcount: 1,
-                    skills: {},
-                  },
-                ])
-              }
-            >
-              <Plus size={15} /> Thêm vị trí
-            </Button>
-          </fieldset>
+          {staffing}
         </Form>
       </Modal>
       <Modal

@@ -58,6 +58,7 @@ export function RegistrationReview() {
           "weekly-registrations",
           "periods",
           "registration-policy",
+          "owner-settings",
         ].includes(String(q.queryKey[0])),
     });
   }

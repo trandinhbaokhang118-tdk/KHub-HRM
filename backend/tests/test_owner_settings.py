@@ -320,3 +320,111 @@ def test_conversion_overlap_and_future_still_rejected(fixture):
             )
             is None
         )
+
+
+def test_preferences_bidirectional_and_stale_owner_form(fixture):
+    owner = fixture["clients"]["manager"]
+    url = "/api/v1/registration-settings"
+    assert put(owner, "scheduling", {"close_sunday": True}).status_code == 200
+    assert owner.get(url).json()["version"] == 0
+    response = owner.put(url, json={"enabled": False, "version": 0})
+    assert response.status_code == 200
+    saved = owner.get("/api/v1/owner-settings").json()["scheduling"]
+    assert saved["values"] == {
+        "allow_preferences": False,
+        "close_sunday": True,
+        "show_positions": True,
+    }
+    assert put(owner, "scheduling", {"allow_preferences": True}, 1).status_code == 409
+    assert (
+        put(
+            owner, "scheduling", {"allow_preferences": True}, saved["version"]
+        ).status_code
+        == 200
+    )
+    assert owner.get(url).json()["enabled"] is True
+
+
+def test_overnight_controls_new_shifts_and_templates(fixture):
+    owner = fixture["clients"]["manager"]
+    with SessionLocal() as db:
+        start = db.get(m.Period, fixture["period"]).start_at + timedelta(hours=22)
+    req = [{"label": "Barista", "headcount": 1}]
+    payload = {
+        "label": "Night",
+        "start_at": start.isoformat(),
+        "end_at": (start + timedelta(hours=4)).isoformat(),
+        "requirements": req,
+    }
+    template = {
+        "name": "Night",
+        "start_minute": 1320,
+        "end_minute": 120,
+        "requirements": req,
+    }
+    path = "/api/v1/periods/" + fixture["period"] + "/shifts"
+    assert put(owner, "company", {"allow_overnight": False}).status_code == 200
+    assert owner.post(path, json=payload).status_code == 409
+    assert owner.post("/api/v1/shift-templates", json=template).status_code == 409
+    assert (
+        owner.post(
+            path, json={**payload, "end_at": (start + timedelta(hours=2)).isoformat()}
+        ).status_code
+        == 201
+    )
+    assert put(owner, "company", {"allow_overnight": True}, 1).status_code == 200
+    assert owner.post(path, json=payload).status_code == 201
+    assert owner.post("/api/v1/shift-templates", json=template).status_code == 201
+
+
+def test_switches_do_not_reset_one_another(fixture):
+    owner = fixture["clients"]["manager"]
+    assert put(owner, "scheduling", {"show_positions": False}).status_code == 200
+    assert owner.get("/api/v1/me").json()["branch"]["show_positions"] is False
+    assert put(owner, "scheduling", {"show_positions": True}, 1).status_code == 200
+    assert owner.get("/api/v1/me").json()["branch"]["show_positions"] is True
+    assert (
+        put(
+            owner, "attendance", {"notify_late": True, "notify_early": True}
+        ).status_code
+        == 200
+    )
+    result = put(owner, "attendance", {"notify_early": False}, 1)
+    assert result.json()["values"]["notify_late"] is True
+    assert result.json()["values"]["notify_early"] is False
+
+
+def test_clock_notification_filters(fixture):
+    from conftest import assign_all
+
+    assignment = assign_all(fixture)["assignments"][0]
+    owner = fixture["clients"]["manager"]
+    for version, (key, purpose, offset, expected) in enumerate(
+        [
+            ("notify_late", "in", 1, True),
+            ("notify_late", "in", 0, False),
+            ("notify_early", "out", -1, True),
+            ("notify_early", "out", 0, False),
+            ("notify_in", "in", 0, True),
+            ("notify_out", "out", 0, True),
+            ("notify_in", "out", 0, False),
+            ("notify_out", "in", 0, False),
+        ]
+    ):
+        flags = {
+            k: k == key
+            for k in ("notify_in", "notify_out", "notify_early", "notify_late")
+        }
+        assert put(owner, "attendance", flags, version).status_code == 200
+        with SessionLocal() as db:
+            a = db.get(m.Assignment, assignment["id"])
+            shift = db.get(m.Shift, a.shift_id)
+            user = db.get(m.User, db.get(m.Employee, a.employee_id).user_id)
+            record = SimpleNamespace(
+                id="switch",
+                assignment_id=a.id,
+                start_at=shift.start_at + timedelta(minutes=offset),
+                end_at=shift.end_at + timedelta(minutes=offset),
+            )
+            settings.capture_notice(db, user, record, purpose)
+            assert any(isinstance(obj, m.Notification) for obj in db.new) is expected

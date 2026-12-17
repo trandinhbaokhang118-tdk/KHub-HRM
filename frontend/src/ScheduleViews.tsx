@@ -174,6 +174,13 @@ export function ScheduleViews({
   const employeeNames = new Map(
     employees.map((employee) => [employee.id, employee.name]),
   );
+  const showPositions = me.branch.show_positions !== false;
+  const assignedPositions = new Map(
+    visibleAssignments.map((a) => [
+      a.shift_id + ":" + a.employee_id,
+      a.requirement_id,
+    ]),
+  );
   function assignmentCard(shift: Shift, assignment: Assignment) {
     const requirement = shift.requirements.find(
       (item) => item.id === assignment.requirement_id,
@@ -187,6 +194,7 @@ export function ScheduleViews({
         disabled={!requirement}
       >
         <strong>{shift.label}</strong>
+        {showPositions && requirement && <small>{requirement.label}</small>}
         <span>
           {clock(shift.start_at)} – {clock(shift.end_at)}
           {dayKey(shift.start_at) !== dayKey(shift.end_at) && " · Qua đêm"}
@@ -233,6 +241,9 @@ export function ScheduleViews({
     };
   }
   function employeeShiftCard(s: Shift, e: Employee) {
+    const roleId = assignedPositions.get(s.id + ":" + e.id);
+    const position =
+      showPositions && s.requirements.find((r) => r.id === roleId);
     return (
       <button
         className="sw-assignment"
@@ -240,6 +251,7 @@ export function ScheduleViews({
         onClick={() => setDetail({ shift: s, employee: e })}
       >
         <strong>{s.label}</strong>
+        {position && <small>{position.label}</small>}
         <span>
           {clock(s.start_at)} – {clock(s.end_at)}
         </span>

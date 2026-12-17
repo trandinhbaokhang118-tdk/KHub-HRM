@@ -36,6 +36,7 @@ class Personal(s.Schema):
     address: str = Field(default="", max_length=240)
     bank: str = Field(default="", max_length=80)
     bank_account: str = Field(default="", max_length=40)
+    identity_type: Literal["cccd", "passport"] = "cccd"
     identity_number: str = Field(default="", max_length=20)
     identity_date: date | None = None
     probation_basis: str = Field(default="", max_length=120)
@@ -172,7 +173,22 @@ def lookup(db, user, model, value, kind=None):
     return matches[0]
 
 
+def check_new_identity(db, branch_id, personal):
+    row = db.get(m.OwnerHrmSettings, (branch_id, "employees"))
+    if not row or not row.values.get("require_identity"):
+        return
+    number = personal.identity_number.strip()
+    pattern = r"[0-9]{12}" if personal.identity_type == "cccd" else r"[A-Za-z0-9]{5,20}"
+    if not re.fullmatch(pattern, number):
+        raise HTTPException(
+            422,
+            "Chi nhánh yêu cầu số CCCD hoặc hộ chiếu. Tạo hồ sơ trực tiếp và nhập giấy tờ trước khi lưu.",
+        )
+
+
 def save(db, user, data, employee=None):
+    if employee is None:
+        check_new_identity(db, user.branch_id, data.personal)
     rate_spec = validate_salary(db, employee, data)
     branch = db.get(m.Branch, user.branch_id)
     department = db.get(m.Department, data.department_id)
@@ -238,8 +254,10 @@ def save(db, user, data, employee=None):
     employee.employment_status = data.employment_status
     personal = {
         **(employee.profile_data or {}),
-        **data.personal.model_dump(mode="json"),
+        **data.personal.model_dump(mode="json", exclude={"identity_type"}),
     }
+    if not personal.get("identity_type") and data.personal.identity_number:
+        personal["identity_type"] = data.personal.identity_type
     for key in ("identity_front", "identity_back"):
         value = getattr(data, key)
         if value:
@@ -488,6 +506,8 @@ def prepare(db, user, data):
             )
             if not payload.department_id or not payload.position_id:
                 raise ValueError("Bộ phận và chức vụ là bắt buộc.")
+            if existing is None:
+                check_new_identity(db, user.branch_id, payload.personal)
             validate_salary(db, existing, payload)
         except ValidationError as exc:
             errors = [

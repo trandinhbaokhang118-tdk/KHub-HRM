@@ -175,6 +175,16 @@ def save(data: Settings, user=Depends(owner), db=Depends(get_db)):
         )
         if found != ids:
             raise HTTPException(422, "Mẫu ca không tồn tại hoặc không thuộc chi nhánh.")
+    # Invalidate a stale owner form before it can restore an older preference.
+    if (row.settings.get("enabled", True) if row else True) != data.enabled:
+        owner_config = db.get(m.OwnerHrmSettings, (branch.id, "scheduling"))
+        if owner_config is None:
+            owner_config = m.OwnerHrmSettings(
+                branch_id=branch.id, section="scheduling", values={}, version=0
+            )
+            db.add(owner_config)
+        owner_config.values = {**owner_config.values, "allow_preferences": data.enabled}
+        owner_config.version += 1
     if not row:
         row = m.RegistrationPolicy(branch_id=user.branch_id)
         db.add(row)

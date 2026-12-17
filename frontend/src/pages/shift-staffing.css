@@ -1,0 +1,96 @@
+.shift-staffing {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  color: #192f4d;
+}
+.staffing-title,
+.staffing-skill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.staffing-title h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.staffing-title strong {
+  font-size: 14px;
+  background: #edf3fa;
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+.shift-staffing p {
+  margin: 0;
+  color: #54647b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.staffing-row {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #d9e2ed;
+  border-radius: 10px;
+}
+.staffing-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(82px, 24%) auto;
+  align-items: end;
+  gap: 8px;
+}
+.shift-staffing .field {
+  min-width: 0;
+  margin: 0;
+}
+.shift-staffing .field label {
+  color: #374b64;
+  font-size: 13px;
+}
+.shift-staffing .field :is(input, select),
+.shift-staffing .staffing-skill select {
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  height: 40px;
+  padding-block: 6px;
+  border-color: #cdd9e6;
+}
+.shift-staffing .icon-button {
+  height: 40px;
+  color: #a53720;
+}
+.shift-staffing summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #435d7d;
+  padding-top: 10px;
+}
+.shift-staffing details[open] > * + * {
+  margin-top: 10px;
+}
+.shift-staffing .staffing-skill select {
+  width: 104px;
+}
+.shift-staffing .staffing-skill label {
+  margin: 0;
+}
+.shift-staffing > .button {
+  justify-self: start;
+  min-height: 40px;
+  padding: 8px 12px;
+}
+@media (max-width: 480px) {
+  .staffing-row {
+    padding: 9px;
+  }
+  .staffing-inputs {
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr) 78px auto;
+  }
+  .shift-staffing .field input {
+    padding-inline: 7px;
+  }
+}

@@ -38,6 +38,8 @@ export type Me = {
   mfa_verified: boolean;
   employee_id: string | null;
   branch: {
+    show_positions?: boolean;
+    require_identity?: boolean;
     onboarding_pending?: boolean;
     id: string;
     name: string;

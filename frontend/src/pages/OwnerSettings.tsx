@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { Save, ImagePlus, Trash2, Plus, Info } from "lucide-react";
+import { Save, ImagePlus, Trash2, Plus, LockKeyhole } from "lucide-react";
 import { api } from "../api";
 import { useWorkspace } from "../workspace";
 import { Button, ErrorBox, Field, Loading, Modal } from "../components";
@@ -112,7 +112,6 @@ function SectionEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
-  const [info, setInfo] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const deps = useQuery({
@@ -144,6 +143,7 @@ function SectionEditor({
         role="switch"
         aria-label={label}
         aria-checked={!!draft[key]}
+        disabled={busy}
         className="os-switch"
         onClick={() => update(key, !draft[key])}
       >
@@ -154,17 +154,10 @@ function SectionEditor({
     row(
       label,
       description,
-      <button
-        type="button"
-        className={`os-fixed ${enabled ? "is-on" : ""}`}
-        aria-label={`Thông tin: ${label}`}
-        onClick={() => setInfo(description)}
-      >
-        <span className="os-switch" aria-hidden="true" data-on={enabled}>
-          <i />
-        </span>
-        <Info size={14} />
-      </button>,
+      <span className={`os-fixed ${enabled ? "is-on" : ""}`}>
+        <LockKeyhole size={14} aria-hidden="true" />
+        {enabled ? "Luôn áp dụng" : "Không áp dụng"}
+      </span>,
     );
   const number = (
     key: string,
@@ -180,6 +173,12 @@ function SectionEditor({
         <input
           aria-label={label}
           type="number"
+          disabled={
+            busy ||
+            (key === "checkout_minutes"
+              ? !draft.enforce_checkout_window
+              : key === "edit_week_days" && !draft.enforce_edit_week)
+          }
           min={min}
           max={max}
           required
@@ -231,6 +230,14 @@ function SectionEditor({
               setChanged(false);
               await reload();
               await client.invalidateQueries({ queryKey: ["me"] });
+              if (section === "scheduling")
+                await client.invalidateQueries({
+                  queryKey: ["registration-policy", me.branch.id],
+                });
+              if (section === "attendance")
+                await client.invalidateQueries({
+                  queryKey: ["attendance-device-status", me.branch.id],
+                });
               if (section === "company") await refresh();
             } catch (err) {
               setError(err);
@@ -325,10 +332,10 @@ function SectionEditor({
                   "Làm việc tại nhiều chi nhánh",
                   "Phạm vi nhân viên và quyền truy cập do hồ sơ/cấp quyền chi nhánh quyết định. Không mở quyền bằng công tắc chung.",
                 )}{" "}
-                {fixed(
+                {toggle(
+                  "allow_overnight",
                   "Làm việc qua đêm",
-                  "Hệ thống hỗ trợ ca qua đêm, lưu UTC và hiển thị giờ Việt Nam; vẫn kiểm tra trùng ca và thời gian nghỉ.",
-                  true,
+                  "Cho phép tạo, sửa và sao chép ca kéo dài sau 00:00 giờ Việt Nam, kể cả ca phát sinh và mẫu ca. Không thay đổi ca đã lưu.",
                 )}
                 <p className="os-muted">
                   Thông tin hiển thị lưu cho cơ sở đang chọn; không đổi quyền sở
@@ -370,17 +377,18 @@ function SectionEditor({
                 "Tái sử dụng mã của nhân viên đã nghỉ",
                 "Mã đã cấp vẫn thuộc hồ sơ lịch sử, không tái cấp cho người khác để tránh trộn công và lương.",
               )}
-              {fixed(
-                "Bắt buộc nhập CCCD hoặc hộ chiếu",
-                "Hiện hồ sơ hỗ trợ bổ sung CCCD, không tự bắt buộc giấy tờ nhạy cảm cho mọi nhân viên.",
+              {toggle(
+                "require_identity",
+                "Bắt buộc nhập CCCD hoặc hộ chiếu khi tạo hồ sơ nhân viên",
+                "Áp dụng cho hồ sơ mới trong mục Nhân viên. Mẫu Excel không có số giấy tờ, nên khi bật cần tạo hồ sơ mới trực tiếp. Không yêu cầu ảnh.",
               )}
               {fixed(
                 "Tự động cho nhân viên nghỉ việc",
                 "Không tự cho nghỉ việc dựa vào số ngày vắng chấm công. Quản lý cần xác nhận và lưu lý do ở Hồ sơ.",
               )}
               {fixed(
-                "Cho phép nhân viên chủ động nghỉ việc",
-                "Nhân viên gửi yêu cầu; thay đổi tình trạng làm việc vẫn phải được người quản lý xác nhận.",
+                "Yêu cầu nghỉ việc của nhân viên",
+                "Người quản lý xác nhận nghỉ việc và lưu lý do trong hồ sơ nhân viên.",
               )}
               <Link to="/profiles">Quản lý vòng đời nhân viên ›</Link>
             </>
@@ -425,10 +433,10 @@ function SectionEditor({
                 "Đóng xếp lịch làm việc sau 20 giờ Chủ nhật",
                 "Chặn tạo nháp, phân công, tối ưu và công bố sau 20:00 Chủ nhật trước tuần được xếp. Không sửa lịch đã công bố.",
               )}
-              {fixed(
+              {toggle(
+                "show_positions",
                 "Đánh dấu vị trí cần làm cho từng lịch làm việc",
-                "Vị trí/kỹ năng được khai báo trong yêu cầu của ca và luôn được kiểm tra khi phân công.",
-                true,
+                "Hiển thị nhiệm vụ trên thẻ ca theo nhân viên. Tắt chỉ ẩn nhãn, vẫn kiểm tra vị trí và kỹ năng khi phân công.",
               )}
               {toggle(
                 "allow_preferences",
@@ -483,7 +491,7 @@ function SectionEditor({
               )}
               {toggle(
                 "require_tasks",
-                "Phải hoàn thành hết công việc của ca để check-out",
+                "Phải gửi kiểm tra hoặc hoàn thành mọi việc của ca trước khi check-out",
                 "Chặn khi còn công việc đang thực hiện có khoảng hạn giao với ca; gửi kiểm tra là hoàn tất bước nhân viên. Không khóa theo việc đã hủy.",
               )}
               {toggle(
@@ -499,10 +507,12 @@ function SectionEditor({
               {toggle(
                 "notify_late",
                 "Gửi thông báo khi nhân viên check-in vào muộn",
+                "Báo chủ cơ sở khi vào sau giờ bắt đầu ca. Mỗi lượt chỉ gửi một thông báo.",
               )}
               {toggle(
                 "notify_early",
                 "Gửi thông báo khi nhân viên check-out về sớm",
+                "Báo chủ cơ sở khi ra trước giờ kết thúc ca. Mỗi lượt chỉ gửi một thông báo.",
               )}
               {toggle(
                 "allow_schedule_conversion",
@@ -623,13 +633,6 @@ function SectionEditor({
           </div>
         )}
       </div>
-      <Modal
-        open={!!info}
-        onClose={() => setInfo(null)}
-        title="Quy tắc đang áp dụng"
-      >
-        <p>{info}</p>
-      </Modal>
     </section>
   );
 }

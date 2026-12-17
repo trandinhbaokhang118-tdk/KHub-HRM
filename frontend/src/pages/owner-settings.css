@@ -5,13 +5,7 @@
   height: 100%;
   background: #fff;
   color: #48596d;
-  font:
-    15px/1.6 "SF Pro Display",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Arial,
-    sans-serif;
+  font: 15px/1.6 var(--font-sans);
 }
 .owner-settings > aside {
   border-right: 1px solid #e7ebf0;
@@ -160,19 +154,22 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 0;
+  padding: 14px 0;
   border-bottom: 1px solid #e8ecf1;
 }
-.os-row strong {
+.os-row strong,
+.os-conditions > strong {
+  display: block;
+  font-size: 15px;
   font-weight: 600;
-  font-size: 16px;
+  line-height: 1.5;
 }
 .os-row p,
 .os-muted {
-  color: #778494;
+  color: #5c7087;
   font-size: 14px;
-  line-height: 1.45;
-  margin: 3px 0 0;
+  line-height: 1.55;
+  margin: 5px 0 0;
 }
 .os-control {
   flex-shrink: 0;
@@ -213,12 +210,21 @@
   align-items: center;
   gap: 6px;
   background: transparent;
-  color: #8b97a5;
+  color: #446586;
+  font-size: 13px;
+  font-weight: 500;
   min-height: 44px;
   padding: 0;
 }
-.os-fixed .os-switch {
-  opacity: 0.7;
+.os-fixed.is-on {
+  color: #235d56;
+}
+.os-control .os-unit input:disabled {
+  background: #f4f6f9;
+  color: #677990;
+}
+.os-switch:disabled {
+  opacity: 0.65;
 }
 .os-unit {
   display: flex;
@@ -257,9 +263,10 @@
   display: flex;
   gap: 12px;
   align-items: center;
-  margin: 12px 0;
+  width: 100%;
 }
 .os-condition select {
+  min-width: 0;
   flex: 1;
 }
 .os-condition input {
@@ -272,7 +279,11 @@
   min-height: 44px;
 }
 .os-conditions {
-  padding: 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 0 10px;
 }
 .os-conditions > .button {
   background: #fff;
@@ -283,7 +294,7 @@
 .owner-shell > .app-content:has(.owner-settings) {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: calc(100dvh - var(--owner-nav-height, 0px));
 }
 .owner-shell > .app-content:has(.owner-settings) > .topbar {
   flex-shrink: 0;
@@ -325,22 +336,6 @@
   }
 }
 @media (max-width: 600px) {
-  .owner-settings {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .owner-settings > aside {
-    flex-direction: row;
-    overflow: auto;
-    grid-column: 1;
-    border-right: 0;
-    border-bottom: 1px solid #e7ebf0;
-  }
-  .owner-settings > aside button {
-    white-space: nowrap;
-    min-height: 45px;
-    padding: 0 10px;
-  }
   .os-main > header {
     gap: 8px;
     padding: 8px 12px;
@@ -360,11 +355,13 @@
   .os-row {
     gap: 12px;
   }
-  .os-row strong {
+  .os-row strong,
+  .os-conditions > strong {
     font-size: 14px;
   }
-  .os-row p {
-    font-size: 12px;
+  .os-row p,
+  .os-muted {
+    font-size: 13px;
   }
   .os-unit {
     width: 130px;
@@ -457,13 +454,7 @@
   height: min(740px, calc(100dvh - 48px));
   border-radius: 16px;
   box-shadow: 0 20px 70px #10284138;
-  font:
-    14px/1.55 "SF Pro Display",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Arial,
-    sans-serif;
+  font: 14px/1.55 var(--font-sans);
   color: #475c73;
   --primary: #0869af;
   --border: #dfe7ef;
@@ -677,5 +668,147 @@
   }
   .os-security .panel h2 {
     font-size: 16px;
+  }
+}
+
+.owner-settings :is(h1, h2, h3, button, input, select, label, strong),
+.os-security :is(h3, button, input, select, label, strong) {
+  font-family: var(--font-sans);
+  letter-spacing: normal;
+}
+.os-main h1 {
+  line-height: 1.35;
+}
+.os-body > .os-muted:not(:first-child) {
+  margin-top: 12px;
+}
+.os-main #os-device-settings {
+  padding-top: 6px;
+  padding-bottom: 24px;
+}
+#os-device-settings > .panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: clamp(14px, 2vw, 24px);
+  margin: 0 0 16px;
+  border: 1px solid #dce5ef;
+  border-radius: 12px;
+  box-shadow: none;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #50647a;
+  --primary: #0869af;
+  --primary-hover: #065c9a;
+}
+#os-device-settings .panel > :is(h2, h3, p, .row-actions, .section-heading) {
+  width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#os-device-settings .panel > p {
+  font: inherit;
+  color: inherit;
+}
+#os-device-settings .panel > :is(h2, h3),
+.os-security .os-group h3 {
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: #263e58;
+}
+#os-device-settings .panel > h2 {
+  font-size: 18px;
+}
+#os-device-settings .panel > h3 {
+  border-top: 1px solid #e4ebf2;
+  margin-top: 6px;
+  padding-top: 18px;
+}
+#os-device-settings :is(.section-heading, .row-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+#os-device-settings .button {
+  font-size: 14px;
+  line-height: 1.4;
+  min-height: 40px;
+  padding: 9px 14px;
+}
+#os-device-settings .button.secondary {
+  color: #305879;
+  border-color: #d3dfeb;
+  background: #fff;
+}
+#os-device-settings .button.secondary:enabled:hover {
+  background: #edf5fe;
+}
+#os-device-settings > a {
+  display: inline-flex;
+  padding-block: 6px;
+  color: #0869af;
+  font-weight: 500;
+}
+@media (max-width: 600px) {
+  .os-condition {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .os-condition select {
+    flex-basis: 100%;
+  }
+  #os-device-settings .row-actions {
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 13px;
+  }
+  #os-device-settings .row-actions .button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}
+
+.main-content:has(.owner-settings) > .route-scene {
+  container: settings-layout / inline-size;
+}
+@container settings-layout (max-width: 740px) {
+  .owner-settings {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .owner-settings > aside {
+    flex-direction: row;
+    overflow: auto;
+    grid-column: 1;
+    border-right: 0;
+    border-bottom: 1px solid #e7ebf0;
+  }
+  .owner-settings > aside button {
+    white-space: nowrap;
+    min-height: 45px;
+    padding: 0 10px;
+  }
+
+  .os-company {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .os-company > div:last-child {
+    padding: 0;
+  }
+}
+@container settings-layout (max-width: 560px) {
+  .os-row:has(.os-unit, .os-link, .os-fixed, select) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .os-control .os-unit {
+    width: 100%;
+  }
+  .os-unit input {
+    flex: 1;
   }
 }

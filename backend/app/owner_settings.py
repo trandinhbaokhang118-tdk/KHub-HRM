@@ -17,6 +17,7 @@ router = APIRouter(prefix="/api/v1/owner-settings")
 
 
 class Company(Schema):
+    allow_overnight: bool = Field(default=True, strict=True)
     text_limits = {"logo": None}
     name: str = Field(min_length=2, max_length=120)
     address: str = Field(default="", max_length=240)
@@ -24,6 +25,7 @@ class Company(Schema):
 
 
 class Employees(Schema):
+    require_identity: bool = Field(default=False, strict=True)
     prefix: str = Field(
         default="NV", min_length=1, max_length=12, pattern=r"^[A-Za-z0-9]+$"
     )
@@ -35,6 +37,7 @@ class Contracts(Schema):
 
 
 class Scheduling(Schema):
+    show_positions: bool = Field(default=True, strict=True)
     close_sunday: bool = False
     allow_preferences: bool = True
 
@@ -70,6 +73,12 @@ class Update(Schema):
 
 def values(db, branch_id, section):
     row = db.get(m.OwnerHrmSettings, (branch_id, section))
+    if section == "scheduling":
+        from .registration_settings import policy
+
+        config = Scheduling(**row.values) if row else Scheduling()
+        config.allow_preferences = policy(db, branch_id).enabled
+        return config.model_dump()
     if row:
         return SCHEMAS[section](**row.values).model_dump()
     if section == "company":
@@ -104,11 +113,12 @@ def save(
     row = db.get(m.OwnerHrmSettings, (branch.id, section))
     svc.expected(row.version if row else 0, data.version)
     try:
-        parsed = SCHEMAS[section](**data.values)
+        current = values(db, branch.id, section)
+        parsed = SCHEMAS[section](**{**current, **data.values})
     except ValueError:
         raise HTTPException(422, "Giá trị cấu hình không hợp lệ.") from None
     payload = parsed.model_dump()
-    if section == "company" and payload["logo"]:
+    if section == "company" and payload["logo"] and payload["logo"] != current["logo"]:
         try:
             raw = base64.b64decode(payload["logo"], validate=True)
             if len(raw) > 300000:
@@ -149,7 +159,10 @@ def save(
     if not row:
         row = m.OwnerHrmSettings(branch_id=branch.id, section=section, version=0)
         db.add(row)
-    if section == "scheduling":
+    if (
+        section == "scheduling"
+        and payload["allow_preferences"] != current["allow_preferences"]
+    ):
         from .registration_settings import policy as registration_policy
 
         config = registration_policy(db, branch.id)
@@ -187,6 +200,25 @@ def contract_code(db, branch_id, number, year, prefix):
         f"{prefix}{number:06d}/{year}-NV",
         f"{prefix}{year}/{n}NV",
     ][fmt]
+
+
+def check_overnight(db, branch_id, start, end):
+    # A shift ending exactly at midnight occupies only the previous day.
+    zone = ZoneInfo("Asia/Ho_Chi_Minh")
+    if (
+        start.astimezone(zone).date()
+        != (end - timedelta(microseconds=1)).astimezone(zone).date()
+    ):
+        require_overnight(db, branch_id)
+
+
+def require_overnight(db, branch_id):
+    row = db.get(m.OwnerHrmSettings, (branch_id, "company"))
+    if row and row.values.get("allow_overnight") is False:
+        raise HTTPException(
+            409,
+            "Chi nhánh đã tắt làm việc qua đêm. Chọn giờ kết thúc muộn nhất là 00:00 ngày hôm sau.",
+        )
 
 
 def schedule_window(db, branch_id, start_at):

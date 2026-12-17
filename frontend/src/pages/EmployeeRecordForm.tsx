@@ -88,6 +88,8 @@ export function EmployeeRecordForm({
   onSaved: () => Promise<void>;
 }) {
   const { me } = useWorkspace();
+  const [documentType, setDocumentType] = useState("cccd");
+  const requireIdentity = !!me.branch.require_identity;
   const data = useQuery({
     queryKey: ["employee-record", employeeId],
     queryFn: () => api<EmployeeRecord>(`/employee-records/${employeeId}`),
@@ -189,6 +191,7 @@ export function EmployeeRecordForm({
                     address: get("address"),
                     bank: get("bank"),
                     bank_account: get("bank_account"),
+                    ...(!employeeId ? { identity_type: documentType } : {}),
                     identity_number: employeeId
                       ? defaultText("identity_number")
                       : get("identity_number"),
@@ -459,55 +462,91 @@ export function EmployeeRecordForm({
                   </Field>
                   {!employeeId && (
                     <>
-                      <Field label="Số CCCD">
+                      <Field label="Loại giấy tờ">
+                        <select
+                          value={documentType}
+                          onChange={(e) => {
+                            setDocumentType(e.target.value);
+                            setImages({});
+                          }}
+                        >
+                          <option value="cccd">CCCD</option>
+                          <option value="passport">Hộ chiếu</option>
+                        </select>
+                      </Field>
+                      <Field
+                        label={
+                          (documentType === "cccd"
+                            ? "Số CCCD"
+                            : "Số hộ chiếu") + (requireIdentity ? " *" : "")
+                        }
+                      >
                         <input
+                          key={documentType}
                           name="identity_number"
+                          required={requireIdentity}
+                          pattern={
+                            requireIdentity
+                              ? documentType === "cccd"
+                                ? "[0-9]{12}"
+                                : "[A-Za-z0-9]{5,20}"
+                              : undefined
+                          }
+                          title={
+                            documentType === "cccd"
+                              ? "12 chữ số"
+                              : "5–20 chữ cái hoặc chữ số"
+                          }
                           maxLength={20}
                           defaultValue={defaultText("identity_number")}
                         />
                       </Field>
-                      <Field label="Ngày cấp CCCD">
+                      <Field label="Ngày cấp giấy tờ">
                         <DateInput
                           name="identity_date"
                           defaultValue={defaultText("identity_date")}
                         />
                       </Field>
-                      {(["front", "back"] as const).map((side) => (
-                        <Field
-                          key={side}
-                          label={`Ảnh CCCD mặt ${side === "front" ? "trước" : "sau"} (PNG/JPEG, tối đa 300 KB)`}
-                        >
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              setImageError(null);
-                              if (file.size > 300000) {
-                                setImageError(
-                                  new Error("Mỗi ảnh tối đa 300 KB."),
-                                );
-                                e.target.value = "";
-                                return;
-                              }
-                              try {
-                                setImages((prev) => ({
-                                  ...prev,
-                                  [side]: undefined,
-                                }));
-                                const content = await readBase64(file);
-                                setImages((prev) => ({
-                                  ...prev,
-                                  [side]: content,
-                                }));
-                              } catch (error) {
-                                setImageError(error);
-                              }
-                            }}
-                          />
-                        </Field>
-                      ))}
+                      {(["front", "back"] as const)
+                        .filter(
+                          (side) => side === "front" || documentType === "cccd",
+                        )
+                        .map((side) => (
+                          <Field
+                            key={side}
+                            label={`Ảnh ${documentType === "cccd" ? "CCCD" : "hộ chiếu"} mặt ${side === "front" ? "trước" : "sau"} (PNG/JPEG, tối đa 300 KB)`}
+                          >
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                setImageError(null);
+                                if (file.size > 300000) {
+                                  setImageError(
+                                    new Error("Mỗi ảnh tối đa 300 KB."),
+                                  );
+                                  e.target.value = "";
+                                  return;
+                                }
+                                try {
+                                  setImages((prev) => ({
+                                    ...prev,
+                                    [side]: undefined,
+                                  }));
+                                  const content = await readBase64(file);
+                                  setImages((prev) => ({
+                                    ...prev,
+                                    [side]: content,
+                                  }));
+                                } catch (error) {
+                                  setImageError(error);
+                                }
+                              }}
+                            />
+                          </Field>
+                        ))}
                     </>
                   )}
                   <Field label="Giờ mục tiêu / tuần">

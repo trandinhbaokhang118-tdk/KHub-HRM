@@ -374,3 +374,39 @@ def test_probation_sheet_and_closed_payroll_rate_guard(paid_employee_capacity):
     update = post(owner, "/employee-records/import-preview", upload(rows, "upsert"))
     assert update.json()["valid"]
     assert update.json()["rows"][0]["data"]["personal"]["bank_account"] == "00001111"
+
+
+def test_full_record_identity_policy(paid_employee_capacity):
+    info = paid_employee_capacity
+    references(info)
+    owner = info["clients"]["manager"]
+    data = upload(sheet_rows()[:1])
+    payload = post(owner, "/employee-records/import-preview", data).json()["rows"][0][
+        "data"
+    ]
+    payload["personal"]["gender"] = "Nữ"
+    url = "/api/v1/owner-settings/employees"
+    assert (
+        owner.put(
+            url, json={"version": 0, "values": {"require_identity": True}}
+        ).status_code
+        == 200
+    )
+    assert (
+        owner.post("/api/v1/employee-records/invitation", json=payload).status_code
+        == 422
+    )
+    assert post(owner, "/employee-records/import-preview", data).json()["rows"][0][
+        "errors"
+    ]
+    payload["personal"]["identity_number"] = "000000000000"
+    assert (
+        owner.post("/api/v1/employee-records/invitation", json=payload).status_code
+        == 201
+    )
+    assert (
+        owner.put(
+            url, json={"version": 1, "values": {"require_identity": False}}
+        ).status_code
+        == 200
+    )

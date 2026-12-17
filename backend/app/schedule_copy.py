@@ -7,7 +7,7 @@ from sqlalchemy import select
 from . import models as m
 from . import services as svc
 from .authorization import employee_condition
-from .owner_settings import schedule_window
+from .owner_settings import check_overnight, schedule_window
 
 
 def requirement_key(requirement):
@@ -108,6 +108,7 @@ def copy_schedule(db, user, branch, target_id, data):
                     409, f"Cấu hình ca phát sinh khác nhau: {shift.label}."
                 )
         else:
+            check_overnight(db, branch.id, start, end)
             shift = m.Shift(
                 period_id=target.id,
                 label=identity[0],
