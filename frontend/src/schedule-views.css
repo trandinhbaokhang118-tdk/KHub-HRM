@@ -861,7 +861,7 @@
     flex-wrap: nowrap;
   }
   .schedule-page-manual .sw-filters {
-    flex: 1;
+    flex: 0 1 auto;
     flex-wrap: nowrap;
     min-width: 0;
   }
@@ -964,6 +964,7 @@
     height: 15px;
   }
   .schedule-page-manual .sw-filters > :is(select, input) {
+    flex-grow: 1;
     width: clamp(90px, 8vw, 132px);
     min-width: 90px;
   }

@@ -30,7 +30,7 @@
 }
 .td-filter {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
@@ -543,9 +543,11 @@
     gap: 6px;
   }
   .td-filter > select {
+    flex-grow: 1;
     width: 110px;
   }
   .td-filter > input {
+    flex-grow: 1;
     width: 140px;
   }
   .td-date-range input {

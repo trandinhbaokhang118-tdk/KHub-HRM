@@ -24,6 +24,7 @@
 }
 .weekly-filter > select,
 .weekly-filter > input {
+  flex-grow: 1;
   width: 180px;
   min-width: 0;
   min-height: 38px;
@@ -573,9 +574,6 @@
 }
 .weekly-attendance .weekly-toolbar {
   justify-content: flex-start;
-}
-.weekly-attendance .weekly-filter {
-  flex: 1 1 auto;
 }
 .weekly-legend {
   flex-shrink: 0;
