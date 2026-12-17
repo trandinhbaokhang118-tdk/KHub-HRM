@@ -1,3 +1,7 @@
+## Phân trang hồ sơ nhân viên — 18/12/2026
+
+[ERR-179, ERR-088](../docs/operations/ERROR-PLAYBOOK.md). Edge node .run/act-employee.mjs kiểm 32 mục giả lập, trang sau không lặp trang đầu, không tràn ngang ở 1440 và 360. [CSS](../frontend/src/pages/personal-profile.css). Kiểm lại trên bản VPS sau CI.
+
 ## Lương, bảo hiểm ngày 18/12/2026
 
 [Plan 44](44-OWNER-SETTINGS.md) và [kiểm thử](../backend/tests/test_salary_settings.py). Ruff check, ESLint, npm run typecheck đạt. Edge node .run/salary-ui.mjs với API giả lập ở 1910/390 px kiểm 6 công tắc, mẫu ghi chú, header cố định, lưu và tải lại, không tràn ngang. PostgreSQL 17.11 riêng qua .run/salary2.ps1 đang chạy bộ hồi quy. Tiếp theo xác minh CI và bản phát hành. [ERR-001, ERR-004, ERR-017, ERR-088](../docs/operations/ERROR-PLAYBOOK.md).

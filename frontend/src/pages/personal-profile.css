@@ -767,3 +767,11 @@
     min-height: 44px;
   }
 }
+@media (max-width: 700px) {
+  .employee-shell .main-content:has(.personal-profile) {
+    padding-bottom: calc(105px + env(safe-area-inset-bottom, 0px));
+  }
+  .employee-shell .personal-history + .row-actions button {
+    scroll-margin-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+}
