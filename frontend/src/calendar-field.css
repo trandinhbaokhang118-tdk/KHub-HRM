@@ -199,3 +199,71 @@
 .calendar-field-footer button:last-child {
   margin-inline-start: auto;
 }
+
+.calendar-field-panel:is(
+    [data-picker="time"],
+    [data-picker="datetime-local"]
+  ):popover-open {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(316px, calc(100vw - 16px));
+  border-radius: 12px;
+  font-family: var(--font-sans, system-ui);
+}
+.calendar-field-panel[data-picker="datetime-local"] .calendar-field-dates {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.calendar-field-panel .calendar-field-time {
+  flex: none;
+  margin: 4px 0;
+}
+.calendar-field-panel .calendar-field-time-options {
+  max-height: clamp(68px, 20dvh, 144px);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-field-panel .calendar-field-time-options input:checked + span {
+  background: #182e4c;
+  color: white;
+}
+.calendar-field-panel .calendar-field-footer {
+  flex: none;
+}
+.calendar-field-panel .calendar-field-footer button.calendar-field-apply {
+  min-height: 40px;
+  padding: 8px 18px;
+  background: var(--primary, #b63d1c);
+  border-color: transparent;
+  border-radius: 8px;
+  color: white;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.calendar-field-panel .calendar-field-footer button.calendar-field-apply:hover {
+  background: var(--primary-hover, #963214);
+}
+
+.calendar-field-panel .calendar-field-time > fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.calendar-field-panel .calendar-field-time legend {
+  margin-bottom: 6px;
+  color: #243b58;
+  font-size: 13px;
+  font-weight: 600;
+}
+.calendar-field-panel .calendar-field-time-options label {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+.calendar-field-panel .calendar-field-time-options span {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+}

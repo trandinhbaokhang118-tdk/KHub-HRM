@@ -1,3 +1,4 @@
+import "./catalog-layout.css";
 import { PrivacyConsentHost } from "./PrivacyConsent";
 import {
   KnowledgeAssistant,
@@ -1283,6 +1284,11 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
               />
             ) : (
               <div
+                data-catalog={
+                  location.pathname.startsWith("/catalog/")
+                    ? location.pathname.split("/")[2]
+                    : undefined
+                }
                 className={`route-scene ${/^\/(employees|recruitment|contracts|contract-templates|tasks|payroll|payroll-config|catalog|reports|internal|incidents)(\/|$)/.test(location.pathname) ? "sidebar-list-page" : ""}`}
                 key={location.pathname}
               >
@@ -2298,7 +2304,10 @@ export default function App() {
               )}
             />
           ) : (
-            <KnowledgeAssistant me={me.data} key={me.data.id + me.data.branch.id}>
+            <KnowledgeAssistant
+              me={me.data}
+              key={me.data.id + me.data.branch.id}
+            >
               <Shell key={me.data.branch.id} me={me.data} onLogout={logout} />
             </KnowledgeAssistant>
           )

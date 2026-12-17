@@ -49,6 +49,7 @@ export function CalendarPicker({
   const firstDay = first.getTime() - ((first.getUTCDay() + 6) % 7) * DAY;
   const hasTime = type === "time" || type === "datetime-local";
   const [selectedDay, setSelectedDay] = useState("");
+  const picked = useRef(false);
   const [time, setTime] = useState("00:00");
   const [hour, minute] = time.split(":");
   const inRange = (next: string) =>
@@ -74,6 +75,7 @@ export function CalendarPicker({
       (type === "time" ? currentValue : currentValue.slice(11)).slice(0, 5) ||
         "00:00",
     );
+    picked.current = false;
     popup.showPopover();
     const width = popup.offsetWidth;
     popup.style.left =
@@ -82,7 +84,14 @@ export function CalendarPicker({
     const above = anchor.top;
     popup.style.top = "";
     popup.style.bottom = "";
-    if (below < 390 && above > below) {
+    if (hasTime && Math.max(above, below) < (type === "time" ? 272 : 620)) {
+      popup.style.top = "50dvh";
+      popup.style.translate = "0 -50%";
+      popup.style.maxHeight = "calc(100dvh - 16px)";
+      return;
+    }
+    popup.style.translate = "";
+    if (below < (type === "time" ? 272 : 390) && above > below) {
       popup.style.bottom = window.innerHeight - anchor.top + 4 + "px";
       popup.style.maxHeight = Math.max(80, above - 12) + "px";
     } else {
@@ -92,6 +101,7 @@ export function CalendarPicker({
   }
 
   function finish(next: string) {
+    picked.current = false;
     commit(next);
     panel.current?.hidePopover();
     root.current?.querySelector("button")?.focus();
@@ -126,6 +136,7 @@ export function CalendarPicker({
           return;
         event.preventDefault();
         event.stopPropagation();
+        picked.current = false;
         panel.current.hidePopover();
         root.current?.querySelector("button")?.focus();
       }}
@@ -138,12 +149,19 @@ export function CalendarPicker({
         role="dialog"
         aria-label={label}
         className="calendar-field-panel"
+        data-picker={type}
+        onBeforeToggle={(event) => {
+          if (event.newState === "closed" && picked.current) {
+            picked.current = false;
+            if (timeValue !== value && inRange(timeValue)) commit(timeValue);
+          }
+        }}
         onToggle={(event) =>
           setExpanded(event.currentTarget.matches(":popover-open"))
         }
       >
         {type !== "time" && (
-          <>
+          <div className="calendar-field-dates">
             <div className="calendar-field-heading">
               {type !== "month" && (
                 <select
@@ -263,7 +281,7 @@ export function CalendarPicker({
                 })}
               </div>
             )}
-          </>
+          </div>
         )}
         {hasTime && (
           <div className="calendar-field-time">
@@ -306,7 +324,13 @@ export function CalendarPicker({
                           form={id + "-time-options"}
                           name={id + label}
                           checked={option === value}
-                          onChange={() => choose(option)}
+                          onClick={() => {
+                            picked.current = true;
+                          }}
+                          onChange={() => {
+                            picked.current = true;
+                            choose(option);
+                          }}
                         />
                         <span>{option}</span>
                       </label>
@@ -330,6 +354,7 @@ export function CalendarPicker({
               {hasTime ? (
                 <button
                   type="button"
+                  className="calendar-field-apply"
                   disabled={!inRange(timeValue)}
                   onClick={() => finish(timeValue)}
                 >

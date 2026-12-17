@@ -183,6 +183,7 @@ export function Modal({
   initialFocusRef?: RefObject<HTMLElement | null>;
   dismissible?: boolean;
 }) {
+  const pickerPointer = useRef<PointerEvent | null>(null);
   const openingElement = useRef<HTMLElement | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   return (
@@ -194,6 +195,13 @@ export function Modal({
     >
       <Dialog.Portal>
         <Dialog.Overlay
+          onPointerDownCapture={(event) => {
+            pickerPointer.current = contentRef.current?.querySelector(
+              ".calendar-field-panel:popover-open",
+            )
+              ? event.nativeEvent
+              : null;
+          }}
           className={`modal-overlay ${overlayClassName}`.trim()}
         />
         <Dialog.Content
@@ -209,7 +217,12 @@ export function Modal({
               event.preventDefault();
           }}
           onInteractOutside={(event) => {
-            if (!dismissible) event.preventDefault();
+            if (
+              !dismissible ||
+              event.detail.originalEvent === pickerPointer.current ||
+              contentRef.current?.querySelector('[data-date-open="true"]')
+            )
+              event.preventDefault();
           }}
           onOpenAutoFocus={(event) => {
             openingElement.current =

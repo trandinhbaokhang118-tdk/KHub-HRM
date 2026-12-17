@@ -137,8 +137,8 @@ export function ShiftsPage() {
   return (
     <>
       <PageHeading
-        eyebrow="NHU CẦU VẬN HÀNH"
-        title="Từng ca, đúng nhịp."
+        eyebrow="Danh mục"
+        title="Ca làm việc"
         description="Xác định thời gian, vị trí và kỹ năng cần cho mỗi ca."
         action={
           <>
@@ -267,7 +267,7 @@ export function ShiftsPage() {
           </div>
         </section>
       )}
-      <div className="registration-strip">
+      <div className="registration-strip panel">
         <div>
           <strong>
             {period?.registration_open
@@ -290,7 +290,10 @@ export function ShiftsPage() {
           {period ? "Theo tuần" : "Chưa có tuần"}
         </Badge>
       </div>
-      <section className="panel">
+      <section className="panel catalog-list">
+        <div className="catalog-list-heading">
+          <h2>Danh sách ca làm</h2>
+        </div>
         {query.isLoading ? (
           <Loading variant="list" label="Đang tải các ca làm…" />
         ) : query.error ? (
