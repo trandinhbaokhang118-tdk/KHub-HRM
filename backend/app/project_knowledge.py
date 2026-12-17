@@ -93,12 +93,22 @@ def embed(base, model, texts):
     with httpx.Client(timeout=4, follow_redirects=False, trust_env=False) as client:
         response = client.post(
             base + "/api/embed",
-            json={"model": model, "input": texts, "truncate": False, "keep_alive": 0},
+            json={
+                "model": model,
+                "input": texts,
+                "truncate": False,
+                "keep_alive": "30m",
+            },
         )
         response.raise_for_status()
         vectors = response.json()["embeddings"]
+    return validate_vectors(vectors, len(texts))
+
+
+def validate_vectors(vectors, count):
     if (
-        len(vectors) != len(texts)
+        not isinstance(vectors, list)
+        or len(vectors) != count
         or not vectors
         or not all(
             isinstance(v, list)
@@ -114,6 +124,17 @@ def embed(base, model, texts):
 
 @lru_cache(maxsize=2)
 def document_vectors(base, model, documents):
+    # Optional, read-only index of approved guide text only. Never serve vectors
+    # from a different document order, model or guide version.
+    path = os.getenv("RAG_DOCUMENT_INDEX")
+    if path:
+        try:
+            index = json.loads(Path(path).read_text(encoding="utf-8"))
+            digest = sha256(json.dumps([model, documents]).encode()).hexdigest()
+            if index["digest"] == digest:
+                return validate_vectors(index["vectors"], len(documents))
+        except (OSError, ValueError, TypeError, KeyError, OverflowError):
+            pass
     return embed(base, model, list(documents))
 
 
@@ -191,7 +212,7 @@ Khi hỏi cụ thể một sản phẩm khác, trả lời đúng sản phẩm �
 Phân biệt thông tin tham khảo về sản phẩm khác với hướng dẫn chính thức của KHub.
 Không biến các ví dụ thành bảng xếp hạng, không suy đoán giá hoặc tính năng hiện hành.
 Trả lời trực tiếp ý chính trước, mặc định 1–3 câu và tối đa 90 từ.
-Khi hỏi quy trình, cách làm hoặc số bước, nêu số bước và từng bước theo nguồn có quy trình. Không kể sang chức năng khác.
+Khi hỏi cách làm hoặc các bước, ghi mỗi thao tác trên một dòng riêng, đánh số 1. 2. 3. theo thứ tự. In đậm tên nút bằng **, không viết gộp thành đoạn. Không chỉ giải thích mục đích. Chỉ nêu thao tác có trong nguồn, không bịa tên nút hoặc chép lại nguồn ở cuối.
 Câu hỏi mơ hồ như "nhân viên làm gì" phải phân biệt vai trò sử dụng ứng dụng với
 công việc nghề nghiệp; chỉ giải thích vai trò trong KHub và hỏi lại nếu thiếu ngữ cảnh.
 Dựa trên các đoạn sources được cung cấp để giải thích kiến thức HRM, công dụng,
@@ -358,13 +379,8 @@ def answer(question, prepared=None):
         if allows_general(question):
             return provider_answer(question, [], response, general=True)
         return response
-    response["answer"] = (
-        "Đã tìm thấy các đoạn tài liệu bên dưới. Mô hình local chưa sẵn sàng để tổng hợp câu trả lời."
-    )
+    response["answer"] = sources[0]["text"]
     if os.getenv("RAG_GENERATION_MODE", "local") == "providers":
-        response["answer"] = (
-            "Chưa tổng hợp được câu trả lời. Bạn có thể đọc các nguồn bên dưới hoặc thử lại."
-        )
         result = provider_answer(question, sources, response)
         if result["mode"] == "no_evidence" and allows_general(question):
             return provider_answer(question, [], result, general=True)
@@ -481,7 +497,7 @@ def lookup(question, user):
 
     cache = AnswerCache(
         [
-            "guide-v2",
+            "guide-steps-v3",
             FAQ,
             ACTIONS,
             user.id,

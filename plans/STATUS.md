@@ -2495,3 +2495,9 @@ Kết quả cuối 16/12. [CI 49632041344](https://github.com/trandinhbaokhang11
 
 ## Phòng trò chuyện — 16/12/2026
 [ERR-172](../docs/operations/ERROR-PLAYBOOK.md) · App, EmployeeServices, ChatRoom, useChatRoom và chat-room.css. [Edge](../scripts/verify-room-layout.mjs) qua node scripts/verify-room-layout.mjs đạt owner/employee 390 và 1440 px với API giả lập, đổi chiều cao, phân trang, tin đến, gửi, nút xuống cuối, nền màu/ảnh, cập nhật avatar và quyền riêng tư. ESLint và npm run typecheck đạt. Chờ kiểm tra VPS. Chưa thử bàn phím ảo trên máy thật.
+
+## Bật embedding trên VPS 17/12/2026
+
+Đã chạy Ollama nội mạng, giới hạn 2 CPU và 2200 MiB. EmbeddingGemma 85462619ee72, 768 chiều, 46 đoạn tài liệu theo X01. Compose override trong /opt/khub, RAG_DOCUMENT_INDEX chỉ đọc. Khi đổi sổ tay cần tạo lại chỉ mục theo [ERR-174, ERR-017 và ERR-074](../docs/operations/ERROR-PLAYBOOK.md). Bản sửa đọc chỉ mục trong backend/app/project_knowledge.py giống nhau trên VPS và workspace, chưa push. Không ghi token hoặc thông tin đăng nhập.
+
+Ruff check và format --check đạt, .run/guide-real.ps1 chạy migration và pytest backend/tests/test_project_knowledge.py 24 đạt, hai cảnh báo deprecation. API thử nghiệm trên VPS retrieve hybrid bốn nguồn 195 ms. Hai API và Ollama healthy, /api/health HTTP 200. POST /api/v1/project-knowledge/stream qua HTTPS bằng phiên demo đã thu hồi, 6/6 HTTP 200 complete. Hỏi mời nhân viên lần đầu online hybrid 2121 ms, hỏi lại postgres 211 ms rồi redis 30 ms, đổi đại từ semantic 128 ms, cùng hash câu trả lời. FAQ đăng ký ca 36 ms, biến thể 32 ms. Mẫu đơn, chưa đo tải. Bước tiếp là đồng bộ bản sửa lên Git trước đợt phát hành tiếp theo.

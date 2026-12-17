@@ -179,14 +179,26 @@ body:has([role="dialog"][data-state="open"]) .khub-guide-panel {
   font-size: 16px;
 }
 .knowledge-bubble > .knowledge-reply-button {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 5px);
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 0;
   display: grid;
   place-items: center;
   min-width: 32px;
   min-height: 32px;
-  margin-left: auto;
-  border-radius: 8px;
-  background: #e9f1f9;
+  border-radius: 50%;
+  background: transparent;
   color: #254c78;
+}
+.knowledge-bubble.is-user > .knowledge-reply-button {
+  left: auto;
+  right: calc(100% + 5px);
+}
+.knowledge-bubble > .knowledge-reply-button:hover {
+  background: #dceafa;
 }
 .knowledge-quote {
   margin: 0 0 7px;

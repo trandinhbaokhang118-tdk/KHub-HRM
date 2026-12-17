@@ -124,6 +124,22 @@ def test_embedding_failure_is_labelled_and_busy_is_bounded(fixture, monkeypatch)
         knowledge.MODEL_SLOTS.release()
 
 
+def test_precomputed_index_checks_model_content_order_and_shape(tmp_path, monkeypatch):
+    docs = ("register", "cancel")
+    index = tmp_path / "index.json"
+    monkeypatch.setenv("RAG_DOCUMENT_INDEX", str(index))
+    digest = knowledge.sha256(json.dumps(["model", docs]).encode()).hexdigest()
+    vectors = [[1, 0], [0, 1]]
+    index.write_text(json.dumps(dict(digest=digest, vectors=vectors)))
+    monkeypatch.setattr(knowledge, "embed", lambda *args: "live")
+    load = knowledge.document_vectors.__wrapped__
+    assert load("local", "model", docs) == vectors
+    assert load("local", "model", docs[::-1]) == "live"
+    assert load("local", "new", docs) == "live"
+    index.write_text(json.dumps(dict(digest=digest, vectors=[[1], [0, 1]])))
+    assert load("local", "model", docs) == "live"
+
+
 def test_only_explicit_guide_files_enter_context(tmp_path, monkeypatch):
     monkeypatch.setattr(knowledge, "CORPUS", tmp_path)
     (tmp_path / "project.md").write_text(
@@ -489,7 +505,20 @@ def test_fixed_faq_and_semantic_actions(monkeypatch):
     for name in FAQ:
         _, hit = knowledge.lookup("Cách " + name + "?", actor)
         assert hit["cache_layer"] == "faq"
-        assert hit["answer"] == hit["sources"][0]["text"]
+        assert hit["action"] == name
+        assert hit["answer"] != hit["sources"][0]["text"]
+        lines = hit["answer"].splitlines()
+        assert len(lines) >= 3
+        assert all(line.startswith(f"{i}. ") for i, line in enumerate(lines, 1))
+    for q in (
+        "Hướng dẫn tôi tạo ca làm việc.",
+        "Các bước tạo ca",
+        "Tạo ca gồm mấy bước?",
+        "Hướng dẫn từng bước tạo ca",
+    ):
+        _, hit = knowledge.lookup(q, actor)
+        assert hit["action"] == "tạo ca"
+        assert "Tạo tuần" in hit["answer"] and "Tạo ca làm" in hit["answer"]
     for text in [
         "Hướng dẫn tôi đăng ký ca",
         "Tôi muốn đăng ký ca làm việc",
@@ -525,7 +554,7 @@ def test_semantic_store_and_concurrent_winner(monkeypatch):
     def save(index):
         return cache("mời nhân viên", [1, 0]).save(
             dict(
-                answer=f"answer {index}",
+                answer=f"1. Open\n2. Send {index}",
                 mode="online",
                 retrieval="hybrid",
                 sources=[source],
@@ -576,3 +605,18 @@ def test_guide_redis_ttl_and_refill(monkeypatch):
     b = store.AnswerCache(["b"], "đổi ca", docs)
     assert a.read()["answer"] != b.read()["answer"]
     assert a.read()["cache_layer"] == "faq"
+
+
+def test_short_procedure_does_not_enter_store(monkeypatch):
+    from backend.app import knowledge_cache as store
+
+    docs = knowledge.chunks()
+    cache = store.AnswerCache(["test"], "hướng dẫn tôi giao việc", docs)
+    monkeypatch.setattr(store, "SessionLocal", None)
+    result = dict(
+        mode="online",
+        answer="Giao việc là phân công nhiệm vụ.",
+        sources=docs[:1],
+        retrieval="keyword",
+    )
+    assert cache.save(result)["action"] == "giao việc"

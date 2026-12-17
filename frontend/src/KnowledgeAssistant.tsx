@@ -15,6 +15,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import type { Me } from "./types";
 import { ProjectKnowledge } from "./pages/ProjectKnowledge";
 import {
   SupportCodePanel,
@@ -52,7 +53,13 @@ export function KnowledgeSupportButton({
   );
 }
 
-export function KnowledgeAssistant({ children }: { children: ReactNode }) {
+export function KnowledgeAssistant({
+  children,
+  me,
+}: {
+  children: ReactNode;
+  me: Me;
+}) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"chat" | "feedback" | "code">("chat");
   const [humanRequest, setHumanRequest] = useState(false);
@@ -144,7 +151,7 @@ export function KnowledgeAssistant({ children }: { children: ReactNode }) {
           </header>
           <div className="khub-guide-body">
             <div hidden={view !== "chat"}>
-              <ProjectKnowledge compact />
+              <ProjectKnowledge compact me={me} onNavigate={dismiss} />
             </div>
             <div hidden={view !== "feedback"}>
               <SupportFeedback code={code} humanRequest={humanRequest} />

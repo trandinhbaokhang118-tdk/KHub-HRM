@@ -1856,7 +1856,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       />
                       <Route
                         path="/project-knowledge"
-                        element={<ProjectKnowledge />}
+                        element={<ProjectKnowledge me={me} />}
                       />
                       <Route path="*" element={<AccessError />} />
                     </Routes>
@@ -2298,7 +2298,7 @@ export default function App() {
               )}
             />
           ) : (
-            <KnowledgeAssistant key={me.data.id + me.data.branch.id}>
+            <KnowledgeAssistant me={me.data} key={me.data.id + me.data.branch.id}>
               <Shell key={me.data.branch.id} me={me.data} onLogout={logout} />
             </KnowledgeAssistant>
           )

@@ -5,6 +5,7 @@ import hmac
 import json
 import logging
 import math
+import re
 
 from cryptography.fernet import Fernet, InvalidToken
 from redis import RedisError
@@ -133,6 +134,21 @@ class AnswerCache:
         return None
 
     def save(self, result):
+        if self.action and result.get("sources"):
+            result = {**result, "action": self.action}
+        # A definition alone cannot answer a request for a procedure.
+        if self.action or any(
+            word in self.question for word in ("bước", "hướng dẫn", "cách ", "làm sao")
+        ):
+            if (
+                len(
+                    re.findall(
+                        r"(?:^|\s)(?:bước\s*)?\d+[.):]\s", result["answer"], re.I
+                    )
+                )
+                < 2
+            ):
+                return result
         if (
             result["mode"] not in ("online", "local")
             or not result["sources"]

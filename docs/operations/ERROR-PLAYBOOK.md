@@ -3136,3 +3136,16 @@ Nguyên nhân ERR-172 là thiếu ánh xạ tiêu đề /employee/messages, hai 
 - ERR-004 và ERR-120. PostgreSQL native 55432 báo no response, chưa xác định nguyên nhân. Chuyển sang PostgreSQL 17 Docker biệt lập và chạy backend.app.migrate trước pytest để cấp role. Không thay đổi dữ liệu native.
 - ERR-017, ERR-074, ERR-084 và ERR-088. Dùng lọc glob theo thư mục, kiểm log khi tác vụ đã tạo file, đọc UTF-8 rõ ràng và giữ kiểu xuống dòng. Ruff format --check đã đạt trên năm file. Sau sửa tiền tố FAQ, chạy lại test_project_knowledge.py với Redis 8 và PostgreSQL 17 thật đạt 23 bài.
 - ERR-088 16/12, git diff --cached --check: new blank line at EOF. Trim trailing blank line before staging.
+
+- ERR-017 ngày 17/12, kiểm tra trạng thái chatbot bằng Select-String rồi Substring báo MatchInfo thiếu phương thức. Dùng $_.Line.Substring đã đọc được trạng thái.
+- ERR-017 ngày 17/12, git rev-parse tại /opt/khub báo not a git repository. Đối chiếu SHA-256 trực tiếp 3 file chatbot trên cả hai API với git show ea07ff3, cả 6 khớp. Dùng checksum khi thư mục triển khai không có .git.
+- ERR-074 ngày 17/12, SSH test embedding gửi script nhiều dòng từ Python Windows với text=True làm bash nhận CR ở cuối đường dẫn. Gửi bytes UTF-8 LF qua stdin và kiểm lại.
+- ERR-017 ngày 17/12, kiểm tra CPU VPS bằng cat /sys/fs/cgroup/cpu.max ở root không có file. Dùng nproc và docker inspect cho giới hạn container. ERR-074 gửi SSH bytes LF đã thành công, chatbot demo HTTP 200.
+### ERR-174 — Lô embedding tài liệu vượt timeout 17/12
+Trên VPS, POST /api/embed cho 46 đoạn sổ tay với EmbeddingGemma mất 22,068 và 20,627 giây. Giới hạn 4 giây của embed khiến RAG hạ về keyword_fallback. Đang chuẩn bị chỉ mục trước khi chạy API.
+- ERR-017 ngày 17/12, git apply trên VPS báo corrupt patch at line 46 vì trimEnd làm mất dòng context cuối. Kiểm tra git diff và giữ nguyên ký tự context khi truyền.
+- ERR-174 và ERR-017 ngày 17/12. Truyền đủ dòng context để git apply, hash project_knowledge.py hai nơi trùng nhau. Tạo trước vector sổ tay, mount chỉ đọc và kiểm tra model, thứ tự, nội dung và chiều trước khi sử dụng. Giữ model 30 phút sau lần gọi. Cả hai API trả hybrid. Khi đổi sổ tay, chạy bash /opt/khub/guide-reindex.sh trên bản API chứa tài liệu mới và xác nhận hybrid. Nếu đổi trọng số cần dùng tên model mới. Trình tạo lại đã qua bash -n, chưa chạy lại sau khi chuyển dịch vụ.
+- ERR-017 17/12, rg Availability.tsx sai tên file. Tìm định nghĩa AvailabilityPage để kiểm tra đúng giao diện.
+- ERR-001 17/12, .run/guide-real.ps1 báo thiếu dockerDesktopLinuxEngine và không có backend desktop đang chạy. Khởi động Docker Desktop cho container test riêng.
+- ERR-001 ngày 17/12, Docker 29.1.3 hoạt động lại. .run/guide-real.ps1 đạt 25 bài với PostgreSQL và Redis riêng.
+- ERR-088 ngày 17/12, git diff --check báo CRLF dòng cuối plan 49. Giữ LF cuối dòng mới và kiểm lại.

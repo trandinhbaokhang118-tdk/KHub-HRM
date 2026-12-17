@@ -1,14 +1,31 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowDown, ImagePlus, Paperclip, Reply, Send, X } from "lucide-react";
+import {
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { Link } from "react-router-dom";
+import { routeAllowed, hasPermission } from "../access";
+import type { Me } from "../types";
+import {
+  LoaderCircle,
+  ArrowRight,
+  ArrowDown,
+  ImagePlus,
+  Paperclip,
+  Reply,
+  Send,
+  X,
+} from "lucide-react";
 import { ChatRating } from "../ChatRating";
 import { guideEvents } from "../api";
 import "../knowledge-chat.css";
 
 type Answer = {
-  cached?: boolean;
+  action?: string;
   mode: string;
   answer: string;
-  sources: { id: string; source: string; section: string; text: string }[];
 };
 type Attachment = { name: string; preview?: string; excerpt?: string };
 
@@ -16,12 +33,11 @@ type Message = {
   id: number;
   role: "user" | "assistant";
   text: string;
-  sources?: Answer["sources"];
+  action?: string;
   mode?: string;
   error?: boolean;
   question?: string;
   quote?: string;
-  animate?: boolean;
   attachment?: Attachment;
 };
 const quickQuestions = [
@@ -30,37 +46,79 @@ const quickQuestions = [
   "Hướng dẫn tạo và công bố lịch làm việc",
 ];
 
-function TypedAnswer({ text, active }: { text: string; active: boolean }) {
-  const [visible, setVisible] = useState(() =>
-    active && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? ""
-      : text,
-  );
-  useEffect(() => {
-    if (
-      !active ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    const characters = Array.from(text.normalize("NFC"));
-    const step = Math.max(1, Math.ceil(characters.length / 65));
-    let cursor = 0;
-    const timer = window.setInterval(() => {
-      cursor += step;
-      setVisible(characters.slice(0, cursor).join(""));
-      if (cursor >= characters.length) window.clearInterval(timer);
-    }, 22);
-    return () => window.clearInterval(timer);
-  }, [text, active]);
+function destination(action: string | undefined, me: Me) {
+  if (!action) return;
+  const staff = !!me.employee_id;
+  const manager = me.can_manage_branch;
+  const paths: Record<string, string | false> = {
+    "tạo ca": manager && "/catalog/shifts",
+    "đăng ký ca": staff && "/availability",
+    "đổi ca": staff && "/my-schedule",
+    "xem lịch cá nhân": staff && "/my-schedule",
+    "xin nghỉ phép": staff && "/leave",
+    "chấm công": staff && !manager && "/attendance",
+    "bổ sung công": staff && !manager && "/attendance?tab=requests",
+    "công bố lịch":
+      manager && hasPermission(me, "schedule.publish") && "/schedule",
+    "mời nhân viên": manager && "/employees/invitations",
+    "giao việc": manager && hasPermission(me, "tasks.write") && "/tasks",
+    "tạo bình chọn": "/employee/messages",
+  };
+  const path = Object.hasOwn(paths, action) && paths[action];
+  return path && routeAllowed(me, path.split("?")[0]) ? path : undefined;
+}
+
+function bold(text: string) {
+  return text
+    .split(/(\*\*[^*\n]+\*\*)/g)
+    .map((part, i) =>
+      i % 2 ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
+    );
+}
+
+function GuideText({ text }: { text: string }) {
+  const blocks: { kind: "ol" | "ul" | "p"; items: string[] }[] = [];
+  for (const line of text
+    .replace(/(?:\*\*)?Bước\s+(\d+)\s*[:.)](?:\*\*)?\s*/giu, "\n$1. ")
+    .replace(/\s+(?=\d+[.)]\s+[A-ZĐÀ-Ỹ*])/gu, "\n")
+    .split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const item = line
+      .trim()
+      .match(/^(?:(?:\*\*)?bước\s+)?\d+[.):]\s*(?:\*\*)?\s+(.+)$/iu);
+    const bullet = line.trim().match(/^[-*•]\s+(.+)$/);
+    const kind = item ? "ol" : bullet ? "ul" : "p";
+    const value = item?.[1] ?? bullet?.[1] ?? line;
+    const last = blocks.at(-1);
+    if (kind !== "p" && last?.kind === kind) last.items.push(value);
+    else blocks.push({ kind, items: [value] });
+  }
   return (
-    <p>
-      <span aria-hidden="true">{visible}</span>
-      <span className="sr-only">{text}</span>
-    </p>
+    <>
+      {blocks.map(({ kind: Tag, items }, i) =>
+        Tag === "p" ? (
+          <p key={i}>{bold(items[0])}</p>
+        ) : (
+          <Tag key={i}>
+            {items.map((v, j) => (
+              <li key={j}>{bold(v)}</li>
+            ))}
+          </Tag>
+        ),
+      )}
+    </>
   );
 }
 
-export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
+export function ProjectKnowledge({
+  compact = false,
+  me,
+  onNavigate,
+}: {
+  compact?: boolean;
+  me: Me;
+  onNavigate?: () => void;
+}) {
   const [question, setQuestion] = useState("");
   const [lastAnswer, setLastAnswer] = useState(0);
   const [ratingFor, setRatingFor] = useState(0);
@@ -78,8 +136,6 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
   ]);
   const [pending, setPending] = useState(false);
   const [stage, setStage] = useState("connecting");
-  const [elapsed, setElapsed] = useState(0);
-  const started = useRef(0);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
@@ -92,14 +148,6 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
     );
     return () => window.clearTimeout(timer);
   }, [compact, lastAnswer, pending, question]);
-  useEffect(() => {
-    if (!pending) return;
-    const timer = setInterval(
-      () => setElapsed((performance.now() - started.current) / 1000),
-      100,
-    );
-    return () => clearInterval(timer);
-  }, [pending]);
   const busy = useRef(false);
   const sequence = useRef(0);
   const log = useRef<HTMLDivElement>(null);
@@ -115,8 +163,20 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
       if (followingLatest.current) target.scrollTop = target.scrollHeight;
     });
     observer.observe(content.current);
+    observer.observe(target);
     return () => observer.disconnect();
   }, []);
+
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = field.scrollHeight + "px";
+    field.style.overflowY =
+      field.scrollHeight > field.clientHeight ? "auto" : "hidden";
+    if (followingLatest.current && log.current)
+      log.current.scrollTop = log.current.scrollHeight;
+  }, [question, replyTo, attachment, messages, pending]);
 
   function jumpToLatest() {
     followingLatest.current = true;
@@ -194,8 +254,6 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
     busy.current = true;
     setPending(true);
     setStage("connecting");
-    started.current = performance.now();
-    setElapsed(0);
     controller.current = new AbortController();
     if (!retry) {
       setMessages((rows) => [
@@ -227,9 +285,8 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
           id: answerId,
           role: "assistant",
           text: result.answer,
-          sources: result.sources,
+          action: result.action,
           mode: result.mode,
-          animate: !result.cached,
         },
       ]);
     } catch (cause) {
@@ -278,99 +335,93 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
           aria-relevant="additions"
         >
           <div className="knowledge-chat-messages" ref={content}>
-            {messages.map((message) => (
-              <article
-                key={message.id}
-                className={`knowledge-bubble ${message.role === "user" ? "is-user" : "is-assistant"} ${message.error ? "is-error" : ""}`}
-                aria-label={message.role === "user" ? "Bạn" : "Trợ lý KHub"}
-              >
-                {message.mode === "general" && <small>Kiến thức chung</small>}
-                {message.quote && (
-                  <blockquote className="knowledge-quote">
-                    {message.quote}
-                  </blockquote>
-                )}
-                {message.attachment && !message.error && (
-                  <div className="knowledge-message-attachment">
-                    {message.attachment.preview && (
-                      <img src={message.attachment.preview} alt="" />
-                    )}
-                    <span>{message.attachment.name}</span>
-                  </div>
-                )}
-                {message.animate ? (
-                  <TypedAnswer text={message.text} active />
-                ) : (
-                  <p>{message.text}</p>
-                )}
-                {compact && message.id === 0 && messages.length === 1 && (
-                  <div className="knowledge-prompts">
-                    {quickQuestions.map((prompt) => (
-                      <button
-                        key={prompt}
-                        type="button"
-                        disabled={pending}
-                        onClick={() => void send(prompt)}
-                      >
-                        {prompt}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {!message.error && message.id !== 0 && (
-                  <button
-                    type="button"
-                    className="knowledge-reply-button"
-                    aria-label={
-                      message.role === "user"
-                        ? "Trả lời tin nhắn của bạn"
-                        : "Trả lời trợ lý"
-                    }
-                    onClick={() => {
-                      setReplyTo(message);
-                      input.current?.focus();
-                    }}
-                  >
-                    <Reply size={17} aria-hidden="true" />
-                  </button>
-                )}
-                {message.error && (
-                  <button
-                    type="button"
-                    disabled={pending}
-                    onClick={() =>
-                      void send(
-                        message.question!,
-                        true,
-                        message.quote,
-                        message.attachment,
-                      )
-                    }
-                  >
-                    Thử gửi lại
-                  </button>
-                )}
-                {!!message.sources?.length && (
-                  <details className="knowledge-sources">
-                    <summary>
-                      📚 Nguồn tham khảo{" "}
-                      <span className="source-count">
-                        {message.sources.length}
-                      </span>
-                    </summary>
-                    <div className="source-book">
-                      <strong>Hướng dẫn sử dụng KHub</strong>
-                      {message.sources.map((source) => (
-                        <details className="source-chapter" key={source.id}>
-                          <summary>{source.section}</summary>
-                          <p>{source.text}</p>
-                        </details>
+            {messages.map((message) => {
+              const path = destination(message.action, me);
+              return (
+                <article
+                  key={message.id}
+                  className={`knowledge-bubble ${message.role === "user" ? "is-user" : "is-assistant"} ${message.error ? "is-error" : ""}`}
+                  aria-label={message.role === "user" ? "Bạn" : "Trợ lý KHub"}
+                >
+                  {message.mode === "general" && <small>Kiến thức chung</small>}
+                  {message.quote && (
+                    <blockquote className="knowledge-quote">
+                      {message.quote}
+                    </blockquote>
+                  )}
+                  {message.attachment && !message.error && (
+                    <div className="knowledge-message-attachment">
+                      {message.attachment.preview && (
+                        <img src={message.attachment.preview} alt="" />
+                      )}
+                      <span>{message.attachment.name}</span>
+                    </div>
+                  )}
+                  {message.role === "assistant" ? (
+                    <GuideText text={message.text} />
+                  ) : (
+                    <p>{message.text}</p>
+                  )}
+                  {path && (
+                    <Link
+                      className="guide-action"
+                      to={path}
+                      onClick={onNavigate}
+                    >
+                      Đi đến chức năng{" "}
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </Link>
+                  )}
+                  {compact && message.id === 0 && messages.length === 1 && (
+                    <div className="knowledge-prompts">
+                      {quickQuestions.map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          disabled={pending}
+                          onClick={() => void send(prompt)}
+                        >
+                          {prompt}
+                        </button>
                       ))}
                     </div>
-                  </details>
-                )}
-              </article>
-            ))}
+                  )}
+                  {!message.error && message.id !== 0 && (
+                    <button
+                      type="button"
+                      className="knowledge-reply-button"
+                      aria-label={
+                        message.role === "user"
+                          ? "Trả lời tin nhắn của bạn"
+                          : "Trả lời trợ lý"
+                      }
+                      onClick={() => {
+                        setReplyTo(message);
+                        input.current?.focus();
+                      }}
+                    >
+                      <Reply size={17} aria-hidden="true" />
+                    </button>
+                  )}
+                  {message.error && (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() =>
+                        void send(
+                          message.question!,
+                          true,
+                          message.quote,
+                          message.attachment,
+                        )
+                      }
+                    >
+                      Thử gửi lại
+                    </button>
+                  )}
+                </article>
+              );
+            })}
             {ratingFor > 0 && ratingFor === lastAnswer && !pending && (
               <ChatRating
                 key={ratingFor}
@@ -383,14 +434,18 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
             )}
             {pending && (
               <div className="knowledge-typing" role="status">
+                <LoaderCircle
+                  className="guide-spinner"
+                  size={18}
+                  aria-hidden="true"
+                />
                 {stage === "retrieving"
                   ? "Đang tra cứu tài liệu"
                   : stage === "drafting"
                     ? "Đang soạn câu trả lời"
                     : stage === "checking"
                       ? "Đang đọc câu hỏi"
-                      : "Đang kết nối"}{" "}
-                · {elapsed.toFixed(1)} giây
+                      : "Đang kết nối"}
               </div>
             )}
           </div>
@@ -499,7 +554,11 @@ export function ProjectKnowledge({ compact = false }: { compact?: boolean }) {
           rows={1}
           maxLength={1000}
           value={question}
-          onChange={(e) => setQuestion(e.target.value)}
+          onChange={(e) => {
+            followingLatest.current = true;
+            setShowLatest(false);
+            setQuestion(e.target.value);
+          }}
           onKeyDown={(e) => {
             if (
               e.key === "Enter" &&
