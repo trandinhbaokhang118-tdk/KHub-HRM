@@ -88,8 +88,15 @@
 .os-body > .field {
   margin-bottom: 12px;
 }
-.os-body .field label {
+.os-body .field {
   font-size: 15px;
+}
+@media (max-width: 700px) {
+  .os-body .field {
+    font-size: 16px;
+  }
+}
+.os-body .field label {
   color: #41546c;
   font-weight: 500;
 }

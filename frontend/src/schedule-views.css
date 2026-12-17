@@ -1362,3 +1362,90 @@
   justify-content: flex-end;
   gap: 8px;
 }
+.automatic-tools {
+  margin-bottom: 12px;
+  color: #34465c;
+  container-type: inline-size;
+}
+.automatic-bar,
+.automatic-bar h1 button,
+.automatic-actions,
+.automatic-actions .schedule-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.automatic-bar {
+  gap: 12px;
+}
+.automatic-bar h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.automatic-bar h1 button {
+  padding: 0;
+  min-height: 36px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+.automatic-bar [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.automatic-bar .schedule-title {
+  gap: 6px;
+  white-space: nowrap;
+}
+.automatic-bar .schedule-title strong {
+  font-size: 14px;
+}
+.automatic-bar .schedule-title svg {
+  width: 17px;
+  color: #52647a;
+}
+.automatic-count {
+  color: #52647a;
+  font-size: 13px;
+}
+.automatic-actions {
+  margin-left: auto;
+}
+.automatic-actions .button {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#automatic-steps {
+  border-top: 1px solid #e1e7ef;
+  margin-top: 8px;
+  padding-top: 10px;
+  font-size: 14px;
+}
+#automatic-steps p {
+  margin: 6px 0 0;
+}
+@container (max-width: 1100px) {
+  .automatic-bar,
+  .automatic-actions,
+  .automatic-actions .schedule-actions {
+    gap: 6px;
+  }
+  .automatic-bar h1 {
+    font-size: 16px;
+  }
+  .automatic-actions .button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+@container (max-width: 700px) {
+  .automatic-actions {
+    margin-left: 0;
+  }
+  .automatic-actions .button {
+    min-height: 44px;
+  }
+}

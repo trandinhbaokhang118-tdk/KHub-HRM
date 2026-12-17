@@ -7,11 +7,9 @@
     padding-bottom: 0;
   }
 
-  .app-shell .main-content:has(> .list-pagination) > .app-footer,
-  .app-shell
-    .main-content:has(> :not(.approval-inbox) > .list-pagination)
-    > .app-footer {
-    display: none;
+  /* The route wrapper sits between main and each list. */
+  .app-shell .main-content:has(> .route-scene > :not(.approval-inbox) > .list-pagination:last-child) {
+    padding-bottom: 0;
   }
 
   .app-shell .main-content > :not(.approval-inbox):has(> .list-pagination) {

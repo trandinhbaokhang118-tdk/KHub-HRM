@@ -1870,10 +1870,6 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                 </Suspense>
               </div>
             )}
-            <footer className="app-footer">
-              <span>KHUB · NHỊP LÀM VIỆC CỦA ĐỘI NGŨ</span>
-              <span>Giờ Việt Nam · Asia/Ho_Chi_Minh</span>
-            </footer>
           </main>
         </div>
         {me.can_manage_branch && (

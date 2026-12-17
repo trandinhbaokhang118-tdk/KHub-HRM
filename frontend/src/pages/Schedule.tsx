@@ -10,6 +10,7 @@ import {
   CheckCheck,
   LoaderCircle,
   CalendarDays,
+  ChevronDown,
   X,
   LockKeyhole,
   Trash2,
@@ -1009,6 +1010,7 @@ function ScheduleContent({
   const { period, me, refresh } = useWorkspace();
   const operation = useRef(false);
   const [validatedSnapshot, setValidatedSnapshot] = useState("");
+  const [showSteps, setShowSteps] = useState(false);
   const [checking, setChecking] = useState(false);
   const [selection, setSelection] = useState<{
       shift: Shift;
@@ -1345,9 +1347,73 @@ function ScheduleContent({
       )}
     </>
   );
+  const scheduleSteps = (
+    <nav className="branch-card-actions" aria-label="Các bước lập lịch">
+      <Link className="text-button" to="/schedule">
+        Lịch làm việc
+      </Link>
+      {routeAllowed(me, "/schedule/automatic") && (
+        <Link className="text-button" to="/schedule/automatic">
+          Xếp lịch tự động
+        </Link>
+      )}
+      {routeAllowed(me, "/schedule/review") && (
+        <Link className="text-button" to="/schedule/review">
+          Duyệt lịch làm việc
+        </Link>
+      )}
+    </nav>
+  );
+  const scheduleWeek = (
+    <div className="schedule-title">
+      <CalendarDays size={22} />
+      <strong>
+        {date(period.start_at)} — {date(days[6])}
+      </strong>
+      <Badge tone={isDraft ? "amber" : "green"}>
+        {current
+          ? (isDraft ? "Bản nháp" : "Đã công bố") +
+            " · v" +
+            current.revision
+          : "Chưa có bản lịch"}
+      </Badge>
+    </div>
+  );
   return (
     <div className={`schedule-page schedule-page-${mode}`}>
-      {!manual && (
+      {mode === "automatic" && (
+        <section className="schedule-management automatic-tools" aria-label="Thao tác lập lịch">
+          <div className="automatic-bar">
+            <h1>
+              <button
+                type="button"
+                aria-expanded={showSteps}
+                aria-controls="automatic-steps"
+                onClick={() => setShowSteps(!showSteps)}
+              >
+                Xếp lịch làm việc tự động <ChevronDown size={16} />
+              </button>
+            </h1>
+            {scheduleWeek}
+            <span className="automatic-count">
+              {current?.assignments.length || 0}/{total} đã phân công · Thiếu {missing}
+            </span>
+            <div className="automatic-actions">
+              {scheduleActions}
+              {publishActions}
+            </div>
+          </div>
+          <div id="automatic-steps" hidden={!showSteps}>
+            {scheduleSteps}
+            <p>
+              OR-Tools tìm phương án hợp lệ. Xem trước và áp dụng vào bản nháp,
+              sau đó chuyển sang duyệt lịch. Giờ hiển thị theo Việt Nam.
+            </p>
+          </div>
+          {scheduleFeedback}
+        </section>
+      )}
+      {mode === "review" && (
         <details
           className="schedule-management is-expanded"
           open
@@ -1361,53 +1427,17 @@ function ScheduleContent({
           </summary>
           <PageHeading
             eyebrow="CÂN BẰNG TỪNG PHÂN CÔNG"
-            title={
-              mode === "review"
-                ? "Duyệt lịch làm việc"
-                : "Xếp lịch làm việc tự động"
-            }
-            description={
-              mode === "review"
-                ? "Kiểm tra ràng buộc và số người trước khi công bố lịch cho nhân viên."
-                : "OR-Tools tìm phương án hợp lệ. Xem trước và áp dụng vào bản nháp, sau đó chuyển sang duyệt lịch."
-            }
+            title="Duyệt lịch làm việc"
+            description="Kiểm tra ràng buộc và số người trước khi công bố lịch cho nhân viên."
             action={publishActions}
           />
-          <nav className="branch-card-actions" aria-label="Các bước lập lịch">
-            <Link className="text-button" to="/schedule">
-              Lịch làm việc
-            </Link>
-            {routeAllowed(me, "/schedule/automatic") && (
-              <Link className="text-button" to="/schedule/automatic">
-                Xếp lịch tự động
-              </Link>
-            )}
-            {routeAllowed(me, "/schedule/review") && (
-              <Link className="text-button" to="/schedule/review">
-                Duyệt lịch làm việc
-              </Link>
-            )}
-          </nav>
-          {mode === "review" && (
-            <p className="muted">
-              Bấm Kiểm tra để mở công bố cho bản nháp hiện tại. Hệ thống kiểm
-              tra lại khi bạn xác nhận.
-            </p>
-          )}
+          {scheduleSteps}
+          <p className="muted">
+            Bấm Kiểm tra để mở công bố cho bản nháp hiện tại. Hệ thống kiểm
+            tra lại khi bạn xác nhận.
+          </p>
           <div className="schedule-toolbar">
-            <div className="schedule-title">
-              <CalendarDays size={22} />
-              <strong>
-                {date(period.start_at)} — {date(days[6])}
-              </strong>
-              <Badge tone={isDraft ? "amber" : "green"}>
-                {current
-                  ? (isDraft ? "Bản nháp" : "Đã công bố") +
-                    " · v" +
-                    current.revision
-                  : "Chưa có bản lịch"}
-              </Badge>
-            </div>
+            {scheduleWeek}
             {scheduleActions}
           </div>
           <div className="schedule-summary">
