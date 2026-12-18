@@ -1,0 +1,214 @@
+body .app-shell:has(.hrm-messages),
+.app-shell .main-content:has(.hrm-page.hrm-messages),
+.main-content .hrm-messages-index,
+.main-content .hrm-messages-index .hrm-messages-header {
+  background: #f8f9fb;
+  color: #25364a;
+}
+.main-content
+  .hrm-messages-index
+  .hrm-message-list
+  > .hrm-message-actions
+  > .button {
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  color: white;
+  font: 600 15px/1.35 var(--font-sans);
+  border-radius: 11px;
+  min-height: 48px;
+}
+.main-content
+  .hrm-messages-index
+  .hrm-message-list
+  > .hrm-message-actions
+  > .button.secondary {
+  color: #165782;
+  background: #f8f9fb;
+  border-color: #cbdbe9;
+}
+.main-content
+  .hrm-messages-index
+  .hrm-message-list
+  > .hrm-message-actions
+  > .button:is(:hover, :active):enabled {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: white;
+}
+.main-content
+  .hrm-messages-index
+  .hrm-message-list
+  > .hrm-message-actions
+  > .button.secondary:is(:hover, :active):enabled {
+  background: #e7f3ff;
+  color: #06436e;
+  border-color: #80add2;
+}
+.chat-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 82%;
+  align-self: flex-start;
+  min-width: 0;
+}
+.chat-entry.outgoing {
+  align-self: flex-end;
+}
+.chat-entry .hrm-message {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  cursor: pointer;
+}
+.chat-entry .hrm-message .chat-body {
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  display: block;
+  padding: 0;
+  margin: 0;
+  font: 400 16px/1.5 var(--font-sans);
+  white-space: pre-wrap;
+  min-width: 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.chat-entry time {
+  font: 500 12px/1.5 var(--font-sans);
+  color: #425571;
+  margin: 0 5px;
+}
+.chat-entry.outgoing time {
+  align-self: flex-end;
+}
+.chat-entry.is-poll {
+  width: min(430px, 100%);
+  max-width: 100%;
+  align-self: center;
+  align-items: center;
+}
+.chat-room .chat-entry.is-poll .hrm-message {
+  width: 100%;
+  align-self: center;
+  padding: 18px;
+  color: #172f4b;
+  background: #fff;
+  border: 1px solid #d5e3f2;
+  border-radius: 18px;
+  box-shadow: 0 4px 16px #1949790d;
+}
+.chat-entry .chat-poll-caption {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #12639e;
+  font: 600 13px/1.5 var(--font-sans);
+}
+.chat-entry.is-poll .hrm-message .chat-body {
+  font-size: 19px;
+  line-height: 1.4;
+  font-weight: 700;
+  margin: 8px 0 15px;
+}
+.chat-entry .chat-poll {
+  gap: 8px;
+  margin: 0;
+}
+.chat-entry .chat-poll button {
+  width: 100%;
+  min-height: 44px;
+  background: #f5f9ff;
+  border-color: #cfdfef;
+  color: #20486d;
+  font-size: 15px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.chat-entry .chat-poll button:hover {
+  border-color: var(--primary);
+  background: #e7f3ff;
+}
+.chat-entry .chat-poll strong {
+  color: var(--primary);
+}
+.chat-room .chat-composer .chat-input {
+  position: relative;
+  gap: 4px;
+  padding: 3px 6px 3px 15px;
+  background: #f3f5f8;
+}
+.hrm-messages.chat-is-open .chat-room .chat-input input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 0;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  text-align: left;
+  direction: ltr;
+  line-height: normal;
+  caret-color: #163758;
+  font-family: var(--font-sans);
+  color: #172f4b;
+}
+.chat-input .chat-emoji {
+  position: absolute;
+  z-index: 6;
+  right: 0;
+  bottom: calc(100% + 10px);
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 7px;
+  width: min(300px, calc(100vw - 76px));
+  max-height: min(42dvh, 310px);
+  overflow: auto;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 6px 28px #18314e30;
+  border: 1px solid #d9e5ef;
+}
+.chat-emoji button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 10px;
+  font-size: 23px;
+  min-height: 42px;
+  min-width: 0;
+}
+.chat-emoji button:hover {
+  background: #e7f3ff;
+}
+.modal.chat-camera :is(img, video):not([hidden]) {
+  width: 100%;
+  max-height: 50dvh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #162b40;
+}
+.modal.chat-camera .row-actions {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.modal.chat-create-action .modal-heading h2 {
+  font-size: 21px;
+  font-weight: 700;
+  color: #173b60;
+}
+
+.hrm-messages.chat-is-open .chat-room .chat-entry .hrm-message.is-mine {
+  background: var(--primary);
+}
+.chat-entry .chat-file {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

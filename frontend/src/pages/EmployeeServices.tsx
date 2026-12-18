@@ -1,6 +1,6 @@
 import {
   ChatComposer,
-  ChatMessageExtra,
+  ChatMessage,
   type ChatPayload,
 } from "../ChatActions";
 import {
@@ -698,24 +698,19 @@ export function EmployeeMessages() {
                   <p>Chưa có tin nhắn trong trang này.</p>
                 ) : (
                   messages.data.map((m) => (
-                    <article
+                    <ChatMessage
                       key={m.id}
-                      className={`hrm-message ${m.sender_id === me.id ? "is-mine" : ""}`}
-                    >
-                      <small>{m.sender_name}</small>
-                      <p>{m.body}</p>
-                      <ChatMessageExtra
-                        cid={selected.id}
-                        mid={m.id}
-                        kind={m.kind}
-                        payload={m.payload}
-                        branch={selectedBranch}
-                        refresh={() => messages.refetch()}
-                      />
-                      <small>
-                        {date(m.created_at)} · {clock(m.created_at)}
-                      </small>
-                    </article>
+                      cid={selected.id}
+                      mid={m.id}
+                      kind={m.kind}
+                      payload={m.payload}
+                      branch={selectedBranch}
+                      refresh={() => messages.refetch()}
+                      mine={m.sender_id === me.id}
+                      sender={m.sender_name}
+                      body={m.body}
+                      created={m.created_at}
+                    />
                   ))
                 )}
               </div>

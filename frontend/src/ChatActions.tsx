@@ -13,8 +13,11 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import { ErrorBox, Field, Form, Modal } from "./components";
-import { clock } from "./time";
+import { ChatCamera } from "./ChatCamera";
+import { chatPhoto } from "./chatPhoto";
+import { clock, date } from "./time";
 import "./chat-reference.css";
+import "./chat-interactions.css";
 
 export type ChatPayload = {
   filename?: string;
@@ -24,7 +27,11 @@ export type ChatPayload = {
   votes?: Record<string, number>;
   due_at?: string;
 };
-export function ChatMessageExtra({
+export function ChatMessage({
+  mine,
+  sender,
+  body,
+  created,
   cid,
   mid,
   kind,
@@ -34,12 +41,17 @@ export function ChatMessageExtra({
 }: {
   cid: string;
   mid: string;
+  mine: boolean;
+  sender: string;
+  body: string;
+  created: string;
   kind?: string;
   payload?: ChatPayload;
   branch: string;
   refresh: () => Promise<unknown>;
 }) {
   const [error, setError] = useState<unknown>(null);
+  const [showTime, setShowTime] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   async function download() {
     try {
@@ -73,66 +85,101 @@ export function ChatMessageExtra({
     }
   }
   return (
-    <>
-      {!!error && <ErrorBox error={error} />}
-      {preview && (
-        <img
-          className="chat-photo-preview"
-          src={preview}
-          alt={payload?.filename ?? "Ảnh đính kèm"}
-        />
-      )}{" "}
-      {kind === "image" || kind === "document" ? (
+    <div
+      className={`chat-entry ${kind === "poll" ? "is-poll" : mine ? "outgoing" : "incoming"}`}
+    >
+      <article
+        className={`hrm-message ${mine && kind !== "poll" ? "is-mine" : ""}`}
+        onClick={(event) => {
+          if (
+            !(event.target as HTMLElement).closest("button") &&
+            !window.getSelection()?.toString()
+          )
+            setShowTime(!showTime);
+        }}
+      >
+        {kind === "poll" ? (
+          <div className="chat-poll-caption">
+            <BarChart3 size={17} /> Bình chọn · {mine ? "Bạn" : sender}
+          </div>
+        ) : (
+          <small>{sender}</small>
+        )}
         <button
           type="button"
-          className="chat-file"
-          onClick={() => void download()}
+          className="chat-body"
+          aria-expanded={showTime}
+          title={showTime ? "Ẩn thời gian gửi" : "Xem thời gian gửi"}
+          onClick={() => setShowTime(!showTime)}
         >
-          <FilePlus2 size={20} />
-          {payload?.filename} · {kind === "image" ? "Xem ảnh" : "Tải xuống"}
+          {body}
         </button>
-      ) : null}
-      {kind === "poll" && (
-        <div className="chat-poll">
-          {payload?.options?.map((option, i) => (
-            <button
-              type="button"
-              key={i}
-              onClick={async () => {
-                try {
-                  await api(
-                    `/mobile/conversations/${cid}/messages/${mid}/vote`,
-                    "PUT",
-                    { option: i },
-                    true,
-                    undefined,
-                    branch,
-                  );
-                  await refresh();
-                } catch (cause) {
-                  setError(cause);
-                }
-              }}
-            >
-              {option}
-              <strong>
-                {
-                  Object.values(payload.votes ?? {}).filter((x) => x === i)
-                    .length
-                }
-              </strong>
-            </button>
-          ))}
-        </div>
+        {!!error && <ErrorBox error={error} />}
+        {preview && (
+          <img
+            className="chat-photo-preview"
+            src={preview}
+            alt={payload?.filename ?? "Ảnh đính kèm"}
+          />
+        )}{" "}
+        {kind === "image" || kind === "document" ? (
+          <button
+            type="button"
+            className="chat-file"
+            onClick={() => void download()}
+          >
+            <FilePlus2 size={20} />
+            {payload?.filename} · {kind === "image" ? "Xem ảnh" : "Tải xuống"}
+          </button>
+        ) : null}
+        {kind === "poll" && (
+          <div className="chat-poll">
+            {payload?.options?.map((option, i) => (
+              <button
+                type="button"
+                key={i}
+                onClick={async () => {
+                  try {
+                    await api(
+                      `/mobile/conversations/${cid}/messages/${mid}/vote`,
+                      "PUT",
+                      { option: i },
+                      true,
+                      undefined,
+                      branch,
+                    );
+                    await refresh();
+                  } catch (cause) {
+                    setError(cause);
+                  }
+                }}
+              >
+                {option}
+                <strong>
+                  {
+                    Object.values(payload.votes ?? {}).filter((x) => x === i)
+                      .length
+                  }
+                </strong>
+              </button>
+            ))}
+          </div>
+        )}
+        {kind === "reminder" && payload?.due_at && (
+          <small className="chat-reminder">
+            <AlarmClock size={16} />
+            Nhắc lúc {new Date(payload.due_at).toLocaleDateString(
+              "vi-VN",
+            )} · {clock(payload.due_at)}
+          </small>
+        )}
+      </article>
+      {showTime && (
+        <time dateTime={created}>
+          {date(created)} · {clock(created)}
+        </time>
       )}
-      {kind === "reminder" && payload?.due_at && (
-        <small className="chat-reminder">
-          <AlarmClock size={16} />
-          Nhắc lúc {new Date(payload.due_at).toLocaleDateString("vi-VN")} ·{" "}
-          {clock(payload.due_at)}
-        </small>
-      )}
-    </>
+    </div>
   );
 }
 
@@ -150,6 +197,26 @@ export function ChatComposer({
     [body, setBody] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const entry = useRef<HTMLInputElement>(null);
+  function insertEmoji(icon: string) {
+    const input = entry.current;
+    if (!input) return;
+    const start = input.selectionStart ?? body.length,
+      end = input.selectionEnd ?? start;
+    const value = body.slice(0, start) + icon + body.slice(end);
+    if (value.length > 2000) {
+      setError(new Error("Tin nhắn tối đa 2.000 ký tự."));
+      return;
+    }
+    setBody(value);
+    setEmojiOpen(false);
+    requestAnimationFrame(() => {
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(start + icon.length, start + icon.length);
+    });
+  }
   const camera = useRef<HTMLInputElement>(null),
     gallery = useRef<HTMLInputElement>(null),
     document = useRef<HTMLInputElement>(null);
@@ -171,7 +238,8 @@ export function ChatComposer({
         branch,
       );
       pending.current = null;
-      setBody("");
+      if (!data.kind) setBody("");
+      setEmojiOpen(false);
       setAction(null);
       await onSent();
     } catch (cause) {
@@ -185,6 +253,25 @@ export function ChatComposer({
     if (!file) return;
     setSheet(false);
     try {
+      if (kind === "image" && !["image/jpeg", "image/png"].includes(file.type))
+        throw new Error("Hãy chọn ảnh JPEG hoặc PNG.");
+      if (kind === "document" && file.type !== "application/pdf")
+        throw new Error("Hãy chọn tệp PDF.");
+      if (kind === "image" && file.size > 700000) {
+        const bitmap = await createImageBitmap(file);
+        try {
+          const name = file.name.replace(/\.[^.]+$/, "").slice(0, 150) + ".jpg";
+          await send({
+            kind,
+            body: name,
+            filename: name,
+            content_base64: chatPhoto(bitmap).split(",")[1],
+          });
+        } finally {
+          bitmap.close();
+        }
+        return;
+      }
       if (file.size > 700000)
         throw new Error(
           "Tệp tối đa 700 KB. Chọn ảnh JPEG/PNG hoặc tài liệu PDF.",
@@ -210,7 +297,12 @@ export function ChatComposer({
       label: "Chụp ảnh",
       icon: Camera,
       color: "#209be3",
-      run: () => camera.current?.click(),
+      run: () => {
+        setSheet(false);
+        if (typeof navigator.mediaDevices?.getUserMedia === "function")
+          setCameraOpen(true);
+        else camera.current?.click();
+      },
     },
     {
       label: "Mở bộ sưu tập",
@@ -257,12 +349,30 @@ export function ChatComposer({
           type="button"
           aria-label="Tệp đính kèm và tác vụ"
           disabled={busy}
-          onClick={() => setSheet(true)}
+          onClick={() => {
+            setEmojiOpen(false);
+            setSheet(true);
+          }}
         >
           <Paperclip />
         </button>
-        <div className="chat-input">
+        <div
+          className="chat-input"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setEmojiOpen(false);
+              entry.current?.focus();
+            }
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setEmojiOpen(false);
+          }}
+        >
           <input
+            ref={entry}
+            dir="ltr"
+            disabled={busy}
+            onClick={() => setEmojiOpen(false)}
             aria-label="Nội dung tin nhắn"
             placeholder="Nhập tin nhắn"
             value={body}
@@ -272,10 +382,32 @@ export function ChatComposer({
           <button
             type="button"
             aria-label="Thêm biểu tượng cảm xúc"
-            onClick={() => setBody((x) => (x + " 🙂").slice(0, 2000))}
+            disabled={busy}
+            aria-expanded={emojiOpen}
+            onClick={() => setEmojiOpen(!emojiOpen)}
           >
             <Smile />
           </button>
+          {emojiOpen && (
+            <div
+              className="chat-emoji"
+              role="group"
+              aria-label="Chọn biểu tượng cảm xúc"
+            >
+              {"😀 😃 😄 😆 😂 🤣 😊 🥰 😍 😎 🤗 🤔 😅 😮 😢 😭 😡 😴 🙏 👋 👍 👎 👏 🤝 💪 👌 ❤️ 💙 💯 🎉 🔥 ⭐ ✅ 📌 ☕ 🍜"
+                .split(" ")
+                .map((icon) => (
+                  <button
+                    key={icon}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => insertEmoji(icon)}
+                  >
+                    {icon}
+                  </button>
+                ))}
+            </div>
+          )}
         </div>
         <button
           type="submit"
@@ -285,12 +417,31 @@ export function ChatComposer({
           <Send />
         </button>
       </form>
+      {cameraOpen && (
+        <ChatCamera
+          close={() => setCameraOpen(false)}
+          busy={busy}
+          fallback={() => {
+            setCameraOpen(false);
+            gallery.current?.click();
+          }}
+          submit={async (jpeg) => {
+            const name = "anh-" + Date.now() + ".jpg";
+            await send({
+              kind: "image",
+              body: name,
+              filename: name,
+              content_base64: jpeg.split(",")[1],
+            });
+          }}
+        />
+      )}
       <input
         hidden
         ref={camera}
+        capture="environment"
         type="file"
         accept="image/jpeg,image/png"
-        capture="environment"
         onChange={(e) => {
           void file(e.target.files?.[0]);
           e.target.value = "";
@@ -335,6 +486,8 @@ export function ChatComposer({
       </Modal>
       <Modal
         open={!!action}
+        description={null}
+        className="chat-create-action"
         title={action === "poll" ? "Tạo bình chọn" : "Tạo nhắc hẹn"}
         onClose={() => setAction(null)}
       >
@@ -367,10 +520,12 @@ export function ChatComposer({
               <CalendarField name="due_at" type="datetime-local" required />
             </Field>
           )}
-          <p>
-            Nhắc hẹn xuất hiện trong thông báo của thành viên khi hệ thống xử lý
-            đến thời điểm đã chọn.
-          </p>
+          {action === "reminder" && (
+            <p>
+              Nhắc hẹn xuất hiện trong thông báo của thành viên khi hệ thống xử
+              lý đến thời điểm đã chọn.
+            </p>
+          )}
         </Form>
       </Modal>
     </div>

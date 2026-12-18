@@ -1,3 +1,7 @@
+## Tin nhắn và bình chọn — 18/12/2026
+
+[ERR-172](../docs/operations/ERROR-PLAYBOOK.md). [Edge](../scripts/verify-chat-interactions.mjs) chạy node scripts/verify-chat-interactions.mjs http://127.0.0.1:5187 trên API mô phỏng ở 390 và 1440. Đã kiểm các màu nút, bình chọn giữa khung, ẩn hiện giờ, chèn emoji, camera giả lập, chọn ảnh và PDF, mở nhắc hẹn. Không đổi quyền, API hoặc schema. Chưa thử camera vật lý. Bản trước bc36ae4 đạt CI và cursor VPS. Tiếp theo kiểm bản mới trên tên miền.
+
 ## Phân trang hồ sơ nhân viên — 18/12/2026
 
 [ERR-179, ERR-088](../docs/operations/ERROR-PLAYBOOK.md). Edge node .run/act-employee.mjs kiểm 32 mục giả lập, trang sau không lặp trang đầu, không tràn ngang ở 1440 và 360. [CSS](../frontend/src/pages/personal-profile.css). Kiểm lại trên bản VPS sau CI.
