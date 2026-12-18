@@ -4,10 +4,6 @@ const { chromium, expect } = createRequire(
 )("@playwright/test");
 const browser = await chromium.launch({
   channel: "msedge",
-  args: [
-    "--use-fake-device-for-media-stream",
-    "--use-fake-ui-for-media-stream",
-  ],
 });
 try {
   for (const [width, role] of [
@@ -19,6 +15,27 @@ try {
       serviceWorkers: "block",
       viewport: { width, height },
       reducedMotion: "reduce",
+    });
+    // Synthetic video only. Exercise permission denial, retry and the default-camera fallback.
+    await page.addInitScript(() => {
+      let denied = true;
+      navigator.mediaDevices.getUserMedia = async ({ video, audio }) => {
+        if (audio || !video) throw new Error("Only video may be requested");
+        if (denied) {
+          denied = false;
+          throw new DOMException("Test", "NotAllowedError");
+        }
+        if (video !== true) throw new DOMException("Test", "NotFoundError");
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        const stream = canvas.captureStream(10);
+        const timer = setInterval(() => {
+          ctx.fillStyle = "#0869af";
+          ctx.fillRect(0, 0, 300, 150);
+          if (!stream.active) clearInterval(timer);
+        }, 100);
+        return stream;
+      };
     });
     const errors = [];
     page.on("pageerror", (e) => {
@@ -178,6 +195,8 @@ try {
     if (process.env.PREVIEW)
       await page.screenshot({ path: ".run/chat-final-" + width + ".png" });
     await action("Chụp ảnh");
+    await expect(dialog.getByRole("alert")).toContainText("cấp quyền");
+    await button("Thử lại", dialog).click();
     await button("Chụp", dialog).click({ timeout: 12000 });
     await expect(dialog.locator("img")).toBeVisible();
     await button("Gửi ảnh", dialog).click();

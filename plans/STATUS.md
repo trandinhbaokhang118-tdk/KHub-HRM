@@ -1,3 +1,7 @@
+## Camera trong chat — 18/12/2026
+
+[CI aebefe3](https://github.com/trandinhbaokhang118-tdk/KHub-HRM/actions/runs/50299587028) đạt, cursor VPS khớp, health ok. [ERR-172](../docs/operations/ERROR-PLAYBOOK.md) bổ sung thử lại camera sau khi từ chối quyền. node scripts/verify-chat-interactions.mjs http://127.0.0.1:5187 đạt Edge 390 và 1440 với API và video giả lập. Kiểm tra thêm trên thiết bị thật khi có điều kiện.
+
 ## Tin nhắn và bình chọn — 18/12/2026
 
 [ERR-172](../docs/operations/ERROR-PLAYBOOK.md). [Edge](../scripts/verify-chat-interactions.mjs) chạy node scripts/verify-chat-interactions.mjs http://127.0.0.1:5187 trên API mô phỏng ở 390 và 1440. Đã kiểm các màu nút, bình chọn giữa khung, ẩn hiện giờ, chèn emoji, camera giả lập, chọn ảnh và PDF, mở nhắc hẹn. Không đổi quyền, API hoặc schema. Chưa thử camera vật lý. Bản trước bc36ae4 đạt CI và cursor VPS. Tiếp theo kiểm bản mới trên tên miền.
