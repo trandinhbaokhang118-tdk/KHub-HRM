@@ -747,8 +747,8 @@
   font-size: 12px;
 }
 @media (min-width: 701px) {
-  .app-shell .main-content:has(.schedule-page-manual) {
-    padding: 14px 10px;
+  .app-shell .main-content:has(.schedule-page) {
+    padding: 16px;
     max-width: none;
   }
   .schedule-page-manual .schedule-workspace {
@@ -761,37 +761,119 @@
     scrollbar-width: thin;
     scrollbar-color: #dce1e7 #f8f9fb;
   }
-  .schedule-page-manual .sw-toolbar {
-    padding: 0 0 14px;
-    gap: 10px;
-    border: 0;
+  .schedule-page {
+    --schedule-control: 38px;
+    --schedule-field: 180px;
   }
-  .schedule-page-manual .schedule-workspace {
-    border: 0;
-    background: transparent;
+  .schedule-workspace {
+    container-type: inline-size;
   }
-  .sw-view-switch {
+  .sw-toolbar {
+    padding: 12px;
+    gap: 8px;
+  }
+  .sw-view-switch,
+  .sw-filters {
     padding: 6px;
-  }
-  .sw-view-switch button {
-    width: 44px;
-    height: 44px;
   }
   .sw-filters {
     flex: 0 1 auto;
-    padding: 6px;
     background: #f3f3f5;
     border-radius: 9px;
   }
+  .sw-toolbar :is(button, input, select, .sw-branch, .button) {
+    min-height: var(--schedule-control);
+    padding: 6px 10px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .sw-toolbar :is(.sw-view-switch button, .sw-icon-action) {
+    width: var(--schedule-control);
+    min-width: var(--schedule-control);
+    height: var(--schedule-control);
+    padding: 0;
+  }
+  .sw-toolbar :is(.sw-view-switch button, .sw-icon-action) svg {
+    width: 18px;
+    height: 18px;
+  }
   .sw-filters > select,
-  .sw-filters > select[aria-label="Chi nhánh của lịch"] {
-    width: 190px;
+  .sw-filters > select[aria-label="Chi nhánh của lịch"],
+  .sw-filter-actions > input {
+    width: var(--schedule-field);
+    min-width: 110px;
+    flex-grow: 1;
   }
-  .sw-filters input {
-    width: 190px;
+  .sw-filter-actions {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: inherit;
   }
-  .sw-overview-button {
-    font-size: 15px;
+  .sw-toolbar .schedule-actions {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sw-toolbar .sw-overview-button {
+    flex-shrink: 0;
+  }
+  @container (width < 900px) {
+    .sw-overview-button {
+      order: -1;
+    }
+    .sw-view-switch {
+      order: -2;
+    }
+    .sw-filters {
+      flex-basis: 100%;
+    }
+    .sw-filter-actions {
+      min-width: 0;
+    }
+    .sw-filter-actions > input {
+      min-width: 0;
+    }
+    .sw-toolbar .schedule-actions {
+      margin-left: auto;
+    }
+  }
+  @container (min-width: 900px) {
+    .sw-toolbar {
+      flex-wrap: nowrap;
+    }
+    .sw-filters,
+    .sw-toolbar .schedule-actions {
+      flex-wrap: nowrap;
+    }
+    .sw-filter-actions {
+      display: contents;
+    }
+    .sw-filter-actions > input {
+      min-width: 80px;
+    }
+  }
+  @container (900px <= width < 1420px) {
+    .sw-toolbar:has(.schedule-actions) {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+    }
+    .sw-toolbar:has(.schedule-actions) .sw-filters {
+      grid-column: 2 / -1;
+      justify-self: start;
+      max-width: 100%;
+    }
+    .sw-toolbar:has(.schedule-actions) .sw-overview-button {
+      grid-column: 3;
+    }
+  }
+  @container (900px <= width < 1050px) {
+    .sw-toolbar:not(:has(.schedule-actions)) {
+      display: grid;
+      grid-template-columns: auto 1fr;
+    }
+    .sw-toolbar:not(:has(.schedule-actions)) .sw-overview-button {
+      grid-column: 2;
+    }
   }
   .sw-week-table {
     min-width: 1540px;
@@ -830,9 +912,6 @@
     background: #fff;
     font-size: 11px;
   }
-  .main-content:has(.schedule-page-manual) > .app-footer {
-    display: none;
-  }
 }
 @media (max-width: 700px) {
   .sw-overview-modal .sw-overview > div {
@@ -856,60 +935,63 @@
 .schedule-workspace :is(button, input, select, table) {
   font-family: inherit;
 }
-@media (min-width: 701px) {
-  .app-shell .main-content:has(.schedule-page-manual) {
-    background: #fff;
-  }
-  .schedule-page-manual .sw-toolbar {
-    flex-wrap: nowrap;
-  }
-  .schedule-page-manual .sw-filters {
-    flex: 0 1 auto;
-    flex-wrap: nowrap;
-    min-width: 0;
-  }
-  .schedule-page-manual .sw-filters > select,
-  .schedule-page-manual .sw-filters > select[aria-label="Chi nhánh của lịch"] {
-    width: clamp(110px, 12vw, 190px);
-    min-width: 90px;
-  }
-  .schedule-page-manual .sw-filters input {
-    width: clamp(110px, 12vw, 190px);
-    min-width: 90px;
-  }
-  .schedule-page-manual .sw-week-trigger {
-    font-size: 14px;
-    padding-inline: 10px;
-  }
-  .schedule-page-manual .sw-overview-button {
-    flex-shrink: 0;
-  }
-}
-@media (min-width: 701px) and (max-width: 1439px) {
-  .schedule-page-manual .sw-toolbar {
-    flex-wrap: wrap;
-  }
-  .sw-filter-actions {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    gap: inherit;
-  }
-  .schedule-page-manual .sw-filters {
-    flex-wrap: wrap;
-  }
-}
 .schedule-page-manual .schedule-workspace :is(thead th, tbody th) {
   color: #141414;
   font-weight: 700;
 }
-.schedule-page-manual .sw-toolbar,
-.schedule-page-manual .sw-filters,
-.schedule-page-manual .sw-toolbar .schedule-actions {
-  gap: 5px;
+@media (max-width: 700px) {
+  .sw-toolbar,
+  .sw-filters,
+  .sw-toolbar .schedule-actions {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .sw-view-switch {
+    order: -2;
+  }
+  .sw-view-switch button {
+    height: 44px;
+  }
+  .sw-toolbar .sw-overview-button {
+    order: -1;
+    margin-left: auto;
+    padding-inline: 6px;
+  }
+  .sw-toolbar .schedule-actions {
+    width: 100%;
+  }
+  .sw-toolbar .schedule-actions .button {
+    flex: 1 0 auto;
+    min-height: 44px;
+    font-size: 13px;
+    padding: 6px;
+    gap: 4px;
+  }
+  .sw-toolbar .sw-filter-button,
+  .sw-toolbar .sw-reset {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .sw-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: inherit;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .sw-filter-actions button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .sw-filter-actions .sw-icon-action {
+    width: 44px;
+  }
 }
-.schedule-page-manual .sw-toolbar .schedule-actions {
-  flex-wrap: wrap;
+@media (max-width: 400px) {
+  .sw-toolbar .schedule-actions .button > svg:not(.spin) {
+    display: none;
+  }
 }
 .schedule-page-manual .sw-toolbar .button.schedule-check-complete {
   color: #24633d;
@@ -920,77 +1002,6 @@
   margin: 0 0 10px;
   padding: 8px 12px;
   font-size: 13px;
-}
-@media (min-width: 701px) {
-  .schedule-page-manual
-    .sw-toolbar
-    :is(
-      .sw-week-trigger,
-      .sw-filter-actions > :is(button, input),
-      .sw-filters > :is(select, .sw-branch),
-      .sw-view-switch > button,
-      .sw-overview-button,
-      .schedule-actions > .button
-    ) {
-    font-size: 12px;
-  }
-  .schedule-page-manual
-    .sw-toolbar
-    :is(
-      .sw-week-trigger,
-      .sw-filters input,
-      .sw-filters select,
-      .sw-branch,
-      .sw-filter-button,
-      .sw-overview-button,
-      .schedule-actions .button,
-      .sw-reset
-    ) {
-    min-height: 34px;
-    padding: 5px 8px;
-  }
-  .schedule-page-manual .sw-toolbar :is(.sw-view-switch, .sw-filters) {
-    padding: 4px;
-  }
-  .schedule-page-manual
-    .sw-toolbar
-    :is(.sw-view-switch button, .sw-icon-action) {
-    width: 32px;
-    min-width: 32px;
-    height: 34px;
-    min-height: 34px;
-  }
-  .schedule-page-manual
-    .sw-toolbar
-    :is(
-      .sw-week-trigger,
-      .sw-filter-actions > button,
-      .sw-view-switch > button,
-      .sw-overview-button,
-      .schedule-actions > .button
-    )
-    svg {
-    width: 15px;
-    height: 15px;
-  }
-  .schedule-page-manual .sw-filters > select,
-  .schedule-page-manual .sw-filter-actions > input {
-    flex-grow: 1;
-    width: clamp(90px, 8vw, 132px);
-    min-width: 90px;
-  }
-  .schedule-page-manual
-    .sw-toolbar
-    :is(.sw-overview-button, .schedule-actions) {
-    margin-left: 0;
-  }
-}
-@media (min-width: 1440px) {
-  .schedule-page-manual .sw-toolbar,
-  .schedule-page-manual .sw-filters,
-  .schedule-page-manual .sw-toolbar .schedule-actions {
-    flex-wrap: nowrap;
-  }
 }
 .sw-extra-group {
   display: grid;
@@ -1267,41 +1278,27 @@
   border-color: #e4eaf2;
 }
 
-.schedule-page-manual .sw-filters > .sw-week-picker {
+.sw-filters > .sw-week-picker {
   flex: 0 0 auto;
 }
-.schedule-page-manual
-  .sw-filters
-  .calendar-field
-  > .calendar-field-week-trigger {
-  min-height: 44px;
+.sw-filters .calendar-field > .calendar-field-week-trigger {
+  min-height: var(--schedule-control, 44px);
   padding-block: 0;
   gap: 8px;
   font-size: 14px;
   line-height: 1.2;
   white-space: nowrap;
 }
-.schedule-page-manual .calendar-field-week-trigger > svg {
+.sw-filters .calendar-field-week-trigger > svg {
   flex: none;
 }
-.schedule-page-manual .sw-filters > select[aria-label="Chi nhánh của lịch"] {
+.sw-filters > select[aria-label="Chi nhánh của lịch"] {
   appearance: auto;
   background-image: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (min-width: 701px) {
-  .schedule-page-manual
-    .sw-filters
-    .calendar-field
-    > .calendar-field-week-trigger {
-    min-height: 34px;
-    padding-inline: 8px;
-    font-size: 12px;
-  }
-}
-
 .sw-copy-fields {
   display: grid;
   gap: 12px;
@@ -1413,9 +1410,9 @@
   margin-left: auto;
 }
 .automatic-actions .button {
-  min-height: 36px;
+  min-height: var(--schedule-control, 44px);
   padding: 6px 10px;
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 #automatic-steps {

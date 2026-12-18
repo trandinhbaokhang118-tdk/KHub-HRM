@@ -1472,9 +1472,9 @@ function ScheduleContent({
           await Promise.all([refresh(), shifts.refetch(), schedules.refetch()]);
         }}
         onChoose={choose}
-        showCaption={!manual}
+        showCaption={mode === "review"}
       />
-      {!manual && (
+      {mode === "review" && (
         <div className="schedule-footnote">
           <LockKeyhole size={16} />
           <p>
