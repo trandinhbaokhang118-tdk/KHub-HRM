@@ -275,7 +275,12 @@ export function PayrollPage({
                 className="payroll-advanced-filter"
                 ref={advancedFilter}
                 onKeyDown={(event) => {
-                  if (!advanced || event.key !== "Escape") return;
+                  if (
+                    !advanced ||
+                    event.key !== "Escape" ||
+                    event.currentTarget.querySelector("select:open")
+                  )
+                    return;
                   event.stopPropagation();
                   setAdvanced(false);
                   event.currentTarget.querySelector("button")?.focus();

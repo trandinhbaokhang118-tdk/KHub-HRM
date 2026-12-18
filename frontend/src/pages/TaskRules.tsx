@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TaskOccurrence, TaskRule } from "../types";
 import { api } from "../api";
 import { Button, Empty, ErrorBox, Form, Loading, Modal } from "../components";
+import { BranchFilter } from "../BranchFilter";
 import { PageNavigation } from "../PageNavigation";
 import { clock, date } from "../time";
 import { useWorkspace } from "../workspace";
@@ -33,8 +34,8 @@ export function TaskRulesPage() {
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
   const [filtered, setFiltered] = useState("");
-  const [priority, setPriority] = useState("");
-  const [filteredPriority, setFilteredPriority] = useState("");
+  const [ruleState, setRuleState] = useState("");
+  const [filteredState, setFilteredState] = useState("");
   const query = useQuery({
     queryKey: ["task-rules", me.id, me.branch.id],
     queryFn: async ({ signal }) => {
@@ -71,7 +72,7 @@ export function TaskRulesPage() {
     });
   const matching = (query.data ?? []).filter(
     (item) =>
-      (!filteredPriority || filteredPriority === "medium") &&
+      (!filteredState || String(item.active) === filteredState) &&
       item.title.toLocaleLowerCase("vi").includes(filtered),
   );
   const pages = Math.max(1, Math.ceil(matching.length / pageSize));
@@ -88,20 +89,19 @@ export function TaskRulesPage() {
           onSubmit={(event) => {
             event.preventDefault();
             setFiltered(search.trim().toLocaleLowerCase("vi"));
-            setFilteredPriority(priority);
+            setFilteredState(ruleState);
             setPage(1);
           }}
         >
-          <select aria-label="Cơ sở" value={me.branch.id} disabled>
-            <option value={me.branch.id}>{me.branch.name}</option>
-          </select>
+          <BranchFilter label="Cơ sở" />
           <select
-            aria-label="Độ ưu tiên"
-            value={priority}
-            onChange={(event) => setPriority(event.target.value)}
+            aria-label="Trạng thái cấu hình"
+            value={ruleState}
+            onChange={(event) => setRuleState(event.target.value)}
           >
-            <option value="">Tất cả độ ưu tiên</option>
-            <option value="medium">Trung bình</option>
+            <option value="">Tất cả trạng thái</option>
+            <option value="true">Đang bật</option>
+            <option value="false">Tạm dừng</option>
           </select>
           <div className="task-rules-search">
             <Search size={17} aria-hidden="true" />
@@ -123,8 +123,8 @@ export function TaskRulesPage() {
             onClick={() => {
               setSearch("");
               setFiltered("");
-              setPriority("");
-              setFilteredPriority("");
+              setRuleState("");
+              setFilteredState("");
               setPage(1);
               void query.refetch();
             }}
@@ -167,7 +167,7 @@ export function TaskRulesPage() {
               {!visibleItems.length && (
                 <tr>
                   <td colSpan={7} className="sidebar-list-empty">
-                    {filtered
+                    {filtered || filteredState
                       ? "Không tìm thấy cấu hình phù hợp"
                       : "Chưa có dữ liệu"}
                   </td>

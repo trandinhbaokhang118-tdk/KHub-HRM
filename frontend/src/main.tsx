@@ -30,4 +30,5 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   </React.StrictMode>,
 );
 
+import "./workspace-theme.css";
 import "./mobile-dark-theme.css";

@@ -62,7 +62,7 @@ function LegacyEmployeesPage({
   const [copyError, setCopyError] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [revoked, setRevoked] = useState(false);
-  const [active, setActive] = useState("all");
+  const [active, setActive] = useState(invitationsOnly ? "true" : "all");
   const [account, setAccount] = useState("all");
   const [skill, setSkill] = useState("");
   const editingDialog = useRef(0);
@@ -94,10 +94,12 @@ function LegacyEmployeesPage({
           encodeURIComponent(q) +
           "&page=" +
           page +
+          (active === "all" ? "" : `&active=${active}`) +
           (invitationsOnly
-            ? "&active=true&has_account=false&purpose=employees.invite"
-            : (active === "all" ? "" : `&active=${active}`) +
-              (account === "all" ? "" : `&has_account=${account}`)) +
+            ? "&has_account=false&purpose=employees.invite"
+            : account === "all"
+              ? ""
+              : `&has_account=${account}`) +
           (skill ? `&skill_id=${encodeURIComponent(skill)}` : ""),
       ),
   });
@@ -134,35 +136,33 @@ function LegacyEmployeesPage({
       )}
       <div className="panel">
         <div className="table-toolbar employee-filters">
+          <Field label="Trạng thái nhân viên">
+            <select
+              value={active}
+              onChange={(e) => {
+                setActive(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">Tất cả trạng thái</option>
+              <option value="true">Đang làm việc</option>
+              <option value="false">Đã lưu trữ</option>
+            </select>
+          </Field>
           {!invitationsOnly && (
-            <>
-              <Field label="Trạng thái nhân viên">
-                <select
-                  value={active}
-                  onChange={(e) => {
-                    setActive(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="all">Tất cả trạng thái</option>
-                  <option value="true">Đang làm việc</option>
-                  <option value="false">Đã lưu trữ</option>
-                </select>
-              </Field>
-              <Field label="Tài khoản nhân viên">
-                <select
-                  value={account}
-                  onChange={(e) => {
-                    setAccount(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="all">Tất cả tài khoản</option>
-                  <option value="true">Đã có tài khoản</option>
-                  <option value="false">Chưa có tài khoản</option>
-                </select>
-              </Field>
-            </>
+            <Field label="Tài khoản nhân viên">
+              <select
+                value={account}
+                onChange={(e) => {
+                  setAccount(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">Tất cả tài khoản</option>
+                <option value="true">Đã có tài khoản</option>
+                <option value="false">Chưa có tài khoản</option>
+              </select>
+            </Field>
           )}
           <Field label="Kỹ năng nhân viên">
             <select

@@ -101,7 +101,7 @@ export function EmployeeDirectory({
     ],
     queryFn: () =>
       api<{ items: Employee[]; total: number }>(
-        `/employees?directory=${!invitationsOnly}&page=${page}&page_size=${size}&q=${encodeURIComponent(filters.q)}${filters.department ? `&department_id=${filters.department}` : ""}${invitationsOnly ? "&has_account=false&purpose=employees.invite&active=true" : filters.active ? `&active=${filters.active}` : ""}${filters.status ? `&employment_status=${filters.status}` : ""}${filters.position ? `&position_id=${encodeURIComponent(filters.position)}` : ""}${filters.level ? `&level_id=${encodeURIComponent(filters.level)}` : ""}${filters.workForm ? `&work_form=${filters.workForm}` : ""}${filters.birthDate ? `&birth_date=${filters.birthDate}` : ""}`,
+        `/employees?directory=${!invitationsOnly}&page=${page}&page_size=${size}&q=${encodeURIComponent(filters.q)}${filters.department ? `&department_id=${filters.department}` : ""}${invitationsOnly ? "&has_account=false&purpose=employees.invite" : ""}${filters.active ? `&active=${filters.active}` : ""}${filters.status ? `&employment_status=${filters.status}` : ""}${filters.position ? `&position_id=${encodeURIComponent(filters.position)}` : ""}${filters.level ? `&level_id=${encodeURIComponent(filters.level)}` : ""}${filters.workForm ? `&work_form=${filters.workForm}` : ""}${filters.birthDate ? `&birth_date=${filters.birthDate}` : ""}`,
       ),
   });
   async function refresh() {
@@ -239,7 +239,6 @@ export function EmployeeDirectory({
                 aria-label="Tình trạng làm việc"
                 value={active}
                 onChange={(e) => setActive(e.target.value)}
-                disabled={invitationsOnly}
               >
                 <option value="">Tất cả tình trạng làm việc</option>
                 <option value="true">Đang làm việc</option>
@@ -408,7 +407,10 @@ export function EmployeeDirectory({
                         <Avatar name={e.name} />
                         <div>
                           <strong>{e.name}</strong>
-                          <small>{e.email || "Chưa có email"}</small>
+                          <small>
+                            {!e.active && "Đã lưu trữ · "}
+                            {e.email || "Chưa có email"}
+                          </small>
                         </div>
                       </div>
                     </td>
