@@ -1368,19 +1368,18 @@ function ScheduleContent({
       )}
     </nav>
   );
+  const scheduleStatus = !current
+    ? "Chưa có bản lịch"
+    : isDraft
+      ? "Bản nháp"
+      : `Đã công bố · v${current.revision}`;
   const scheduleWeek = (
     <div className="schedule-title">
       <CalendarDays size={22} />
       <strong>
         {date(period.start_at)} — {date(days[6])}
       </strong>
-      <Badge tone={isDraft ? "amber" : "green"}>
-        {current
-          ? (isDraft ? "Bản nháp" : "Đã công bố") +
-            " · v" +
-            current.revision
-          : "Chưa có bản lịch"}
-      </Badge>
+      <Badge tone={isDraft ? "amber" : "green"}>{scheduleStatus}</Badge>
     </div>
   );
   return (
@@ -1423,12 +1422,7 @@ function ScheduleContent({
           open
           aria-label="Thao tác lập lịch"
         >
-          <summary>
-            Thao tác lịch ·{" "}
-            {current
-              ? `${isDraft ? "Bản nháp" : "Đã công bố"} v${current.revision}`
-              : "Chưa có bản lịch"}
-          </summary>
+          <summary>Thao tác lịch · {scheduleStatus}</summary>
           <PageHeading
             eyebrow="CÂN BẰNG TỪNG PHÂN CÔNG"
             title="Duyệt lịch làm việc"
