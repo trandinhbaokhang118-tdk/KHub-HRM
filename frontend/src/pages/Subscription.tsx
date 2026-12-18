@@ -298,7 +298,6 @@ export function SubscriptionPage() {
           <div className="subscription-context">
             <h1>Bảng giá KHub</h1>
             <label>
-              Chi nhánh{" "}
               <select
                 aria-label="Chi nhánh gia hạn"
                 value={branch.id}
