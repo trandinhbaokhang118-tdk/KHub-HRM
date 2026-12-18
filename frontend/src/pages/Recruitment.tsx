@@ -137,6 +137,7 @@ function RecruitmentListToolbar({
   onCreate?: () => void;
   children: React.ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
   return (
     <div className="recruitment-posts-toolbar">
       <form
@@ -160,23 +161,44 @@ function RecruitmentListToolbar({
           maxLength={120}
           onChange={(event) => onSearch(event.target.value)}
         />
-        <details className="recruitment-filter-more">
-          <summary aria-label="Tùy chọn bộ lọc" title="Tùy chọn bộ lọc">
+        <div
+          className="recruitment-filter-options"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              setOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (open && event.key === "Escape") {
+              event.stopPropagation();
+              setOpen(false);
+              event.currentTarget.querySelector("button")?.focus();
+            }
+          }}
+        >
+          <Button
+            className="recruitment-filter-more"
+            aria-label="Tùy chọn bộ lọc"
+            title="Tùy chọn bộ lọc"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
             <Ellipsis size={18} aria-hidden="true" />
-          </summary>
-          <div className="recruitment-list-filter-menu">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={(event) => {
-                onReset();
-                event.currentTarget.closest("details")?.removeAttribute("open");
-              }}
-            >
-              Đặt lại bộ lọc
-            </Button>
-          </div>
-        </details>
+          </Button>
+          {open && (
+            <div className="recruitment-list-filter-menu">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  onReset();
+                  setOpen(false);
+                }}
+              >
+                Đặt lại bộ lọc
+              </Button>
+            </div>
+          )}
+        </div>
         <Button type="submit" className="recruitment-filter-submit">
           Lọc
         </Button>

@@ -539,8 +539,11 @@
   background-color: white;
   font-size: 13px;
 }
-.recruitment-posts-toolbar .button,
-.recruitment-filter-more > summary {
+.recruitment-filter-options {
+  position: relative;
+  display: flex;
+}
+.recruitment-posts-toolbar .button {
   height: 38px;
   min-height: 38px;
   padding: 0 12px;
