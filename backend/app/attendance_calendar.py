@@ -18,6 +18,7 @@ from .attendance import (
 )
 from .employee_xlsx import workbook_bytes
 from .private_files import decode
+from .schemas import Schema
 
 router = APIRouter(prefix="/api/v1/attendance-calendar")
 
@@ -122,6 +123,23 @@ def scheduled_cells(db, branch_id, employee_ids, start, end, records):
     return grouped
 
 
+def own_additions(db, user, records):
+    # Older calendar submissions store their author only in the first decision.
+    ids = [r.id for r in records if "forgot_in" in r.details]
+    if user.role != "owner" or not ids:
+        return set()
+    return set(
+        db.scalars(
+            select(m.WorkDecision.correction_id).where(
+                m.WorkDecision.correction_id.in_(ids),
+                m.WorkDecision.actor_id == user.id,
+                m.WorkDecision.action == "requested",
+                m.WorkDecision.version == 1,
+            )
+        )
+    )
+
+
 def calendar_data(db, user, week, q="", department_id="", page=1, page_size=20):
     start, end = bounds(week)
     stmt = select(m.Employee).where(
@@ -151,6 +169,8 @@ def calendar_data(db, user, week, q="", department_id="", page=1, page_size=20):
             m.WorkCorrection.end_at > start,
         )
     ).all()
+    records = [r for r in records if not r.details.get("withdrawn")]
+    mine = own_additions(db, user, records)
     planned = scheduled_cells(db, user.branch_id, ids, start, end, records)
     approved = db.scalars(
         select(m.ApprovedWork).where(
@@ -182,6 +202,12 @@ def calendar_data(db, user, week, q="", department_id="", page=1, page_size=20):
                         "forgot_out": r.details.get("forgot_out", False),
                     },
                     "shift_id": r.details.get("shift_id"),
+                    "editable": user.role == "owner"
+                    and r.status == "pending"
+                    and r.id in mine,
+                    "managed": r.id in mine,
+                    "shift_label": r.details.get("shift_label"),
+                    "revisions": r.details.get("revisions", []),
                     "has_image": bool(r.details.get("image")),
                 }
                 for r in records
@@ -229,6 +255,7 @@ class Addition(Correction):
     employee_id: str
     week: date
     shift_id: str | None = None
+    overtime_requested: bool = False
     forgot_in: bool = False
     forgot_out: bool = False
     image_base64: str | None = Field(default=None, max_length=410000)
@@ -244,6 +271,7 @@ def add(data: Addition, user=Depends(actor), db=Depends(get_db)):
     start, end = bounds(data.week)
     if not start <= data.start_at < end:
         raise HTTPException(422, "Ngày bổ sung không thuộc tuần đang chọn.")
+    shift = None
     if data.shift_id:
         shift = db.get(m.Shift, data.shift_id)
         period = db.get(m.Period, shift.period_id) if shift else None
@@ -262,11 +290,103 @@ def add(data: Addition, user=Depends(actor), db=Depends(get_db)):
     result = create_for_employee(db, user, emp, payload)
     row = db.get(m.WorkCorrection, result["id"])
     row.details = {
+        "shift_label": shift.label if shift else "Ca phát sinh",
+        "overtime_requested": data.overtime_requested,
         "forgot_in": data.forgot_in,
         "forgot_out": data.forgot_out,
         "shift_id": data.shift_id,
         "image": photo,
     }
+    return result
+
+
+class Batch(Addition):
+    others: list[str] = Field(min_length=1, max_length=49)
+
+
+@router.post("/batch", status_code=201)
+def batch(data: Batch, user=Depends(owner), db=Depends(get_db)):
+    ids = [data.employee_id, *data.others]
+    if len(set(ids)) != len(ids):
+        raise HTTPException(422, "Nhân viên bị trùng.")
+    return [
+        add(data.model_copy(update={"employee_id": eid}), user, db)["id"] for eid in ids
+    ]
+
+
+class Revision(Addition):
+    version: int = Field(ge=1)
+
+
+class Withdrawal(Schema):
+    version: int = Field(ge=1)
+    reason: str = Field(min_length=1, max_length=1000)
+
+
+def withdraw(db, user, cid, data):
+    from .approval_workflows import gate_decision
+    from .payroll import ensure_open
+
+    svc.lock_branch(db, user)
+    row = svc.scoped(db, m.WorkCorrection, cid, user.branch_id)
+    if cid not in own_additions(db, user, [row]):
+        raise HTTPException(404, "Không tìm thấy công bổ sung của bạn.")
+    svc.expected(row.version, data.version)
+    if row.status != "pending":
+        raise HTTPException(409, "Công đã xử lý, không thể thay đổi.")
+    ensure_open(db, row.employee_id, row.start_at, row.end_at)
+    gate_decision(db, user, row, "attendance", "cancel", data.reason)
+    row.status = "cancelled"
+    row.version += 1
+    row.details = {**row.details, "withdrawn": True}
+    db.add(
+        m.WorkDecision(
+            correction_id=cid,
+            actor_id=user.id,
+            action="cancel",
+            reason=data.reason,
+            version=row.version,
+        )
+    )
+    svc.audit(db, user, "attendance.correction.cancel", cid)
+    db.flush()
+    return row
+
+
+@router.post("/{cid}/remove")
+def remove(cid: str, data: Withdrawal, user=Depends(owner), db=Depends(get_db)):
+    return {"id": withdraw(db, user, cid, data).id}
+
+
+@router.post("/{cid}/revise")
+def revise(cid: str, data: Revision, user=Depends(owner), db=Depends(get_db)):
+    old = withdraw(db, user, cid, data)
+    if (
+        data.employee_id != old.employee_id
+        or data.shift_id != old.details.get("shift_id")
+        or data.start_at.astimezone(HCM).date() != old.start_at.astimezone(HCM).date()
+        or data.break_start != old.break_start
+        or data.break_end != old.break_end
+    ):
+        raise HTTPException(422, "Không thể đổi nhân viên, ngày, ca hoặc giờ nghỉ.")
+    result = add(data, user, db)
+    new = db.get(m.WorkCorrection, result["id"])
+    new.details = {
+        **new.details,
+        "image": new.details["image"] or old.details.get("image"),
+        "revisions": [
+            *old.details.get("revisions", []),
+            {
+                "id": old.id,
+                "start_at": old.start_at.isoformat(),
+                "end_at": old.end_at.isoformat(),
+                "reason": old.reason,
+                "created_at": old.created_at.isoformat(),
+                "actor": user.name,
+            },
+        ],
+    }
+    svc.audit(db, user, "attendance.correction.revise", new.id)
     return result
 
 

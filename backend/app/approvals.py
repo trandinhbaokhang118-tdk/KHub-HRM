@@ -71,7 +71,26 @@ def approval_rows(db, user):
         )
 
     leave = interval_request(m.LeaveRequest, "leave", m.LeaveType.name)
-    work = interval_request(m.WorkCorrection, "attendance", literal("Bổ sung công"))
+    work = interval_request(
+        m.WorkCorrection,
+        "attendance",
+        literal("Bổ sung công")
+        + case(
+            (
+                m.WorkCorrection.details["overtime_requested"].as_boolean(),
+                " · Đề nghị tăng ca",
+            ),
+            else_="",
+        )
+        + case(
+            (m.WorkCorrection.details["forgot_in"].as_boolean(), " · Quên check-in"),
+            else_="",
+        )
+        + case(
+            (m.WorkCorrection.details["forgot_out"].as_boolean(), " · Quên check-out"),
+            else_="",
+        ),
+    )
     swap = (
         select(
             m.Swap.id.label("id"),

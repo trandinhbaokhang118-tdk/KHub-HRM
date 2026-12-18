@@ -9,6 +9,8 @@ import {
   FileSpreadsheet,
   Plus,
   UserPen,
+  ImagePlus,
+  TriangleAlert,
 } from "lucide-react";
 import { api, setActiveBranch } from "../api";
 import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
@@ -21,7 +23,25 @@ import { dayKey, clock } from "../time";
 import type { BranchOption } from "./Branches";
 import type { Shift } from "../types";
 import "./weekly-operations.css";
+type Change = {
+  actor: string;
+  created_at: string;
+  reason: string;
+  action?: string;
+  start_at?: string;
+  end_at?: string;
+};
 type RecordItem = {
+  seconds: number;
+  shift_id?: string;
+  shift_label?: string;
+  editable?: boolean;
+  managed?: boolean;
+  break_start?: string;
+  break_end?: string;
+  overtime_requested?: boolean;
+  history: Change[];
+  revisions?: Change[];
   id: string;
   start_at: string;
   end_at: string;
@@ -94,6 +114,7 @@ export function AttendanceCalendar() {
       person: EmployeeWeek;
       day: string;
     } | null>(null),
+    [mode, setMode] = useState<"view" | "edit" | "delete">("view"),
     [record, setRecord] = useState<RecordItem | null>(null),
     [photo, setPhoto] = useState<{ mime: string; base64: string } | null>(null);
   const query = useQuery({
@@ -326,6 +347,7 @@ export function AttendanceCalendar() {
                                 onClick={() => {
                                   setRecord(linked);
                                   setPhoto(null);
+                                  setMode("view");
                                 }}
                               >
                                 {label}
@@ -357,6 +379,7 @@ export function AttendanceCalendar() {
                                 onClick={() => {
                                   setRecord(r);
                                   setPhoto(null);
+                                  setMode("view");
                                 }}
                               >
                                 {clock(r.start_at)} - {clock(r.end_at)}
@@ -392,6 +415,7 @@ export function AttendanceCalendar() {
         <WorkAddition
           key={`${week}:${selected.person.id}:${selected.day}`}
           week={week}
+          people={query.data?.items ?? []}
           person={selected.person}
           day={selected.day}
           periodId={
@@ -419,51 +443,224 @@ export function AttendanceCalendar() {
       >
         <AttendancePage />
       </Modal>
-      <Modal
-        open={!!record}
-        onClose={() => setRecord(null)}
-        title="Chi tiết công thực tế"
-      >
-        <p>{record?.name}</p>
-        <p>{record && `${clock(record.start_at)} → ${clock(record.end_at)}`}</p>
-        <p>{record?.reason}</p>
-        <p>Trạng thái: {record?.status}</p>
-        {record?.has_image && (
-          <Button
-            onClick={async () => {
-              try {
-                const result = await api<{
-                  image: { mime: string; base64: string };
-                }>(`/attendance-calendar/${record.id}/image`);
-                setPhoto(result.image);
-              } catch (e) {
-                setError(e);
-              }
+      {record && mode === "edit" && (
+        <WorkAddition
+          key={record.id}
+          week={monday(dayKey(record.start_at))}
+          day={dayKey(record.start_at)}
+          editing={record}
+          person={{
+            id: record.employee_id,
+            name: record.name,
+            code: "",
+            days: [],
+            seconds: 0,
+          }}
+          people={[]}
+          onClose={() => setMode("view")}
+          onSaved={async () => {
+            setRecord(null);
+            await refresh();
+          }}
+        />
+      )}
+      {record && mode === "delete" && (
+        <Modal open title="Xóa công bổ sung" onClose={() => setMode("view")}>
+          <Form
+            label="Xóa công"
+            footer={
+              <Button variant="secondary" onClick={() => setMode("view")}>
+                Quay lại
+              </Button>
+            }
+            onSubmit={async (f) => {
+              await api(`/attendance-calendar/${record.id}/remove`, "POST", {
+                version: record.version,
+                reason: String(f.get("reason")).trim(),
+              });
+              setRecord(null);
+              await refresh();
             }}
           >
-            Xem ảnh chứng từ
-          </Button>
-        )}
-        {photo && (
-          <img
-            className="work-evidence"
-            src={`data:${photo.mime};base64,${photo.base64}`}
-            alt="Ảnh chứng từ bổ sung công"
-          />
-        )}
-        <Button
-          onClick={() => {
-            setRecord(null);
-            setLegacy(true);
-          }}
+            <p>
+              {record.name} · {dateLabel(record.start_at)} · {interval(record)}
+            </p>
+            <p>Công sẽ được gỡ khỏi bảng. Lịch sử vẫn được lưu.</p>
+            <Field label="Lý do xóa *">
+              <textarea name="reason" required maxLength={1000} />
+            </Field>
+          </Form>
+        </Modal>
+      )}
+      {record && mode === "view" && (
+        <Modal
+          open
+          wide
+          description={null}
+          onClose={() => setRecord(null)}
+          title="Thông tin công"
         >
-          Mở duyệt công
-        </Button>
-      </Modal>
+          <div className="work-info">
+            <div className="work-info-scroll">
+              <dl>
+                <dt>Chi nhánh</dt>
+                <dd>{me.branch.name}</dd>
+                <dt>Ngày tính công</dt>
+                <dd>{dateLabel(record.start_at)}</dd>
+                <dt>Nhân viên</dt>
+                <dd className="work-blue">{record.name}</dd>
+                <dt>Ca làm việc</dt>
+                <dd className="work-blue">
+                  {shiftName(record)} [{interval(record)}]
+                </dd>
+                <dt>Giờ check-in tính công</dt>
+                <dd>{clock(record.start_at)}</dd>
+                <dt>Giờ check-out tính công</dt>
+                <dd>
+                  {clock(record.end_at)}{" "}
+                  {dayKey(record.start_at) !== dayKey(record.end_at) &&
+                    "(hôm sau)"}
+                </dd>
+                <dt>
+                  {record.status === "approved"
+                    ? "Số giờ tính công"
+                    : "Số giờ đề nghị"}
+                </dt>
+                <dd>{hours(record.seconds)} giờ</dd>
+                {record.break_start && record.break_end && (
+                  <>
+                    <dt>Nghỉ không tính công</dt>
+                    <dd>
+                      {clock(record.break_start)} – {clock(record.break_end)}
+                    </dd>
+                  </>
+                )}
+                <dt>Trạng thái</dt>
+                <dd className={"work-state-" + record.status}>
+                  {states[record.status] ?? record.status}
+                </dd>
+                <dt>Nguồn công</dt>
+                <dd>
+                  {record.source === "device_session"
+                    ? "Chấm công thiết bị"
+                    : record.managed
+                      ? "Quản lý bổ sung chấm công"
+                      : "Bổ sung thủ công"}
+                </dd>
+                <dt>Ghi chú</dt>
+                <dd>{record.reason}</dd>
+                {record.overtime ||
+                record.overtime_requested ||
+                record.flags.forgot_in ||
+                record.flags.forgot_out ? (
+                  <>
+                    <dt>Thông tin bổ sung</dt>
+                    <dd>
+                      {[
+                        record.overtime
+                          ? "Tăng ca"
+                          : record.overtime_requested
+                            ? "Đề nghị tăng ca"
+                            : "",
+                        record.flags.forgot_in ? "Quên check-in" : "",
+                        record.flags.forgot_out ? "Quên check-out" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </dd>
+                  </>
+                ) : null}
+                <dt>Lịch sử thay đổi</dt>
+                <dd>
+                  <details>
+                    <summary>Xem chi tiết</summary>
+                    {[...(record.revisions ?? []), ...record.history].map(
+                      (h, i) => (
+                        <p key={i}>
+                          {new Date(h.created_at).toLocaleString("vi-VN", {
+                            timeZone: "Asia/Ho_Chi_Minh",
+                          })}{" "}
+                          · {h.actor} ·{" "}
+                          {h.start_at && h.end_at
+                            ? clock(h.start_at) + " – " + clock(h.end_at)
+                            : (states[h.action ?? ""] ?? "Cập nhật")}
+                          <br />
+                          {h.reason}
+                        </p>
+                      ),
+                    )}
+                  </details>
+                </dd>
+              </dl>
+              {record?.has_image && (
+                <Button
+                  onClick={async () => {
+                    try {
+                      const result = await api<{
+                        image: { mime: string; base64: string };
+                      }>(`/attendance-calendar/${record.id}/image`);
+                      setPhoto(result.image);
+                    } catch (e) {
+                      setError(e);
+                    }
+                  }}
+                >
+                  Xem ảnh chứng từ
+                </Button>
+              )}
+              {photo && (
+                <img
+                  className="work-evidence"
+                  src={`data:${photo.mime};base64,${photo.base64}`}
+                  alt="Ảnh chứng từ bổ sung công"
+                />
+              )}
+            </div>
+            <div className="work-info-actions">
+              {record.editable && (
+                <Button variant="danger" onClick={() => setMode("delete")}>
+                  Xóa công
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setRecord(null);
+                  setLegacy(true);
+                }}
+              >
+                Mở duyệt công
+              </Button>
+              {record.editable && (
+                <Button onClick={() => setMode("edit")}>Sửa công</Button>
+              )}
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
+const states: Record<string, string> = {
+  approved: "Đã duyệt",
+  pending: "Chờ duyệt",
+  rejected: "Bị từ chối",
+  cancelled: "Đã hủy",
+  requested: "Gửi yêu cầu",
+  approve: "Duyệt",
+  reject: "Từ chối",
+  cancel: "Hủy",
+};
+const dateLabel = (iso: string) => dayKey(iso).split("-").reverse().join("/");
+const interval = (r: RecordItem) => clock(r.start_at) + "–" + clock(r.end_at);
+const shiftName = (r: RecordItem) =>
+  r.shift_label ||
+  (r.source === "device_session" || r.shift_id
+    ? "Ca theo lịch"
+    : "Ca phát sinh");
 function WorkAddition({
+  people,
+  editing,
   week,
   person,
   day,
@@ -471,6 +668,8 @@ function WorkAddition({
   onClose,
   onSaved,
 }: {
+  people: EmployeeWeek[];
+  editing?: RecordItem;
   week: string;
   person: EmployeeWeek;
   day: string;
@@ -478,10 +677,14 @@ function WorkAddition({
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
-  const [start, setStart] = useState(""),
-    [end, setEnd] = useState(""),
-    [next, setNext] = useState(false),
-    [shift, setShift] = useState(""),
+  const [chosen, setChosen] = useState([person]);
+  const [start, setStart] = useState(editing ? clock(editing.start_at) : ""),
+    [end, setEnd] = useState(editing ? clock(editing.end_at) : ""),
+    [next, setNext] = useState(
+      !!editing && dayKey(editing.start_at) !== dayKey(editing.end_at),
+    ),
+    [shift, setShift] = useState(editing?.shift_id ?? ""),
+    [reading, setReading] = useState(false),
     [image, setImage] = useState<string | null>(null),
     [preview, setPreview] = useState(""),
     [error, setError] = useState<unknown>(null),
@@ -503,12 +706,14 @@ function WorkAddition({
             else onClose();
           }
         }}
-        title={`Bổ sung công ngày ${day.split("-").reverse().join("/")}`}
+        description={null}
+        title={`${editing ? "Sửa" : "Bổ sung"} công ngày ${day.split("-").reverse().join("/")}`}
         wide
       >
         <div className="work-addition" onChangeCapture={() => setDirty(true)}>
           <Form
-            label="Thêm công"
+            label={editing ? "Lưu lại" : "Thêm công"}
+            disabled={!chosen.length || !!error || reading}
             footer={
               <Button
                 variant="secondary"
@@ -521,17 +726,36 @@ function WorkAddition({
             onSubmit={async (f) => {
               setBusy(true);
               try {
-                await api("/attendance-calendar", "POST", {
-                  employee_id: person.id,
-                  week,
-                  shift_id: shift || null,
-                  start_at: `${day}T${start}:00+07:00`,
-                  end_at: `${next ? addDay(day, 1) : day}T${end}:00+07:00`,
-                  reason: String(f.get("reason") ?? "").trim(),
-                  forgot_in: f.get("forgot_in") === "on",
-                  forgot_out: f.get("forgot_out") === "on",
-                  image_base64: image,
-                });
+                await api(
+                  editing
+                    ? `/attendance-calendar/${editing.id}/revise`
+                    : chosen.length > 1
+                      ? "/attendance-calendar/batch"
+                      : "/attendance-calendar",
+                  "POST",
+                  {
+                    employee_id: chosen[0].id,
+                    ...(chosen.length > 1
+                      ? { others: chosen.slice(1).map((p) => p.id) }
+                      : {}),
+                    ...(editing
+                      ? {
+                          version: editing.version,
+                          break_start: editing.break_start,
+                          break_end: editing.break_end,
+                        }
+                      : {}),
+                    overtime_requested: f.has("overtime"),
+                    week,
+                    shift_id: shift || null,
+                    start_at: `${day}T${start}:00+07:00`,
+                    end_at: `${next ? addDay(day, 1) : day}T${end}:00+07:00`,
+                    reason: String(f.get("reason") ?? "").trim(),
+                    forgot_in: f.get("forgot_in") === "on",
+                    forgot_out: f.get("forgot_out") === "on",
+                    image_base64: image,
+                  },
+                );
                 setDirty(false);
                 await onSaved();
               } finally {
@@ -540,8 +764,9 @@ function WorkAddition({
             }}
           >
             {!!error && <ErrorBox error={error} />}
-            <Field label="Ca áp dụng">
+            <Field label="Ca áp dụng *">
               <select
+                disabled={!!editing}
                 value={shift}
                 onChange={(e) => {
                   setShift(e.target.value);
@@ -555,7 +780,13 @@ function WorkAddition({
                   }
                 }}
               >
-                <option value="">Không gắn ca / chọn ca áp dụng</option>
+                {editing ? (
+                  <option value={shift}>
+                    {shiftName(editing)} [{interval(editing)}]
+                  </option>
+                ) : (
+                  <option value="">Ca phát sinh</option>
+                )}
                 {shifts.data
                   ?.filter((x) => dayKey(x.start_at) === day)
                   .map((x) => (
@@ -565,6 +796,17 @@ function WorkAddition({
                   ))}
               </select>
             </Field>
+            {editing && (
+              <label className="work-toggle">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  name="overtime"
+                  defaultChecked={editing.overtime_requested}
+                />{" "}
+                Tăng ca
+              </label>
+            )}
             <div className="work-time-grid">
               <Field label="Giờ bắt đầu *">
                 <CalendarField
@@ -583,7 +825,7 @@ function WorkAddition({
                 />
               </Field>
             </div>
-            <label className="checkbox">
+            <label className="work-toggle">
               <input
                 type="checkbox"
                 checked={next}
@@ -591,38 +833,116 @@ function WorkAddition({
               />{" "}
               Kết thúc vào ngày hôm sau
             </label>
-            <Field label="Nhân viên cần bổ sung *">
-              <input value={`${person.name} · ${person.code}`} readOnly />
-            </Field>
-            <Field label="Ghi chú / căn cứ kiểm tra *">
+            {editing && (
+              <div className="work-note">
+                <TriangleAlert size={18} />
+                Giờ chỉnh sửa sẽ được gửi duyệt lại. Tăng ca cần được xác nhận
+                khi duyệt.
+              </div>
+            )}
+            <div className="field">
+              <strong>Nhân viên cần bổ sung *</strong>
+              <div className="work-people">
+                {chosen.map((p) => (
+                  <span key={p.id}>
+                    {p.name}
+                    {!editing && (
+                      <button
+                        type="button"
+                        aria-label={"Bỏ " + p.name}
+                        onClick={() => {
+                          setDirty(true);
+                          setChosen(chosen.filter((x) => x.id !== p.id));
+                        }}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </span>
+                ))}
+                {!editing && (
+                  <select
+                    aria-label="Chọn thêm nhân viên"
+                    value=""
+                    disabled={chosen.length >= 50}
+                    onChange={(e) => {
+                      const p = people.find((x) => x.id === e.target.value);
+                      if (p) setChosen([...chosen, p]);
+                    }}
+                  >
+                    <option value="">
+                      {chosen.length ? "Chọn thêm" : "Chọn nhân viên"}
+                    </option>
+                    {people
+                      .filter((p) => !chosen.some((x) => x.id === p.id))
+                      .map((p) => (
+                        <option value={p.id} key={p.id}>
+                          {p.name} · {p.code}
+                        </option>
+                      ))}
+                  </select>
+                )}
+              </div>
+            </div>
+            <Field
+              label={
+                editing ? "Lý do chỉnh sửa *" : "Ghi chú / căn cứ kiểm tra *"
+              }
+            >
               <textarea
                 name="reason"
                 required
                 maxLength={1000}
-                rows={4}
-                placeholder="Nhập lý do hoặc căn cứ kiểm tra"
+                rows={3}
+                placeholder={editing ? "Nhập lý do chỉnh sửa" : "Nhập ghi chú"}
               />
             </Field>
-            <Field label="Ảnh chứng từ">
-              <input
-                type="file"
-                accept="image/jpeg,image/png"
-                onChange={async (e) => {
-                  setError(null);
-                  const file = e.target.files?.[0];
-                  setImage(null);
-                  setPreview("");
-                  if (!file) return;
-                  if (file.size > 300000) {
-                    setError(new Error("Chọn ảnh PNG/JPEG tối đa 300 KB."));
-                    return;
-                  }
-                  const content = await readBase64(file);
-                  setImage(content);
-                  setPreview(`data:${file.type};base64,${content}`);
-                }}
-              />
-            </Field>
+            <div className="field">
+              <strong>Ảnh</strong>
+              <label className="work-upload">
+                <ImagePlus size={28} />
+                <span>{editing?.has_image ? "Thay ảnh" : "Thêm ảnh"}</span>
+                <input
+                  type="file"
+                  disabled={reading || busy}
+                  accept="image/jpeg,image/png"
+                  onChange={async (e) => {
+                    setError(null);
+                    const file = e.target.files?.[0];
+                    setImage(null);
+                    setPreview("");
+                    if (!file) return;
+                    if (file.size > 300000) {
+                      setError(new Error("Chọn ảnh PNG/JPEG tối đa 300 KB."));
+                      return;
+                    }
+                    setReading(true);
+                    try {
+                      const content = await readBase64(file);
+                      setImage(content);
+                      setPreview(`data:${file.type};base64,${content}`);
+                    } catch (err) {
+                      setError(err);
+                    } finally {
+                      setReading(false);
+                    }
+                  }}
+                />
+              </label>
+              {(!!error || preview) && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setImage(null);
+                    setPreview("");
+                    setError(null);
+                  }}
+                >
+                  Bỏ ảnh vừa chọn
+                </Button>
+              )}
+              <small>PNG hoặc JPEG · tối đa 300 KB</small>
+            </div>
             {preview && (
               <img
                 className="work-evidence"
@@ -630,13 +950,23 @@ function WorkAddition({
                 alt="Ảnh bổ sung công"
               />
             )}
-            <label className="checkbox">
-              <input type="checkbox" name="forgot_in" /> Đánh dấu quên check-in
-              cần xem xét
+            <label className="work-toggle">
+              <input
+                type="checkbox"
+                role="switch"
+                defaultChecked={editing?.flags.forgot_in}
+                name="forgot_in"
+              />{" "}
+              Đánh dấu quên check-in cần xem xét
             </label>
-            <label className="checkbox">
-              <input type="checkbox" name="forgot_out" /> Đánh dấu quên
-              check-out cần xem xét
+            <label className="work-toggle">
+              <input
+                type="checkbox"
+                role="switch"
+                defaultChecked={editing?.flags.forgot_out}
+                name="forgot_out"
+              />{" "}
+              Đánh dấu quên check-out cần xem xét
             </label>
             <p className="muted">
               Yêu cầu mới chờ người có quyền duyệt; chưa cộng vào giờ công đã

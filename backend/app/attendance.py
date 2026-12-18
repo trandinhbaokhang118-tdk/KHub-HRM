@@ -115,6 +115,7 @@ def correction_dict(db, item):
         reason=item.reason,
         status=item.status,
         version=item.version,
+        overtime_requested=item.details.get("overtime_requested", False),
         overtime=approved.overtime if approved else None,
         source="device_session" if device_session else "manual_exception",
         created_at=item.created_at,

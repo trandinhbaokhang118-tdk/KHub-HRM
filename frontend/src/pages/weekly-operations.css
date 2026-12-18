@@ -585,3 +585,235 @@
 .weekly-legend {
   flex-shrink: 0;
 }
+
+.modal.wide:has(.work-info, .work-addition) {
+  width: min(1000px, calc(100vw - 24px));
+  max-width: 1000px;
+  padding: 0;
+  overflow: hidden;
+  color: #344357;
+  background: white;
+  border-radius: 12px;
+}
+.modal:has(.work-info, .work-addition) > .modal-heading {
+  padding: 16px 20px;
+  margin: 0;
+  border-bottom: 1px solid #e5ebf2;
+}
+.modal:has(.work-info, .work-addition) > .modal-heading h2 {
+  font-size: clamp(18px, 2vw, 22px);
+  color: #1f2d40;
+}
+.work-info,
+.work-addition form.form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(90dvh - 100px);
+  gap: 0;
+}
+.work-info-scroll,
+.work-addition .form-fields {
+  overflow: auto;
+  min-height: 0;
+  padding: 20px;
+  overscroll-behavior: contain;
+}
+.work-info dl {
+  display: grid;
+  grid-template-columns: minmax(150px, 27%) 1fr;
+  margin: 0;
+}
+.work-info :is(dt, dd) {
+  margin: 0;
+  padding: 14px 12px;
+  line-height: 1.5;
+  border-bottom: 1px solid #e9eef5;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.work-info dt {
+  font-weight: 600;
+}
+.work-info :is(summary, .work-blue) {
+  color: #0868ab;
+}
+.work-info summary {
+  cursor: pointer;
+}
+.work-info details p {
+  margin: 10px 0;
+  color: #48566a;
+}
+.work-state-approved {
+  color: #128156;
+}
+.work-state-pending {
+  color: #9a5707;
+}
+.work-info-actions,
+.work-addition .form-footer {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  border-top: 1px solid #e5ebf2;
+  padding: 16px 20px;
+  background: white;
+}
+.work-info-actions .danger {
+  margin-right: auto;
+  background: #dc383e;
+  border-color: #dc383e;
+  color: white;
+}
+.work-info-actions .button:not(.secondary, .danger) {
+  background: #0868ab;
+  color: white;
+  border-color: #0868ab;
+}
+.work-info-actions .button:hover {
+  filter: brightness(0.92);
+}
+.work-addition .form-fields {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.work-addition .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-weight: 600;
+  color: #26374b;
+  line-height: 1.5;
+}
+.work-addition :is(select, textarea, input) {
+  font-weight: 400;
+}
+.work-addition :is(.work-toggle, .work-note) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.work-addition .work-toggle input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  min-height: 20px;
+  border-radius: 14px;
+  background: #d9e0eb;
+  border: none;
+  margin: 0;
+  cursor: pointer;
+}
+.work-addition .work-toggle input:before {
+  display: block;
+  content: "";
+  width: 14px;
+  height: 14px;
+  margin: 3px;
+  background: white;
+  border-radius: 50%;
+}
+.work-addition .work-toggle input:checked {
+  background: #0868ab;
+}
+.work-addition .work-toggle input:checked:before {
+  transform: translateX(14px);
+}
+.work-addition .work-note {
+  color: #994719;
+  background: #fff3e8;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: default;
+}
+.work-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+  min-height: 46px;
+  border: 1px solid #cbd5e2;
+  border-radius: 7px;
+}
+.work-people span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #e6f3ff;
+  color: #0868ab;
+  border-radius: 6px;
+  padding: 4px 9px;
+  overflow-wrap: anywhere;
+}
+.work-people button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: inherit;
+  padding: 0 4px;
+}
+.work-addition .work-people select {
+  margin-left: auto;
+  width: 145px;
+  min-height: 30px;
+  border: 0;
+  padding: 3px 22px 3px 4px;
+}
+.work-addition .work-upload {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  border: 1px dashed #aabbd1;
+  border-radius: 8px;
+  background: #f8f9fb;
+  width: 96px;
+  height: 96px;
+  color: #526e92;
+  cursor: pointer;
+  font-size: 13px;
+}
+.work-upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.work-upload:focus-within {
+  outline: 2px solid #0868ab;
+}
+@media (max-width: 600px) {
+  .work-info-scroll,
+  .work-addition .form-fields {
+    padding: 12px;
+  }
+  .work-info dl {
+    grid-template-columns: 40% 60%;
+    font-size: 13px;
+  }
+  .work-info :is(dt, dd) {
+    padding: 10px 5px;
+  }
+  .work-info-actions,
+  .work-addition .form-footer {
+    gap: 6px;
+    padding: 10px;
+  }
+  .work-info-actions .button {
+    font-size: 12px;
+    padding: 8px;
+    min-height: 40px;
+  }
+  .work-time-grid {
+    gap: 10px;
+  }
+}

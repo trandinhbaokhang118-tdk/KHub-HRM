@@ -313,3 +313,55 @@ def test_weekly_registration_policy_window_receipt_and_worker(fixture):
     run_registration_reviews()
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(m.RegistrationReview)) == 1
+
+
+def test_calendar_revision_and_batch(fixture):
+    owner, other = [fixture["clients"][x] for x in ("manager", "alice")]
+    first, second = fixture["employees"][:2]
+    data = dict(**payload(), employee_id=first, week="2025-01-27")
+    base = "/attendance-calendar"
+    cid = post(owner, base, data).json()["id"]
+    rev = f"{base}/{cid}/revise"
+    edit = dict(
+        data,
+        version=1,
+        overtime_requested=True,
+        reason="Điều chỉnh giờ kết thúc",
+        end_at="2025-02-01T03:00:00+07:00",
+    )
+    assert post(other, rev, edit).status_code in (403, 404)
+    assert post(owner, rev, dict(edit, employee_id=second)).status_code == 422
+    assert (
+        post(
+            owner, base + "/batch", dict(data, employee_id=second, others=[first])
+        ).status_code
+        == 409
+    )
+    result = post(owner, rev, edit)
+    assert result.status_code == 200, result.text
+    assert post(owner, rev, edit).status_code == 409
+    current = result.json()["id"]
+
+    def rows():
+        people = owner.get("/api/v1/attendance-calendar?week=2025-01-27").json()[
+            "items"
+        ]
+        return next(p for p in people if p["id"] == first)["days"][4]["records"]
+
+    assert len(rows()) == 1 and rows()[0]["revisions"][0]["id"] == cid
+    assert rows()[0]["overtime_requested"]
+    delete = f"{base}/{current}/remove"
+    decision = dict(version=1, reason="Hủy công nhập nhầm")
+    assert post(other, delete, decision).status_code in (403, 404)
+    assert post(owner, delete, decision).status_code == 200
+    assert not rows()
+    ids = post(owner, base + "/batch", dict(data, others=[second])).json()
+    assert len(ids) == 2
+    assert (
+        post(owner, f"/attendance/corrections/{ids[0]}/approve", decision).status_code
+        == 200
+    )
+    assert (
+        post(owner, f"{base}/{ids[0]}/remove", dict(decision, version=2)).status_code
+        == 409
+    )
