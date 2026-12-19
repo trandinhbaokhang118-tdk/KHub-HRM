@@ -21,6 +21,23 @@
   border-radius: 6px;
   font-size: 16px;
   color: #34485b;
+  text-overflow: ellipsis;
+}
+@media (min-width: 1200px) {
+  .registration-review .weekly-toolbar,
+  .registration-review .weekly-filter {
+    flex-wrap: nowrap;
+  }
+  .registration-review .weekly-toolbar {
+    align-items: center;
+  }
+  .registration-review .weekly-filter {
+    min-width: 0;
+  }
+  .registration-review .weekly-review-actions,
+  .registration-review .weekly-filter > :not(select) {
+    flex-shrink: 0;
+  }
 }
 .registration-review .button {
   background: #0867a9;
