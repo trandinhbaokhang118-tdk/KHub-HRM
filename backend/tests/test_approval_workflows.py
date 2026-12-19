@@ -114,6 +114,7 @@ def test_attendance_no_payable_work_before_final_and_race(fixture):
     assert sorted(result.status_code for result in responses) == [200, 409]
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(m.ApprovedWork)) == 0
+        assert db.scalar(select(func.count()).select_from(m.Payroll)) == 0
         employee = db.get(m.Employee, f["employees"][0])
         employee.active = False
         db.commit()

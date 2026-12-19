@@ -1,7 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from conftest import post
 from backend.app import models as m
@@ -45,7 +45,7 @@ def add_rate(fixture, day="2025-01-01", rate=30000):
     assert response.status_code == 201, response.text
 
 
-def generate(fixture, month="2025-01", version=0):
+def generate(fixture, month="2025-01", version=1):
     response = post(
         fixture["clients"]["manager"],
         "/payroll/generate",
@@ -75,10 +75,16 @@ def test_effective_rate_day_month_snapshot_and_privacy(fixture):
     assert alice.get("/api/v1/payroll?month=2025-01").json()["total"] == 0
     assert alice.get(f"/api/v1/payroll/{jan['id']}/payments").status_code == 404
     assert (
-        post(alice, f"/payroll/{jan['id']}/approve", dict(version=1)).status_code == 403
+        post(
+            alice, f"/payroll/{jan['id']}/approve", dict(version=jan["version"])
+        ).status_code
+        == 403
     )
     assert (
-        post(owner, f"/payroll/{jan['id']}/approve", dict(version=1)).status_code == 200
+        post(
+            owner, f"/payroll/{jan['id']}/approve", dict(version=jan["version"])
+        ).status_code
+        == 200
     )
     assert (
         alice.get("/api/v1/payroll?month=2025-01").json()["items"][0]["total_vnd"]
@@ -137,7 +143,9 @@ def test_stale_snapshot_pending_and_rounding(fixture):
         ),
     ).json()
     assert (
-        post(owner, f"/payroll/{draft['id']}/approve", dict(version=1)).status_code
+        post(
+            owner, f"/payroll/{draft['id']}/approve", dict(version=draft["version"])
+        ).status_code
         == 409
     )
     assert (
@@ -149,17 +157,23 @@ def test_stale_snapshot_pending_and_rounding(fixture):
         == 200
     )
     assert (
-        post(owner, f"/payroll/{draft['id']}/approve", dict(version=1)).status_code
+        post(
+            owner, f"/payroll/{draft['id']}/approve", dict(version=draft["version"])
+        ).status_code
         == 409
     )
     updated = owner.get("/api/v1/payroll?month=2025-01").json()["items"][0]
-    assert updated["version"] == 2 and updated["total_vnd"] == 1801
+    assert updated["version"] == draft["version"] + 1 and updated["total_vnd"] == 1801
     assert (
-        post(owner, f"/payroll/{draft['id']}/approve", dict(version=1)).status_code
+        post(
+            owner, f"/payroll/{draft['id']}/approve", dict(version=draft["version"])
+        ).status_code
         == 409
     )
     assert (
-        post(owner, f"/payroll/{draft['id']}/approve", dict(version=2)).status_code
+        post(
+            owner, f"/payroll/{draft['id']}/approve", dict(version=updated["version"])
+        ).status_code
         == 200
     )
 
@@ -179,7 +193,9 @@ def test_payments_retry_concurrency_and_immutable(fixture):
     path = f"/payroll/{item['id']}/payments"
     assert post(owner, path, data, key="payment-draft-test").status_code == 409
     assert (
-        post(owner, f"/payroll/{item['id']}/approve", dict(version=1)).status_code
+        post(
+            owner, f"/payroll/{item['id']}/approve", dict(version=item["version"])
+        ).status_code
         == 200
     )
     headers = {
@@ -265,8 +281,10 @@ def test_calendar_revise_withdraw_and_sync_only_final_approval(fixture):
     eid = fixture["employees"][0]
     add_rate(fixture)
     approved_work(fixture)
-    january = generate(fixture)
-    february = generate(fixture, "2025-02")
+    january = owner.get("/api/v1/payroll?month=2025-01").json()["items"][0]
+    february = owner.get("/api/v1/payroll?month=2025-02").json()["items"][0]
+    assert january["snapshot"]["seconds"] == 3600
+    assert february["snapshot"]["seconds"] == 7200
     path = "/attendance-calendar"
     data = dict(
         employee_id=eid,
@@ -328,8 +346,6 @@ def test_calendar_converted_overnight_updates_both_drafts(fixture):
     add_rate(fixture)
     approved_work(fixture, "2025-01-30T08:00:00+07:00", "2025-01-30T09:00:00+07:00")
     approved_work(fixture, "2025-02-02T08:00:00+07:00", "2025-02-02T09:00:00+07:00")
-    generate(fixture)
-    generate(fixture, "2025-02")
     assert (
         put(owner, "attendance", {"allow_schedule_conversion": True}).status_code == 200
     )
@@ -372,6 +388,7 @@ def test_missing_rate_does_not_lose_approved_hours(fixture):
     approved_work(fixture, "2025-01-05T08:00:00+07:00", "2025-01-05T09:00:00+07:00")
     owner = fixture["clients"]["manager"]
     row = owner.get("/api/v1/payroll?month=2025-01").json()["items"][0]
+    assert row["snapshot"]["seconds"] == 7200
     assert "2025-01-05" in row["snapshot"]["work_sync_error"]
     assert (
         post(
@@ -379,3 +396,85 @@ def test_missing_rate_does_not_lose_approved_hours(fixture):
         ).status_code
         == 409
     )
+
+
+def test_parallel_final_votes_create_one_draft_per_employee_and_period(fixture):
+    owner = fixture["clients"]["manager"]
+    eid = fixture["employees"][0]
+    add_rate(fixture)
+    ids = []
+    for start, end in [(8, 10), (11, 14)]:
+        entry = post(
+            owner,
+            "/attendance-calendar",
+            {
+                "employee_id": eid,
+                "week": "2025-01-27",
+                "start_at": f"2025-01-30T{start:02}:00:00+07:00",
+                "end_at": f"2025-01-30T{end:02}:00:00+07:00",
+                "reason": "Đối chiếu công thực tế",
+            },
+        )
+        assert entry.status_code == 201
+        ids.append(entry.json()["id"])
+
+    def slips():
+        return owner.get("/api/v1/payroll?month=2025-01").json()["items"]
+
+    assert not slips()
+
+    def vote(cid):
+        return post(
+            owner,
+            f"/attendance/corrections/{cid}/approve",
+            dict(version=1, reason="Đã kiểm tra giờ làm"),
+        ).status_code
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        assert sorted(pool.map(vote, [*ids, ids[0]])) == [200, 200, 409]
+    (row,) = slips()
+    assert row["status"] == "draft" and row["version"] == 2
+    assert row["snapshot"]["seconds"] == 18000 and row["total_vnd"] == 150000
+    assert len(set(row["snapshot"]["days"][0]["sources"])) == 2
+    assert (
+        post(
+            owner,
+            "/payroll/generate",
+            dict(employee_id=eid, month="2025-01", version=0),
+        ).status_code
+        == 409
+    )
+    assert slips() == [row]
+
+
+def test_first_approval_without_rate_retains_hours(fixture):
+    owner = fixture["clients"]["manager"]
+    approved_work(fixture, "2025-01-31T22:00:00+07:00", "2025-02-01T00:00:00+07:00")
+    (draft,) = owner.get("/api/v1/payroll?month=2025-01").json()["items"]
+    assert draft["snapshot"]["seconds"] == 7200 and draft["snapshot"]["work_sync_error"]
+    assert not owner.get("/api/v1/payroll?month=2025-02").json()["items"]
+    assert (
+        post(
+            owner, f"/payroll/{draft['id']}/approve", dict(version=draft["version"])
+        ).status_code
+        == 409
+    )
+    add_rate(fixture)
+    priced = generate(fixture, version=draft["version"])
+    assert priced["id"] == draft["id"] and priced["total_vnd"] == 60000
+    assert "work_sync_error" not in priced["snapshot"]
+
+
+def test_approval_crossing_configured_payday_creates_exactly_two_drafts(fixture):
+    from test_owner_settings import put
+
+    owner = fixture["clients"]["manager"]
+    assert put(owner, "salary", {"start_day": 26}).status_code == 200
+    add_rate(fixture)
+    approved_work(fixture, "2025-02-25T23:00:00+07:00", "2025-02-26T02:00:00+07:00")
+    for month, seconds in (("2025-01", 3600), ("2025-02", 7200)):
+        (row,) = owner.get("/api/v1/payroll?month=" + month).json()["items"]
+        assert row["snapshot"]["seconds"] == seconds
+        assert row["status"] == "draft" and row["version"] == 1
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(m.Payroll)) == 2

@@ -88,19 +88,28 @@ def test_credit_pending_stale_close_idempotency_and_immutability(fixture):
     assert duplicate.status_code == 409, duplicate.text
     assert "Mã chứng từ đã được dùng" in duplicate.json()["message"]
     assert (
-        post(owner, f"/payroll/{base['id']}/approve", {"version": 1}).status_code == 409
+        post(
+            owner, f"/payroll/{base['id']}/approve", {"version": base["version"]}
+        ).status_code
+        == 409
     )
     approved = decide(fixture, credit)
     assert approved.status_code == 200, approved.text
     assert (
-        post(owner, f"/payroll/{base['id']}/approve", {"version": 1}).status_code == 409
+        post(
+            owner, f"/payroll/{base['id']}/approve", {"version": base["version"]}
+        ).status_code
+        == 409
     )
-    refreshed = generate(fixture, version=1)
+    refreshed = generate(fixture, version=base["version"])
     assert refreshed["total_vnd"] == 40000
     assert refreshed["snapshot"]["base_vnd"] == 30000
     assert refreshed["snapshot"]["credits_vnd"] == 10000
     assert (
-        post(owner, f"/payroll/{base['id']}/approve", {"version": 2}).status_code == 200
+        post(
+            owner, f"/payroll/{base['id']}/approve", {"version": refreshed["version"]}
+        ).status_code
+        == 200
     )
     replay = voucher(fixture)
     assert replay["id"] == credit["id"] and replay["status"] == "approved"
@@ -192,7 +201,9 @@ def test_confirmed_insurance_kpi_bonus_and_limited_material_recovery(fixture):
     assert payroll["snapshot"]["deductions_vnd"] == 8700
     assert payroll["snapshot"]["employer_insurance_vnd"] == 2000
     assert (
-        post(owner, f"/payroll/{payroll['id']}/approve", {"version": 1}).status_code
+        post(
+            owner, f"/payroll/{payroll['id']}/approve", {"version": payroll["version"]}
+        ).status_code
         == 200
     )
     assert (
@@ -252,7 +263,7 @@ def test_financial_privacy_numeric_validation_and_bonus_without_hours(fixture):
             200,
             409,
         ]
-    assert generate(fixture)["total_vnd"] == 10000
+    assert generate(fixture, version=0)["total_vnd"] == 10000
     assert alice.get("/api/v1/payroll/vouchers?month=2025-01").json()["total"] == 1
     assert bob.get("/api/v1/payroll/vouchers?month=2025-01").json()["total"] == 0
     assert alice.get("/api/v1/payroll/company?month=2025-01").status_code == 403
@@ -305,7 +316,9 @@ def test_company_aggregate_only_owned_active_branches_in_current_business(fixtur
     setup(fixture)
     first = generate(fixture)
     assert (
-        post(owner, f"/payroll/{first['id']}/approve", {"version": 1}).status_code
+        post(
+            owner, f"/payroll/{first['id']}/approve", {"version": first["version"]}
+        ).status_code
         == 200
     )
     second = post(owner, "/branches", {"name": "Second branch", "address": "Test"})

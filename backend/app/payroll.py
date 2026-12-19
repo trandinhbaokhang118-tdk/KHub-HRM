@@ -154,13 +154,7 @@ def rate_create(data: Rate, user=Depends(owner), db=Depends(get_db)):
     return dict(id=item.id)
 
 
-def calculate_base(db, employee_id, month, allow_empty=False, until=None):
-    from .payroll_policy import effective_policy
-
-    employee = db.get(m.Employee, employee_id)
-    first, following = salary.period(db, employee.branch_id, month)
-    if until:
-        following = min(until, following)
+def approved_days(db, employee_id, first, following):
     work = db.scalars(
         select(m.ApprovedWork)
         .where(
@@ -169,13 +163,6 @@ def calculate_base(db, employee_id, month, allow_empty=False, until=None):
             m.ApprovedWork.end_at > first,
         )
         .order_by(m.ApprovedWork.id)
-    ).all()
-    if not work and not allow_empty:
-        raise HTTPException(409, "Chưa có công được duyệt trong tháng.")
-    rates = db.scalars(
-        select(m.WageRate)
-        .where(m.WageRate.employee_id == employee_id)
-        .order_by(m.WageRate.effective_day)
     ).all()
     days = {}
     for row in work:
@@ -190,6 +177,24 @@ def calculate_base(db, employee_id, month, allow_empty=False, until=None):
                     group["overtime_segments"].append(
                         {"work_id": row.id, "seconds": seconds, **row.overtime}
                     )
+    return days
+
+
+def calculate_base(db, employee_id, month, allow_empty=False, until=None):
+    from .payroll_policy import effective_policy
+
+    employee = db.get(m.Employee, employee_id)
+    first, following = salary.period(db, employee.branch_id, month)
+    if until:
+        following = min(until, following)
+    days = approved_days(db, employee_id, first, following)
+    if not days and not allow_empty:
+        raise HTTPException(409, "Chưa có công được duyệt trong tháng.")
+    rates = db.scalars(
+        select(m.WageRate)
+        .where(m.WageRate.employee_id == employee_id)
+        .order_by(m.WageRate.effective_day)
+    ).all()
     result = []
     for day, group in sorted(days.items()):
         if group["seconds"] == 0:
@@ -342,44 +347,68 @@ def refresh_work_drafts(db, user, employee, start, end):
 
     if not access_info(db, user)["enabled"]:
         return
-    # The configured payday boundary can put work in the previous month.
-    first_month = (
-        start.astimezone(HCM).date().replace(day=1) - timedelta(days=1)
-    ).strftime("%Y-%m")
-    last_month = end.astimezone(HCM).strftime("%Y-%m")
-    drafts = db.scalars(
-        select(m.Payroll)
-        .where(
-            m.Payroll.branch_id == employee.branch_id,
-            m.Payroll.employee_id == employee.id,
-            m.Payroll.status == "draft",
-            m.Payroll.month.between(first_month, last_month),
-        )
-        .with_for_update()
-    ).all()
-    for draft in drafts:
-        first, following = salary.period(db, employee.branch_id, draft.month)
+    # A late start day can place work in the previous calendar month's cycle.
+    cursor = start.astimezone(HCM).date().replace(day=1)
+    cursor = (cursor - timedelta(days=1)).replace(day=1)
+    last = (end - timedelta(microseconds=1)).astimezone(HCM).date()
+    while cursor <= last:
+        month = cursor.strftime("%Y-%m")
+        cursor = (cursor + timedelta(days=32)).replace(day=1)
+        first, following = salary.period(db, employee.branch_id, month)
         if start >= following or end <= first:
             continue
+        # The branch lock also serializes creation when there is no row to lock.
+        draft = db.scalar(
+            select(m.Payroll)
+            .where(
+                m.Payroll.branch_id == employee.branch_id,
+                m.Payroll.employee_id == employee.id,
+                m.Payroll.month == month,
+            )
+            .with_for_update()
+        )
+        if draft and draft.status != "draft":
+            continue
         try:
-            snapshot = calculate(db, employee.id, draft.month)
+            snapshot = calculate(db, employee.id, month)
         except HTTPException as error:
             if error.status_code not in (409, 422):
                 raise
-            # A missing rate must not prevent recording actual hours.
-            snapshot = {**draft.snapshot, "work_sync_error": str(error.detail)}
-        if snapshot != draft.snapshot:
+            # Keep actual time visible. Never present a partial wage as final.
+            days = [
+                dict(day=day, **group, amount_vnd=0)
+                for day, group in sorted(
+                    approved_days(db, employee.id, first, following).items()
+                )
+                if group["seconds"]
+            ]
+            snapshot = dict(
+                days=days,
+                seconds=sum(d["seconds"] for d in days),
+                total_vnd=0,
+                work_sync_error=str(error.detail),
+            )
+        if not snapshot["seconds"] and not draft:
+            continue
+        if not draft:
+            draft = m.Payroll(
+                branch_id=employee.branch_id,
+                employee_id=employee.id,
+                month=month,
+                created_by=user.id,
+                snapshot=snapshot,
+                total_vnd=snapshot["total_vnd"],
+            )
+            db.add(draft)
+            db.flush()
+            svc.audit(db, user, "payroll.work_create", draft.id)
+        elif snapshot != draft.snapshot:
             draft.snapshot = snapshot
             draft.total_vnd = snapshot["total_vnd"]
             draft.version += 1
-            svc.audit(
-                db,
-                user,
-                "payroll.work_refresh_failed"
-                if "work_sync_error" in snapshot
-                else "payroll.work_refresh",
-                draft.id,
-            )
+            svc.audit(db, user, "payroll.work_refresh", draft.id)
+        if "work_sync_error" in snapshot:
+            svc.audit(db, user, "payroll.work_refresh_failed", draft.id)
     db.flush()
 
 

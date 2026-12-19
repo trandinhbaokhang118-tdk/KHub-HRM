@@ -1,6 +1,6 @@
 from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
-from sqlalchemy import select, func
+from sqlalchemy import select
 from conftest import post
 from backend.app import models as m
 from backend.app.db import SessionLocal
@@ -30,7 +30,7 @@ def config(f, kind, data, day="2025-01-01", version=1):
 
 
 def preview(f, month="2025-01"):
-    data = {"employee_id": f["employees"][0], "month": month, "version": 0}
+    data = {"employee_id": f["employees"][0], "month": month, "version": 1}
     r = post(f["clients"]["manager"], "/payroll/preview", data)
     assert r.status_code == 200, r.text
     return r.json(), data
@@ -109,10 +109,13 @@ def test_monthly_standard_factor_overnight_and_confirm_race(fixture):
     item = next(r.json() for r in results if r.status_code == 200)
     assert item["total_vnd"] == 50000
     assert (
-        post(owner, f"/payroll/{item['id']}/approve", {"version": 1}).status_code == 200
+        post(
+            owner, f"/payroll/{item['id']}/approve", {"version": item["version"]}
+        ).status_code
+        == 200
     )
     with SessionLocal() as db:
-        assert db.scalar(select(func.count()).select_from(m.Payroll)) == 1
+        assert sorted(db.scalars(select(m.Payroll.month))) == ["2025-01", "2025-02"]
     assert post(f["clients"]["bob"], "/payroll/preview", data).status_code == 403
 
 

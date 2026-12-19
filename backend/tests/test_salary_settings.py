@@ -49,7 +49,7 @@ def test_salary_month_rounding_and_immutable_edges(fixture):
         ).status_code
         == 200
     )
-    payload = dict(employee_id=fixture["employees"][0], month="2025-01", version=0)
+    payload = dict(employee_id=fixture["employees"][0], month="2025-01", version=1)
     preview = post(owner, "/payroll/preview", payload).json()
     snapshot = preview["snapshot"]
     assert snapshot["seconds"] == 10800 and snapshot["total_vnd"] == 90000
@@ -61,7 +61,10 @@ def test_salary_month_rounding_and_immutable_edges(fixture):
         owner, "/payroll/generate", {**payload, "fingerprint": preview["fingerprint"]}
     ).json()
     assert (
-        post(owner, f"/payroll/{slip['id']}/approve", {"version": 1}).status_code == 200
+        post(
+            owner, f"/payroll/{slip['id']}/approve", {"version": slip["version"]}
+        ).status_code
+        == 200
     )
     assert put(owner, "salary", {"start_day": 1}, 1).status_code == 200
     assert (

@@ -170,8 +170,13 @@ export function PayrollPage({
         `/payroll${outstanding ? "/outstanding" : ""}?month=${month}&page=${page}&q=${encodeURIComponent(filters.name)}${!outstanding ? `&status=${filters.status}` : ""}`,
       ),
     enabled: !!month,
-    refetchInterval: (query) =>
-      query.state.data?.items.some((x) => x.status === "draft") ? 15000 : false,
+    refetchInterval:
+      me.role === "owner" &&
+      !outstanding &&
+      filters.status !== "approved" &&
+      access.data?.enabled
+        ? 15000
+        : false,
   });
   const detail =
     openedSlip &&
@@ -465,7 +470,7 @@ export function PayrollPage({
                           <strong>{item.name}</strong>
                           {item.snapshot.work_sync_error && (
                             <p role="alert">
-                              Chưa cập nhật công.{" "}
+                              Đã ghi giờ công, chưa tính được tiền.{" "}
                               {item.snapshot.work_sync_error} Kiểm tra và tính
                               lại bản nháp.
                             </p>
@@ -486,32 +491,52 @@ export function PayrollPage({
                                 "Chưa xác định"}
                             </td>
                             <td>
-                              {money(
-                                item.snapshot.base_vnd ??
-                                  item.snapshot.days.reduce(
-                                    (sum, d) => sum + d.amount_vnd,
-                                    0,
-                                  ),
-                              )}
+                              {item.snapshot.work_sync_error
+                                ? "—"
+                                : money(
+                                    item.snapshot.base_vnd ??
+                                      item.snapshot.days.reduce(
+                                        (sum, d) => sum + d.amount_vnd,
+                                        0,
+                                      ),
+                                  )}
                             </td>
                             <td>{workCount ?? "—"}</td>
                             <td>{hours(seconds / 60)}</td>
                             <td>{hours((seconds - overtimeSeconds) / 60)}</td>
                             <td>{hours(overtimeSeconds / 60)}</td>
-                            <td>{money(item.snapshot.credits_vnd ?? 0)}</td>
                             <td>
-                              {money(
-                                (item.snapshot.deductions_vnd ?? 0) +
-                                  (item.snapshot.statutory_vnd ?? 0),
-                              )}
+                              {item.snapshot.work_sync_error
+                                ? "—"
+                                : money(item.snapshot.credits_vnd ?? 0)}
+                            </td>
+                            <td>
+                              {item.snapshot.work_sync_error
+                                ? "—"
+                                : money(
+                                    (item.snapshot.deductions_vnd ?? 0) +
+                                      (item.snapshot.statutory_vnd ?? 0),
+                                  )}
                             </td>
                           </>
                         )}
                         <td>
-                          <strong>{money(item.total_vnd)}</strong>
+                          <strong>
+                            {item.snapshot.work_sync_error
+                              ? "—"
+                              : money(item.total_vnd)}
+                          </strong>
                         </td>
-                        <td>{money(item.paid_vnd)}</td>
-                        <td>{money(item.remaining_vnd)}</td>
+                        <td>
+                          {item.snapshot.work_sync_error
+                            ? "—"
+                            : money(item.paid_vnd)}
+                        </td>
+                        <td>
+                          {item.snapshot.work_sync_error
+                            ? "—"
+                            : money(item.remaining_vnd)}
+                        </td>
                         {!outstanding && (
                           <td>
                             <Badge
@@ -959,7 +984,7 @@ export function PayrollPage({
           open
           wide
           title={`Phiếu lương · ${detail.name}`}
-          description={`${detail.month} · ${money(detail.total_vnd)} · ${detail.status === "draft" ? "Bản nháp" : "Đã chốt"}`}
+          description={`${detail.month} · ${detail.snapshot.work_sync_error ? "—" : money(detail.total_vnd)} · ${detail.status === "draft" ? "Bản nháp" : "Đã chốt"}`}
           onClose={() => setDetail(null)}
         >
           <p>
@@ -967,6 +992,12 @@ export function PayrollPage({
             × đơn giá /3600. Tổng tháng là tổng các ngày; không cộng tiền ngày
             thêm lần nữa.
           </p>
+          {detail.snapshot.work_sync_error && (
+            <p role="alert">
+              {detail.snapshot.work_sync_error} Hãy kiểm tra cấu hình rồi tính
+              lại bản nháp.
+            </p>
+          )}
           {detail.snapshot.period_start && detail.snapshot.period_end && (
             <p>
               Kỳ công từ {detail.snapshot.period_start.slice(0, 10)} đến trước{" "}
@@ -1042,9 +1073,11 @@ export function PayrollPage({
                     <td>{d.day}</td>
                     <td>{hours(d.seconds / 60)}</td>
                     <td>
-                      {d.monthly_vnd
-                        ? `${money(d.monthly_vnd)}/tháng`
-                        : money(d.hourly_vnd || 0)}
+                      {detail.snapshot.work_sync_error
+                        ? "—"
+                        : d.monthly_vnd
+                          ? `${money(d.monthly_vnd)}/tháng`
+                          : money(d.hourly_vnd || 0)}
                       {d.factor_policy && (
                         <small> × {d.factor_policy.config.multiplier}</small>
                       )}
@@ -1056,7 +1089,11 @@ export function PayrollPage({
                         </small>
                       )}
                     </td>
-                    <td>{money(d.amount_vnd)}</td>
+                    <td>
+                      {detail.snapshot.work_sync_error
+                        ? "—"
+                        : money(d.amount_vnd)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

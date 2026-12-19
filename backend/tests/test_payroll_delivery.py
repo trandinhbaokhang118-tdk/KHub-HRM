@@ -18,7 +18,7 @@ def ready(fixture):
     add_rate(fixture)
     slip = generate(fixture)
     owner = fixture["clients"]["manager"]
-    assert post(owner, f"/payroll/{slip['id']}/approve", {"version": 1}).status_code == 200
+    assert post(owner, f"/payroll/{slip['id']}/approve", {"version": slip["version"]}).status_code == 200
     return slip
 
 
