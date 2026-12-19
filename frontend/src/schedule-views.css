@@ -915,14 +915,21 @@
     .sw-toolbar:has(.schedule-actions) .sw-overview-button {
       grid-column: 3;
     }
-  }
-  @container (900px <= width < 1050px) {
     .sw-toolbar:not(:has(.schedule-actions)) {
       display: grid;
       grid-template-columns: auto 1fr;
     }
     .sw-toolbar:not(:has(.schedule-actions)) .sw-overview-button {
       grid-column: 2;
+    }
+  }
+  @container (945px <= width < 1050px) {
+    .sw-toolbar:not(:has(.schedule-actions)) .sw-overview-button {
+      width: var(--schedule-control);
+      padding-inline: 0;
+    }
+    .sw-toolbar:not(:has(.schedule-actions)) .sw-overview-button span {
+      display: none;
     }
   }
   .sw-week-table {
