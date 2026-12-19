@@ -27,7 +27,20 @@ import {
 } from "../components";
 import { currentMonth, localInput, toISO, hours, date, clock } from "../time";
 
+type PaidDelta = {
+  source_month: string;
+  target?: string;
+  day: string;
+  seconds: number;
+  rate: number;
+  old_seconds: number;
+  old_rate: number;
+  delta_vnd: number;
+  revised_vnd: number;
+  reason: string;
+};
 type Payslip = {
+  paid_changes?: PaidDelta[];
   reopened?: boolean;
   department_name?: string | null;
   level_name?: string | null;
@@ -45,6 +58,7 @@ type Payslip = {
   payment_note?: string;
   payment_due?: boolean;
   snapshot: {
+    carry?: PaidDelta[];
     period_start?: string;
     period_end?: string;
     rounding_vnd?: number;
@@ -177,6 +191,7 @@ export function PayrollPage({
     [selected, setSelected] = useState<Pick<Employee, "name" | "id"> | null>(
       null,
     );
+  const [adjusting, setAdjusting] = useState<Payslip | null>(null);
   const [reopening, setReopening] = useState<Payslip | null>(null);
   const [editingHours, setEditingHours] = useState<Payslip | null>(null);
   const [openedSlip, setDetail] = useState<Payslip | null>(null),
@@ -644,9 +659,18 @@ export function PayrollPage({
                                   {!outstanding && (
                                     <Button
                                       variant="secondary"
-                                      onClick={() => setReopening(item)}
+                                      onClick={() =>
+                                        item.paid_vnd > 0 &&
+                                        item.remaining_vnd === 0
+                                          ? setAdjusting(item)
+                                          : setReopening(item)
+                                      }
                                     >
-                                      Mở lại kỳ
+                                      {item.paid_vnd > 0
+                                        ? item.remaining_vnd === 0
+                                          ? "Điều chỉnh"
+                                          : "Đối soát"
+                                        : "Mở lại kỳ"}
                                     </Button>
                                   )}
                                   <Button
@@ -1075,6 +1099,20 @@ export function PayrollPage({
           />
         </Modal>
       )}
+      {adjusting && (
+        <PaidCorrection
+          item={adjusting}
+          close={() => setAdjusting(null)}
+          go={(target) => {
+            setAdjusting(null);
+            setMonth(target);
+            setFilterName("");
+            setFilterStatus("all");
+            setPage(1);
+            setFilters({ name: "", status: "all" });
+          }}
+        />
+      )}
       {reopening && (
         <Modal
           open
@@ -1255,6 +1293,29 @@ export function PayrollPage({
             × đơn giá /3600. Tổng tháng là tổng các ngày; không cộng tiền ngày
             thêm lần nữa.
           </p>
+          {detail.snapshot.carry?.map((x, i) => (
+            <div className="rate-summary" key={i}>
+              <strong>
+                Điều chỉnh từ kỳ {x.source_month} · {signedDelta(x.delta_vnd)}
+              </strong>
+              <p>
+                {x.day} · {x.reason}
+              </p>
+            </div>
+          ))}
+          {detail.paid_changes?.map((x, i) => (
+            <div className="rate-summary" key={i}>
+              <strong>
+                Chuyển sang kỳ {x.target} · {signedDelta(x.delta_vnd)}
+              </strong>
+              <p>
+                {x.day} · {durationText(x.old_seconds)} →{" "}
+                {durationText(x.seconds)} · {money(x.old_rate)} →{" "}
+                {money(x.rate)}
+              </p>
+              <p>{x.reason}</p>
+            </div>
+          ))}
           {me.role === "owner" && <RevisionHistory item={detail} />}
           {detail.snapshot.work_sync_error && (
             <p role="alert">
@@ -1657,6 +1718,207 @@ function PayrollHours({
               required
               minLength={10}
               maxLength={500}
+            />
+          </Field>
+        </Form>
+      )}
+    </Modal>
+  );
+}
+
+const durationText = (s: number) =>
+  [Math.floor(s / 3600), Math.floor(s / 60) % 60, ...(s % 60 ? [s % 60] : [])]
+    .map((v) => String(v).padStart(2, "0"))
+    .join(":");
+const signedDelta = (n: number) => (n > 0 ? "+" : "") + money(n);
+function PaidCorrection({
+  item,
+  close,
+  go,
+}: {
+  item: Payslip;
+  close: () => void;
+  go: (month: string) => void;
+}) {
+  const client = useQueryClient();
+  const [index, selectDay] = useState(0);
+  const row = item.snapshot.days[index];
+  const [back, setBack] = useState<PaidDelta | null>(null);
+  const previous =
+    back?.day === row?.day
+      ? back
+      : item.paid_changes?.filter((x) => x.day === row?.day).at(-1);
+  const seconds = previous?.seconds ?? row?.seconds ?? 0;
+  const rate = previous?.rate ?? row?.monthly_vnd ?? row?.hourly_vnd ?? 0;
+  type Estimate = PaidDelta & {
+    target: string;
+    token: string;
+    warning?: string;
+  };
+  const [review, setReview] = useState<Estimate | null>(null);
+  const [done, setDone] = useState(false);
+  const endpoint = `/payroll/${item.id}/adjust-paid`;
+  return (
+    <Modal
+      open
+      title="Điều chỉnh lương đã trả"
+      description={null}
+      onClose={close}
+      className="rate-dialog"
+    >
+      <div className="rate-summary">
+        <strong>
+          {item.name} · Kỳ {item.month}
+        </strong>
+        <p>Đã trả {money(item.paid_vnd)}. Chứng từ gốc được giữ nguyên.</p>
+      </div>
+      {!row ? (
+        <p>Phiếu này không có ngày công để điều chỉnh.</p>
+      ) : review ? (
+        <Form
+          key="review"
+          label={done ? "Xem kỳ nhận" : "Duyệt điều chỉnh"}
+          footer={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                if (done) close();
+                else {
+                  setBack(review);
+                  setReview(null);
+                }
+              }}
+            >
+              {done ? "Đóng" : "Quay lại"}
+            </Button>
+          }
+          onSubmit={async (f) => {
+            if (done) {
+              go(review.target);
+              return;
+            }
+            const result = await api<Estimate>(endpoint, "POST", {
+              day: review.day,
+              reason: review.reason,
+              rate: review.rate,
+              seconds: review.seconds,
+              token: review.token,
+              agreement: f.get("agreement") || "",
+              approve_hours: f.has("approve_hours"),
+            });
+            setReview(result);
+            setDone(true);
+            await client.invalidateQueries();
+          }}
+        >
+          <div className="rate-summary">
+            <strong>
+              {done ? "Đã ghi nhận · " : ""}
+              {review.delta_vnd > 0
+                ? "Trả thêm"
+                : review.delta_vnd < 0
+                  ? "Khấu trừ"
+                  : "Không đổi sau làm tròn"}{" "}
+              kỳ {review.target} · {money(Math.abs(review.delta_vnd))}
+            </strong>
+            <p>
+              Ngày {review.day} · {durationText(review.old_seconds)} →{" "}
+              {durationText(review.seconds)}
+            </p>
+            <p>
+              Đơn giá {money(review.old_rate)} → {money(review.rate)}
+            </p>
+            <p>Lương kỳ gốc sau điều chỉnh {money(review.revised_vnd)}</p>
+            <p>{review.reason}</p>
+          </div>
+          {review.warning && <p role="alert">{review.warning}</p>}
+          {!done && review.seconds !== review.old_seconds && (
+            <label>
+              <input name="approve_hours" type="checkbox" required /> Tôi đã đối
+              chiếu và duyệt số giờ thực tế để điều chỉnh lương.
+            </label>
+          )}
+          {!done && review.delta_vnd < 0 && (
+            <Field label="Căn cứ thỏa thuận bù trừ với nhân viên">
+              <input
+                required
+                name="agreement"
+                minLength={5}
+                maxLength={200}
+                placeholder="Số biên bản, ngày xác nhận"
+              />
+            </Field>
+          )}
+        </Form>
+      ) : (
+        <Form
+          key="edit"
+          label="Xem chênh lệch"
+          footer={
+            <Button variant="secondary" onClick={close}>
+              Hủy
+            </Button>
+          }
+          onSubmit={async (f) => {
+            const pieces = String(f.get("duration")).split(":").map(Number);
+            setReview(
+              await api<Estimate>(endpoint, "POST", {
+                day: row.day,
+                rate: Number(f.get("rate")),
+                seconds: pieces[0] * 3600 + pieces[1] * 60 + (pieces[2] || 0),
+                reason: f.get("reason"),
+              }),
+            );
+          }}
+        >
+          <Field label="Ngày công">
+            <select
+              value={index}
+              onChange={(e) => selectDay(Number(e.target.value))}
+            >
+              {item.snapshot.days.map((d, i) => (
+                <option key={d.day} value={i}>
+                  {d.day.split("-").reverse().join("/")} · {money(d.amount_vnd)}{" "}
+                  gốc
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field
+            label={
+              row.monthly_vnd ? "Lương tháng đúng (₫)" : "Đơn giá đúng (₫/giờ)"
+            }
+          >
+            <input
+              key={"rate" + index}
+              type="number"
+              name="rate"
+              min={1}
+              required
+              defaultValue={rate}
+            />
+          </Field>
+          <Field label="Tổng giờ thực tế sau khi trừ nghỉ (giờ:phút)">
+            <input
+              key={"time" + index}
+              name="duration"
+              required
+              pattern="([01]?[0-9]|2[0-4]):[0-5][0-9](:[0-5][0-9])?"
+              defaultValue={durationText(seconds)}
+            />
+          </Field>
+          <p>
+            Chỉ điều chỉnh tiền công ngày đã chọn. Giữ nguyên giờ tăng ca, hệ số
+            và dữ liệu chấm công gốc.
+            {previous ? " Đang dùng số liệu điều chỉnh gần nhất." : ""}
+          </p>
+          <Field label="Lý do và căn cứ điều chỉnh">
+            <textarea
+              defaultValue={back?.reason}
+              name="reason"
+              minLength={10}
+              maxLength={500}
+              required
             />
           </Field>
         </Form>

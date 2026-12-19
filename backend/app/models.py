@@ -1323,6 +1323,17 @@ class Payroll(Identity, Base):
     )
 
 
+class PaidAdjustment(Identity, Base):
+    __tablename__ = "paid_adjustments"
+    payroll_id: Mapped[str] = mapped_column(ForeignKey("payrolls.id"))
+    sequence: Mapped[int] = mapped_column(Integer)
+    target_month: Mapped[str] = mapped_column(String(7))
+    details: Mapped[dict] = mapped_column(JSONB)
+    approved_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("payroll_id", "sequence"),)
+
+
 class PayrollRevision(Identity, Base):
     __tablename__ = "payroll_revisions"
     payroll_id: Mapped[str] = mapped_column(ForeignKey("payrolls.id"))

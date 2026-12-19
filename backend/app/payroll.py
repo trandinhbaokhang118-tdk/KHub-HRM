@@ -372,18 +372,35 @@ def calculate_base(db, employee_id, month, allow_empty=False, until=None):
 def calculate(db, employee_id, month):
     from .payroll_finance import approved_sources, combine_snapshot
 
+    carry = db.scalars(
+        select(m.PaidAdjustment)
+        .join(m.Payroll)
+        .where(
+            m.Payroll.employee_id == employee_id, m.PaidAdjustment.target_month == month
+        )
+        .order_by(m.Payroll.month, m.PaidAdjustment.sequence)
+    ).all()
     sources = approved_sources(db, employee_id, month)
     base = calculate_base(
         db,
         employee_id,
         month,
-        allow_empty=any(
-            row.kind in ("credit", "performance", "insurance") for row in sources
-        ),
+        allow_empty=bool(carry)
+        or any(row.kind in ("credit", "performance", "insurance") for row in sources),
     )
-    return salary.finish(
+    result = salary.finish(
         db, db.get(m.Employee, employee_id), month, combine_snapshot(base, sources)
     )
+    if carry:
+        result["carry"] = [dict(id=x.id, **x.details) for x in carry]
+        result["carry_vnd"] = sum(x.details["delta_vnd"] for x in carry)
+        result["total_vnd"] += result["carry_vnd"]
+        if not 0 <= result["total_vnd"] <= 1000000000000:
+            result["work_sync_error"] = (
+                "Chưa đủ lương để bù trừ hoặc tổng vượt giới hạn. Kiểm tra lại trước khi chốt."
+            )
+            result["total_vnd"] = 0
+    return result
 
 
 def refresh_work_drafts(db, user, employee, start, end):
@@ -504,7 +521,7 @@ def refresh_draft(db, user, employee_id, month, first, following, draft):
             total_vnd=0,
             work_sync_error=str(error.detail),
         )
-    if not snapshot["seconds"] and not draft:
+    if not snapshot["seconds"] and not draft and not snapshot.get("carry"):
         return
     if not draft:
         draft = m.Payroll(
@@ -563,6 +580,16 @@ def dto(db, item):
                 .limit(1)
             )
         ),
+        paid_changes=[
+            dict(target=x.target_month, **x.details)
+            for x in db.scalars(
+                select(m.PaidAdjustment)
+                .where(m.PaidAdjustment.payroll_id == item.id)
+                .order_by(m.PaidAdjustment.sequence)
+            )
+        ]
+        if paid
+        else [],
         payment_note=salary.transfer_note(
             config.payment_note, item.month, employee.name
         ),
@@ -865,6 +892,8 @@ def approve(pid: str, data: Approve, user=Depends(owner), db=Depends(get_db)):
         raise HTTPException(
             409, "Còn phiếu tiền chờ xử lý trong tháng; duyệt hoặc hủy trước khi chốt."
         )
+    if item.snapshot.get("work_sync_error"):
+        raise HTTPException(409, item.snapshot["work_sync_error"])
     if calculate(db, item.employee_id, item.month) != item.snapshot:
         raise HTTPException(
             409,
@@ -998,3 +1027,154 @@ def pay(
     db.flush()
     svc.audit(db, user, "payroll.payment.record", record.id)
     return dict(id=record.id, payroll=dto(db, item), replayed=False)
+
+
+class PaidChange(Schema):
+    day: date
+    rate: int = Field(strict=True, ge=1, le=1000000000000)
+    seconds: int = Field(strict=True, ge=0, le=86400)
+    reason: str = Field(min_length=10, max_length=500)
+    token: str | None = None
+    agreement: str = Field(default="", max_length=200)
+    approve_hours: bool = False
+
+
+def corrected_amount(row, rate, seconds):
+    if row.get("monthly_vnd") is not None:
+        cfg = row["standard_policy"]["config"]
+        days = (cfg.get("monthly_days") or [None] * 12)[
+            int(row["day"][5:7]) - 1
+        ] or cfg["days"]
+        unit = Decimal(rate) / (Decimal(days) * Decimal(cfg["hours"]))
+    else:
+        if rate > 100000000:
+            raise HTTPException(422, "Đơn giá giờ vượt giới hạn.")
+        unit = Decimal(rate)
+    factor = Decimal(
+        row.get("factor_policy", {}).get("config", {}).get("multiplier", "1")
+    )
+    ot = row.get("overtime_segments", [])
+    normal = seconds - sum(x["seconds"] for x in ot)
+    if normal < 0:
+        raise HTTPException(422, "Tổng giờ phải bao gồm toàn bộ giờ tăng ca đã duyệt.")
+    weighted = normal * factor + sum(
+        Decimal(x["percent"]) * x["seconds"] / 100 for x in ot
+    )
+    return int((unit * weighted / 3600).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+@router.post("/payroll/{pid}/adjust-paid")
+def adjust_paid(pid: str, data: PaidChange, user=Depends(owner), db=Depends(get_db)):
+    from .payroll_delivery import require_access
+
+    svc.lock_branch(db, user)
+    require_access(db, user)
+    item = svc.scoped(db, m.Payroll, pid, user.branch_id)
+    eid = item.employee_id
+    owned_employee(db, user, eid)
+    if (
+        item.status != "approved"
+        or not item.total_vnd
+        or dto(db, item)["remaining_vnd"] != 0
+    ):
+        raise HTTPException(409, "Chỉ điều chỉnh chuyển kỳ cho phiếu đã trả đủ.")
+    day = data.day.isoformat()
+    row = next((d for d in item.snapshot["days"] if d["day"] == day), None)
+    if not row or len(data.reason.strip()) < 10:
+        raise HTTPException(
+            422, "Chọn ngày có công trong phiếu và ghi rõ căn cứ điều chỉnh."
+        )
+    prior = db.scalars(
+        select(m.PaidAdjustment)
+        .where(m.PaidAdjustment.payroll_id == pid)
+        .order_by(m.PaidAdjustment.sequence)
+    ).all()
+    old = next((x.details for x in reversed(prior) if x.details["day"] == day), None)
+    before = old["amount"] if old else row["amount_vnd"]
+    old_seconds = old["seconds"] if old else row["seconds"]
+    old_rate = old["rate"] if old else row.get("monthly_vnd") or row["hourly_vnd"]
+    amount = corrected_amount(row, data.rate, data.seconds)
+    raw = amount - before
+    if not raw:
+        raise HTTPException(
+            409, "Tiền công ngày này không thay đổi so với lần gần nhất."
+        )
+    # Apply the original rounding once across all corrections, never round earlier carry again.
+    unit = item.snapshot.get("round_unit", 1)
+    total = (
+        item.total_vnd
+        - item.snapshot.get("rounding_vnd", 0)
+        + sum(x.details["raw"] for x in prior)
+        + raw
+    )
+    fixed = item.snapshot.get("carry_vnd", 0)
+    revised = ((total - fixed + unit // 2) // unit) * unit + fixed
+    if not 0 <= revised <= 1000000000000:
+        raise HTTPException(409, "Tổng lương sau điều chỉnh ngoài giới hạn.")
+    delta = revised - item.total_vnd - sum(x.details["delta_vnd"] for x in prior)
+    target = item.month
+    while True:
+        target = month_bounds(target)[1].strftime("%Y-%m")
+        draft = db.scalar(
+            select(m.Payroll).where(
+                m.Payroll.employee_id == eid, m.Payroll.month == target
+            )
+        )
+        if draft is None or draft.status == "draft":
+            break
+    details = dict(
+        source_month=item.month,
+        day=day,
+        rate=data.rate,
+        seconds=data.seconds,
+        old_seconds=old_seconds,
+        old_rate=old_rate,
+        amount=amount,
+        raw=raw,
+        delta_vnd=delta,
+        revised_vnd=revised,
+        reason=data.reason.strip(),
+    )
+    seq = len(prior) + 1
+    token = sha256(
+        json.dumps([pid, item.version, seq, target, details], sort_keys=True).encode()
+    ).hexdigest()
+    result = dict(**details, token=token, target=target)
+    if data.token is None:
+        return result
+    if token != data.token:
+        raise HTTPException(409, "Dữ liệu hoặc kỳ nhận đã thay đổi. Vui lòng xem lại.")
+    if data.seconds != old_seconds and not data.approve_hours:
+        raise HTTPException(422, "Chủ cơ sở cần duyệt giờ công thực tế điều chỉnh.")
+    if delta < 0 and len(data.agreement.strip()) < 5:
+        raise HTTPException(422, "Cần ghi căn cứ thỏa thuận bù trừ với nhân viên.")
+    change = m.PaidAdjustment(
+        payroll_id=pid,
+        sequence=seq,
+        target_month=target,
+        approved_by=user.id,
+        details=dict(
+            **details,
+            agreement=data.agreement.strip() if delta < 0 else "",
+            approved_hours=data.seconds != old_seconds,
+        ),
+    )
+    db.add(change)
+    db.flush()
+    svc.audit(db, user, "payroll.adjust_paid", change.id)
+    first, end = salary.period(db, user.branch_id, target)
+    refresh_draft(db, user, eid, target, first, end, draft)
+    dest = db.scalar(
+        select(m.Payroll).where(m.Payroll.employee_id == eid, m.Payroll.month == target)
+    )
+    if not dest or not dest.snapshot.get("carry"):
+        raise HTTPException(
+            409,
+            "Không thể cập nhật kỳ nhận. Kiểm tra công, đơn giá và các khoản của kỳ đó.",
+        )
+    svc.notify(
+        db,
+        eid,
+        f"Điều chỉnh lương {item.month} ngày {day}: {delta:+,} ₫ vào kỳ {target}.",
+    )
+    return dict(**result, warning=dest.snapshot.get("work_sync_error"))

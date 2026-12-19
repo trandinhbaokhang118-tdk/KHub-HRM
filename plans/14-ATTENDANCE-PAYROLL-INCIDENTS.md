@@ -71,3 +71,9 @@ Chủ cơ sở gửi POST /payroll/rates/{rid}/revise hoặc /remove kèm lý do
 ### Mở lại kỳ theo nhân viên (0082)
 
 Chủ cơ sở nhập lý do tối thiểu 10 ký tự để mở lại phiếu đã chốt chưa thanh toán. Kiểm tra phiên bản, lưu nguyên bản chốt và thu hồi phiếu đã gửi trong cùng giao dịch. Giữ ranh giới kỳ cũ. Cho phép điều chỉnh đơn giá trong phạm vi chưa khóa. Đề nghị sửa giờ giữ nguyên giờ nghỉ và ngày bắt đầu. Công cũ còn hiệu lực đến khi duyệt cuối, công thay thế chỉ tính một lần. Chặn chốt lại khi còn yêu cầu công chờ xử lý. Xem backend/tests/test_payroll_reopen.py.
+
+### Điều chỉnh lương đã trả đủ (0083)
+
+Chủ cơ sở chọn từng ngày đã có công trên phiếu đã trả đủ, nhập đơn giá ngày đó hoặc tổng thời gian thực sau nghỉ, ghi lý do và duyệt sau khi xem trước. Việc duyệt giờ ở đây chỉ cho phép tính chênh lệch tiền công, không ghi đè bảng chấm công, đơn giá gốc hay chứng từ. Giữ công chuẩn, giờ tăng ca, hệ số và cách làm tròn của bản chốt. Chỉ chuyển phần tăng giảm chưa xử lý vào kỳ mở tiếp theo. Phần giảm yêu cầu ghi căn cứ thỏa thuận với nhân viên. Không suy diễn thuế, bảo hiểm hoặc tự chuyển tiền.
+
+Lưu lịch sử bất biến, khóa theo chi nhánh và kiểm tra lại phiên bản xem trước. Không hủy chứng từ gốc đã có điều chỉnh. Tránh âm bằng cách đánh dấu bản nháp chưa đủ lương và chặn chốt tới khi đủ. Bản trả một phần đối soát riêng. Kiểm thử tại backend/tests/test_paid_adjustments.py.

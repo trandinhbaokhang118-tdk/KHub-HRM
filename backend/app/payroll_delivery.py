@@ -128,6 +128,8 @@ def reverse(payment_id: str, data: Reverse, user=Depends(owner), db=Depends(get_
     previous = db.scalar(select(m.PayrollPaymentReversal).where(m.PayrollPaymentReversal.payment_id == payment_id))
     if previous:
         return dict(id=previous.id, replayed=True)
+    if db.scalar(select(m.PaidAdjustment.id).where(m.PaidAdjustment.payroll_id == payroll.id)):
+        raise HTTPException(409, "Phiếu đã có điều chỉnh chuyển kỳ. Không thể hủy chứng từ gốc.")
     reversal = m.PayrollPaymentReversal(payment_id=payment_id, reason=data.reason, recorded_by=user.id)
     db.add(reversal)
     db.flush()
