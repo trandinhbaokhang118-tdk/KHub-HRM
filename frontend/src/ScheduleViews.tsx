@@ -456,9 +456,11 @@ export function ScheduleViews({
         </form>
         <button
           className="sw-overview-button"
+          aria-label="Tổng quan cả tuần"
+          title="Tổng quan cả tuần"
           onClick={() => setOverview(true)}
         >
-          <Coins size={19} /> Tổng quan cả tuần
+          <Coins size={19} /> <span>Tổng quan cả tuần</span>
         </button>
         {toolbarActions}
       </div>

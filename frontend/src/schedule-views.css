@@ -852,7 +852,34 @@
       min-width: 80px;
     }
   }
-  @container (900px <= width < 1420px) {
+  @container (1100px <= width < 1420px) {
+    .schedule-page-manual .sw-toolbar,
+    .schedule-page-manual .sw-filters,
+    .schedule-page-manual .schedule-actions {
+      gap: 5px;
+    }
+    .schedule-page-manual .sw-toolbar :is(.button, .sw-filter-button, .sw-reset) {
+      padding-inline: 7px;
+      gap: 5px;
+    }
+    .schedule-page-manual .sw-toolbar :is(.sw-overview-button, .schedule-create-draft) {
+      width: var(--schedule-control);
+      padding-inline: 0;
+    }
+    .schedule-page-manual :is(.sw-overview-button, .schedule-create-draft) span {
+      display: none;
+    }
+    .schedule-page-manual .sw-filters > select {
+      min-width: 80px;
+    }
+    .schedule-page-manual .sw-filter-actions > input {
+      min-width: 70px;
+    }
+    .schedule-page-manual .schedule-actions .button:not(.schedule-create-draft) > svg:not(.spin) {
+      display: none;
+    }
+  }
+  @container (900px <= width < 1100px) {
     .sw-toolbar:has(.schedule-actions) {
       display: grid;
       grid-template-columns: auto 1fr auto auto;

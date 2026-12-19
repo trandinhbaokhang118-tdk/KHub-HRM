@@ -1220,10 +1220,14 @@ function ScheduleContent({
       )}
     </>
   );
+  const createLabel = current ? "Tạo bản điều chỉnh" : "Tạo bản nháp";
   const scheduleActions = (
     <div className="schedule-actions">
       {!isDraft && hasPermission(me, "schedule.write") && (
         <Button
+          className="schedule-create-draft"
+          aria-label={createLabel}
+          title={createLabel}
           variant="secondary"
           disabled={pending}
           onClick={() =>
@@ -1233,7 +1237,7 @@ function ScheduleContent({
           }
         >
           <Plus size={15} />
-          {current ? "Tạo bản điều chỉnh" : "Tạo bản nháp"}
+          <span>{createLabel}</span>
         </Button>
       )}
       <Button
