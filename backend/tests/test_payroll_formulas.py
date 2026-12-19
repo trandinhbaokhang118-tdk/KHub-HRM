@@ -30,7 +30,7 @@ def config(f, kind, data, day="2025-01-01", version=1):
 
 
 def preview(f, month="2025-01"):
-    data = {"employee_id": f["employees"][0], "month": month, "version": 1}
+    data = {"employee_id": f["employees"][0], "month": month, "version": 2}
     r = post(f["clients"]["manager"], "/payroll/preview", data)
     assert r.status_code == 200, r.text
     return r.json(), data

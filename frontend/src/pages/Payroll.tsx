@@ -134,6 +134,7 @@ export function PayrollPage({
   const [displaySettings, setDisplaySettings] = useState(false);
   const [hiddenColumns, setHiddenColumns] = useState<number[]>([]);
 
+  const [rateNotice, setRateNotice] = useState("");
   const [basis, setBasis] = useState("hourly");
   const client = useQueryClient();
   const [month, setMonth] = useState(
@@ -471,8 +472,8 @@ export function PayrollPage({
                           {item.snapshot.work_sync_error && (
                             <p role="alert">
                               Đã ghi giờ công, chưa tính được tiền.{" "}
-                              {item.snapshot.work_sync_error} Kiểm tra và tính
-                              lại bản nháp.
+                              {item.snapshot.work_sync_error} Kiểm tra ngày hiệu
+                              lực và cấu hình lương.
                             </p>
                           )}
                         </td>
@@ -782,11 +783,14 @@ export function PayrollPage({
         <Modal
           open
           title={`Đơn giá · ${selected.name}`}
-          onClose={() => setSelected(null)}
+          onClose={() => {
+            setRateNotice("");
+            setSelected(null);
+          }}
         >
           <p>
-            Đơn giá đã lưu giữ nguyên; thay đổi bằng ngày hiệu lực mới. Không
-            sửa kỳ đã chốt.
+            Bản nháp tự tính lại theo ngày hiệu lực của đơn giá mới. Kỳ đã chốt
+            được giữ nguyên.
           </p>
           {rates.isLoading ? (
             <Loading variant="table" label="Đang tải đơn giá lương…" />
@@ -808,7 +812,11 @@ export function PayrollPage({
           <Form
             label="Lưu đơn giá mới"
             onSubmit={async (f) => {
-              await api("/payroll/rates", "POST", {
+              setRateNotice("");
+              const result = await api<{
+                updated_drafts: number;
+                incomplete_drafts: number;
+              }>("/payroll/rates", "POST", {
                 employee_id: selected.id,
                 effective_day: f.get("effective_day"),
                 ...(basis === "monthly"
@@ -817,8 +825,22 @@ export function PayrollPage({
                 reason: f.get("reason"),
               });
               await reload();
+              setRateNotice(
+                [
+                  "Đã lưu đơn giá.",
+                  result.updated_drafts
+                    ? `Đã tính lại ${result.updated_drafts} bản nháp.`
+                    : "",
+                  result.incomplete_drafts
+                    ? `Còn ${result.incomplete_drafts} bản nháp thiếu đơn giá hoặc cấu hình.`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" "),
+              );
             }}
           >
+            {rateNotice && <p role="status">{rateNotice}</p>}
             <Field label="Ngày hiệu lực đơn giá">
               <CalendarField type="date" name="effective_day" required />
             </Field>
@@ -994,8 +1016,8 @@ export function PayrollPage({
           </p>
           {detail.snapshot.work_sync_error && (
             <p role="alert">
-              {detail.snapshot.work_sync_error} Hãy kiểm tra cấu hình rồi tính
-              lại bản nháp.
+              {detail.snapshot.work_sync_error} Kiểm tra ngày hiệu lực và cấu
+              hình lương.
             </p>
           )}
           {detail.snapshot.period_start && detail.snapshot.period_end && (

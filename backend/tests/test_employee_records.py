@@ -410,3 +410,37 @@ def test_full_record_identity_policy(paid_employee_capacity):
         ).status_code
         == 200
     )
+
+
+def test_excel_rate_reprices_existing_hours_once(paid_employee_capacity):
+    from test_payroll import approved_work
+
+    f = paid_employee_capacity
+    references(f)
+    owner = f["clients"]["manager"]
+    approved_work(f)
+
+    def january():
+        (row,) = owner.get("/api/v1/payroll?month=2025-01").json()["items"]
+        return row
+
+    old = january()
+    assert old["snapshot"]["work_sync_error"]
+    row = sheet_rows()[0]
+    with SessionLocal() as db:
+        emp = db.get(m.Employee, f["employees"][0])
+        row[1] = emp.code
+    row[7] = "01/01/2025"
+    body = upload([row], "upsert")
+    preview = post(owner, "/employee-records/import-preview", body).json()
+    assert preview["valid"], preview["rows"][0]["errors"]
+    assert january() == old
+    result = post(
+        owner,
+        "/employee-records/import",
+        {**body, "preview_digest": preview["preview_digest"]},
+    )
+    assert result.status_code == 200, result.text
+    new = january()
+    assert new["id"] == old["id"] and new["total_vnd"] == 25000
+    assert new["version"] == old["version"] + 1

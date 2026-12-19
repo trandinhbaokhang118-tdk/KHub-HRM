@@ -127,18 +127,7 @@ def rate_create(data: Rate, user=Depends(owner), db=Depends(get_db)):
     svc.lock_branch(db, user)
     owned_employee(db, user, data.employee_id)
     day = data.effective_day.isoformat()
-    closed = db.scalar(
-        select(m.Payroll.id).where(
-            m.Payroll.employee_id == data.employee_id,
-            m.Payroll.status == "approved",
-            m.Payroll.month >= day[:7],
-        )
-    )
-    if closed:
-        raise HTTPException(
-            409,
-            "Không thay đơn giá ảnh hưởng kỳ đã chốt; chỉ thêm ngày hiệu lực sau kỳ đó.",
-        )
+    check_rate_period(db, data.employee_id, day)
     item = m.WageRate(
         branch_id=user.branch_id,
         employee_id=data.employee_id,
@@ -151,7 +140,8 @@ def rate_create(data: Rate, user=Depends(owner), db=Depends(get_db)):
     db.add(item)
     db.flush()
     svc.audit(db, user, "payroll.rate.create", item.id)
-    return dict(id=item.id)
+    updated, incomplete = refresh_rate_drafts(db, user, item)
+    return dict(id=item.id, updated_drafts=updated, incomplete_drafts=incomplete)
 
 
 def approved_days(db, employee_id, first, following):
@@ -369,46 +359,106 @@ def refresh_work_drafts(db, user, employee, start, end):
         )
         if draft and draft.status != "draft":
             continue
-        try:
-            snapshot = calculate(db, employee.id, month)
-        except HTTPException as error:
-            if error.status_code not in (409, 422):
-                raise
-            # Keep actual time visible. Never present a partial wage as final.
-            days = [
-                dict(day=day, **group, amount_vnd=0)
-                for day, group in sorted(
-                    approved_days(db, employee.id, first, following).items()
-                )
-                if group["seconds"]
-            ]
-            snapshot = dict(
-                days=days,
-                seconds=sum(d["seconds"] for d in days),
-                total_vnd=0,
-                work_sync_error=str(error.detail),
-            )
-        if not snapshot["seconds"] and not draft:
+        refresh_draft(db, user, employee.id, month, first, following, draft)
+    db.flush()
+
+
+def check_rate_period(db, employee_id, day):
+    closed = db.scalars(
+        select(m.Payroll)
+        .where(m.Payroll.employee_id == employee_id, m.Payroll.status == "approved")
+        .order_by(m.Payroll.month.desc())
+        .limit(1)
+    ).first()
+    if (
+        closed
+        and day < salary.frozen_bounds(closed)[1].astimezone(HCM).date().isoformat()
+    ):
+        raise HTTPException(
+            409, "Đơn giá ảnh hưởng kỳ đã chốt. Chọn ngày hiệu lực sau kỳ đó."
+        )
+
+
+def refresh_rate_drafts(db, user, rate):
+    """Reprice only existing drafts with approved work covered by this new rate."""
+    from .payroll_delivery import access_info
+
+    if not access_info(db, user)["enabled"]:
+        return 0, 0
+    updated = incomplete = 0
+    next_day = db.scalar(
+        select(func.min(m.WageRate.effective_day)).where(
+            m.WageRate.employee_id == rate.employee_id,
+            m.WageRate.effective_day > rate.effective_day,
+        )
+    )
+    drafts = db.scalars(
+        select(m.Payroll)
+        .where(
+            m.Payroll.branch_id == user.branch_id,
+            m.Payroll.employee_id == rate.employee_id,
+            m.Payroll.status == "draft",
+        )
+        .with_for_update()
+    ).all()
+    for draft in drafts:
+        if not any(
+            rate.effective_day <= d["day"] and (not next_day or d["day"] < next_day)
+            for d in draft.snapshot.get("days", ())
+        ):
             continue
-        if not draft:
-            draft = m.Payroll(
-                branch_id=employee.branch_id,
-                employee_id=employee.id,
-                month=month,
-                created_by=user.id,
-                snapshot=snapshot,
-                total_vnd=snapshot["total_vnd"],
+        first, following = salary.period(db, user.branch_id, draft.month)
+        version = draft.version
+        refresh_draft(db, user, rate.employee_id, draft.month, first, following, draft)
+        if "work_sync_error" in draft.snapshot:
+            incomplete += 1
+        elif draft.version != version:
+            updated += 1
+    db.flush()
+    return updated, incomplete
+
+
+def refresh_draft(db, user, employee_id, month, first, following, draft):
+    try:
+        snapshot = calculate(db, employee_id, month)
+    except HTTPException as error:
+        if error.status_code not in (409, 422):
+            raise
+        # Keep actual time visible. Never present a partial wage as final.
+        days = [
+            dict(day=day, **group, amount_vnd=0)
+            for day, group in sorted(
+                approved_days(db, employee_id, first, following).items()
             )
-            db.add(draft)
-            db.flush()
-            svc.audit(db, user, "payroll.work_create", draft.id)
-        elif snapshot != draft.snapshot:
-            draft.snapshot = snapshot
-            draft.total_vnd = snapshot["total_vnd"]
-            draft.version += 1
-            svc.audit(db, user, "payroll.work_refresh", draft.id)
-        if "work_sync_error" in snapshot:
-            svc.audit(db, user, "payroll.work_refresh_failed", draft.id)
+            if group["seconds"]
+        ]
+        snapshot = dict(
+            days=days,
+            seconds=sum(d["seconds"] for d in days),
+            total_vnd=0,
+            work_sync_error=str(error.detail),
+        )
+    if not snapshot["seconds"] and not draft:
+        return
+    if not draft:
+        draft = m.Payroll(
+            branch_id=user.branch_id,
+            employee_id=employee_id,
+            month=month,
+            created_by=user.id,
+            snapshot=snapshot,
+            total_vnd=snapshot["total_vnd"],
+        )
+        db.add(draft)
+        db.flush()
+        svc.audit(db, user, "payroll.work_create", draft.id)
+    elif snapshot != draft.snapshot:
+        draft.snapshot = snapshot
+        draft.total_vnd = snapshot["total_vnd"]
+        draft.version += 1
+        svc.audit(db, user, "payroll.work_refresh", draft.id)
+    if "work_sync_error" in snapshot:
+        svc.audit(db, user, "payroll.work_refresh_failed", draft.id)
     db.flush()
 
 

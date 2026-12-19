@@ -49,7 +49,7 @@ def test_salary_month_rounding_and_immutable_edges(fixture):
         ).status_code
         == 200
     )
-    payload = dict(employee_id=fixture["employees"][0], month="2025-01", version=1)
+    payload = dict(employee_id=fixture["employees"][0], month="2025-01", version=2)
     preview = post(owner, "/payroll/preview", payload).json()
     snapshot = preview["snapshot"]
     assert snapshot["seconds"] == 10800 and snapshot["total_vnd"] == 90000

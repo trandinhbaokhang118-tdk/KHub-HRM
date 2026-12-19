@@ -138,16 +138,9 @@ def validate_salary(db, employee, data):
             409,
             "Đã có đơn giá khác tại ngày gia nhập; cập nhật đơn giá với ngày hiệu lực mới trong mục Lương.",
         )
-    if db.scalar(
-        select(m.Payroll.id).where(
-            m.Payroll.employee_id == employee.id,
-            m.Payroll.status == "approved",
-            m.Payroll.month >= day[:7],
-        )
-    ):
-        raise HTTPException(
-            409, "Đơn giá ảnh hưởng kỳ đã chốt; dùng ngày hiệu lực mới trong mục Lương."
-        )
+    from .payroll import check_rate_period
+
+    check_rate_period(db, employee.id, day)
     return spec
 
 
@@ -270,7 +263,7 @@ def save(db, user, data, employee=None):
     employee.profile_data = personal
     db.flush()
     if rate_spec:
-        from .payroll import Rate
+        from .payroll import Rate, refresh_rate_drafts
 
         rate_data = Rate(
             employee_id=employee.id,
@@ -290,6 +283,7 @@ def save(db, user, data, employee=None):
         db.add(wage)
         db.flush()
         svc.audit(db, user, "payroll.rate.create", wage.id)
+        refresh_rate_drafts(db, user, wage)
     svc.audit(db, user, "employee.record.save", employee.id)
     return employee
 
