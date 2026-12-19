@@ -817,3 +817,32 @@
     gap: 10px;
   }
 }
+
+.weekly-attendance-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.work-submit-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  background: #eef6ff;
+  color: #175788;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.work-submit-note button:last-child {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 20px;
+  padding: 4px 8px;
+}

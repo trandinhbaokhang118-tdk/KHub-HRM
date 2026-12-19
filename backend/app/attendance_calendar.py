@@ -14,6 +14,7 @@ from .attendance import (
     HCM,
     daily_segments,
     correction_dict,
+    seconds,
     create_for_employee,
 )
 from .employee_xlsx import workbook_bytes
@@ -31,7 +32,7 @@ def bounds(day):
     )
 
 
-def scheduled_cells(db, branch_id, employee_ids, start, end, records):
+def scheduled_cells(db, branch_id, employee_ids, start, end, records, actual):
     assignments = db.execute(
         select(m.ActiveAssignment, m.Assignment.shift_id)
         .join(m.Assignment, m.Assignment.id == m.ActiveAssignment.assignment_id)
@@ -88,9 +89,11 @@ def scheduled_cells(db, branch_id, employee_ids, start, end, records):
         if fix and fix.status == "pending":
             status = "pending"
         elif fix and fix.status == "approved":
+            span = actual[fix.id]
             status = (
                 "off-time"
-                if fix.start_at > assignment.start_at or fix.end_at < assignment.end_at
+                if span.start_at > assignment.start_at
+                or span.end_at < assignment.end_at
                 else "on-time"
             )
         elif session and session.status == "abandoned":
@@ -161,17 +164,6 @@ def calendar_data(db, user, week, q="", department_id="", page=1, page_size=20):
         .limit(page_size)
     ).all()
     ids = [e.id for e in employees]
-    records = db.scalars(
-        select(m.WorkCorrection).where(
-            m.WorkCorrection.branch_id == user.branch_id,
-            m.WorkCorrection.employee_id.in_(ids),
-            m.WorkCorrection.start_at < end,
-            m.WorkCorrection.end_at > start,
-        )
-    ).all()
-    records = [r for r in records if not r.details.get("withdrawn")]
-    mine = own_additions(db, user, records)
-    planned = scheduled_cells(db, user.branch_id, ids, start, end, records)
     approved = db.scalars(
         select(m.ApprovedWork).where(
             m.ApprovedWork.branch_id == user.branch_id,
@@ -180,12 +172,28 @@ def calendar_data(db, user, week, q="", department_id="", page=1, page_size=20):
             m.ApprovedWork.end_at > start,
         )
     ).all()
+    actual = {work.correction_id: work for work in approved}
+    records = db.scalars(
+        select(m.WorkCorrection).where(
+            m.WorkCorrection.branch_id == user.branch_id,
+            m.WorkCorrection.employee_id.in_(ids),
+            (m.WorkCorrection.id.in_(actual.keys()))
+            | (
+                (m.WorkCorrection.status != "approved")
+                & (m.WorkCorrection.start_at < end)
+                & (m.WorkCorrection.end_at > start)
+            ),
+        )
+    ).all()
+    records = [r for r in records if not r.details.get("withdrawn")]
+    mine = own_additions(db, user, records)
+    planned = scheduled_cells(db, user.branch_id, ids, start, end, records, actual)
     grouped = {}
     for row in approved:
-        for day, seconds in daily_segments(row):
+        for day, day_seconds in daily_segments(row):
             if week <= day < week + timedelta(days=7):
                 grouped[(row.employee_id, day.isoformat())] = (
-                    grouped.get((row.employee_id, day.isoformat()), 0) + seconds
+                    grouped.get((row.employee_id, day.isoformat()), 0) + day_seconds
                 )
     items = []
     for emp in employees:
@@ -197,6 +205,11 @@ def calendar_data(db, user, week, q="", department_id="", page=1, page_size=20):
             cells = [
                 {
                     **correction_dict(db, r),
+                    "start_at": span.start_at,
+                    "end_at": span.end_at,
+                    "seconds": seconds(
+                        span.start_at, span.end_at, span.break_start, span.break_end
+                    ),
                     "flags": {
                         "forgot_in": r.details.get("forgot_in", False),
                         "forgot_out": r.details.get("forgot_out", False),
@@ -211,7 +224,9 @@ def calendar_data(db, user, week, q="", department_id="", page=1, page_size=20):
                     "has_image": bool(r.details.get("image")),
                 }
                 for r in records
-                if r.employee_id == emp.id and r.start_at < de and r.end_at > ds
+                if r.employee_id == emp.id
+                for span in [actual.get(r.id, r)]
+                if span.start_at < de and span.end_at > ds
             ]
             days.append(
                 {

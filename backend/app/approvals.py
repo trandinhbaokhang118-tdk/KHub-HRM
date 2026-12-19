@@ -227,6 +227,7 @@ def inbox(
     status: Literal["pending", "approved", "rejected", "cancelled", "all"] = "pending",
     q: str = Query("", max_length=120),
     page_size: int = Query(30, ge=1, le=100),
+    correction_id: str | None = Query(None, max_length=64),
     date_from: date | None = None,
     date_to: date | None = None,
     user=Depends(manager),
@@ -252,6 +253,8 @@ def inbox(
         )
     )
     query = select(rows)
+    if correction_id:
+        query = query.where(rows.c.kind == "attendance", rows.c.id == correction_id)
     if status != "all":
         query = query.where(rows.c.status == status)
     if kind != "all":

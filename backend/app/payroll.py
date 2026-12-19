@@ -1,6 +1,6 @@
 """Basic hourly gross pay only; no inferred tax, OT or automatic deductions."""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from hashlib import sha256
 import json
@@ -336,6 +336,53 @@ def calculate(db, employee_id, month):
     )
 
 
+def refresh_work_drafts(db, user, employee, start, end):
+    """Called under the branch lock after the final approval has flushed."""
+    from .payroll_delivery import access_info
+
+    if not access_info(db, user)["enabled"]:
+        return
+    # The configured payday boundary can put work in the previous month.
+    first_month = (
+        start.astimezone(HCM).date().replace(day=1) - timedelta(days=1)
+    ).strftime("%Y-%m")
+    last_month = end.astimezone(HCM).strftime("%Y-%m")
+    drafts = db.scalars(
+        select(m.Payroll)
+        .where(
+            m.Payroll.branch_id == employee.branch_id,
+            m.Payroll.employee_id == employee.id,
+            m.Payroll.status == "draft",
+            m.Payroll.month.between(first_month, last_month),
+        )
+        .with_for_update()
+    ).all()
+    for draft in drafts:
+        first, following = salary.period(db, employee.branch_id, draft.month)
+        if start >= following or end <= first:
+            continue
+        try:
+            snapshot = calculate(db, employee.id, draft.month)
+        except HTTPException as error:
+            if error.status_code not in (409, 422):
+                raise
+            # A missing rate must not prevent recording actual hours.
+            snapshot = {**draft.snapshot, "work_sync_error": str(error.detail)}
+        if snapshot != draft.snapshot:
+            draft.snapshot = snapshot
+            draft.total_vnd = snapshot["total_vnd"]
+            draft.version += 1
+            svc.audit(
+                db,
+                user,
+                "payroll.work_refresh_failed"
+                if "work_sync_error" in snapshot
+                else "payroll.work_refresh",
+                draft.id,
+            )
+    db.flush()
+
+
 def dto(db, item):
     delivery = db.scalar(
         select(m.PayrollDelivery)
@@ -358,10 +405,15 @@ def dto(db, item):
     )
     config = salary.settings(db, item.branch_id)
     return dict(
-        payment_note=salary.transfer_note(config.payment_note, item.month, employee.name),
+        payment_note=salary.transfer_note(
+            config.payment_note, item.month, employee.name
+        ),
         payment_due=paid < item.total_vnd
         and salary.due(
-            item, delivery, config, db.get(m.OwnerHrmSettings, (item.branch_id, "salary_jobs"))
+            item,
+            delivery,
+            config,
+            db.get(m.OwnerHrmSettings, (item.branch_id, "salary_jobs")),
         ),
         id=item.id,
         employee_id=item.employee_id,

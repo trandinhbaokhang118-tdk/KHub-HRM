@@ -347,6 +347,10 @@ def decide(
         f"Yêu cầu điều chỉnh công của bạn đã { {'approve': 'được duyệt', 'reject': 'bị từ chối', 'cancel': 'được hủy'}[action] } bởi {user.name}. Mở Bảng chấm công để xem chi tiết.",
     )
     db.flush()
+    if action == "approve":
+        from .payroll import refresh_work_drafts
+
+        refresh_work_drafts(db, user, emp, approved_start, approved_end)
     return correction_dict(db, item)
 
 

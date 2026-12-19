@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+import { hasPermission } from "../access";
 import { CalendarField } from "../CalendarField";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,6 +39,12 @@ type RecordItem = {
   shift_label?: string;
   editable?: boolean;
   managed?: boolean;
+  workflow?: {
+    can_act: boolean;
+    label: string;
+    step: number;
+    total: number;
+  } | null;
   break_start?: string;
   break_end?: string;
   overtime_requested?: boolean;
@@ -101,6 +109,8 @@ function hours(seconds: number) {
 export function AttendanceCalendar() {
   const { me, periods } = useWorkspace(),
     client = useQueryClient();
+  const navigate = useNavigate();
+  const canReview = hasPermission(me, "attendance.review");
   const [week, setWeek] = useState(monday(dayKey(new Date().toISOString()))),
     [draftWeek, setDraftWeek] = useState(week),
     [search, setSearch] = useState(""),
@@ -109,6 +119,10 @@ export function AttendanceCalendar() {
     [view, setView] = useState("detail"),
     [legend, setLegend] = useState(false),
     [legacy, setLegacy] = useState(false),
+    [notice, setNotice] = useState<{
+      message: string;
+      pending: boolean;
+    } | null>(null),
     [error, setError] = useState<unknown>(null);
   const [selected, setSelected] = useState<{
       person: EmployeeWeek;
@@ -297,6 +311,26 @@ export function AttendanceCalendar() {
           )}
         </div>
       </div>
+      {notice && (
+        <div className="work-submit-note" role="status">
+          <span>{notice.message}</span>
+          {canReview && notice.pending && (
+            <Button
+              variant="secondary"
+              onClick={() => navigate("/approvals?category=attendance")}
+            >
+              Mở danh sách duyệt
+            </Button>
+          )}
+          <button
+            type="button"
+            aria-label="Đóng thông báo"
+            onClick={() => setNotice(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
       {!!error && <ErrorBox error={error} />}
       {query.isLoading ? (
         <Loading />
@@ -335,7 +369,9 @@ export function AttendanceCalendar() {
                             const linked = day.records.find(
                               (item) => item.id === shift.record_id,
                             );
-                            const label = `${clock(shift.start_at)} - ${clock(shift.end_at)}`;
+                            const span =
+                              linked?.status === "approved" ? linked : shift;
+                            const label = `${clock(span.start_at)} - ${clock(span.end_at)}`;
                             const status = attendanceLabels[shift.status];
                             const className = `work-cell work-${shift.status}`;
                             return linked ? (
@@ -407,6 +443,11 @@ export function AttendanceCalendar() {
         </div>
       )}
       <div className="weekly-attendance-actions">
+        {canReview && (
+          <Button onClick={() => navigate("/approvals?category=attendance")}>
+            Duyệt chấm công
+          </Button>
+        )}
         <Button variant="secondary" onClick={() => setLegacy(true)}>
           Duyệt công và lịch sử
         </Button>
@@ -428,6 +469,10 @@ export function AttendanceCalendar() {
           onClose={() => setSelected(null)}
           onSaved={async () => {
             setSelected(null);
+            setNotice({
+              message: "Đã gửi công bổ sung, đang chờ duyệt.",
+              pending: true,
+            });
             await refresh();
           }}
         />
@@ -460,6 +505,10 @@ export function AttendanceCalendar() {
           onClose={() => setMode("view")}
           onSaved={async () => {
             setRecord(null);
+            setNotice({
+              message: "Đã sửa công và gửi lại, đang chờ duyệt.",
+              pending: true,
+            });
             await refresh();
           }}
         />
@@ -479,6 +528,11 @@ export function AttendanceCalendar() {
                 reason: String(f.get("reason")).trim(),
               });
               setRecord(null);
+              setNotice({
+                message:
+                  "Đã hủy công bổ sung. Giờ công đã duyệt không thay đổi.",
+                pending: false,
+              });
               await refresh();
             }}
           >
@@ -538,6 +592,13 @@ export function AttendanceCalendar() {
                 <dt>Trạng thái</dt>
                 <dd className={"work-state-" + record.status}>
                   {states[record.status] ?? record.status}
+                  {record.status === "pending" && record.workflow && (
+                    <span>
+                      {" "}
+                      · Bước {record.workflow.step}/{record.workflow.total} ·{" "}
+                      {record.workflow.label}
+                    </span>
+                  )}
                 </dd>
                 <dt>Nguồn công</dt>
                 <dd>
@@ -622,15 +683,31 @@ export function AttendanceCalendar() {
                   Xóa công
                 </Button>
               )}
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setRecord(null);
-                  setLegacy(true);
-                }}
-              >
-                Mở duyệt công
-              </Button>
+              {record.status === "pending" &&
+              canReview &&
+              record.workflow?.can_act !== false &&
+              record.employee_id !== me.employee_id ? (
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    navigate(
+                      `/approvals?category=attendance&work=${encodeURIComponent(record.id)}`,
+                    )
+                  }
+                >
+                  Mở duyệt công
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setRecord(null);
+                    setLegacy(true);
+                  }}
+                >
+                  Lịch sử công
+                </Button>
+              )}
               {record.editable && (
                 <Button onClick={() => setMode("edit")}>Sửa công</Button>
               )}
@@ -969,8 +1046,8 @@ function WorkAddition({
               Đánh dấu quên check-out cần xem xét
             </label>
             <p className="muted">
-              Yêu cầu mới chờ người có quyền duyệt; chưa cộng vào giờ công đã
-              duyệt.
+              Người có quyền duyệt tại Yêu cầu chờ duyệt → Duyệt chấm công. Giờ
+              công chỉ được tính vào lương sau bước duyệt cuối.
             </p>
           </Form>
         </div>

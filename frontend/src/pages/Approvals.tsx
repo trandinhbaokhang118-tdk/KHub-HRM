@@ -132,6 +132,31 @@ export function ApprovalsPage() {
     appliedStatus,
     appliedDates,
   ]);
+  const correction = category === "attendance" ? params.get("work") : null;
+  const target = useQuery({
+    queryKey: ["approvals", "calendar", me.branch.id, correction],
+    enabled: !!correction && available,
+    staleTime: 0,
+    retry: false,
+    queryFn: () =>
+      api<ApprovalInbox>(
+        `/approvals?category=attendance&status=pending&correction_id=${encodeURIComponent(correction!)}`,
+      ),
+  });
+  const [targetMissing, setTargetMissing] = useState(false);
+  useEffect(() => {
+    if (!correction || target.isFetching || !target.isSuccess) return;
+    const item = target.data.items.find(
+      (x) =>
+        x.id === correction && x.kind === "attendance" && isPendingApproval(x),
+    );
+    setTargetMissing(!item);
+    if (item) {
+      setStale(false);
+      setDecision({ items: [item], action: "approve" });
+    }
+    setParams({ category: "attendance" }, { replace: true });
+  }, [correction, target.isFetching, target.isSuccess, target.data, setParams]);
   const counts = summary.data?.category_counts || {};
   const total = available ? query.data?.total || 0 : 0;
   const pagesCount = Math.max(1, Math.ceil(total / pageSize));
@@ -139,6 +164,7 @@ export function ApprovalsPage() {
     if (query.data && page > pagesCount) setPage(pagesCount);
   }, [query.data, page, pagesCount]);
   function selectCategory(id: string) {
+    setTargetMissing(false);
     setParams({ category: id });
     setPage(1);
     setFilter("");
@@ -151,6 +177,12 @@ export function ApprovalsPage() {
     decision.action === "approve";
   return (
     <div className={`approval-inbox ${mobile ? "approval-mobile-mode" : ""}`}>
+      {correction && target.error && <ErrorBox error={target.error} />}
+      {category === "attendance" && targetMissing && (
+        <p role="status">
+          Yêu cầu đã được xử lý hoặc không thuộc lượt duyệt của bạn.
+        </p>
+      )}
       {mobile && (
         <OwnerApprovalsMobile
           onInspect={setInspected}

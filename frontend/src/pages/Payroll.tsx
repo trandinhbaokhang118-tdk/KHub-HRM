@@ -46,6 +46,7 @@ type Payslip = {
     credits_vnd?: number;
     deductions_vnd?: number;
     statutory_vnd?: number;
+    work_sync_error?: string;
     statutory_confirmed?: boolean;
     employer_insurance_vnd?: number;
     employer_union_vnd?: number;
@@ -156,7 +157,7 @@ export function PayrollPage({
     [search, setSearch] = useState(""),
     [employeePage, setEmployeePage] = useState(1),
     [selected, setSelected] = useState<Employee | null>(null);
-  const [detail, setDetail] = useState<Payslip | null>(null),
+  const [openedSlip, setDetail] = useState<Payslip | null>(null),
     [approving, setApproving] = useState<Payslip | null>(null),
     [regenerating, setRegenerating] = useState<Payslip | null>(null);
   const [payment, setPayment] = useState<{ item: Payslip; key: string } | null>(
@@ -169,7 +170,12 @@ export function PayrollPage({
         `/payroll${outstanding ? "/outstanding" : ""}?month=${month}&page=${page}&q=${encodeURIComponent(filters.name)}${!outstanding ? `&status=${filters.status}` : ""}`,
       ),
     enabled: !!month,
+    refetchInterval: (query) =>
+      query.state.data?.items.some((x) => x.status === "draft") ? 15000 : false,
   });
+  const detail =
+    openedSlip &&
+    (list.data?.items.find((row) => row.id === openedSlip.id) ?? openedSlip);
   const staff = useQuery({
     queryKey: ["payroll-employees", search, employeePage],
     queryFn: () =>
@@ -457,6 +463,13 @@ export function PayrollPage({
                         <td>{(page - 1) * 30 + index + 1}</td>
                         <td>
                           <strong>{item.name}</strong>
+                          {item.snapshot.work_sync_error && (
+                            <p role="alert">
+                              Chưa cập nhật công.{" "}
+                              {item.snapshot.work_sync_error} Kiểm tra và tính
+                              lại bản nháp.
+                            </p>
+                          )}
                         </td>
                         {!outstanding && (
                           <>
@@ -549,7 +562,10 @@ export function PayrollPage({
                                   >
                                     Tính lại bản nháp
                                   </Button>
-                                  <Button onClick={() => setApproving(item)}>
+                                  <Button
+                                    disabled={!!item.snapshot.work_sync_error}
+                                    onClick={() => setApproving(item)}
+                                  >
                                     Kiểm tra và chốt kỳ
                                   </Button>
                                 </>
@@ -943,7 +959,7 @@ export function PayrollPage({
           open
           wide
           title={`Phiếu lương · ${detail.name}`}
-          description={`${detail.month} · ${money(detail.total_vnd)} · theo nguồn đã chốt`}
+          description={`${detail.month} · ${money(detail.total_vnd)} · ${detail.status === "draft" ? "Bản nháp" : "Đã chốt"}`}
           onClose={() => setDetail(null)}
         >
           <p>

@@ -112,9 +112,14 @@ export function AttendancePage({
   const reload = () =>
     client.invalidateQueries({
       predicate: (q) =>
-        ["work-corrections", "approved-work", "approvals"].includes(
-          String(q.queryKey[0]),
-        ),
+        [
+          "work-corrections",
+          "approved-work",
+          "approvals",
+          "attendance-calendar",
+          "payroll",
+          "payroll-action-slips",
+        ].includes(String(q.queryKey[0])),
     });
   const visibleDays =
     work.data?.days.filter(

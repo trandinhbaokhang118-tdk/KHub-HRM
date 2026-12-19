@@ -152,7 +152,7 @@ def test_stale_snapshot_pending_and_rounding(fixture):
         post(owner, f"/payroll/{draft['id']}/approve", dict(version=1)).status_code
         == 409
     )
-    updated = generate(fixture, version=1)
+    updated = owner.get("/api/v1/payroll?month=2025-01").json()["items"][0]
     assert updated["version"] == 2 and updated["total_vnd"] == 1801
     assert (
         post(owner, f"/payroll/{draft['id']}/approve", dict(version=1)).status_code
@@ -258,3 +258,124 @@ def test_payments_retry_concurrency_and_immutable(fixture):
         with pytest.raises(IntegrityError):
             db.flush()
         db.rollback()
+
+
+def test_calendar_revise_withdraw_and_sync_only_final_approval(fixture):
+    owner = fixture["clients"]["manager"]
+    eid = fixture["employees"][0]
+    add_rate(fixture)
+    approved_work(fixture)
+    january = generate(fixture)
+    february = generate(fixture, "2025-02")
+    path = "/attendance-calendar"
+    data = dict(
+        employee_id=eid,
+        week="2025-01-27",
+        start_at="2025-01-31T20:00:00+07:00",
+        end_at="2025-01-31T21:00:00+07:00",
+        reason="Bổ sung công đã kiểm tra",
+    )
+    decision = dict(version=1, reason="Đã đối chiếu giờ thực tế")
+
+    def pay(month):
+        return owner.get("/api/v1/payroll?month=" + month).json()["items"][0]
+
+    def approve(cid):
+        return post(owner, f"/attendance/corrections/{cid}/approve", decision)
+
+    initial = post(owner, path, data).json()["id"]
+    assert post(owner, f"{path}/{initial}/remove", decision).status_code == 200
+    assert approve(initial).status_code == 409
+    assert pay("2025-01") == january
+    original = post(owner, path, data).json()["id"]
+    edited = post(
+        owner,
+        f"{path}/{original}/revise",
+        dict(data, version=1, end_at="2025-01-31T22:00:00+07:00"),
+    ).json()["id"]
+    assert approve(original).status_code == 409
+    assert pay("2025-01") == january
+    inbox = owner.get(
+        "/api/v1/approvals?category=attendance&correction_id=" + edited
+    ).json()
+    assert [item["id"] for item in inbox["items"]] == [edited]
+    assert approve(edited).status_code == 200
+    assert approve(edited).status_code == 409
+    assert (
+        post(owner, f"{path}/{edited}/remove", dict(decision, version=2)).status_code
+        == 409
+    )
+    assert (
+        post(owner, f"{path}/{edited}/revise", dict(data, version=2)).status_code == 409
+    )
+    updated = pay("2025-01")
+    assert updated["version"] == 2
+    assert updated["snapshot"]["seconds"] == 10800
+    assert updated["total_vnd"] == 90000
+    assert pay("2025-02") == february
+    assert (
+        post(owner, f"/payroll/{updated['id']}/approve", dict(version=2)).status_code
+        == 200
+    )
+    assert post(owner, path, data).status_code == 409
+
+
+def test_calendar_converted_overnight_updates_both_drafts(fixture):
+    from test_owner_settings import put
+
+    owner = fixture["clients"]["manager"]
+    eid = fixture["employees"][0]
+    add_rate(fixture)
+    approved_work(fixture, "2025-01-30T08:00:00+07:00", "2025-01-30T09:00:00+07:00")
+    approved_work(fixture, "2025-02-02T08:00:00+07:00", "2025-02-02T09:00:00+07:00")
+    generate(fixture)
+    generate(fixture, "2025-02")
+    assert (
+        put(owner, "attendance", {"allow_schedule_conversion": True}).status_code == 200
+    )
+    entry = post(
+        owner,
+        "/attendance-calendar",
+        dict(
+            employee_id=eid,
+            week="2025-01-27",
+            start_at="2025-01-31T22:00:00+07:00",
+            end_at="2025-01-31T23:30:00+07:00",
+            reason="Công bổ sung chờ duyệt",
+        ),
+    ).json()
+    response = post(
+        owner,
+        f"/attendance/corrections/{entry['id']}/approve",
+        dict(
+            version=1,
+            approved_start_at="2025-01-31T23:00:00+07:00",
+            approved_end_at="2025-02-01T02:00:00+07:00",
+            reason="Kiểm tra giờ làm sau nửa đêm",
+        ),
+    )
+    assert response.status_code == 200, response.text
+    for month, hours in [("2025-01", 2), ("2025-02", 3)]:
+        pay = owner.get("/api/v1/payroll?month=" + month).json()["items"][0]
+        assert pay["snapshot"]["seconds"] == hours * 3600
+        assert pay["total_vnd"] == hours * 30000
+    week = owner.get("/api/v1/attendance-calendar?week=2025-01-27").json()
+    days = next(item["days"] for item in week["items"] if item["id"] == eid)
+    assert days[4]["seconds"] == 3600 and days[5]["seconds"] == 7200
+    assert days[4]["records"][0]["seconds"] == 10800
+
+
+def test_missing_rate_does_not_lose_approved_hours(fixture):
+    add_rate(fixture, "2025-01-15")
+    approved_work(fixture)
+    generate(fixture)
+    approved_work(fixture, "2025-01-05T08:00:00+07:00", "2025-01-05T09:00:00+07:00")
+    owner = fixture["clients"]["manager"]
+    row = owner.get("/api/v1/payroll?month=2025-01").json()["items"][0]
+    assert "2025-01-05" in row["snapshot"]["work_sync_error"]
+    assert (
+        post(
+            owner, f"/payroll/{row['id']}/approve", dict(version=row["version"])
+        ).status_code
+        == 409
+    )
