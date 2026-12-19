@@ -55,7 +55,7 @@ export function ShiftWeekCalendar({
     startAt || shifts[0]?.shift.start_at || new Date().toISOString(),
   );
   const startAtMidnight = new Date(startDay + "T00:00:00+07:00").getTime();
-  const startWeekday = (new Date(startAtMidnight).getUTCDay() + 6) % 7;
+  const startWeekday = (new Date(startDay + "T00:00:00Z").getUTCDay() + 6) % 7;
   const first = startAtMidnight - startWeekday * 86400000;
   const todayStart = new Date(
     dayKey(new Date(now).toISOString()) + "T00:00:00+07:00",
@@ -116,12 +116,8 @@ export function ShiftWeekCalendar({
           <strong className="shift-calendar-title">
             {title}
             <span>
-              {date(new Date(first).toISOString())} —{" "}
-              {date(
-                new Date(
-                  first + (visibleWeek * 7 + 6) * 86400000,
-                ).toISOString(),
-              )}
+              {date(new Date(days[0]).toISOString())} —{" "}
+              {date(new Date(days[6]).toISOString())}
             </span>
           </strong>
         </div>
@@ -175,13 +171,13 @@ export function ShiftWeekCalendar({
             <ChevronLeft />
           </button>
           {[-1, 0, 1].map((offset) => {
-            const week = currentWeekOffset + visibleWeek + offset;
+            const week = visibleWeek + offset;
             const weekStart = first + week * 7 * 86400000;
             return (
               <button
                 key={offset}
                 className={`week-card ${offset === 0 ? "current" : ""}`}
-                onClick={() => setVisibleWeek(week - currentWeekOffset)}
+                onClick={() => setVisibleWeek(week)}
               >
                 <strong>
                   {week === currentWeekOffset

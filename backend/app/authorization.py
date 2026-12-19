@@ -221,7 +221,7 @@ def route_policy(method, path):
         return Policy(("schedule.write",))
     if p.startswith("/optimization-jobs/"):
         return Policy(("schedule.optimize",))
-    if p == "/swap-requests":
+    if p in {"/swap-requests", "/swap-requests/events"}:
         return (
             Policy(("swaps.review",), personal=True)
             if not write

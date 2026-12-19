@@ -12,17 +12,26 @@ from .config import DATABASE_URL
 
 
 class AnalyticsFeed:
+    channel = "khub_analytics"
+
     def __init__(self):
-        self.clients = set()
+        self.clients = {}
         self.ready = False
         self.listener = None
 
-    def broadcast(self, stop, topic):
+    def decode(self, payload):
+        if payload in {"sepay", "receipts", "accounts"}:
+            return payload, None
+        return None
+
+    def broadcast(self, stop, topic, recipients=None):
         if stop.is_set():
             return
         if topic == "ready":
             self.ready = True
-        for queue in self.clients:
+        for queue, audience in self.clients.items():
+            if recipients is not None and audience not in recipients:
+                continue
             if queue.full():
                 queue.get_nowait()
                 queue.put_nowait("all")
@@ -36,12 +45,17 @@ class AnalyticsFeed:
             autocommit=True,
             connect_timeout=5,
         ) as conn:
-            conn.execute("LISTEN khub_analytics")
+            conn.execute(
+                psycopg.sql.SQL("LISTEN {}").format(
+                    psycopg.sql.Identifier(self.channel)
+                )
+            )
             loop.call_soon_threadsafe(self.broadcast, stop, "ready")
             while not stop.is_set():
                 for event in conn.notifies(timeout=3):
-                    if event.payload in {"sepay", "receipts", "accounts"}:
-                        loop.call_soon_threadsafe(self.broadcast, stop, event.payload)
+                    decoded = self.decode(event.payload)
+                    if decoded:
+                        loop.call_soon_threadsafe(self.broadcast, stop, *decoded)
                     if stop.is_set():
                         return
 
@@ -50,7 +64,9 @@ class AnalyticsFeed:
         try:
             await asyncio.to_thread(self.listen, asyncio.get_running_loop(), stop)
         except psycopg.Error:
-            logging.getLogger(__name__).warning("Analytics listener unavailable")
+            logging.getLogger(__name__).warning(
+                "Listener unavailable for %s", self.channel
+            )
         finally:
             stop.set()
             if self.listener is asyncio.current_task():
@@ -61,9 +77,9 @@ class AnalyticsFeed:
                         queue.get_nowait()
                     queue.put_nowait("offline")
 
-    async def events(self, expires):
+    async def events(self, expires, audience=None):
         queue = asyncio.Queue(maxsize=8)
-        self.clients.add(queue)
+        self.clients[queue] = audience
         if self.listener is None:
             self.listener = asyncio.create_task(self.run())
         if self.ready:
@@ -79,7 +95,7 @@ class AnalyticsFeed:
                     return
                 yield f"data: {topic}\n\n"
         finally:
-            self.clients.discard(queue)
+            self.clients.pop(queue, None)
             if not self.clients and self.listener:
                 self.listener.cancel()
                 self.listener = None

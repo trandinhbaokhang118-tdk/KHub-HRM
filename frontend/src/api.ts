@@ -97,14 +97,23 @@ export async function refreshSession() {
   }
   return refreshPromise;
 }
-export async function analyticsStream(signal: AbortSignal) {
+export function analyticsStream(signal: AbortSignal) {
+  return eventStream("/admin/analytics/events", signal);
+}
+
+export function swapStream(branch: string, signal: AbortSignal) {
+  return eventStream("/swap-requests/events", signal, branch);
+}
+
+async function eventStream(path: string, signal: AbortSignal, branch?: string) {
   const version = sessionVersion;
   const connect = () =>
-    fetch("/api/v1/admin/analytics/events", {
+    fetch("/api/v1" + path, {
       signal,
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "text/event-stream",
+        ...(branch ? { "X-Branch-ID": branch } : {}),
       },
     });
   let response = await connect();

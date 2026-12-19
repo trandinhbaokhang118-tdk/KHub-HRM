@@ -1,3 +1,10 @@
+## Đổi ca giữa hai nhân viên và chủ thương hiệu — kiểm tra cục bộ
+
+- [ERR-062 và ERR-088](../docs/operations/ERROR-PLAYBOOK.md) · [SSE](04-DATA-AND-API.md) · [kiểm thử PostgreSQL](../backend/tests/test_swap_events.py). Sửa lịch tuần Việt Nam, dòng trạng thái và đồng bộ sau commit. Khi mất luồng, trang đang mở kiểm tra lại mỗi 10 giây.
+- `.run/check-swap.ps1` đạt 8, bỏ chọn 34, gồm quyền, rollback và duyệt cạnh tranh. Ruff, ESLint các tệp liên quan, `npm run typecheck` và `git -c core.whitespace=cr-at-eol diff --check` phần sửa đạt.
+- Chạy `../check-swap-ui.ps1` trong `.run/swap-live` đạt 1/1, hai cảnh báo deprecation. [JUnit cục bộ](../.run/swap-live/test-results/swap-live.xml). Bốn phiên Edge trên một máy, ba tài khoản thử, cấp JWT qua refresh giả lập, hai Uvicorn dùng chung PostgreSQL riêng. A gửi, B đồng ý, chủ duyệt. Hai lịch và API đổi ca tương ứng, trạng thái tự cập nhật và số chờ duyệt về 0. Không tải lại trang.
+- Tiếp theo kiểm tra qua proxy VPS trên hai thiết bị thật sau khi phát hành. Chưa triển khai thay đổi đổi ca.
+
 ## Camera trong chat — 18/12/2026
 
 [CI aebefe3](https://github.com/trandinhbaokhang118-tdk/KHub-HRM/actions/runs/50299587028) đạt, cursor VPS khớp, health ok. [ERR-172](../docs/operations/ERROR-PLAYBOOK.md) bổ sung thử lại camera sau khi từ chối quyền. node scripts/verify-chat-interactions.mjs http://127.0.0.1:5187 đạt Edge 390 và 1440 với API và video giả lập. Kiểm tra thêm trên thiết bị thật khi có điều kiện.

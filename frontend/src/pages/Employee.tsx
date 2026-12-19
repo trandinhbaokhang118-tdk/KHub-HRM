@@ -230,7 +230,7 @@ const employeeGuideTopics = [
 ];
 
 export function MySchedulePage() {
-  const { period } = useWorkspace();
+  const { period, me, refresh } = useWorkspace();
   const [person, setPerson] = useState<{
     shift: OwnShift;
     employee_id: string;
@@ -241,7 +241,14 @@ export function MySchedulePage() {
     employee_id: string;
     name: string;
   } | null>(null);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const sentSwap = useQuery({
+    queryKey: ["swaps", me.branch.id, 1],
+    queryFn: () => api<Swap[]>("/swap-requests?page=1&page_size=30"),
+    enabled: !!sent,
+    staleTime: 0,
+    select: (rows) => rows.find((row) => row.id === sent),
+  });
   const [view, setView] = useState<"personal" | "shared">("personal");
   const [employeeFilter, setEmployeeFilter] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
@@ -254,7 +261,7 @@ export function MySchedulePage() {
     setPerson(null);
     setSource(null);
     setRecipient(null);
-    setSent(false);
+    setSent(null);
   }, [period?.id]);
   const [source, setSource] = useState<OwnShift | null>(null);
   const query = useQuery({
@@ -268,7 +275,6 @@ export function MySchedulePage() {
       api<SwapOption[]>("/periods/" + period!.id + "/swap-options"),
     enabled: !!period && !!source,
   });
-  const { refresh } = useWorkspace();
   const shared = useQuery({
     queryKey: ["my-schedule-shared", period?.id],
     queryFn: async () => {
@@ -426,7 +432,7 @@ export function MySchedulePage() {
           filtersActive={!!departmentFilter || !!employeeFilter}
           onSwap={(s) => {
             setRecipient(null);
-            setSent(false);
+            setSent(null);
             setSource(s);
           }}
           onPerson={(shift, p) => setPerson({ shift, ...p })}
@@ -496,7 +502,9 @@ export function MySchedulePage() {
 
       {sent && (
         <p className="success-note" role="status">
-          Đã gửi yêu cầu đổi ca. Chờ người nhận đồng ý, sau đó quản lý duyệt.
+          Đã gửi yêu cầu đổi ca.{" "}
+          {sentSwap.data && <strong>{statuses[sentSwap.data.status]}. </strong>}
+          <Link to="/swaps">Xem yêu cầu</Link>
         </p>
       )}
       <Modal
@@ -530,7 +538,7 @@ export function MySchedulePage() {
                       employee_id: person.employee_id,
                       name: person.name,
                     });
-                    setSent(false);
+                    setSent(null);
                     setPerson(null);
                   }}
                 >
@@ -561,14 +569,14 @@ export function MySchedulePage() {
               )
             }
             onSubmit={async (f) => {
-              await api("/swap-requests", "POST", {
+              const created = await api<Swap>("/swap-requests", "POST", {
                 source_id: source.assignment_id,
                 target_id: f.get("target"),
                 reason: f.get("reason"),
               });
               await refresh();
               setSource(null);
-              setSent(true);
+              setSent(created.id);
             }}
           >
             {recipient && (
@@ -791,7 +799,10 @@ export function SwapsPage() {
             ))}
           </div>
         )}
-        <nav className="pagination list-pagination" aria-label="Phân trang yêu cầu đổi ca">
+        <nav
+          className="pagination list-pagination"
+          aria-label="Phân trang yêu cầu đổi ca"
+        >
           <Button
             variant="secondary"
             disabled={page === 1}

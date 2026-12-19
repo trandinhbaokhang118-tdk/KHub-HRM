@@ -13,6 +13,7 @@ from .admin_revenue import router as admin_revenue_router
 from .admin_operations import router as admin_operations_router
 from .admin_resources import router as admin_resources_router
 from .admin_analytics import router as admin_analytics_router
+from .swap_events import router as swap_events_router
 import logging
 import time
 from contextlib import asynccontextmanager
@@ -112,6 +113,7 @@ app.include_router(admin_backup_router)
 app.include_router(admin_revenue_router)
 app.include_router(admin_resources_router)
 app.include_router(admin_analytics_router)
+app.include_router(swap_events_router)
 app.include_router(mobile_push_router)
 app.include_router(branches_router)
 app.include_router(management_router)

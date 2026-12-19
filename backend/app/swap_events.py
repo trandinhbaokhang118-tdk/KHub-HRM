@@ -1,0 +1,47 @@
+"""Post-commit invalidations only. Clients reload data through authorized APIs."""
+
+from fastapi import APIRouter, Depends
+from fastapi.responses import StreamingResponse
+from sqlalchemy import event, func, select
+
+from . import models as m
+from .analytics_events import AnalyticsFeed
+from .db import get_db
+from .security import actor, is_manager, own_employee
+
+router = APIRouter(prefix="/api/v1/swap-requests")
+
+
+class SwapFeed(AnalyticsFeed):
+    channel = "khub_swaps"
+
+    def decode(self, payload):
+        parts = payload.split(":")
+        if len(parts) != 3 or not all(parts):
+            return None
+        branch, sender, recipient = parts
+        return "swap", {(branch, None), (branch, sender), (branch, recipient)}
+
+
+feed = SwapFeed()
+
+
+@event.listens_for(m.Swap, "after_insert")
+@event.listens_for(m.Swap, "after_update")
+def notify_swap(mapper, connection, item):
+    # PostgreSQL publishes only after commit and coalesces duplicates in one transaction.
+    audience = ":".join((item.branch_id, item.requester_id, item.recipient_id))
+    connection.execute(select(func.pg_notify(feed.channel, audience)))
+
+
+@router.get("/events")
+def updates(user=Depends(actor), db=Depends(get_db)):
+    employee = None if is_manager(user) else own_employee(db, user).id
+    audience = (user.branch_id, employee)
+    expires = min(user._token_exp, m.now().timestamp() + 120)
+    db.close()
+    return StreamingResponse(
+        feed.events(expires, audience),
+        media_type="text/event-stream",
+        headers={"X-Accel-Buffering": "no"},
+    )

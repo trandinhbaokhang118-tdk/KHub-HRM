@@ -110,6 +110,7 @@ Không đặt constraint chống trùng xuyên mọi phiên bản lịch: bản 
 | POST /schedules/{id}/validate | Trả violations, thiếu vị trí, metrics |
 | POST /schedules/{id}/publish | Version + input_version + idempotency key; transaction |
 | GET /me/schedule | Chỉ lịch công bố còn hiệu lực |
+| GET /swap-requests/events | SSE theo JWT và cơ sở đang chọn. Sau commit, báo `swap` cho hai bên và người có quyền duyệt tại cơ sở. Không gửi nội dung yêu cầu. Client tải lại qua API có phân quyền khi nhận sự kiện hoặc kết nối lại. |
 | POST /swap-requests; POST /swap-requests/{id}/accept, /approve, /reject, /cancel | Actor + state + expected_version |
 | POST /shifts/{id}/recommendations | Ứng viên hợp lệ, rule score, AI explanation, mode |
 | POST /schedules/{id}/optimization-jobs; GET /optimization-jobs/{id} | 202 job ID; status/solver_status tách riêng |

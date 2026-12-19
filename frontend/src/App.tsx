@@ -38,6 +38,7 @@ import {
   EmployeeMobileAttendance,
 } from "./pages/EmployeeMobile";
 import { EmployeeBackButton } from "./EmployeeBackButton";
+import { useSwapUpdates } from "./useSwapUpdates";
 import { MobileLiveNotices } from "./MobileLiveNotices";
 import { EmployeeRequestCenter } from "./pages/EmployeeRequestCenter";
 const ProjectKnowledge = lazy(() =>
@@ -638,6 +639,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
       registrationLink(window.location.href)?.periodId || "",
     );
   const [collapsed, setCollapsed] = useState(false);
+  useSwapUpdates(me);
   const approvalSummary = useQuery({
     queryKey: ["approvals", "summary", me.branch.id],
     queryFn: () => api<ApprovalInbox>("/approvals?page_size=1"),
