@@ -1180,11 +1180,14 @@ function ScheduleContent({
       {mode !== "review" && hasPermission(me, "schedule.optimize") && (
         <Button
           className="schedule-optimize-trigger"
+          data-compact-action
+          title="Tối ưu lịch"
+          aria-label="Tối ưu lịch"
           variant="secondary"
           disabled={pending || !isDraft || !shifts.data?.length}
           onClick={() => setOptimizing(true)}
         >
-          <Sparkles size={17} /> Tối ưu lịch
+          <Sparkles size={17} /> <span>Tối ưu lịch</span>
         </Button>
       )}
       {mode !== "automatic" && hasPermission(me, "schedule.publish") ? (
@@ -1248,6 +1251,9 @@ function ScheduleContent({
             : undefined
         }
         disabled={!current || pending}
+        data-compact-action
+        title="Kiểm tra"
+        aria-label={checking ? "Đang kiểm tra…" : "Kiểm tra"}
         aria-busy={checking}
         onClick={async () => {
           if (!current || operation.current) return;
@@ -1272,7 +1278,7 @@ function ScheduleContent({
         ) : (
           <CheckCheck size={16} aria-hidden="true" />
         )}
-        {checking ? "Đang kiểm tra…" : "Kiểm tra"}
+        <span>{checking ? "Đang kiểm tra…" : "Kiểm tra"}</span>
       </Button>
       {manual && publishActions}
     </div>
