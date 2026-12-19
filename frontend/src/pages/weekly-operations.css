@@ -582,6 +582,29 @@
 .weekly-attendance .weekly-toolbar {
   justify-content: flex-start;
 }
+@media (min-width: 1200px) {
+  .weekly-attendance .weekly-toolbar,
+  .weekly-attendance .weekly-filter {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .weekly-attendance .weekly-filter {
+    min-width: 0;
+  }
+  .weekly-attendance .weekly-filter > select:not([multiple]) {
+    appearance: auto;
+    background-image: none;
+    text-overflow: ellipsis;
+  }
+  .weekly-attendance .weekly-filter-actions {
+    min-width: 204px;
+  }
+  .weekly-attendance .weekly-view-buttons,
+  .weekly-attendance .weekly-picker,
+  .weekly-attendance .weekly-filter-actions .button {
+    flex-shrink: 0;
+  }
+}
 .weekly-legend {
   flex-shrink: 0;
 }
