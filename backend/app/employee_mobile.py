@@ -179,7 +179,9 @@ def wage_history(user=Depends(actor), db=Depends(get_db)):
         for r in db.scalars(
             select(m.WageRate)
             .where(
-                m.WageRate.branch_id == user.branch_id, m.WageRate.employee_id == emp.id
+                m.WageRate.retired_at.is_(None),
+                m.WageRate.branch_id == user.branch_id,
+                m.WageRate.employee_id == emp.id,
             )
             .order_by(m.WageRate.effective_day.desc())
         )

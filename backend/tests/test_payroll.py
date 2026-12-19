@@ -599,3 +599,122 @@ def test_concurrent_rate_and_work_approval_share_one_priced_draft(fixture):
     (row,) = owner.get("/api/v1/payroll?month=2025-01").json()["items"]
     assert row["total_vnd"] == 60000 and row["snapshot"]["seconds"] == 7200
     assert row["status"] == "draft" and "work_sync_error" not in row["snapshot"]
+
+
+def test_rate_revision_and_removal_reprice_both_windows(fixture):
+    owner = fixture["clients"]["manager"]
+    eid = fixture["employees"][0]
+    base = "/payroll/rates"
+
+    def rates():
+        return owner.get(f"/api/v1/payroll/rates?employee_id={eid}").json()
+
+    def slip(month):
+        (row,) = owner.get("/api/v1/payroll?month=" + month).json()["items"]
+        return row
+
+    add_rate(fixture)
+    add_rate(fixture, "2025-02-01", 40000)
+    approved_work(fixture)
+    jan, feb = slip("2025-01"), slip("2025-02")
+    later, early = rates()
+    url = f"{base}/{later['id']}/revise"
+    reason = "Sửa mức lương nhập nhầm"
+    data = dict(
+        reason=reason, employee_id=eid, effective_day="2025-01-31", hourly_vnd=50000
+    )
+    assert post(fixture["clients"]["alice"], url, data).status_code == 403
+    assert (
+        post(owner, url, dict(data, employee_id=fixture["employees"][1])).status_code
+        == 422
+    )
+    assert (
+        post(owner, url, dict(data, effective_day=early["effective_day"])).status_code
+        == 409
+    )
+    assert rates() == [later, early]
+    response = post(owner, url, data)
+    assert response.status_code == 200, response.text
+    assert response.json()["updated_drafts"] == 2
+    assert post(owner, url, data).status_code == 409
+    revised, original = rates()
+    assert original == early and revised["hourly_vnd"] == 50000
+    assert (
+        slip("2025-01")["total_vnd"] == 50000 and slip("2025-02")["total_vnd"] == 100000
+    )
+    url = f"{base}/{revised['id']}/remove"
+    assert post(owner, url, dict(reason=" ")).status_code == 422
+    assert post(owner, url, dict(reason=reason)).status_code == 200
+    assert post(owner, url, dict(reason=reason)).status_code == 409
+    assert (
+        slip("2025-01")["total_vnd"] == 30000 and slip("2025-02")["total_vnd"] == 60000
+    )
+    assert (
+        post(owner, f"{base}/{early['id']}/remove", dict(reason=reason)).json()[
+            "incomplete_drafts"
+        ]
+        == 2
+    )
+    assert rates() == []
+    for old, month in [(jan, "2025-01"), (feb, "2025-02")]:
+        current = slip(month)
+        assert (
+            current["id"] == old["id"]
+            and current["snapshot"]["seconds"] == old["snapshot"]["seconds"]
+        )
+        assert current["snapshot"]["work_sync_error"]
+        assert (
+            post(
+                owner, f"/payroll/{old['id']}/approve", dict(version=current["version"])
+            ).status_code
+            == 409
+        )
+    add_rate(fixture)
+    assert slip("2025-02")["total_vnd"] == 60000
+    with SessionLocal() as db:
+        old = db.get(m.WageRate, later["id"])
+        assert (
+            old.retired_at
+            and old.hourly_vnd == 40000
+            and old.retirement_reason == reason
+        )
+        with pytest.raises(DBAPIError):
+            db.delete(old)
+            db.flush()
+
+
+def test_rate_concurrent_edit_and_closed_guard(fixture):
+    owner = fixture["clients"]["manager"]
+    eid = fixture["employees"][0]
+    add_rate(fixture)
+    approved_work(fixture)
+    (row,) = owner.get(f"/api/v1/payroll/rates?employee_id={eid}").json()
+    data = dict(
+        reason="Điều chỉnh đơn giá chính xác",
+        employee_id=eid,
+        effective_day=row["effective_day"],
+        hourly_vnd=60000,
+    )
+    url = f"/payroll/rates/{row['id']}/revise"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(
+            pool.map(lambda _: post(owner, url, data).status_code, range(2))
+        ) == [200, 409]
+    (current,) = owner.get(f"/api/v1/payroll/rates?employee_id={eid}").json()
+    (slip,) = owner.get("/api/v1/payroll?month=2025-01").json()["items"]
+    assert slip["total_vnd"] == 60000 and slip["version"] == 2
+    assert not current["locked"]
+    assert (
+        post(owner, f"/payroll/{slip['id']}/approve", dict(version=2)).status_code
+        == 200
+    )
+    assert owner.get(f"/api/v1/payroll/rates?employee_id={eid}").json()[0]["locked"]
+    assert (
+        post(
+            owner, f"/payroll/rates/{current['id']}/remove", dict(reason=data["reason"])
+        ).status_code
+        == 409
+    )
+    assert (
+        post(owner, f"/payroll/rates/{current['id']}/revise", data).status_code == 409
+    )

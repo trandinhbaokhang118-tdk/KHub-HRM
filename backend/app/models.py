@@ -1144,8 +1144,17 @@ class WageRate(Identity, Base):
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
     reason: Mapped[str] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    retired_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    retirement_reason: Mapped[str | None] = mapped_column(String(500))
     __table_args__ = (
-        UniqueConstraint("employee_id", "effective_day"),
+        Index(
+            "uq_current_wage_day",
+            "employee_id",
+            "effective_day",
+            unique=True,
+            postgresql_where=text("retired_at IS NULL"),
+        ),
         CheckConstraint("hourly_vnd > 0 AND hourly_vnd <= 100000000"),
         CheckConstraint(
             "(hourly_vnd IS NOT NULL AND monthly_vnd IS NULL) OR (hourly_vnd IS NULL AND monthly_vnd BETWEEN 1 AND 1000000000000)"

@@ -103,10 +103,12 @@ def owned_employee(db, user, eid):
 @router.get("/payroll/rates")
 def rates(employee_id: str, user=Depends(owner), db=Depends(get_db)):
     svc.scoped(db, m.Employee, employee_id, user.branch_id)
+    boundary = first_open_rate_day(db, employee_id)
     return [
         dict(
             id=x.id,
             effective_day=x.effective_day,
+            locked=bool(boundary and x.effective_day < boundary),
             hourly_vnd=x.hourly_vnd,
             monthly_vnd=x.monthly_vnd,
             reason=x.reason,
@@ -114,6 +116,7 @@ def rates(employee_id: str, user=Depends(owner), db=Depends(get_db)):
         for x in db.scalars(
             select(m.WageRate)
             .where(
+                m.WageRate.retired_at.is_(None),
                 m.WageRate.employee_id == employee_id,
                 m.WageRate.branch_id == user.branch_id,
             )
@@ -128,6 +131,19 @@ def rate_create(data: Rate, user=Depends(owner), db=Depends(get_db)):
     owned_employee(db, user, data.employee_id)
     day = data.effective_day.isoformat()
     check_rate_period(db, data.employee_id, day)
+    return insert_rate(db, user, data)
+
+
+def insert_rate(db, user, data, previous=None):
+    day = data.effective_day.isoformat()
+    if db.scalar(
+        select(m.WageRate.id).where(
+            m.WageRate.employee_id == data.employee_id,
+            m.WageRate.effective_day == day,
+            m.WageRate.retired_at.is_(None),
+        )
+    ):
+        raise HTTPException(409, "Ngày này đã có đơn giá. Hãy sửa đơn giá hiện có.")
     item = m.WageRate(
         branch_id=user.branch_id,
         employee_id=data.employee_id,
@@ -140,8 +156,46 @@ def rate_create(data: Rate, user=Depends(owner), db=Depends(get_db)):
     db.add(item)
     db.flush()
     svc.audit(db, user, "payroll.rate.create", item.id)
-    updated, incomplete = refresh_rate_drafts(db, user, item)
+    updated, incomplete = refresh_rate_drafts(db, user, item, previous)
     return dict(id=item.id, updated_drafts=updated, incomplete_drafts=incomplete)
+
+
+class RemoveRate(Schema):
+    reason: str = Field(min_length=10, max_length=500)
+
+
+def retire_rate(db, user, rid, reason, replacement=None):
+    svc.lock_branch(db, user)
+    row = svc.scoped(db, m.WageRate, rid, user.branch_id)
+    if row.retired_at is not None:
+        raise HTTPException(409, "Đơn giá đã thay đổi. Tải lại danh sách.")
+    if replacement and replacement.employee_id != row.employee_id:
+        raise HTTPException(422, "Không thể chuyển đơn giá sang nhân viên khác.")
+    owned_employee(db, user, row.employee_id)
+    check_rate_period(db, row.employee_id, row.effective_day)
+    if replacement:
+        check_rate_period(db, row.employee_id, replacement.effective_day.isoformat())
+    row.retired_at = m.now()
+    row.retired_by = user.id
+    row.retirement_reason = reason
+    db.flush()
+    svc.audit(
+        db, user, "payroll.rate.replace" if replacement else "payroll.rate.remove", rid
+    )
+    if replacement:
+        return insert_rate(db, user, replacement, row)
+    updated, incomplete = refresh_rate_drafts(db, user, row)
+    return dict(id=rid, updated_drafts=updated, incomplete_drafts=incomplete)
+
+
+@router.post("/payroll/rates/{rid}/revise")
+def revise_rate(rid: str, data: Rate, user=Depends(owner), db=Depends(get_db)):
+    return retire_rate(db, user, rid, data.reason, data)
+
+
+@router.post("/payroll/rates/{rid}/remove")
+def remove_rate(rid: str, data: RemoveRate, user=Depends(owner), db=Depends(get_db)):
+    return retire_rate(db, user, rid, data.reason)
 
 
 def approved_days(db, employee_id, first, following):
@@ -182,7 +236,7 @@ def calculate_base(db, employee_id, month, allow_empty=False, until=None):
         raise HTTPException(409, "Chưa có công được duyệt trong tháng.")
     rates = db.scalars(
         select(m.WageRate)
-        .where(m.WageRate.employee_id == employee_id)
+        .where(m.WageRate.retired_at.is_(None), m.WageRate.employee_id == employee_id)
         .order_by(m.WageRate.effective_day)
     ).all()
     result = []
@@ -363,35 +417,45 @@ def refresh_work_drafts(db, user, employee, start, end):
     db.flush()
 
 
-def check_rate_period(db, employee_id, day):
+def first_open_rate_day(db, employee_id):
     closed = db.scalars(
         select(m.Payroll)
         .where(m.Payroll.employee_id == employee_id, m.Payroll.status == "approved")
         .order_by(m.Payroll.month.desc())
         .limit(1)
     ).first()
-    if (
-        closed
-        and day < salary.frozen_bounds(closed)[1].astimezone(HCM).date().isoformat()
-    ):
+    return (
+        salary.frozen_bounds(closed)[1].astimezone(HCM).date().isoformat()
+        if closed
+        else None
+    )
+
+
+def check_rate_period(db, employee_id, day):
+    boundary = first_open_rate_day(db, employee_id)
+    if boundary and day < boundary:
         raise HTTPException(
             409, "Đơn giá ảnh hưởng kỳ đã chốt. Chọn ngày hiệu lực sau kỳ đó."
         )
 
 
-def refresh_rate_drafts(db, user, rate):
+def refresh_rate_drafts(db, user, rate, previous=None):
     """Reprice only existing drafts with approved work covered by this new rate."""
     from .payroll_delivery import access_info
 
     if not access_info(db, user)["enabled"]:
         return 0, 0
     updated = incomplete = 0
-    next_day = db.scalar(
-        select(func.min(m.WageRate.effective_day)).where(
-            m.WageRate.employee_id == rate.employee_id,
-            m.WageRate.effective_day > rate.effective_day,
+    windows = []
+    for day in {rate.effective_day, (previous or rate).effective_day}:
+        next_day = db.scalar(
+            select(func.min(m.WageRate.effective_day)).where(
+                m.WageRate.employee_id == rate.employee_id,
+                m.WageRate.retired_at.is_(None),
+                m.WageRate.effective_day > day,
+            )
         )
-    )
+        windows.append((day, next_day))
     drafts = db.scalars(
         select(m.Payroll)
         .where(
@@ -403,8 +467,9 @@ def refresh_rate_drafts(db, user, rate):
     ).all()
     for draft in drafts:
         if not any(
-            rate.effective_day <= d["day"] and (not next_day or d["day"] < next_day)
+            day <= d["day"] and (not next_day or d["day"] < next_day)
             for d in draft.snapshot.get("days", ())
+            for day, next_day in windows
         ):
             continue
         first, following = salary.period(db, user.branch_id, draft.month)

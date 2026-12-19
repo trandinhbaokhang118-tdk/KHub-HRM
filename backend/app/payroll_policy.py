@@ -365,13 +365,19 @@ def preview_data(db, user, row, month):
         else:
             old = db.scalar(
                 select(m.WageRate)
-                .where(m.WageRate.employee_id == eid, m.WageRate.effective_day < day)
+                .where(
+                    m.WageRate.retired_at.is_(None),
+                    m.WageRate.employee_id == eid,
+                    m.WageRate.effective_day < day,
+                )
                 .order_by(m.WageRate.effective_day.desc())
                 .limit(1)
             )
             if not old or db.scalar(
                 select(m.WageRate.id).where(
-                    m.WageRate.employee_id == eid, m.WageRate.effective_day == day
+                    m.WageRate.retired_at.is_(None),
+                    m.WageRate.employee_id == eid,
+                    m.WageRate.effective_day == day,
                 )
             ):
                 raise HTTPException(

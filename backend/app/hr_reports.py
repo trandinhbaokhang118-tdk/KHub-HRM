@@ -316,7 +316,9 @@ def report(
     if kind == "raises":
         rates = db.scalars(
             select(m.WageRate)
-            .where(m.WageRate.branch_id == user.branch_id)
+            .where(
+                m.WageRate.retired_at.is_(None), m.WageRate.branch_id == user.branch_id
+            )
             .order_by(m.WageRate.employee_id, m.WageRate.effective_day)
         ).all()
         previous, rows = {}, []

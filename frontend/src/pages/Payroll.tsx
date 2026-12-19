@@ -1,7 +1,13 @@
 import { CalendarField } from "../CalendarField";
 import { BranchFilter } from "../BranchFilter";
 import "./payroll-table.css";
-import { MoreHorizontal, RotateCcw, RefreshCw } from "lucide-react";
+import {
+  Pencil,
+  Trash2,
+  MoreHorizontal,
+  RotateCcw,
+  RefreshCw,
+} from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { PayrollActions } from "./PayrollActions";
@@ -86,6 +92,7 @@ type Payment = {
   paid_at: string;
 };
 type Rate = {
+  locked?: boolean;
   id: string;
   effective_day: string;
   hourly_vnd: number | null;
@@ -134,6 +141,15 @@ export function PayrollPage({
   const [displaySettings, setDisplaySettings] = useState(false);
   const [hiddenColumns, setHiddenColumns] = useState<number[]>([]);
 
+  const [rateChange, setRateChange] = useState<{
+    rate: Rate;
+    action: "revise" | "remove";
+  } | null>(null);
+  const removing = rateChange?.action === "remove";
+  function resetRateForm() {
+    setRateChange(null);
+    setBasis("hourly");
+  }
   const [rateNotice, setRateNotice] = useState("");
   const [basis, setBasis] = useState("hourly");
   const client = useQueryClient();
@@ -782,52 +798,141 @@ export function PayrollPage({
       {selected && (
         <Modal
           open
-          title={`Đơn giá · ${selected.name}`}
+          key={rateChange?.rate.id ?? "list"}
+          className={removing ? "rate-dialog rate-removal" : "rate-dialog"}
+          description={null}
+          title={`${removing ? "Xóa đơn giá" : rateChange ? "Sửa đơn giá" : "Đơn giá"} · ${selected.name}`}
           onClose={() => {
+            resetRateForm();
             setRateNotice("");
-            setSelected(null);
+            if (!rateChange) setSelected(null);
           }}
         >
-          <p>
-            Bản nháp tự tính lại theo ngày hiệu lực của đơn giá mới. Kỳ đã chốt
-            được giữ nguyên.
-          </p>
-          {rates.isLoading ? (
-            <Loading variant="table" label="Đang tải đơn giá lương…" />
-          ) : rates.error ? (
-            <ErrorBox error={rates.error} />
-          ) : (
-            rates.data?.map((r) => (
-              <p key={r.id}>
-                {r.effective_day} ·{" "}
-                <strong>
-                  {r.monthly_vnd
-                    ? `${money(r.monthly_vnd)}/tháng`
-                    : `${money(r.hourly_vnd || 0)}/giờ`}
-                </strong>{" "}
-                · {r.reason}
+          {rateChange ? (
+            <div className="rate-summary">
+              <strong>
+                {rateChange.rate.effective_day.split("-").reverse().join("/")} ·{" "}
+                {rateChange.rate.monthly_vnd
+                  ? money(rateChange.rate.monthly_vnd) + "/tháng"
+                  : money(rateChange.rate.hourly_vnd ?? 0) + "/giờ"}
+              </strong>
+              <p>
+                {removing
+                  ? "Các bản nháp sẽ dùng đơn giá trước đó nếu có. Nếu thiếu giá, giờ công vẫn được giữ và chưa thể chốt lương."
+                  : "Các bản nháp liên quan sẽ tự tính lại theo ngày hiệu lực. Lịch sử đơn giá cũ được giữ lại."}
               </p>
-            ))
+            </div>
+          ) : (
+            <>
+              {rateNotice && (
+                <p className="rate-summary" role="status">
+                  {rateNotice}
+                </p>
+              )}
+              <p>
+                Bản nháp tự tính lại theo ngày hiệu lực. Kỳ đã chốt được giữ
+                nguyên.
+              </p>
+              {rates.isLoading ? (
+                <Loading variant="table" label="Đang tải đơn giá lương…" />
+              ) : rates.error ? (
+                <ErrorBox error={rates.error} />
+              ) : (
+                rates.data?.map((r) => (
+                  <div key={r.id} className="rate-entry">
+                    <div>
+                      <small>
+                        Từ {r.effective_day.split("-").reverse().join("/")}
+                      </small>
+                      <strong>
+                        {r.monthly_vnd
+                          ? money(r.monthly_vnd) + "/tháng"
+                          : money(r.hourly_vnd ?? 0) + "/giờ"}
+                      </strong>
+                      <span>{r.reason}</span>
+                    </div>
+                    {r.locked ? (
+                      <small>Đã chốt</small>
+                    ) : (
+                      <div className="rate-actions">
+                        {(["revise", "remove"] as const).map((action) => {
+                          const label =
+                            (action === "revise" ? "Sửa" : "Xóa") +
+                            " đơn giá " +
+                            r.effective_day;
+                          return (
+                            <button
+                              type="button"
+                              key={action}
+                              title={label}
+                              aria-label={label}
+                              onClick={() => {
+                                setRateNotice("");
+                                setBasis(r.monthly_vnd ? "monthly" : "hourly");
+                                setRateChange({ rate: r, action });
+                              }}
+                            >
+                              {action === "revise" ? (
+                                <Pencil size={16} />
+                              ) : (
+                                <Trash2 size={16} />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </>
           )}
           <Form
-            label="Lưu đơn giá mới"
+            key={rateChange?.rate.id ?? rates.data?.length ?? 0}
+            label={
+              removing
+                ? "Xác nhận xóa"
+                : rateChange
+                  ? "Lưu thay đổi"
+                  : "Lưu đơn giá mới"
+            }
+            footer={
+              rateChange ? (
+                <Button variant="secondary" onClick={resetRateForm}>
+                  Quay lại
+                </Button>
+              ) : undefined
+            }
             onSubmit={async (f) => {
               setRateNotice("");
               const result = await api<{
                 updated_drafts: number;
                 incomplete_drafts: number;
-              }>("/payroll/rates", "POST", {
-                employee_id: selected.id,
-                effective_day: f.get("effective_day"),
-                ...(basis === "monthly"
-                  ? { monthly_vnd: Number(f.get("hourly_vnd")) }
-                  : { hourly_vnd: Number(f.get("hourly_vnd")) }),
-                reason: f.get("reason"),
-              });
+              }>(
+                rateChange
+                  ? `/payroll/rates/${rateChange.rate.id}/${rateChange.action}`
+                  : "/payroll/rates",
+                "POST",
+                removing
+                  ? { reason: f.get("reason") }
+                  : {
+                      employee_id: selected.id,
+                      effective_day: f.get("effective_day"),
+                      ...(basis === "monthly"
+                        ? { monthly_vnd: Number(f.get("hourly_vnd")) }
+                        : { hourly_vnd: Number(f.get("hourly_vnd")) }),
+                      reason: f.get("reason"),
+                    },
+              );
               await reload();
+              resetRateForm();
               setRateNotice(
                 [
-                  "Đã lưu đơn giá.",
+                  removing
+                    ? "Đã xóa đơn giá."
+                    : rateChange
+                      ? "Đã sửa đơn giá."
+                      : "Đã lưu đơn giá.",
                   result.updated_drafts
                     ? `Đã tính lại ${result.updated_drafts} bản nháp.`
                     : "",
@@ -840,49 +945,78 @@ export function PayrollPage({
               );
             }}
           >
-            {rateNotice && <p role="status">{rateNotice}</p>}
-            <Field label="Ngày hiệu lực đơn giá">
-              <CalendarField type="date" name="effective_day" required />
-            </Field>
-            <Field label="Hình thức lương">
-              <select value={basis} onChange={(e) => setBasis(e.target.value)}>
-                <option value="hourly">Theo giờ thực</option>
-                <option value="monthly">
-                  Lương tháng theo công thực / công chuẩn
-                </option>
-              </select>
-            </Field>
+            {!removing && (
+              <>
+                <Field label="Ngày hiệu lực đơn giá">
+                  <CalendarField
+                    type="date"
+                    name="effective_day"
+                    defaultValue={rateChange?.rate.effective_day}
+                    required
+                  />
+                </Field>
+                <Field label="Hình thức lương">
+                  <select
+                    value={basis}
+                    onChange={(e) => setBasis(e.target.value)}
+                  >
+                    <option value="hourly">Theo giờ thực</option>
+                    <option value="monthly">
+                      Lương tháng theo công thực / công chuẩn
+                    </option>
+                  </select>
+                </Field>
+                <Field
+                  label={
+                    basis === "monthly"
+                      ? "Lương tháng thỏa thuận VND"
+                      : "Đơn giá VND mỗi giờ"
+                  }
+                >
+                  <input
+                    name="hourly_vnd"
+                    key={basis}
+                    defaultValue={
+                      rateChange
+                        ? ((basis === "monthly"
+                            ? rateChange.rate.monthly_vnd
+                            : rateChange.rate.hourly_vnd) ?? "")
+                        : undefined
+                    }
+                    type="number"
+                    min={1}
+                    max={basis === "monthly" ? 1000000000000 : 100000000}
+                    step={1}
+                    required
+                  />
+                </Field>
+              </>
+            )}
             <Field
               label={
-                basis === "monthly"
-                  ? "Lương tháng thỏa thuận VND"
-                  : "Đơn giá VND mỗi giờ"
+                removing
+                  ? "Lý do xóa (ít nhất 10 ký tự)"
+                  : rateChange
+                    ? "Lý do sửa (ít nhất 10 ký tự)"
+                    : "Căn cứ đơn giá"
               }
             >
-              <input
-                name="hourly_vnd"
-                type="number"
-                min={1}
-                max={basis === "monthly" ? 1000000000000 : 100000000}
-                step={1}
-                required
-              />
-            </Field>
-            <Field label="Căn cứ đơn giá">
               <textarea name="reason" minLength={10} maxLength={500} required />
             </Field>
           </Form>
-          <PayrollDraftForm
-            employeeId={selected.id}
-            month={month}
-            version={0}
-            saved={async (target) => {
-              setMonth(target);
-              setPage(1);
-              setSelected(null);
-              await reload();
-            }}
-          />
+          {!rateChange && (
+            <PayrollDraftForm
+              employeeId={selected.id}
+              month={month}
+              version={0}
+              saved={async (target) => {
+                setMonth(target);
+                setPage(1);
+                setSelected(null);
+                await reload();
+              }}
+            />
+          )}
         </Modal>
       )}
       {regenerating && (

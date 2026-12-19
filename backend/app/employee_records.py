@@ -125,7 +125,9 @@ def validate_salary(db, employee, data):
     day = spec["effective_day"].isoformat()
     rate = db.scalar(
         select(m.WageRate).where(
-            m.WageRate.employee_id == employee.id, m.WageRate.effective_day == day
+            m.WageRate.retired_at.is_(None),
+            m.WageRate.employee_id == employee.id,
+            m.WageRate.effective_day == day,
         )
     )
     if rate:
