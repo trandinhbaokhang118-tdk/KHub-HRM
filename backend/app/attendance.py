@@ -173,7 +173,7 @@ def create(data: CorrectionRequest, user=Depends(actor), db=Depends(get_db)):
     return create_for_employee(db, user, emp, data)
 
 
-def create_for_employee(db, user, emp, data):
+def create_for_employee(db, user, emp, data, replacement=None):
     if not emp.active:
         raise HTTPException(403, "Hồ sơ nhân viên đã ngừng hoạt động.")
     from .payroll import ensure_open
@@ -183,16 +183,31 @@ def create_for_employee(db, user, emp, data):
     conflict = db.scalar(
         select(m.WorkCorrection.id).where(
             m.WorkCorrection.employee_id == emp.id,
-            m.WorkCorrection.status.in_(["pending", "approved"]),
+            m.WorkCorrection.status == "pending",
             m.WorkCorrection.start_at < data.end_at,
             m.WorkCorrection.end_at > data.start_at,
         )
     )
-    if conflict:
+    if conflict or db.scalar(
+        select(m.ApprovedWork.id).where(
+            m.ApprovedWork.employee_id == emp.id,
+            m.ApprovedWork.replaced_by.is_(None),
+            m.ApprovedWork.id != (replacement.id if replacement else None),
+            m.ApprovedWork.start_at < data.end_at,
+            m.ApprovedWork.end_at > data.start_at,
+        )
+    ):
         raise HTTPException(409, "Khoảng công trùng yêu cầu đang chờ hoặc đã duyệt.")
     item = m.WorkCorrection(
         branch_id=user.branch_id, employee_id=emp.id, **data.model_dump()
     )
+    if replacement:
+        prior = db.get(m.WorkCorrection, replacement.correction_id)
+        item.details = {
+            **prior.details,
+            "replaces_work": replacement.id,
+            "overtime_requested": bool(replacement.overtime),
+        }
     db.add(item)
     db.flush()
     db.add(
@@ -297,9 +312,22 @@ def decide(
         ensure_open(db, emp.id, approved_start, approved_end)
         if not emp.active or not emp.user_id or not db.get(m.User, emp.user_id).active:
             raise HTTPException(409, "Nhân viên không còn hoạt động.")
+        old = None
+        replaces = item.details.get("replaces_work")
+        if replaces:
+            old = svc.scoped(db, m.ApprovedWork, replaces, item.branch_id)
+            if old.replaced_by or old.employee_id != emp.id:
+                raise HTTPException(409, "Giờ công gốc đã thay đổi.")
+            ensure_open(db, emp.id, old.start_at, old.end_at)
+            if approved_start != item.start_at or approved_end != item.end_at:
+                raise HTTPException(
+                    422, "Duyệt đúng giờ đã đề nghị điều chỉnh hoặc từ chối và gửi lại."
+                )
         overlap = db.scalar(
             select(m.ApprovedWork.id).where(
                 m.ApprovedWork.employee_id == emp.id,
+                m.ApprovedWork.replaced_by.is_(None),
+                m.ApprovedWork.id != replaces,
                 m.ApprovedWork.start_at < approved_end,
                 m.ApprovedWork.end_at > approved_start,
             )
@@ -310,12 +338,19 @@ def decide(
 
         if not gate_decision(db, user, item, "attendance", "approve", data.reason):
             return correction_dict(db, item)
+        if old:
+            old.replaced_by = item.id
+            original = db.get(m.WorkCorrection, old.correction_id)
+            original.details = {**original.details, "superseded": True}
+            db.flush()
         db.add(
             m.ApprovedWork(
                 branch_id=item.branch_id,
                 employee_id=emp.id,
                 correction_id=item.id,
-                overtime=data.overtime.model_dump() if data.overtime else None,
+                overtime=data.overtime.model_dump()
+                if data.overtime
+                else (old.overtime if old else None),
                 start_at=approved_start,
                 end_at=approved_end,
                 break_start=item.break_start,
@@ -350,7 +385,13 @@ def decide(
     if action == "approve":
         from .payroll import refresh_work_drafts
 
-        refresh_work_drafts(db, user, emp, approved_start, approved_end)
+        refresh_work_drafts(
+            db,
+            user,
+            emp,
+            min(old.start_at, approved_start) if old else approved_start,
+            max(old.end_at, approved_end) if old else approved_end,
+        )
     return correction_dict(db, item)
 
 
@@ -428,6 +469,7 @@ def daily_summary(day: date, user=Depends(manager), db=Depends(get_db)):
         .where(
             *scoped(m.WorkCorrection),
             m.WorkCorrection.status.in_(("approved", "pending")),
+            m.WorkCorrection.details["superseded"].astext.is_(None),
             m.WorkCorrection.start_at < evidence_end,
             m.WorkCorrection.end_at > evidence_start,
         )
@@ -547,6 +589,7 @@ def work(
     start, end = month_bounds(month)
     first, following = start.date(), end.date()
     stmt = select(m.ApprovedWork).where(
+        m.ApprovedWork.replaced_by.is_(None),
         m.ApprovedWork.branch_id == user.branch_id,
         m.ApprovedWork.start_at < end,
         m.ApprovedWork.end_at > start,

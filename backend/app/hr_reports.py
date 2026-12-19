@@ -542,6 +542,7 @@ def report(
     works = db.scalars(
         select(m.ApprovedWork)
         .where(
+            m.ApprovedWork.replaced_by.is_(None),
             m.ApprovedWork.branch_id == user.branch_id,
             m.ApprovedWork.start_at < end,
             m.ApprovedWork.end_at > first,

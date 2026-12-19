@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Header, Query
 from pydantic import Field, model_validator
 from sqlalchemy import select, func
 from . import models as m, services as svc
-from .attendance import HCM, daily_segments
+from .attendance import HCM, Correction, daily_segments
 from .db import get_db
 from .schemas import Schema
 from . import salary_settings as salary
@@ -202,6 +202,7 @@ def approved_days(db, employee_id, first, following):
     work = db.scalars(
         select(m.ApprovedWork)
         .where(
+            m.ApprovedWork.replaced_by.is_(None),
             m.ApprovedWork.employee_id == employee_id,
             m.ApprovedWork.start_at < following,
             m.ApprovedWork.end_at > first,
@@ -530,7 +531,12 @@ def refresh_draft(db, user, employee_id, month, first, following, draft):
 def dto(db, item):
     delivery = db.scalar(
         select(m.PayrollDelivery)
-        .where(m.PayrollDelivery.payroll_id == item.id)
+        .where(
+            m.PayrollDelivery.payroll_id == item.id,
+            m.PayrollDelivery.created_at >= item.approved_at
+            if item.approved_at
+            else False,
+        )
         .order_by(m.PayrollDelivery.created_at.desc(), m.PayrollDelivery.id)
         .limit(1)
     )
@@ -549,6 +555,14 @@ def dto(db, item):
     )
     config = salary.settings(db, item.branch_id)
     return dict(
+        reopened=item.status == "draft"
+        and bool(
+            db.scalar(
+                select(m.PayrollRevision.id)
+                .where(m.PayrollRevision.payroll_id == item.id)
+                .limit(1)
+            )
+        ),
         payment_note=salary.transfer_note(
             config.payment_note, item.month, employee.name
         ),
@@ -655,6 +669,161 @@ def generate(data: Generate, user=Depends(owner), db=Depends(get_db)):
     return dto(db, item)
 
 
+class Reopen(Approve):
+    reason: str = Field(min_length=10, max_length=500)
+
+
+@router.post("/payroll/{pid}/reopen")
+def reopen(pid: str, data: Reopen, user=Depends(owner), db=Depends(get_db)):
+    from .payroll_delivery import require_access
+
+    svc.lock_branch(db, user)
+    require_access(db, user)
+    item = svc.scoped(db, m.Payroll, pid, user.branch_id)
+    owned_employee(db, user, item.employee_id)
+    svc.expected(item.version, data.version)
+    if item.status != "approved":
+        raise HTTPException(409, "Kỳ lương đã được mở lại.")
+    if dto(db, item)["paid_vnd"]:
+        raise HTTPException(
+            409, "Kỳ đã ghi nhận thanh toán. Cần đối soát chứng từ trước khi mở lại."
+        )
+    db.add(
+        m.PayrollRevision(
+            payroll_id=pid,
+            version=item.version,
+            total_vnd=item.total_vnd,
+            snapshot=item.snapshot,
+            approved_by=item.approved_by,
+            approved_at=item.approved_at,
+            reopened_by=user.id,
+            reason=data.reason,
+        )
+    )
+    for delivery in db.scalars(
+        select(m.PayrollDelivery).where(
+            m.PayrollDelivery.payroll_id == pid, m.PayrollDelivery.status != "cancelled"
+        )
+    ):
+        delivery.status = "cancelled"
+        delivery.cancel_reason = data.reason
+        svc.audit(db, user, "payroll.delivery.cancel", delivery.id)
+    db.flush()
+    item.status = "draft"
+    item.approved_at = None
+    item.approved_by = None
+    item.version += 1
+    db.flush()
+    svc.audit(db, user, "payroll.reopen", pid)
+    svc.notify(
+        db,
+        item.employee_id,
+        f"Phiếu lương tháng {item.month} đã được mở lại để hiệu chỉnh. Vui lòng chờ bản chốt mới.",
+    )
+    return dto(db, item)
+
+
+@router.get("/payroll/{pid}/revisions")
+def revisions(pid: str, user=Depends(owner), db=Depends(get_db)):
+    item = svc.scoped(db, m.Payroll, pid, user.branch_id)
+    history = db.scalars(
+        select(m.PayrollRevision)
+        .where(m.PayrollRevision.payroll_id == pid)
+        .order_by(m.PayrollRevision.version.desc())
+    ).all()
+    first, end = salary.period(db, user.branch_id, item.month)
+    work = []
+    if history and item.status == "draft":
+        work = [
+            dict(
+                id=w.id,
+                start_at=w.start_at,
+                end_at=w.end_at,
+                break_start=w.break_start,
+                break_end=w.break_end,
+            )
+            for w in db.scalars(
+                select(m.ApprovedWork)
+                .where(
+                    m.ApprovedWork.branch_id == user.branch_id,
+                    m.ApprovedWork.employee_id == item.employee_id,
+                    m.ApprovedWork.replaced_by.is_(None),
+                    m.ApprovedWork.start_at < end,
+                    m.ApprovedWork.end_at > first,
+                )
+                .order_by(m.ApprovedWork.start_at)
+            )
+        ]
+    return dict(
+        work=work,
+        history=[
+            dict(
+                version=r.version,
+                reason=r.reason,
+                total_vnd=r.total_vnd,
+                seconds=r.snapshot.get("seconds", 0),
+                approved_at=r.approved_at,
+                created_at=r.created_at,
+                actor=db.get(m.User, r.reopened_by).name,
+            )
+            for r in history
+        ],
+    )
+
+
+class HourChange(Correction):
+    version: int = Field(ge=1)
+    reason: str = Field(min_length=10, max_length=500)
+
+
+@router.post("/payroll/{pid}/work/{wid}", status_code=201)
+def request_hours(
+    pid: str, wid: str, data: HourChange, user=Depends(owner), db=Depends(get_db)
+):
+    from .attendance import create_for_employee
+    from .payroll_delivery import require_access
+
+    svc.lock_branch(db, user)
+    require_access(db, user)
+    item = svc.scoped(db, m.Payroll, pid, user.branch_id)
+    svc.expected(item.version, data.version)
+    emp = owned_employee(db, user, item.employee_id)
+    old = svc.scoped(db, m.ApprovedWork, wid, user.branch_id)
+    first, end = salary.period(db, user.branch_id, item.month)
+    if old.employee_id != emp.id or old.start_at >= end or old.end_at <= first:
+        raise HTTPException(404, "Không tìm thấy giờ công trong kỳ.")
+    if (
+        item.status != "draft"
+        or old.replaced_by
+        or not db.scalar(
+            select(m.PayrollRevision.id).where(m.PayrollRevision.payroll_id == pid)
+        )
+    ):
+        raise HTTPException(409, "Chỉ điều chỉnh giờ công của kỳ đã mở lại.")
+    ensure_open(db, emp.id, old.start_at, old.end_at)
+    if (
+        data.start_at.astimezone(HCM).date() != old.start_at.astimezone(HCM).date()
+        or data.start_at >= end
+        or data.end_at <= first
+    ):
+        raise HTTPException(422, "Giữ nguyên ngày bắt đầu và kỳ công đang sửa.")
+    if db.scalar(
+        select(m.WorkCorrection.id).where(
+            m.WorkCorrection.employee_id == emp.id,
+            m.WorkCorrection.status == "pending",
+            m.WorkCorrection.details["replaces_work"].astext == wid,
+        )
+    ):
+        raise HTTPException(409, "Đã có yêu cầu sửa giờ đang chờ duyệt.")
+    return create_for_employee(
+        db,
+        user,
+        emp,
+        Correction(**data.model_dump(exclude={"version"})),
+        replacement=old,
+    )
+
+
 @router.post("/payroll/{pid}/approve")
 def approve(pid: str, data: Approve, user=Depends(owner), db=Depends(get_db)):
     svc.lock_branch(db, user)
@@ -670,8 +839,17 @@ def approve(pid: str, data: Approve, user=Depends(owner), db=Depends(get_db)):
         select(m.WorkCorrection.id).where(
             m.WorkCorrection.employee_id == item.employee_id,
             m.WorkCorrection.status == "pending",
-            m.WorkCorrection.start_at < following,
-            m.WorkCorrection.end_at > first,
+            (
+                (m.WorkCorrection.start_at < following)
+                & (m.WorkCorrection.end_at > first)
+            )
+            | m.WorkCorrection.details["replaces_work"].astext.in_(
+                select(m.ApprovedWork.id).where(
+                    m.ApprovedWork.employee_id == item.employee_id,
+                    m.ApprovedWork.start_at < following,
+                    m.ApprovedWork.end_at > first,
+                )
+            ),
         )
     )
     if pending:

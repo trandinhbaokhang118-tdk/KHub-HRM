@@ -76,11 +76,11 @@ def scheduled(start, day, clock):
     return candidate
 
 
-def frozen_bounds(item):
+def frozen_bounds(item, cycle=None):
     from .payroll import month_bounds
 
     if "period_start" not in item.snapshot:
-        return month_bounds(item.month)
+        return month_bounds(cycle or item.month)
     return tuple(
         datetime.fromisoformat(item.snapshot[k]) for k in ("period_start", "period_end")
     )
@@ -94,6 +94,21 @@ def period(db, branch_id, month):
     first, end = on_day(a, day), on_day(b, day)
     previous = (a - timedelta(days=1)).strftime("%Y-%m")
     following = b.strftime("%Y-%m")
+    # An archived close pins the same boundaries throughout a reopening.
+    for archived, cycle in db.execute(
+        select(m.PayrollRevision, m.Payroll.month)
+        .join(m.Payroll, m.Payroll.id == m.PayrollRevision.payroll_id)
+        .where(
+            m.Payroll.branch_id == branch_id,
+            m.Payroll.month.in_([previous, month, following]),
+        )
+    ):
+        if cycle == month:
+            return frozen_bounds(archived, cycle)
+        if cycle == previous:
+            first = frozen_bounds(archived, cycle)[1]
+        else:
+            end = frozen_bounds(archived, cycle)[0]
     # Keep both shared boundaries fixed when an adjacent month has closed.
     for row in db.scalars(
         select(m.Payroll).where(
@@ -216,7 +231,10 @@ def run_salary_jobs():
                         m.Payroll.approved_at
                         >= datetime.fromisoformat(state.values["auto_send"]),
                         ~select(m.PayrollDelivery.id)
-                        .where(m.PayrollDelivery.payroll_id == m.Payroll.id)
+                        .where(
+                            m.PayrollDelivery.payroll_id == m.Payroll.id,
+                            m.PayrollDelivery.created_at >= m.Payroll.approved_at,
+                        )
                         .exists(),
                     )
                 )

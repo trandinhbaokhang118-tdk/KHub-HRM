@@ -128,7 +128,11 @@ def scheduled_cells(db, branch_id, employee_ids, start, end, records, actual):
 
 def own_additions(db, user, records):
     # Older calendar submissions store their author only in the first decision.
-    ids = [r.id for r in records if "forgot_in" in r.details]
+    ids = [
+        r.id
+        for r in records
+        if "forgot_in" in r.details and not r.details.get("replaces_work")
+    ]
     if user.role != "owner" or not ids:
         return set()
     return set(
@@ -166,6 +170,7 @@ def calendar_data(db, user, week, q="", department_id="", page=1, page_size=20):
     ids = [e.id for e in employees]
     approved = db.scalars(
         select(m.ApprovedWork).where(
+            m.ApprovedWork.replaced_by.is_(None),
             m.ApprovedWork.branch_id == user.branch_id,
             m.ApprovedWork.employee_id.in_(ids),
             m.ApprovedWork.start_at < end,

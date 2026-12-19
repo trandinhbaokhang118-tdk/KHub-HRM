@@ -67,7 +67,7 @@ def send(data: Send, user=Depends(owner), db=Depends(get_db)):
 
 @router.get("/payroll/deliveries")
 def deliveries(month: str | None = None, user=Depends(actor), db=Depends(get_db)):
-    stmt = select(m.PayrollDelivery, m.Payroll).join(m.Payroll, m.Payroll.id == m.PayrollDelivery.payroll_id).where(m.Payroll.branch_id == user.branch_id)
+    stmt = select(m.PayrollDelivery, m.Payroll).join(m.Payroll, m.Payroll.id == m.PayrollDelivery.payroll_id).where(m.Payroll.branch_id == user.branch_id, m.Payroll.status=="approved", m.PayrollDelivery.created_at>=m.Payroll.approved_at)
     if user.role != "owner":
         stmt = stmt.where(m.Payroll.employee_id == own_employee(db, user).id)
     if month:

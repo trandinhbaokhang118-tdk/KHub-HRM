@@ -672,3 +672,20 @@
   min-width: 0;
   color: #344357;
 }
+
+.payroll-revisions summary {
+  cursor: pointer;
+  color: #0868ab;
+  font-weight: 600;
+  padding: 12px 0;
+}
+.payroll-grid .payroll-row-actions:has(button:nth-child(4)) {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 6px;
+}
+.rate-dialog .form-fields :is(select, input, textarea) {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}

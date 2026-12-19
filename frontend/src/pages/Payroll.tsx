@@ -28,6 +28,7 @@ import {
 import { currentMonth, localInput, toISO, hours, date, clock } from "../time";
 
 type Payslip = {
+  reopened?: boolean;
   department_name?: string | null;
   level_name?: string | null;
   employment_status?: string;
@@ -173,7 +174,11 @@ export function PayrollPage({
   const [picker, setPicker] = useState(false),
     [search, setSearch] = useState(""),
     [employeePage, setEmployeePage] = useState(1),
-    [selected, setSelected] = useState<Employee | null>(null);
+    [selected, setSelected] = useState<Pick<Employee, "name" | "id"> | null>(
+      null,
+    );
+  const [reopening, setReopening] = useState<Payslip | null>(null);
+  const [editingHours, setEditingHours] = useState<Payslip | null>(null);
   const [openedSlip, setDetail] = useState<Payslip | null>(null),
     [approving, setApproving] = useState<Payslip | null>(null),
     [regenerating, setRegenerating] = useState<Payslip | null>(null);
@@ -594,6 +599,27 @@ export function PayrollPage({
                             {me.role === "owner" &&
                               (item.status === "draft" ? (
                                 <>
+                                  {item.reopened && (
+                                    <>
+                                      <Button
+                                        variant="secondary"
+                                        onClick={() =>
+                                          setSelected({
+                                            id: item.employee_id,
+                                            name: item.name,
+                                          })
+                                        }
+                                      >
+                                        Sửa đơn giá
+                                      </Button>
+                                      <Button
+                                        variant="secondary"
+                                        onClick={() => setEditingHours(item)}
+                                      >
+                                        Sửa giờ công
+                                      </Button>
+                                    </>
+                                  )}
                                   <Button
                                     variant="secondary"
                                     onClick={() => {
@@ -608,21 +634,33 @@ export function PayrollPage({
                                     disabled={!!item.snapshot.work_sync_error}
                                     onClick={() => setApproving(item)}
                                   >
-                                    Kiểm tra và chốt kỳ
+                                    {item.reopened
+                                      ? "Chốt lại kỳ"
+                                      : "Kiểm tra và chốt kỳ"}
                                   </Button>
                                 </>
                               ) : (
-                                <Button
-                                  disabled={item.remaining_vnd === 0}
-                                  onClick={() =>
-                                    setPayment({
-                                      item,
-                                      key: crypto.randomUUID(),
-                                    })
-                                  }
-                                >
-                                  Ghi nhận đã trả
-                                </Button>
+                                <>
+                                  {!outstanding && (
+                                    <Button
+                                      variant="secondary"
+                                      onClick={() => setReopening(item)}
+                                    >
+                                      Mở lại kỳ
+                                    </Button>
+                                  )}
+                                  <Button
+                                    disabled={item.remaining_vnd === 0}
+                                    onClick={() =>
+                                      setPayment({
+                                        item,
+                                        key: crypto.randomUUID(),
+                                      })
+                                    }
+                                  >
+                                    Ghi nhận đã trả
+                                  </Button>
+                                </>
                               ))}
                           </div>
                         </td>
@@ -1037,6 +1075,75 @@ export function PayrollPage({
           />
         </Modal>
       )}
+      {reopening && (
+        <Modal
+          open
+          title={`Mở lại kỳ ${reopening.month}`}
+          description={null}
+          onClose={() => setReopening(null)}
+          className="rate-dialog"
+        >
+          <div className="rate-summary">
+            <strong>
+              {reopening.name} · {money(reopening.total_vnd)}
+            </strong>
+            <p>
+              Chỉ mở lại bảng lương của nhân viên này. Bản đã chốt được lưu vào
+              lịch sử.
+            </p>
+          </div>
+          {reopening.paid_vnd > 0 ? (
+            <>
+              <p role="alert">
+                Đã ghi nhận {money(reopening.paid_vnd)}. Hãy đối soát chứng từ
+                thanh toán trước khi mở lại kỳ.
+              </p>
+              <Button variant="secondary" onClick={() => setReopening(null)}>
+                Đóng
+              </Button>
+            </>
+          ) : (
+            <Form
+              label="Xác nhận mở lại"
+              footer={
+                <Button variant="secondary" onClick={() => setReopening(null)}>
+                  Quay lại
+                </Button>
+              }
+              onSubmit={async (f) => {
+                await api(`/payroll/${reopening.id}/reopen`, "POST", {
+                  version: reopening.version,
+                  reason: f.get("reason"),
+                });
+                setFilterStatus("all");
+                setFilters((prev) => ({ ...prev, status: "all" }));
+                setReopening(null);
+                await client.invalidateQueries();
+              }}
+            >
+              <p>
+                Phiếu đã gửi sẽ bị thu hồi. Sau khi sửa, hãy chốt lại và kiểm
+                tra việc gửi phiếu mới.
+              </p>
+              <Field label="Lý do mở lại (ít nhất 10 ký tự)">
+                <textarea
+                  name="reason"
+                  rows={3}
+                  required
+                  minLength={10}
+                  maxLength={500}
+                />
+              </Field>
+            </Form>
+          )}
+        </Modal>
+      )}
+      {editingHours && (
+        <PayrollHours
+          item={editingHours}
+          onClose={() => setEditingHours(null)}
+        />
+      )}
       {approving && (
         <Modal
           open
@@ -1148,6 +1255,7 @@ export function PayrollPage({
             × đơn giá /3600. Tổng tháng là tổng các ngày; không cộng tiền ngày
             thêm lần nữa.
           </p>
+          {me.role === "owner" && <RevisionHistory item={detail} />}
           {detail.snapshot.work_sync_error && (
             <p role="alert">
               {detail.snapshot.work_sync_error} Kiểm tra ngày hiệu lực và cấu
@@ -1380,5 +1488,179 @@ function PayrollDraftForm({
         </>
       )}
     </Form>
+  );
+}
+
+type WorkLine = {
+  id: string;
+  start_at: string;
+  end_at: string;
+  break_start: string | null;
+  break_end: string | null;
+};
+type RevisionData = {
+  work: WorkLine[];
+  history: {
+    version: number;
+    actor: string;
+    created_at: string;
+    reason: string;
+    total_vnd: number;
+    seconds: number;
+  }[];
+};
+function useRevisions(item: Payslip) {
+  return useQuery({
+    queryKey: ["payroll-revisions", item.id, item.version],
+    queryFn: () => api<RevisionData>(`/payroll/${item.id}/revisions`),
+  });
+}
+
+function RevisionHistory({ item }: { item: Payslip }) {
+  const revisions = useRevisions(item);
+  if (revisions.error) return <ErrorBox error={revisions.error} />;
+  if (!revisions.data?.history.length) return null;
+  return (
+    <details className="payroll-revisions">
+      <summary>Lịch sử mở lại kỳ ({revisions.data.history.length})</summary>
+      {revisions.data.history.map((r) => (
+        <div key={r.version} className="rate-entry">
+          <div>
+            <strong>
+              Bản chốt v{r.version} · {hours(r.seconds / 60)} giờ ·{" "}
+              {money(r.total_vnd)}
+            </strong>
+            <small>
+              {r.actor} mở lại lúc{" "}
+              {new Date(r.created_at).toLocaleString("vi-VN", {
+                timeZone: "Asia/Ho_Chi_Minh",
+              })}
+            </small>
+            <span>{r.reason}</span>
+          </div>
+        </div>
+      ))}
+    </details>
+  );
+}
+
+function PayrollHours({
+  item,
+  onClose,
+}: {
+  item: Payslip;
+  onClose: () => void;
+}) {
+  const revisions = useRevisions(item),
+    client = useQueryClient();
+  const [id, setId] = useState(""),
+    [pending, setPending] = useState("");
+  const line =
+    revisions.data?.work.find((w) => w.id === id) ?? revisions.data?.work[0];
+  return (
+    <Modal
+      open
+      title="Sửa giờ công"
+      description={null}
+      className="rate-dialog"
+      onClose={onClose}
+    >
+      <div className="rate-summary">
+        <strong>
+          {item.name} · {item.month}
+        </strong>
+        <p>
+          Giờ cũ vẫn tính lương cho đến khi giờ sửa được duyệt. Kỳ lương chỉ
+          chốt lại được sau khi xử lý yêu cầu.
+        </p>
+      </div>
+      {pending ? (
+        <>
+          <p role="status">Đã gửi yêu cầu sửa giờ công.</p>
+          <Link
+            className="button"
+            to={`/approvals?category=attendance&work=${pending}`}
+          >
+            Mở duyệt công
+          </Link>
+        </>
+      ) : revisions.error ? (
+        <ErrorBox error={revisions.error} />
+      ) : revisions.isLoading ? (
+        <Loading />
+      ) : !line ? (
+        <p>Chưa có giờ công đã duyệt trong kỳ.</p>
+      ) : (
+        <Form
+          key={line.id}
+          label="Gửi duyệt giờ sửa"
+          footer={
+            <Button variant="secondary" onClick={onClose}>
+              Quay lại
+            </Button>
+          }
+          onSubmit={async (f) => {
+            const result = await api<{ id: string }>(
+              `/payroll/${item.id}/work/${line.id}`,
+              "POST",
+              {
+                version: item.version,
+                start_at: toISO(String(f.get("start"))),
+                end_at: toISO(String(f.get("end"))),
+                break_start: line.break_start,
+                break_end: line.break_end,
+                reason: f.get("reason"),
+              },
+            );
+            setPending(result.id);
+            await client.invalidateQueries();
+          }}
+        >
+          <Field label="Giờ công cần sửa">
+            <select value={line.id} onChange={(e) => setId(e.target.value)}>
+              {revisions.data?.work.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {date(w.start_at)} · {clock(w.start_at)} – {clock(w.end_at)}{" "}
+                  {localInput(w.start_at).slice(0, 10) !==
+                  localInput(w.end_at).slice(0, 10)
+                    ? "(hôm sau)"
+                    : ""}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Bắt đầu (giờ Việt Nam)">
+            <CalendarField
+              type="datetime-local"
+              name="start"
+              required
+              defaultValue={localInput(line.start_at)}
+            />
+          </Field>
+          <Field label="Kết thúc">
+            <CalendarField
+              type="datetime-local"
+              name="end"
+              required
+              defaultValue={localInput(line.end_at)}
+            />
+          </Field>
+          {line.break_start && line.break_end && (
+            <p>
+              Giữ giờ nghỉ {clock(line.break_start)} – {clock(line.break_end)}.
+            </p>
+          )}
+          <Field label="Lý do sửa (ít nhất 10 ký tự)">
+            <textarea
+              name="reason"
+              rows={3}
+              required
+              minLength={10}
+              maxLength={500}
+            />
+          </Field>
+        </Form>
+      )}
+    </Modal>
   );
 }

@@ -1112,6 +1112,7 @@ class WorkDecision(Identity, Base):
 
 class ApprovedWork(Identity, Base):
     __tablename__ = "approved_work"
+    replaced_by: Mapped[str | None] = mapped_column(ForeignKey("work_corrections.id"), unique=True)
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)
     employee_id: Mapped[str] = mapped_column(ForeignKey("employees.id"), index=True)
     correction_id: Mapped[str] = mapped_column(
@@ -1320,6 +1321,20 @@ class Payroll(Identity, Base):
         CheckConstraint("status in ('draft','approved')"),
         CheckConstraint("total_vnd >= 0"),
     )
+
+
+class PayrollRevision(Identity, Base):
+    __tablename__ = "payroll_revisions"
+    payroll_id: Mapped[str] = mapped_column(ForeignKey("payrolls.id"))
+    version: Mapped[int] = mapped_column(Integer)
+    snapshot: Mapped[dict] = mapped_column(JSONB)
+    total_vnd: Mapped[int] = mapped_column(BigInteger)
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reopened_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    reason: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("payroll_id", "version"),)
 
 
 class Incident(Identity, Base):

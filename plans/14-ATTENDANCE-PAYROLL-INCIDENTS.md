@@ -67,3 +67,7 @@ Từ Bảng chấm công, chọn ô công chờ duyệt và Mở duyệt công h
 
 ### Sửa và xóa đơn giá
 Chủ cơ sở gửi POST /payroll/rates/{rid}/revise hoặc /remove kèm lý do. Phiên bản cũ giữ nguyên bằng chứng, ghi người và thời điểm ngừng áp dụng. Phiên bản mới dùng ID riêng. Chỉ được sửa giá có hiệu lực sau kỳ đã chốt gần nhất. Tính lại một lần mỗi nháp liên quan cả ngày cũ lẫn ngày mới. Xóa ưu tiên giá trước đó theo ngày công, nếu thiếu thì giữ giờ và chặn chốt. Danh sách đơn giá, báo cáo và chính sách tăng lương chỉ dùng giá còn hiệu lực.
+
+### Mở lại kỳ theo nhân viên (0082)
+
+Chủ cơ sở nhập lý do tối thiểu 10 ký tự để mở lại phiếu đã chốt chưa thanh toán. Kiểm tra phiên bản, lưu nguyên bản chốt và thu hồi phiếu đã gửi trong cùng giao dịch. Giữ ranh giới kỳ cũ. Cho phép điều chỉnh đơn giá trong phạm vi chưa khóa. Đề nghị sửa giờ giữ nguyên giờ nghỉ và ngày bắt đầu. Công cũ còn hiệu lực đến khi duyệt cuối, công thay thế chỉ tính một lần. Chặn chốt lại khi còn yêu cầu công chờ xử lý. Xem backend/tests/test_payroll_reopen.py.
