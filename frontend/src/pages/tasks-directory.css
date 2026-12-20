@@ -571,6 +571,47 @@
     gap: 8px;
   }
 }
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .td-toolbar,
+  .td-filter {
+    flex-wrap: nowrap;
+  }
+  .td-filter {
+    min-width: 0;
+  }
+  .td-views,
+  .td-quick,
+  .td-date-range,
+  .td-filter-actions > button {
+    flex-shrink: 0;
+  }
+  .td-toolbar .td-blue {
+    gap: 6px;
+    padding-inline: 9px;
+    white-space: nowrap;
+  }
+  .td-filter > select,
+  .td-current-branch {
+    min-width: 0;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .td-filter > select:not([multiple]) {
+    appearance: auto;
+    background-image: none;
+  }
+  .td-date-range .calendar-field {
+    width: 124px;
+  }
+  .td-date-range .calendar-field > input:not([type="hidden"]) {
+    padding-left: 6px;
+  }
+  .td-filter-actions > input {
+    padding-inline: 6px;
+  }
+}
 .modal:has(.tc-assignment-grid) .tc-toggle input {
   min-height: 20px;
   max-height: 20px;
