@@ -369,19 +369,52 @@ def calculate_base(db, employee_id, month, allow_empty=False, until=None):
     return base
 
 
-def calculate(db, employee_id, month):
-    from .payroll_finance import approved_sources, combine_snapshot
-
-    carry = db.scalars(
+def open_adjustments(db, employee_id, month):
+    """Reserve earlier drafts once, and respect every immutable close even after a reopen."""
+    entries = db.scalars(
         select(m.PaidAdjustment)
         .join(m.Payroll)
         .where(
             m.Payroll.employee_id == employee_id,
-            m.PaidAdjustment.target_month == month,
-            m.Payroll.month < month,
+            m.PaidAdjustment.target_month <= month,
+            m.Payroll.month < m.PaidAdjustment.target_month,
         )
-        .order_by(m.Payroll.month, m.PaidAdjustment.sequence)
+        .order_by(
+            m.PaidAdjustment.target_month, m.Payroll.month, m.PaidAdjustment.sequence
+        )
     ).all()
+    if not entries:
+        return []
+    applied = {}
+    for lines in db.scalars(
+        select(m.Payroll.snapshot["carry"]).where(
+            m.Payroll.employee_id == employee_id,
+            m.Payroll.month != month,
+            m.Payroll.month >= entries[0].target_month,
+            (m.Payroll.status == "approved") | (m.Payroll.month < month),
+            m.Payroll.snapshot.has_key("carry"),
+        )
+    ):
+        for line in lines:
+            key = line["id"]
+            applied[key] = applied.get(key, 0) + line.get(
+                "applied_vnd", line["delta_vnd"]
+            )
+    pending = []
+    for entry in entries:
+        delta = entry.details["delta_vnd"]
+        if delta > 0 and entry.target_month != month:
+            continue
+        due = delta - applied.get(entry.id, 0)
+        if due and (delta > 0 or due < 0):
+            pending.append(dict(id=entry.id, **entry.details, due_vnd=due))
+    return pending
+
+
+def calculate(db, employee_id, month):
+    from .payroll_finance import approved_sources, combine_snapshot
+
+    carry = open_adjustments(db, employee_id, month)
     sources = approved_sources(db, employee_id, month)
     base = calculate_base(
         db,
@@ -394,14 +427,23 @@ def calculate(db, employee_id, month):
         db, db.get(m.Employee, employee_id), month, combine_snapshot(base, sources)
     )
     if carry:
-        result["carry"] = [dict(id=x.id, **x.details) for x in carry]
-        result["carry_vnd"] = sum(x.details["delta_vnd"] for x in carry)
-        result["total_vnd"] += result["carry_vnd"]
-        if not 0 <= result["total_vnd"] <= 1000000000000:
-            result["work_sync_error"] = (
-                "Chưa đủ lương để bù trừ hoặc tổng vượt giới hạn. Kiểm tra lại trước khi chốt."
-            )
-            result["total_vnd"] = 0
+        # Apply credits before recovering the oldest overpayments. Never round a balance twice.
+        available = result["total_vnd"] + sum(max(0, x["due_vnd"]) for x in carry)
+        for line in carry:
+            due = line["due_vnd"]
+            amount = max(due, -available)
+            if due < 0:
+                available += amount
+            line.update(applied_vnd=amount, remaining_recovery_vnd=amount - due)
+        if available > 1000000000000:
+            raise HTTPException(409, "Tổng lương sau điều chỉnh vượt giới hạn.")
+        result.update(
+            carry=carry,
+            carry_vnd=available - result["total_vnd"],
+            recovery_vnd=sum(max(0, -x["applied_vnd"]) for x in carry),
+            recovery_left_vnd=sum(x["remaining_recovery_vnd"] for x in carry),
+            total_vnd=available,
+        )
     return result
 
 
@@ -483,18 +525,37 @@ def refresh_rate_drafts(db, user, rate, previous=None):
             m.Payroll.employee_id == rate.employee_id,
             m.Payroll.status == "draft",
         )
+        .order_by(m.Payroll.month)
         .with_for_update()
     ).all()
+    cascade = False
     for draft in drafts:
         if not any(
             day <= d["day"] and (not next_day or d["day"] < next_day)
             for d in draft.snapshot.get("days", ())
             for day, next_day in windows
+        ) and not (
+            cascade
+            and (
+                draft.snapshot.get("carry")
+                or open_adjustments(db, rate.employee_id, draft.month)
+            )
         ):
             continue
         first, following = salary.period(db, user.branch_id, draft.month)
         version = draft.version
-        refresh_draft(db, user, rate.employee_id, draft.month, first, following, draft)
+        had_carry = bool(draft.snapshot.get("carry"))
+        refresh_draft(
+            db,
+            user,
+            rate.employee_id,
+            draft.month,
+            first,
+            following,
+            draft,
+            cascade=False,
+        )
+        cascade = cascade or had_carry or bool(draft.snapshot.get("carry"))
         if "work_sync_error" in draft.snapshot:
             incomplete += 1
         elif draft.version != version:
@@ -503,7 +564,10 @@ def refresh_rate_drafts(db, user, rate, previous=None):
     return updated, incomplete
 
 
-def refresh_draft(db, user, employee_id, month, first, following, draft):
+def refresh_draft(
+    db, user, employee_id, month, first, following, draft, *, cascade=True
+):
+    had_recovery = bool(draft and draft.snapshot.get("carry"))
     try:
         snapshot = calculate(db, employee_id, month)
     except HTTPException as error:
@@ -545,6 +609,29 @@ def refresh_draft(db, user, employee_id, month, first, following, draft):
     if "work_sync_error" in snapshot:
         svc.audit(db, user, "payroll.work_refresh_failed", draft.id)
     db.flush()
+    if cascade and (had_recovery or snapshot.get("carry")):
+        refresh_recoveries(db, user, employee_id, month)
+
+
+def refresh_recoveries(db, user, eid, month, *, closing=False):
+    # The branch lock serializes payment, attendance, rate and approval writers.
+    drafts = db.scalars(
+        select(m.Payroll)
+        .where(
+            m.Payroll.employee_id == eid,
+            m.Payroll.status == "draft",
+            m.Payroll.month != month,
+            (m.Payroll.month > month) if not closing else True,
+        )
+        .order_by(m.Payroll.month)
+    ).all()
+    for draft in drafts:
+        if not draft.snapshot.get("carry") and (
+            draft.month < month or not open_adjustments(db, eid, draft.month)
+        ):
+            continue
+        first, end = salary.period(db, user.branch_id, draft.month)
+        refresh_draft(db, user, eid, draft.month, first, end, draft, cascade=False)
 
 
 def dto(db, item):
@@ -695,6 +782,8 @@ def generate(data: Generate, user=Depends(owner), db=Depends(get_db)):
     item.snapshot = snapshot
     item.total_vnd = snapshot["total_vnd"]
     db.flush()
+    if snapshot.get("carry"):
+        refresh_recoveries(db, user, item.employee_id, item.month)
     svc.audit(db, user, "payroll.generate", item.id)
     return dto(db, item)
 
@@ -744,6 +833,9 @@ def reopen(pid: str, data: Reopen, user=Depends(owner), db=Depends(get_db)):
     item.approved_by = None
     item.version += 1
     db.flush()
+    if item.snapshot.get("carry") or open_adjustments(db, item.employee_id, item.month):
+        first, end = salary.period(db, item.branch_id, item.month)
+        refresh_draft(db, user, item.employee_id, item.month, first, end, item)
     svc.audit(db, user, "payroll.reopen", pid)
     svc.notify(
         db,
@@ -907,6 +999,8 @@ def approve(pid: str, data: Approve, user=Depends(owner), db=Depends(get_db)):
     item.approved_by = user.id
     item.approved_at = m.now()
     db.flush()
+    if item.snapshot.get("carry"):
+        refresh_recoveries(db, user, item.employee_id, item.month, closing=True)
     svc.audit(db, user, "payroll.approve", item.id)
     svc.notify(
         db,
@@ -1191,6 +1285,12 @@ def adjust_paid(pid: str, data: PaidChange, user=Depends(owner), db=Depends(get_
     svc.notify(
         db,
         eid,
-        f"Điều chỉnh lương {item.month} ngày {day}: {delta:+,} ₫ vào kỳ {target}.",
+        f"Điều chỉnh lương {item.month} ngày {day}: {delta:+,} ₫ áp dụng từ kỳ {target}.",
     )
-    return dict(**result, warning=dest.snapshot.get("work_sync_error"))
+    left = dest.snapshot.get("recovery_left_vnd", 0)
+    return dict(
+        **result,
+        warning=f"Còn {left:,} ₫ sẽ được khấu trừ dần vào các kỳ sau."
+        if left
+        else None,
+    )

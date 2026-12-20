@@ -28,6 +28,8 @@ import {
 import { currentMonth, localInput, toISO, hours, date, clock } from "../time";
 
 type PaidDelta = {
+  applied_vnd?: number;
+  remaining_recovery_vnd?: number;
   partial?: boolean;
   paid_vnd?: number;
   remaining_vnd?: number;
@@ -63,6 +65,8 @@ type Payslip = {
   payment_due?: boolean;
   snapshot: {
     carry?: PaidDelta[];
+    recovery_left_vnd?: number;
+    recovery_vnd?: number;
     period_start?: string;
     period_end?: string;
     rounding_vnd?: number;
@@ -549,14 +553,26 @@ export function PayrollPage({
                             <td>
                               {item.snapshot.work_sync_error
                                 ? "—"
-                                : money(item.snapshot.credits_vnd ?? 0)}
+                                : money(
+                                    (item.snapshot.credits_vnd ?? 0) +
+                                      (item.snapshot.carry ?? []).reduce(
+                                        (sum, x) =>
+                                          sum +
+                                          Math.max(
+                                            0,
+                                            x.applied_vnd ?? x.delta_vnd,
+                                          ),
+                                        0,
+                                      ),
+                                  )}
                             </td>
                             <td>
                               {item.snapshot.work_sync_error
                                 ? "—"
                                 : money(
                                     (item.snapshot.deductions_vnd ?? 0) +
-                                      (item.snapshot.statutory_vnd ?? 0),
+                                      (item.snapshot.statutory_vnd ?? 0) +
+                                      (item.snapshot.recovery_vnd ?? 0),
                                   )}
                             </td>
                           </>
@@ -567,6 +583,12 @@ export function PayrollPage({
                               ? "—"
                               : money(item.total_vnd)}
                           </strong>
+                          {!!item.snapshot.recovery_left_vnd && (
+                            <small className="payroll-delivery-status">
+                              Chuyển tiếp{" "}
+                              {money(item.snapshot.recovery_left_vnd)}
+                            </small>
+                          )}
                         </td>
                         <td>
                           {item.snapshot.work_sync_error
@@ -1198,6 +1220,7 @@ export function PayrollPage({
             {approving.name} · {approving.month} ·{" "}
             <strong>{money(approving.total_vnd)}</strong>
           </p>
+          <RecoverySummary snapshot={approving.snapshot} />
           <Form
             label="Xác nhận chốt kỳ"
             onSubmit={async () => {
@@ -1298,13 +1321,18 @@ export function PayrollPage({
             × đơn giá /3600. Tổng tháng là tổng các ngày; không cộng tiền ngày
             thêm lần nữa.
           </p>
+          <RecoverySummary snapshot={detail.snapshot} />
           {detail.snapshot.carry?.map((x, i) => (
             <div className="rate-summary" key={i}>
               <strong>
-                Điều chỉnh từ kỳ {x.source_month} · {signedDelta(x.delta_vnd)}
+                Điều chỉnh từ kỳ {x.source_month} ·{" "}
+                {signedDelta(x.applied_vnd ?? x.delta_vnd)}
               </strong>
               <p>
                 {x.day} · {x.reason}
+                {!!x.remaining_recovery_vnd && (
+                  <> · Còn {money(x.remaining_recovery_vnd)}</>
+                )}
               </p>
             </div>
           ))}
@@ -1324,7 +1352,7 @@ export function PayrollPage({
               <strong>
                 {x.delta_vnd ? (
                   <>
-                    Chuyển sang kỳ {x.target} · {signedDelta(x.delta_vnd)}
+                    Áp dụng từ kỳ {x.target} · {signedDelta(x.delta_vnd)}
                   </>
                 ) : (
                   <>Điều chỉnh trong kỳ {x.source_month}</>
@@ -1531,6 +1559,7 @@ function PayrollDraftForm({
       {preview && (
         <>
           <h3>Xem trước · {money(preview.snapshot.total_vnd)}</h3>
+          <RecoverySummary snapshot={preview.snapshot} />
           <p>
             {preview.snapshot.seconds / 3600} giờ công thực đã duyệt. Kiểm tra
             nguồn và công thức trước khi ghi.
@@ -1872,7 +1901,7 @@ function PaidCorrection({
               <p>
                 {review.delta_vnd < 0 ? (
                   <>
-                    Đã trả dư {money(-review.delta_vnd)} · Khấu trừ kỳ{" "}
+                    Đã trả dư {money(-review.delta_vnd)} · Khấu trừ từ kỳ{" "}
                     {review.target}
                   </>
                 ) : review.remaining_vnd ? (
@@ -1891,6 +1920,12 @@ function PaidCorrection({
             </p>
             <p>Lương kỳ gốc sau điều chỉnh {money(review.revised_vnd)}</p>
             <p>{review.reason}</p>
+            {review.delta_vnd < 0 && (
+              <p>
+                Mỗi kỳ chỉ trừ tối đa số tiền có thể trả. Phần còn lại tự chuyển
+                sang các kỳ sau cho đến khi hết.
+              </p>
+            )}
           </div>
           {review.warning && <p role="alert">{review.warning}</p>}
           {!done && review.seconds !== review.old_seconds && (
@@ -1985,5 +2020,21 @@ function PaidCorrection({
         </Form>
       )}
     </Modal>
+  );
+}
+
+function RecoverySummary({ snapshot }: { snapshot: Payslip["snapshot"] }) {
+  if (!snapshot.recovery_vnd && !snapshot.recovery_left_vnd) return null;
+  return (
+    <div className="rate-summary">
+      <strong>
+        Khấu trừ lương trả dư kỳ này · {money(snapshot.recovery_vnd ?? 0)}
+      </strong>
+      <p>
+        {snapshot.recovery_left_vnd
+          ? `Còn chuyển sang các kỳ sau · ${money(snapshot.recovery_left_vnd)}`
+          : "Đã bù trừ hết trong kỳ này."}
+      </p>
+    </div>
   );
 }

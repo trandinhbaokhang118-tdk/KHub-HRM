@@ -59,12 +59,10 @@ def test_paid_deltas(fixture):
     assert saved.status_code == 200, saved.text
     assert saved.json()["warning"]
     dest = slip(o)
-    assert (
-        post(
-            o, "/payroll/" + dest["id"] + "/approve", dict(version=dest["version"])
-        ).status_code
-        == 409
-    )
+    assert dest["total_vnd"] == 0
+    assert dest["snapshot"]["recovery_vnd"] == 40000
+    assert dest["snapshot"]["recovery_left_vnd"] == 40000
+    assert not dest["snapshot"].get("work_sync_error")
     approved_work(fixture, "2025-02-02T08:00:00+07:00", "2025-02-02T12:00:00+07:00")
     dest = slip(o)
     assert dest["total_vnd"] == 80000 and len(dest["snapshot"]["carry"]) == 2
@@ -173,7 +171,8 @@ def test_partial_overpayment(fixture):
     assert sorted(r.status_code for r in replies) == [200, 409]
     assert slip(o, "01")["remaining_vnd"] == 0
     assert slip(o, "01")["paid_vnd"] == 80000
-    assert slip(o, "02")["snapshot"]["carry_vnd"] == -20000
+    assert slip(o, "02")["snapshot"]["carry_vnd"] == 0
+    assert slip(o, "02")["snapshot"]["recovery_left_vnd"] == 20000
     assert remainder(o, url, 1, "BLOCK").status_code == 409
     approved_work(fixture, "2025-02-02T08:00:00+07:00", "2025-02-02T12:00:00+07:00")
     assert slip(o)["total_vnd"] == 100000
@@ -216,3 +215,109 @@ def test_partial_db_rejects_stale_payment(fixture):
         with pytest.raises(IntegrityError, match="cannot exceed outstanding"):
             db.flush()
     assert slip(o, "01")["remaining_vnd"] == 10000
+
+
+def work_month(f, month, hours):
+    approved_work(
+        f,
+        f"2025-{month}-03T08:00:00+07:00",
+        f"2025-{month}-03T{8 + hours:02}:00:00+07:00",
+    )
+
+
+def close_month(o, month):
+    draft = slip(o, month)
+    result = post(
+        o, "/payroll/" + draft["id"] + "/approve", dict(version=draft["version"])
+    )
+    assert result.status_code == 200, result.text
+    return result.json()
+
+
+def test_recovery_rolls_and_stops(fixture):
+    o, url, d = paid(fixture)
+    work_month(fixture, "03", 1)
+    work_month(fixture, "04", 2)
+    commit_change(
+        o, url, dict(d, seconds=3600, rate=30000, approve_hours=True, agreement=WHY)
+    )
+    assert slip(o)["snapshot"]["recovery_left_vnd"] == 90000
+    assert slip(o, "03")["snapshot"]["recovery_left_vnd"] == 60000
+    assert slip(o, "04")["total_vnd"] == 0
+    work_month(fixture, "02", 1)
+    assert slip(o, "04")["total_vnd"] == 30000
+    feb = slip(o)
+    for _ in range(2):
+        response = post(
+            o,
+            "/payroll/generate",
+            dict(
+                employee_id=feb["employee_id"],
+                month=feb["month"],
+                version=slip(o)["version"],
+            ),
+        )
+        assert response.status_code in (200, 201), response.text
+        assert slip(o)["snapshot"]["recovery_vnd"] == 30000
+    feb = slip(o)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        replies = list(
+            pool.map(
+                lambda _: post(
+                    o,
+                    "/payroll/" + feb["id"] + "/approve",
+                    dict(version=feb["version"]),
+                ),
+                range(2),
+            )
+        )
+    assert sorted(x.status_code for x in replies) == [200, 409]
+    close_month(o, "03")
+    close_month(o, "04")
+    feb = slip(o)
+    opened = post(
+        o, "/payroll/" + feb["id"] + "/reopen", dict(version=feb["version"], reason=WHY)
+    )
+    assert opened.status_code == 200, opened.text
+    assert slip(o)["snapshot"]["recovery_vnd"] == 30000
+    close_month(o, "02")
+    assert (
+        sum(slip(o, mo)["snapshot"]["recovery_vnd"] for mo in ["02", "03", "04"])
+        == 90000
+    )
+    work_month(fixture, "05", 1)
+    assert slip(o, "05")["total_vnd"] == 30000
+    assert "carry" not in slip(o, "05")["snapshot"]
+
+
+def test_recovery_missing_month_and_multiple_sources(fixture):
+    o, url, d = paid(fixture, 90000)
+    commit_change(o, url, dict(d, rate=10000, approve_hours=True, agreement=WHY))
+    commit_change(o, url, dict(d, rate=5000, approve_hours=True, agreement=WHY))
+    feb = close_month(o, "02")
+    assert feb["snapshot"]["recovery_left_vnd"] == 70000
+    work_month(fixture, "04", 2)
+    april = close_month(o, "04")
+    assert april["total_vnd"] == 0
+    assert [x["applied_vnd"] for x in april["snapshot"]["carry"]] == [-50000, -10000]
+    work_month(fixture, "05", 1)
+    may = close_month(o, "05")
+    assert may["snapshot"]["recovery_vnd"] == 10000
+    assert may["total_vnd"] == 20000
+
+
+def test_recovery_reprices_pending_months(fixture):
+    from test_payroll import add_rate
+
+    o, url, d = paid(fixture)
+    commit_change(o, url, dict(d, rate=10000, agreement=WHY))
+    work_month(fixture, "02", 1)
+    work_month(fixture, "03", 2)
+    assert slip(o, "03")["total_vnd"] == 10000
+    add_rate(fixture, day="2025-02-01", rate=50000)
+    assert slip(o, "02")["snapshot"]["recovery_left_vnd"] == 30000
+    assert slip(o, "03")["total_vnd"] == 70000
+    close_month(o, "03")
+    assert slip(o, "02")["snapshot"]["recovery_left_vnd"] == 0
+    close_month(o, "02")
+    assert sum(slip(o, mo)["snapshot"]["recovery_vnd"] for mo in ("02", "03")) == 80000

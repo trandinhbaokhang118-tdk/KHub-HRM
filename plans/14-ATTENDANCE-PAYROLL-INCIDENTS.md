@@ -83,3 +83,9 @@ Lưu lịch sử bất biến, khóa theo chi nhánh và kiểm tra lại phiên
 Thay quy tắc đối soát riêng ở 0083. Chủ cơ sở xem trước, xác nhận giờ thực tế khi sửa giờ, ghi căn cứ và duyệt trên phiếu đã thanh toán một phần. Giữ nguyên chứng từ, bản chốt và dữ liệu chấm công. Khi còn nợ, số phải trả còn lại bằng lương đã sửa trừ tiền đã trả, tối thiểu 0. Nếu dư, giữ số đã trả làm tổng quyết toán kỳ nguồn và đưa đúng phần dư sang kỳ mở tiếp theo sau khi ghi căn cứ thỏa thuận. Nếu đã thanh toán đủ sau điều chỉnh, các thay đổi tiếp theo xử lý theo luồng đã trả đủ. Không chuyển tiền tự động.
 
 Mỗi lần xác nhận đối chiếu lại tiền đã trả và số thứ tự điều chỉnh. Danh sách công nợ, báo cáo, xuất bảng và giới hạn thanh toán PostgreSQL đọc số quyết toán mới nhất. Không cộng lại điều chỉnh cùng kỳ khi tạo nháp kỳ khác. Xem backend/tests/test_paid_adjustments.py.
+
+### Bù trừ lương trả dư qua nhiều kỳ
+
+Thay phần chặn chốt do không đủ lương ở 0083. Sau khi chủ cơ sở duyệt điều chỉnh và ghi căn cứ thỏa thuận bù trừ, kỳ bắt đầu nhận điều chỉnh được lập hoặc cập nhật như trước. Tiền có thể khấu trừ là lương sau các khoản khác, làm tròn và cộng tiền truy lĩnh. Mỗi kỳ trừ tối đa số này, có thể còn 0 đồng. Khi không có lương thì không khấu trừ. Các bản nháp hiện có được phân bổ theo thứ tự tháng, các kỳ chưa lập nhận phần dư khi tính lương. Không sinh hàng loạt kỳ trống. Các khoản được ưu tiên theo kỳ bắt đầu, tháng nguồn và thứ tự điều chỉnh.
+
+Mỗi khoản dùng ID paid_adjustments. Tính lại theo phiếu đã chốt còn hiệu lực và phần dự kiến trong nháp trước đó, bỏ qua bản đang tính và mọi bản lưu lịch sử. Dữ liệu cũ đã chốt dùng delta_vnd, bản mới dùng applied_vnd cho từng khoản. Giữ nguyên giao dịch khóa cơ sở, so phiên bản và tính lại trước khi chốt. Chốt, mở lại, sửa công, đổi đơn giá hoặc lập lại nháp đều đối chiếu phân bổ liên quan. Xem backend/tests/test_paid_adjustments.py.
