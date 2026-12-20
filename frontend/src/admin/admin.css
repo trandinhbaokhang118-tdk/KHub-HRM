@@ -237,7 +237,8 @@
   order: 1;
   flex-basis: 100%;
 }
-.ac-root .ac-user .ac-logout {
+.ac-root .ac-user .ac-logout,
+.ac-root .ac-user .ac-logout:hover:not(:disabled) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -247,17 +248,12 @@
   height: 44px;
   padding: 0;
   color: #fff;
-  background: #ffffff0d;
-  border: 1px solid #ffffff30;
-  border-radius: 10px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 .ac-user .ac-logout svg {
   transform: scaleX(-1);
-}
-.ac-root .ac-user .ac-logout:hover:not(:disabled) {
-  color: #fff;
-  background: #ffffff14;
-  border-color: #ffffff80;
 }
 .ac-workarea {
   margin-left: 246px;
