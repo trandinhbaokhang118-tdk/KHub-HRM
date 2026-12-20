@@ -185,6 +185,14 @@ def save(
         save_schedule(db, user, current, payload)
     row.values = payload
     row.version += 1
+    if section == "salary" and any(
+        current[k] != payload[k]
+        for k in ("recovery_mode", "recovery_percent", "recovery_fixed_vnd")
+    ):
+        from .payroll import refresh_recovery_limits
+
+        db.flush()
+        refresh_recovery_limits(db, user)
     branch.revision += 1
     svc.audit(db, user, "owner.settings.update." + section, branch.id)
     return {"version": row.version, "values": payload}

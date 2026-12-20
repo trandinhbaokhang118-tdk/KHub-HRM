@@ -21,6 +21,9 @@ CLOCK = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
 class Salary(Schema):
     paid_leave_allowance: StrictBool = True
     taxable_night: StrictBool = True
+    recovery_mode: Literal["all", "percent", "fixed"] = "all"
+    recovery_percent: int = Field(default=20, ge=1, le=100, strict=True)
+    recovery_fixed_vnd: int = Field(default=500000, ge=1, le=1000000000000, strict=True)
     round_salary: StrictBool = False
     round_unit: Literal[100, 1000, 10000] = 1000
     start_day: int = Field(default=1, ge=1, le=31, strict=True)

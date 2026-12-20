@@ -89,3 +89,9 @@ Mỗi lần xác nhận đối chiếu lại tiền đã trả và số thứ t�
 Thay phần chặn chốt do không đủ lương ở 0083. Sau khi chủ cơ sở duyệt điều chỉnh và ghi căn cứ thỏa thuận bù trừ, kỳ bắt đầu nhận điều chỉnh được lập hoặc cập nhật như trước. Tiền có thể khấu trừ là lương sau các khoản khác, làm tròn và cộng tiền truy lĩnh. Mỗi kỳ trừ tối đa số này, có thể còn 0 đồng. Khi không có lương thì không khấu trừ. Các bản nháp hiện có được phân bổ theo thứ tự tháng, các kỳ chưa lập nhận phần dư khi tính lương. Không sinh hàng loạt kỳ trống. Các khoản được ưu tiên theo kỳ bắt đầu, tháng nguồn và thứ tự điều chỉnh.
 
 Mỗi khoản dùng ID paid_adjustments. Tính lại theo phiếu đã chốt còn hiệu lực và phần dự kiến trong nháp trước đó, bỏ qua bản đang tính và mọi bản lưu lịch sử. Dữ liệu cũ đã chốt dùng delta_vnd, bản mới dùng applied_vnd cho từng khoản. Giữ nguyên giao dịch khóa cơ sở, so phiên bản và tính lại trước khi chốt. Chốt, mở lại, sửa công, đổi đơn giá hoặc lập lại nháp đều đối chiếu phân bổ liên quan. Xem backend/tests/test_paid_adjustments.py.
+
+### Hạn mức thu hồi lương trả dư
+
+Chủ cơ sở đặt hạn mức theo từng cơ sở ở Cài đặt → Lương, bảo hiểm. Cấu hình salary lưu recovery_mode (all mặc định như trước, percent hoặc fixed), recovery_percent 1–100 nguyên, recovery_fixed_vnd số đồng nguyên dương. Dùng thiết lập hiện có, không cần migration. Các giá trị gợi ý 20% và 500.000 đồng chỉ có hiệu lực khi chọn và lưu.
+
+Mỗi nhân viên có một hạn mức chung cho toàn bộ khoản trả dư trong kỳ. Căn cứ là lương khả dụng sau khi tính các khoản khác, làm tròn và cộng truy lĩnh. Làm tròn xuống đến đồng với mức phần trăm. Không thu vượt hạn mức, số dư hay lương khả dụng. Giữ thứ tự thu và chuyển tiếp, không tính lại chứng từ đã chốt. Đổi cấu hình cập nhật nháp liên quan theo thứ tự kỳ trong cùng giao dịch, khóa cơ sở và kiểm tra phiên bản. Xem backend/tests/test_paid_adjustments.py.

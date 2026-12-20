@@ -96,7 +96,14 @@ function SectionEditor({
     enabled: section === "attendance",
   });
   const update = (key: string, value: unknown) => {
-    setDraft({ ...draft, [key]: value });
+    const next = { ...draft, [key]: value };
+    if (key === "recovery_mode") {
+      if (value !== "percent")
+        next.recovery_percent = snapshot.values.recovery_percent ?? 20;
+      if (value !== "fixed")
+        next.recovery_fixed_vnd = snapshot.values.recovery_fixed_vnd ?? 500000;
+    }
+    setDraft(next);
     setSaved(false);
     setChanged(true);
   };
@@ -207,6 +214,8 @@ function SectionEditor({
               setChanged(false);
               await reload();
               await client.invalidateQueries({ queryKey: ["me"] });
+              if (section === "salary")
+                await client.invalidateQueries({ queryKey: ["payroll"] });
               if (section === "scheduling")
                 await client.invalidateQueries({
                   queryKey: ["registration-policy", me.branch.id],

@@ -65,6 +65,12 @@ type Payslip = {
   payment_due?: boolean;
   snapshot: {
     carry?: PaidDelta[];
+    recovery_limit?: {
+      mode: "percent" | "fixed";
+      value: number;
+      base_vnd: number;
+      limit_vnd: number;
+    };
     recovery_left_vnd?: number;
     recovery_vnd?: number;
     period_start?: string;
@@ -1922,8 +1928,8 @@ function PaidCorrection({
             <p>{review.reason}</p>
             {review.delta_vnd < 0 && (
               <p>
-                Mỗi kỳ chỉ trừ tối đa số tiền có thể trả. Phần còn lại tự chuyển
-                sang các kỳ sau cho đến khi hết.
+                Hệ thống áp dụng hạn mức khấu trừ trong cài đặt lương. Phần còn
+                lại tự chuyển sang các kỳ sau cho đến khi hết.
               </p>
             )}
           </div>
@@ -2025,11 +2031,20 @@ function PaidCorrection({
 
 function RecoverySummary({ snapshot }: { snapshot: Payslip["snapshot"] }) {
   if (!snapshot.recovery_vnd && !snapshot.recovery_left_vnd) return null;
+  const limit = snapshot.recovery_limit;
   return (
     <div className="rate-summary">
       <strong>
         Khấu trừ lương trả dư kỳ này · {money(snapshot.recovery_vnd ?? 0)}
       </strong>
+      {limit && (
+        <p>
+          Hạn mức mỗi kỳ ·{" "}
+          {limit.mode === "percent"
+            ? `${limit.value}% của ${money(limit.base_vnd)} = ${money(limit.limit_vnd)}`
+            : money(limit.value)}
+        </p>
+      )}
       <p>
         {snapshot.recovery_left_vnd
           ? `Còn chuyển sang các kỳ sau · ${money(snapshot.recovery_left_vnd)}`

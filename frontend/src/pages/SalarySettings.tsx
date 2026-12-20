@@ -10,6 +10,15 @@ type Props = {
 
 export function SalarySettings({ draft: d, update, toggle, busy }: Props) {
   const start = Number(d.start_day);
+  const mode = String(d.recovery_mode ?? "all");
+  const percent = mode === "percent";
+  const limitKey = percent ? "recovery_percent" : "recovery_fixed_vnd";
+  const limit = d[limitKey] ?? (percent ? 20 : 500000);
+  const example = Math.min(
+    5000000,
+    percent ? Math.floor((5000000 * Number(limit)) / 100) : Number(limit),
+  );
+
   const month = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Ho_Chi_Minh",
     month: "numeric",
@@ -131,6 +140,55 @@ export function SalarySettings({ draft: d, update, toggle, busy }: Props) {
           </small>
         </label>
       )}
+      <div className="salary-schedule">
+        <label>
+          Khấu trừ lương trả dư mỗi kỳ
+          <select
+            value={mode}
+            onChange={(e) => update("recovery_mode", e.target.value)}
+          >
+            <option value="all">Tối đa toàn bộ lương có thể trả</option>
+            <option value="percent">Theo phần trăm lương</option>
+            <option value="fixed">Theo số tiền cố định</option>
+          </select>
+        </label>
+        {mode !== "all" && (
+          <label>
+            {percent ? "Tỷ lệ tối đa (%)" : "Số tiền tối đa (₫)"}
+            <input
+              key={limitKey}
+              type="number"
+              required
+              inputMode="numeric"
+              min={1}
+              max={percent ? 100 : 1000000000000}
+              step={1}
+              value={String(limit)}
+              onChange={(e) =>
+                update(
+                  limitKey,
+                  e.target.value === "" ? "" : Number(e.target.value),
+                )
+              }
+            />
+          </label>
+        )}
+      </div>
+      <small>
+        Áp dụng chung cho tất cả khoản lương trả dư của từng nhân viên tại cơ sở
+        này. Phần còn lại chuyển sang các kỳ sau. Khi lưu, hệ thống tính lại các
+        bản nháp và giữ nguyên kỳ đã chốt.
+      </small>
+      {mode !== "all" &&
+        Number.isInteger(limit) &&
+        Number(limit) > 0 &&
+        Number(limit) <= (percent ? 100 : 1000000000000) && (
+          <small>
+            Ví dụ, với 5.000.000 ₫ sau các khoản cộng, trừ khác, mức thu hồi tối
+            đa là <strong>{example.toLocaleString("vi-VN")} ₫</strong> trong kỳ
+            này.
+          </small>
+        )}
       <label>
         Chu kỳ lương
         <select

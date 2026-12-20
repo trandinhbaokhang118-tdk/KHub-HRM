@@ -321,3 +321,75 @@ def test_recovery_reprices_pending_months(fixture):
     assert slip(o, "02")["snapshot"]["recovery_left_vnd"] == 0
     close_month(o, "02")
     assert sum(slip(o, mo)["snapshot"]["recovery_vnd"] for mo in ("02", "03")) == 80000
+
+
+def test_recovery_limit_shared_and_recomputed(fixture):
+    from test_owner_settings import put
+
+    o, url, d = paid(fixture, 90000)
+    commit_change(o, url, dict(d, rate=10000, agreement=WHY))
+    commit_change(o, url, dict(d, rate=5000, agreement=WHY))
+    for mo in ["02", "03", "04"]:
+        work_month(fixture, mo, 2)
+    assert slip(o, "02")["total_vnd"] == 0
+    assert slip(o, "04")["total_vnd"] == 60000
+    config = dict(recovery_mode="percent", recovery_percent=25)
+    assert put(fixture["clients"]["alice"], "salary", config).status_code == 403
+    assert put(o, "salary", config).status_code == 200
+    for mo in ["02", "03", "04"]:
+        assert slip(o, mo)["total_vnd"] == 45000
+    assert slip(o, "04")["snapshot"]["recovery_left_vnd"] == 25000
+    feb = close_month(o, "02")
+    fixed = dict(recovery_mode="fixed", recovery_fixed_vnd=40000)
+    assert put(o, "salary", fixed).status_code == 409
+    assert put(o, "salary", fixed, 1).status_code == 200
+    assert slip(o, "02")["snapshot"] == feb["snapshot"]
+    march = slip(o, "03")
+    assert march["total_vnd"] == 20000
+    assert [x["applied_vnd"] for x in march["snapshot"]["carry"]] == [-35000, -5000]
+    assert slip(o, "04")["total_vnd"] == 45000
+    assert put(o, "salary", fixed, 2).status_code == 200
+    assert slip(o, "03")["snapshot"] == march["snapshot"]
+    close_month(o, "03")
+    close_month(o, "04")
+    work_month(fixture, "05", 2)
+    assert slip(o, "05")["total_vnd"] == 60000
+    assert (
+        sum(slip(o, mo)["snapshot"]["recovery_vnd"] for mo in ["02", "03", "04"])
+        == 70000
+    )
+
+
+def test_recovery_limit_validation_and_rounding(fixture):
+    from test_owner_settings import put
+    from test_payroll import add_rate
+
+    o, url, d = paid(fixture)
+    for invalid in [
+        dict(recovery_mode="other"),
+        dict(recovery_percent=True),
+        dict(recovery_percent=101),
+        dict(recovery_percent=0),
+        dict(recovery_fixed_vnd=-1),
+        dict(recovery_fixed_vnd=0.5),
+    ]:
+        assert put(o, "salary", invalid).status_code == 422
+    assert (
+        put(o, "salary", dict(recovery_mode="percent", recovery_percent=33)).status_code
+        == 200
+    )
+    commit_change(o, url, dict(d, rate=10000, agreement=WHY))
+    assert slip(o)["snapshot"]["recovery_vnd"] == 0
+    add_rate(fixture, day="2025-02-01", rate=30003)
+    work_month(fixture, "02", 1)
+    assert slip(o)["snapshot"]["recovery_vnd"] == 9900
+    assert (
+        put(
+            o, "salary", dict(recovery_mode="fixed", recovery_fixed_vnd=90000), 1
+        ).status_code
+        == 200
+    )
+    assert slip(o)["total_vnd"] == 0
+    assert slip(o)["snapshot"]["recovery_vnd"] == 30003
+    assert put(o, "salary", dict(recovery_mode="all"), 2).status_code == 200
+    assert "recovery_limit" not in slip(o)["snapshot"]

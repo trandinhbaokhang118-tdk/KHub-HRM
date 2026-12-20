@@ -7,7 +7,7 @@ import json
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Header, Query
 from pydantic import Field, model_validator
-from sqlalchemy import select, func
+from sqlalchemy import select, func, BigInteger
 from . import models as m, services as svc
 from .attendance import HCM, Correction, daily_segments
 from .db import get_db
@@ -429,11 +429,28 @@ def calculate(db, employee_id, month):
     if carry:
         # Apply credits before recovering the oldest overpayments. Never round a balance twice.
         available = result["total_vnd"] + sum(max(0, x["due_vnd"]) for x in carry)
+        budget = available
+        if any(x["due_vnd"] < 0 for x in carry):
+            config = salary.settings(db, db.get(m.Employee, employee_id).branch_id)
+            if config.recovery_mode != "all":
+                if config.recovery_mode == "percent":
+                    value = config.recovery_percent
+                    budget = available * value // 100
+                else:
+                    value = config.recovery_fixed_vnd
+                    budget = min(available, value)
+                result["recovery_limit"] = dict(
+                    mode=config.recovery_mode,
+                    value=value,
+                    base_vnd=available,
+                    limit_vnd=budget,
+                )
         for line in carry:
             due = line["due_vnd"]
-            amount = max(due, -available)
+            amount = max(due, -budget)
             if due < 0:
                 available += amount
+                budget += amount
             line.update(applied_vnd=amount, remaining_recovery_vnd=amount - due)
         if available > 1000000000000:
             raise HTTPException(409, "Tổng lương sau điều chỉnh vượt giới hạn.")
@@ -611,6 +628,36 @@ def refresh_draft(
     db.flush()
     if cascade and (had_recovery or snapshot.get("carry")):
         refresh_recoveries(db, user, employee_id, month)
+
+
+def refresh_recovery_limits(db, user):
+    # Reprice in month order so later drafts see the new reservations once.
+    affected = (
+        select(m.Payroll.employee_id)
+        .join(m.PaidAdjustment)
+        .where(
+            m.Payroll.branch_id == user.branch_id,
+            m.PaidAdjustment.details["delta_vnd"].astext.cast(BigInteger) < 0,
+        )
+    )
+    drafts = db.scalars(
+        select(m.Payroll)
+        .where(
+            m.Payroll.branch_id == user.branch_id,
+            m.Payroll.status == "draft",
+            m.Payroll.employee_id.in_(affected),
+        )
+        .order_by(m.Payroll.employee_id, m.Payroll.month)
+    ).all()
+    for draft in drafts:
+        if not draft.snapshot.get("carry") and not open_adjustments(
+            db, draft.employee_id, draft.month
+        ):
+            continue
+        first, end = salary.period(db, user.branch_id, draft.month)
+        refresh_draft(
+            db, user, draft.employee_id, draft.month, first, end, draft, cascade=False
+        )
 
 
 def refresh_recoveries(db, user, eid, month, *, closing=False):
