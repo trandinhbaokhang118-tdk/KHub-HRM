@@ -1557,6 +1557,26 @@ def add_shift_employees(
     return idem(db, user, key, f"additional-assignments:{sid}", payload, execute)
 
 
+@router.delete("/schedules/{sid}/assignments")
+def clear_assignments(
+    sid: str, version: int, user=Depends(manager), db=Depends(get_db)
+):
+    branch = svc.lock_branch(db, user)
+    schedule = svc.scoped(db, m.Schedule, sid, user.branch_id)
+    draft_only(schedule, version)
+    from .owner_settings import schedule_window
+
+    schedule_window(db, user.branch_id, db.get(m.Period, schedule.period_id).start_at)
+    removed = db.execute(
+        delete(m.Assignment).where(m.Assignment.schedule_id == schedule.id)
+    ).rowcount
+    if removed:
+        schedule.version += 1
+        schedule.input_revision = branch.revision
+        svc.audit(db, user, f"assignment.clear:{removed}", schedule.id)
+    return {"removed": removed, "version": schedule.version}
+
+
 @router.delete("/schedules/{sid}/assignments/{aid}")
 def unassign(
     sid: str, aid: str, version: int, user=Depends(manager), db=Depends(get_db)

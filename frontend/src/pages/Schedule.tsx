@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Send,
   CheckCheck,
+  UserMinus,
   LoaderCircle,
   CalendarDays,
   ChevronDown,
@@ -1011,6 +1012,7 @@ function ScheduleContent({
   const operation = useRef(false);
   const [validatedSnapshot, setValidatedSnapshot] = useState("");
   const [showSteps, setShowSteps] = useState(false);
+  const [clearing, setClearing] = useState<Schedule | null>(null);
   const [checking, setChecking] = useState(false);
   const [selection, setSelection] = useState<{
       shift: Shift;
@@ -1226,6 +1228,19 @@ function ScheduleContent({
   const createLabel = current ? "Tạo bản điều chỉnh" : "Tạo bản nháp";
   const scheduleActions = (
     <div className="schedule-actions">
+      {canEdit && (
+        <Button
+          variant="secondary"
+          data-compact-action
+          title="Bỏ gán tất cả nhân viên trong tuần"
+          aria-label="Bỏ gán tất cả"
+          disabled={pending || !current.assignments.length}
+          onClick={() => setClearing(current)}
+        >
+          <UserMinus size={17} aria-hidden="true" />
+          <span>Bỏ gán tất cả</span>
+        </Button>
+      )}
       {!isDraft && hasPermission(me, "schedule.write") && (
         <Button
           className="schedule-create-draft"
@@ -1697,6 +1712,85 @@ function ScheduleContent({
           </>
         )}
       </Modal>
+      {clearing && (
+        <Modal
+          open
+          title="Bỏ gán tất cả nhân viên?"
+          onClose={() => {
+            if (!pending) setClearing(null);
+          }}
+        >
+          <Form
+            label="Xác nhận bỏ gán"
+            pendingLabel="Đang bỏ gán…"
+            disabled={
+              pending ||
+              !canEdit ||
+              clearing.id !== current?.id ||
+              clearing.version !== current.version
+            }
+            footer={
+              <Button
+                variant="secondary"
+                disabled={pending}
+                onClick={() => setClearing(null)}
+              >
+                Hủy
+              </Button>
+            }
+            onSubmit={async () => {
+              if (operation.current) return;
+              operation.current = true;
+              setPending(true);
+              try {
+                await api(
+                  `/schedules/${clearing.id}/assignments?version=${clearing.version}`,
+                  "DELETE",
+                );
+                setClearing(null);
+                setError(null);
+                setValidation(null);
+                setValidatedSnapshot("");
+                setSelection(null);
+                setRec(null);
+              } finally {
+                operation.current = false;
+                setPending(false);
+                await refresh();
+              }
+            }}
+          >
+            <strong>
+              {me.branch.name} · {date(period.start_at)} –{" "}
+              {date(days[6], {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+              })}
+            </strong>
+            <p>
+              Gỡ <strong>{clearing.assignments.length} lượt phân công</strong>{" "}
+              của{" "}
+              <strong>
+                {new Set(clearing.assignments.map((a) => a.employee_id)).size}{" "}
+                nhân viên
+              </strong>{" "}
+              trong bản nháp cả tuần, kể cả phân công cố định và những người
+              đang bị bộ lọc ẩn.
+            </p>
+            <p>
+              Khung ca, số lượng cần và lịch đã công bố vẫn được giữ nguyên.
+            </p>
+            {(!canEdit ||
+              clearing.id !== current?.id ||
+              clearing.version !== current.version) && (
+              <p role="alert">
+                Lịch đã thay đổi. Hãy đóng và kiểm tra lại bản nháp.
+              </p>
+            )}
+          </Form>
+        </Modal>
+      )}
       <Modal
         open={!!publishing}
         onClose={() => setPublishing(null)}
