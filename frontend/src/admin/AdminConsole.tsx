@@ -13,6 +13,7 @@ import {
   FileBarChart2,
   LayoutDashboard,
   LockKeyhole,
+  LogOut,
   Menu,
   Search,
   ShieldCheck,
@@ -235,7 +236,7 @@ export function AdminConsole({
   organizations: AdminOrganization[];
   branches: AdminBranch[];
   organizationTotal?: number;
-  logout?: (avatar: ReactNode) => ReactNode;
+  logout?: (icon: ReactNode) => ReactNode;
   security?: ReactNode;
   organizationContent?: ReactNode;
   branchContent?: (status: string) => ReactNode;
@@ -254,11 +255,6 @@ export function AdminConsole({
   headerContent?: ReactNode;
 }) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
-  const avatar = (
-    <span className="ac-avatar" aria-hidden="true">
-      {initials(name)}
-    </span>
-  );
   const [section, setSection] = useState<Section>("overview");
   const [menu, setMenu] = useState(false),
     [search, setSearch] = useState(""),
@@ -544,7 +540,7 @@ export function AdminConsole({
         </nav>
         <div className="ac-sidebar-footer">
           <div className="ac-user">
-            {logout ? logout(avatar) : avatar}
+            {logout?.(<LogOut size={19} aria-hidden="true" />)}
             <div>
               <strong>{name}</strong>
               <small>Quản trị viên</small>
@@ -566,10 +562,7 @@ export function AdminConsole({
             </button>
             <h1>{current.label}</h1>
           </div>
-          <div className="ac-top-right">
-            {headerContent}
-            <span className="ac-avatar">{initials(name)}</span>
-          </div>
+          {headerContent && <div className="ac-top-right">{headerContent}</div>}
         </header>
         <main className="ac-main" id="admin-main">
           {section === "overview" && revenueSummary
