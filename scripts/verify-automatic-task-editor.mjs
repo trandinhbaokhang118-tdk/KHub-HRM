@@ -112,9 +112,13 @@ try {
       name: "Thêm công việc",
       exact: true,
     });
+    const photo = page.getByRole("switch", { name: /Yêu cầu chụp ảnh/ });
+    await expect(photo).not.toBeChecked();
+
     await expect(
       item.getByRole("textbox", { name: "Tên công việc" }),
     ).toBeFocused();
+    await photo.check();
     await item
       .getByRole("textbox", { name: "Tên công việc" })
       .fill("Mục hủy thử");
@@ -128,12 +132,27 @@ try {
     await item
       .getByRole("textbox", { name: "Nội dung công việc" })
       .fill("Kiểm tra khu vực trước khi mở cửa.");
+    await expect(photo).not.toBeChecked();
+    await photo.check();
     await page.screenshot({ path: output + "/item-" + width + ".png" });
     await item.getByRole("button", { name: "Lưu", exact: true }).click();
     await expect(item).toHaveCount(0);
-    await expect(editor.getByPlaceholder("Công việc 1")).toHaveValue(
+    await expect(editor.locator(".tre-item > span")).toHaveText(
       "Kiểm tra dụng cụ",
     );
+    const edit = editor.getByRole("button", { name: "Sửa công việc 1" });
+    await edit.click();
+    await expect(photo).toBeChecked();
+    await photo.uncheck();
+    const editing = page.getByRole("dialog", {
+      name: "Sửa công việc",
+      exact: true,
+    });
+    await editing.getByRole("button", { name: "Quay lại" }).click();
+    await edit.click();
+    await expect(photo).toBeChecked();
+    await editing.getByRole("button", { name: "Lưu", exact: true }).click();
+    await page.screenshot({ path: output + "/saved-" + width + ".png" });
     await editor
       .locator(".tre-progress")
       .getByRole("button", { name: /Đối tượng áp dụng/ })
@@ -167,6 +186,7 @@ try {
       employee_id: "emp1",
       title: "Kiểm tra đầu ca",
       checklist: ["Kiểm tra dụng cụ"],
+      require_photo: true,
       description: "Kiểm tra khu vực trước khi mở cửa.",
       weekdays: [0, 1, 2, 3, 4, 5],
       run_time: "23:30",

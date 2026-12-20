@@ -19,6 +19,7 @@ HCM = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
 class Rule(Schema):
+    require_photo: bool = False
     employee_id: str
     title: str = Field(min_length=3, max_length=120)
     description: str = Field(default="", max_length=2000)
@@ -80,6 +81,7 @@ def output(db, row):
                 "employee_id",
                 "title",
                 "description",
+                "require_photo",
                 "checklist",
                 "weekdays",
                 "run_time",
@@ -134,6 +136,8 @@ def edit(rid: str, data: Edit, user=Depends(manager), db=Depends(get_db)):
     if data.active:
         recipient(db, user, data.employee_id)
     for key, value in data.model_dump(exclude={"version"}).items():
+        if key == "require_photo" and key not in data.model_fields_set:
+            continue
         setattr(row, key, value)
     row.created_by = user.id
     row.version += 1
@@ -221,6 +225,7 @@ def run_locked(db, rule_id, current):
                 employee_id=row.employee_id,
                 title=row.title,
                 description=row.description,
+                require_photo=row.require_photo,
                 due_at=due_at,
                 checklist=[{"label": label, "done": False} for label in row.checklist],
             )

@@ -17,3 +17,6 @@ TaskRuleEditor trình bày4phần Nội dung/Đối tượng/Đặt lịch/Thôn
 ## Danh sách và hộp thoại cấu hình giao việc tự động — 06/12/2026
 
 Phạm vi giao diện theo năm ảnh: thanh lọc và bảng bảy cột, hộp thoại cấu hình cuộn qua bốn phần và hộp thoại con thêm công việc. Danh sách tìm theo tên cấu hình trên các trang API của chi nhánh đang làm việc. Bộ phân trang hiển thị tổng kết quả đã lọc. Giờ kết thúc sớm hơn hoặc bằng giờ bắt đầu thuộc ngày kế tiếp, chuyển sang hạn 1–1440 phút theo contract hiện có. Nội dung công việc riêng lẻ lưu vào mô tả quy tắc, checklist có một mô tả chung. Độ ưu tiên hiện là Trung bình. Nhóm người nhận ngoài Nhân viên, ảnh hoàn thành, lịch nhiều lượt/ngày, khoảng ngày, hình phạt, điều kiện chấm công và nhắc trước hạn vẫn được đánh dấu chưa hỗ trợ. Chi tiết kiểm chứng xem STATUS.
+
+## Ảnh hoàn thành việc tự động — 20/12/2026
+Migration 0085 bổ sung require_photo mặc định tắt. Bật hoặc tắt ở hộp thoại thêm hay sửa công việc, lưu cấu hình để áp dụng cho các lần giao tiếp theo. Một checklist là một việc nên dùng chung yêu cầu ảnh. Nhân viên phải có ảnh hợp lệ khi gửi duyệt nếu bật. Các việc đã giao giữ nguyên điều kiện ban đầu.

@@ -207,11 +207,16 @@
   min-height: 44px;
 }
 .tre-item {
+  background: white;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+  padding: 0 6px 0 14px;
   display: flex;
   gap: 6px;
   align-items: center;
 }
-.tre-item label {
+.tre-item > span {
+  overflow-wrap: anywhere;
   flex: 1;
   min-width: 0;
 }
@@ -219,12 +224,11 @@
   min-width: 44px;
   min-height: 44px;
   background: transparent;
-  color: #a43a40;
+  color: #72839b;
   padding: 0;
 }
-.tre-item input {
-  font-size: 16px;
-  min-width: 0;
+.tre-item button:hover {
+  color: #0868ab;
 }
 .tre-priority {
   display: flex;
@@ -843,6 +847,25 @@
   position: relative;
   opacity: 1;
 }
+.modal.task-item-modal .tre-switch-row input {
+  width: 35px;
+  height: 20px;
+  margin: 0;
+  background: white;
+  cursor: pointer;
+}
+.modal.task-item-modal .tre-switch-row input::before {
+  width: 14px;
+  height: 14px;
+  top: 2px;
+  left: 2px;
+  background: #afb6c2;
+}
+.modal.task-item-modal .tre-switch-row input:checked::before {
+  left: 17px;
+  background: white;
+}
+.modal.task-item-modal .tre-switch-row input:checked,
 .task-rule-editor .tre-switch-row:has(input:checked) input {
   background: #0868ab;
 }

@@ -352,6 +352,7 @@ export type InternalReceipts = {
 };
 
 export type TaskRule = {
+  require_photo: boolean;
   id: string;
   employee_id: string;
   name: string;

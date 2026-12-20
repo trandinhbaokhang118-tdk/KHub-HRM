@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ChevronDown,
   CirclePlus,
+  Pencil,
   Flag,
   CheckSquare,
   ListChecks,
@@ -102,6 +103,10 @@ export function TaskRuleEditor({
   );
   const [step, setStep] = useState(0);
   const [taskDialog, setTaskDialog] = useState(false);
+  const [editingItem, setEditingItem] = useState<number | null>(null);
+  const [requirePhoto, setRequirePhoto] = useState(
+    initial?.require_photo ?? false,
+  );
   const [taskDraft, setTaskDraft] = useState("");
   const taskName = useRef<HTMLInputElement>(null);
   const [dialog, setDialog] = useState<"example" | "templates" | null>(null);
@@ -221,6 +226,7 @@ export function TaskRuleEditor({
                 title: title.trim(),
                 description,
                 checklist: list,
+                require_photo: requirePhoto,
                 weekdays,
                 run_time: time,
                 due_minutes: minutes,
@@ -336,24 +342,28 @@ export function TaskRuleEditor({
               </strong>
               {items.map((item, i) => (
                 <div className="tre-item" key={i}>
-                  <label>
-                    <span className="sr-only">Công việc {i + 1}</span>
-                    <input
-                      maxLength={200}
-                      required
-                      value={item}
-                      onChange={(e) =>
-                        setItems(
-                          items.map((v, n) => (n === i ? e.target.value : v)),
-                        )
-                      }
-                      placeholder={`Công việc ${i + 1}`}
-                    />
-                  </label>
+                  <span>{item}</span>
+                  <button
+                    type="button"
+                    aria-label={`Sửa công việc ${i + 1}`}
+                    onClick={() => {
+                      setEditingItem(i);
+                      setTaskDraft(item);
+                      setTaskDialog(true);
+                    }}
+                  >
+                    <Pencil size={18} />
+                  </button>
                   <button
                     type="button"
                     aria-label={`Xóa công việc ${i + 1}`}
-                    onClick={() => setItems(items.filter((_, n) => n !== i))}
+                    onClick={() => {
+                      setItems(items.filter((_, n) => n !== i));
+                      if (items.length === 1) {
+                        setRequirePhoto(false);
+                        setDescription("");
+                      }
+                    }}
                   >
                     <Trash2 size={18} />
                   </button>
@@ -366,6 +376,7 @@ export function TaskRuleEditor({
                   items.length >= 30 || (kind === "single" && items.length >= 1)
                 }
                 onClick={() => {
+                  setEditingItem(null);
                   setTaskDraft("");
                   setTaskDialog(true);
                 }}
@@ -373,11 +384,9 @@ export function TaskRuleEditor({
                 <CirclePlus size={19} /> Thêm công việc mới
               </button>
             </div>
-            {(kind === "checklist" || items.length > 0 || description) && (
+            {kind === "checklist" && (
               <label className="tre-field">
-                <span>
-                  {kind === "checklist" ? "Mô tả chung" : "Nội dung công việc"}
-                </span>
+                <span>Mô tả chung</span>
                 <textarea
                   maxLength={2000}
                   value={description}
@@ -620,7 +629,7 @@ export function TaskRuleEditor({
       <Modal
         open={taskDialog}
         onClose={() => setTaskDialog(false)}
-        title="Thêm công việc"
+        title={editingItem === null ? "Thêm công việc" : "Sửa công việc"}
         description={null}
         className="task-item-modal"
         overlayClassName="task-item-overlay"
@@ -637,15 +646,24 @@ export function TaskRuleEditor({
           onSubmit={async (data) => {
             const value = taskDraft.trim();
             if (!value) throw new Error("Nhập tên công việc.");
-            if (items.length >= 30) {
+            if (editingItem === null && items.length >= 30) {
               throw new Error("Checklist tối đa 30 công việc.");
             }
-            if (items.some((item) => item.trim() === value)) {
+            if (
+              items.some(
+                (item, i) => i !== editingItem && item.trim() === value,
+              )
+            ) {
               throw new Error("Tên công việc đã có trong cấu hình.");
             }
             if (kind === "single")
               setDescription(String(data.get("taskDetails") ?? ""));
-            setItems([...items, value]);
+            setRequirePhoto(data.has("requirePhoto"));
+            setItems(
+              editingItem === null
+                ? [...items, value]
+                : items.map((item, i) => (i === editingItem ? value : item)),
+            );
             setTaskDialog(false);
           }}
         >
@@ -677,7 +695,20 @@ export function TaskRuleEditor({
               }
             />
           </label>
-          {locked("Yêu cầu chụp ảnh để hoàn thành công việc")}
+          <label className="tre-switch-row">
+            <input
+              type="checkbox"
+              role="switch"
+              name="requirePhoto"
+              defaultChecked={requirePhoto}
+            />
+            <span>
+              Yêu cầu chụp ảnh để hoàn thành công việc
+              {kind === "checklist" && (
+                <small>Áp dụng cho toàn bộ checklist.</small>
+              )}
+            </span>
+          </label>
         </Form>
       </Modal>
       <Modal
@@ -710,6 +741,8 @@ export function TaskRuleEditor({
                 key={t.name}
                 onClick={() => {
                   setTitle(t.name);
+                  setRequirePhoto(false);
+                  setDescription("");
                   setItems(t.items);
                   setKind("checklist");
                   setDialog(null);

@@ -1003,6 +1003,9 @@ class InternalRead(Identity, Base):
 
 class TaskRule(Identity, Base):
     __tablename__ = "task_rules"
+    require_photo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)
     employee_id: Mapped[str] = mapped_column(ForeignKey("employees.id"))
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))

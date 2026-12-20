@@ -32,6 +32,49 @@ def make_due(rid, minutes=1):
         db.get(m.TaskRule, rid).next_run_at = m.now() - timedelta(minutes=minutes)
 
 
+def test_recurring_photo_requirement(fixture):
+    owner, alice = fixture["clients"]["manager"], fixture["clients"]["alice"]
+    data = {**payload(fixture), "require_photo": True}
+    row = post(owner, "/task-rules", data).json()
+    assert owner.get("/api/v1/task-rules").json()["items"][0]["require_photo"]
+    make_due(row["id"])
+    assert run_due_once()
+    task = alice.get("/api/v1/staff-tasks?mine=true").json()["items"][0]
+    assert task["require_photo"]
+    path = f"/staff-tasks/{task['id']}"
+    assert (
+        alice.put(
+            f"/api/v1{path}/progress", json={"version": 1, "done": [True, True]}
+        ).status_code
+        == 200
+    )
+    assert (
+        post(alice, f"{path}/submit", {"version": 2, "reason": "Done now"}).status_code
+        == 409
+    )
+    current = owner.get("/api/v1/task-rules").json()["items"][0]
+    updated = owner.put(
+        f"/api/v1/task-rules/{row['id']}",
+        json={
+            **data,
+            "active": True,
+            "version": current["version"],
+            "require_photo": False,
+        },
+    )
+    assert updated.json()["require_photo"] is False
+    make_due(row["id"], 5)
+    assert run_due_once()
+    with SessionLocal() as db:
+        assert db.get(m.StaffTask, task["id"]).require_photo
+        assert (
+            db.scalar(
+                select(m.StaffTask).where(m.StaffTask.id != task["id"])
+            ).require_photo
+            is False
+        )
+
+
 def test_weekday_timezone_and_worker_deduplication(fixture):
     after = datetime(
         2030, 1, 7, 1, tzinfo=timezone.utc
