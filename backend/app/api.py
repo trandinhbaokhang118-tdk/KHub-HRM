@@ -804,6 +804,10 @@ def period_update(
     branch = svc.lock_branch(db, user)
     svc.expected(branch.revision, data.revision)
     p = svc.scoped(db, m.Period, pid, user.branch_id)
+    if db.get(m.RegistrationReview, pid):
+        raise HTTPException(
+            409, "Mở lại đăng ký tại trang Duyệt lịch làm việc để giữ lịch sử."
+        )
     p.deadline, p.registration_open = data.deadline, data.registration_open
     branch.revision += 1
     svc.audit(db, user, "period.registration", pid)

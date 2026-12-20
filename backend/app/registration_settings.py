@@ -1,5 +1,7 @@
 """Registration review is a weekly receipt, separate from validated schedule publication."""
 
+import hashlib
+import json
 from datetime import datetime, time, timedelta
 from calendar import monthrange
 from typing import Literal
@@ -9,6 +11,7 @@ from pydantic import Field, model_validator
 from sqlalchemy import select
 from . import models as m, services as svc
 from .security import owner
+from .domain import validate
 from .db import get_db, SessionLocal
 from .schemas import Schema
 
@@ -142,9 +145,20 @@ def check_shift(db, shift, config, employee_id=None):
 
 def allowed(db, period, shift=None):
     if db.get(m.RegistrationReview, period.id):
-        raise HTTPException(
-            409, "Tuần đăng ký đã được duyệt, không thể thay đổi đăng ký."
-        )
+        current = pending(db, period.id)
+        now = m.now()
+        if (
+            not current
+            or not period.registration_open
+            or now >= current.deadline
+            or not policy(db, period.branch_id).enabled
+        ):
+            raise HTTPException(409, "Đợt đăng ký bổ sung đã đóng.")
+        if shift is None:
+            raise HTTPException(409, "Đợt bổ sung chỉ cho phép thay đổi đăng ký ca.")
+        if shift.start_at <= now:
+            raise HTTPException(409, "Không thể thay đổi ca đã bắt đầu.")
+        return
     if not db.get(m.RegistrationPolicy, period.branch_id):
         return
     config = policy(db, period.branch_id)
@@ -195,58 +209,310 @@ def save(data: Settings, user=Depends(owner), db=Depends(get_db)):
     return {**row.settings, "version": row.version}
 
 
+def pending(db, pid):
+    return db.scalar(
+        select(m.RegistrationRound).where(
+            m.RegistrationRound.period_id == pid,
+            m.RegistrationRound.closed_at.is_(None),
+        )
+    )
+
+
 def snapshot(db, period):
     return [
-        {"employee_id": r.employee_id, "shift_id": r.shift_id}
-        for r in db.scalars(
-            select(m.Registration)
+        dict(
+            employee_id=e.id,
+            employee_name=e.name,
+            shift_id=s.id,
+            label=s.label,
+            start_at=s.start_at.isoformat(),
+            end_at=s.end_at.isoformat(),
+        )
+        for e, s in db.execute(
+            select(m.Employee, m.Shift)
+            .select_from(m.Registration)
+            .join(m.Employee, m.Employee.id == m.Registration.employee_id)
             .join(m.Shift, m.Shift.id == m.Registration.shift_id)
-            .where(m.Shift.period_id == period.id)
-            .order_by(m.Registration.employee_id, m.Registration.shift_id)
+            .where(
+                m.Shift.period_id == period.id, m.Employee.branch_id == period.branch_id
+            )
+            .order_by(m.Shift.start_at, m.Shift.id, m.Employee.id)
         )
     ]
+
+
+def key(row):
+    return row["employee_id"], row["shift_id"]
+
+
+def changes(previous, current):
+    old = {key(row): row for row in previous}
+    new = {key(row): row for row in current}
+    # Receipts created before 0088 only contain IDs.
+    moved = {
+        k
+        for k in old.keys() & new.keys()
+        if "start_at" in old[k]
+        and any(
+            old[k][field] != new[k][field] for field in ("start_at", "end_at", "label")
+        )
+    }
+    return {
+        "added": [r for k, r in new.items() if k not in old or k in moved],
+        "removed": [r for k, r in old.items() if k not in new or k in moved],
+    }
+
+
+def warnings(db, period, rows):
+    # Preferences can overlap when allowed. Check the hypothetical combined
+    # hours without creating assignments or counting a published shift twice.
+    if not rows:
+        return []
+    branch = db.get(m.Branch, period.branch_id)
+    ids = {r["employee_id"] for r in rows}
+    employees = {
+        e.id: e
+        for e in db.scalars(
+            select(m.Employee).where(
+                m.Employee.id.in_(ids), m.Employee.branch_id == branch.id
+            )
+        )
+    }
+    intervals = {key(r): r for r in rows}
+    for assignment, sid in db.execute(
+        select(m.ActiveAssignment, m.Assignment.shift_id)
+        .join(m.Assignment, m.Assignment.id == m.ActiveAssignment.assignment_id)
+        .where(
+            m.ActiveAssignment.branch_id == branch.id,
+            m.ActiveAssignment.employee_id.in_(ids),
+            m.ActiveAssignment.start_at < period.end_at + timedelta(days=8),
+            m.ActiveAssignment.end_at > period.start_at - timedelta(days=8),
+        )
+    ):
+        intervals[(assignment.employee_id, sid)] = dict(
+            employee_id=assignment.employee_id,
+            start_at=assignment.start_at,
+            end_at=assignment.end_at,
+        )
+    result = validate(
+        dict(
+            employees=[
+                dict(id=e.id, weekly_minutes=e.weekly_minutes)
+                for e in employees.values()
+            ],
+            daily_minutes=branch.daily_minutes,
+            rest_minutes=branch.rest_minutes,
+            shifts=[],
+            base=list(intervals.values()),
+        ),
+        [],
+    )
+    return sorted(
+        {
+            f"{employees[v['employee_id']].name} · {v['message']}"
+            for v in result["violations"]
+        }
+    )
+
+
+def state(db, period):
+    first = db.get(m.RegistrationReview, period.id)
+    history = []
+    previous = []
+    current = None
+    if first:
+        previous = [dict(item) for item in first.snapshot]
+        history.append(
+            dict(
+                number=1,
+                warnings=first.warnings,
+                actor_id=first.actor_id,
+                created_at=first.created_at,
+                count=len(previous),
+                **changes([], previous),
+            )
+        )
+        for row in db.scalars(
+            select(m.RegistrationRound)
+            .where(m.RegistrationRound.period_id == period.id)
+            .order_by(m.RegistrationRound.number)
+        ):
+            if not row.closed_at:
+                current = row
+                break
+            history.append(
+                dict(
+                    number=row.number,
+                    warnings=row.warnings,
+                    actor_id=row.actor_id,
+                    created_at=row.closed_at,
+                    count=len(row.snapshot),
+                    **changes(previous, row.snapshot),
+                )
+            )
+            previous = row.snapshot
+    rows = snapshot(db, period)
+    # Resolve old ID-only receipts from branch-scoped records, if still present.
+    if first and any("label" not in r for r in first.snapshot):
+        employees = {
+            e.id: e.name
+            for e in db.scalars(
+                select(m.Employee).where(m.Employee.branch_id == period.branch_id)
+            )
+        }
+        shifts = {
+            s.id: s
+            for s in db.scalars(select(m.Shift).where(m.Shift.period_id == period.id))
+        }
+        for item in history[0]["added"]:
+            shift = shifts.get(item["shift_id"])
+            item.update(
+                employee_name=employees.get(item["employee_id"], "Nhân viên cũ"),
+                label=shift.label if shift else "Ca đã xóa",
+            )
+    delta = changes(previous, rows)
+    checks = warnings(db, period, rows) if not first or current else []
+    version = len(history)
+    token = hashlib.sha256(
+        json.dumps(
+            [period.id, version, bool(current), rows, checks], sort_keys=True
+        ).encode()
+    ).hexdigest()
+    return (
+        rows,
+        current,
+        dict(history=history, version=version, token=token, warnings=checks, **delta),
+    )
 
 
 @router.get("/{pid}/review")
 def status(pid: str, user=Depends(owner), db=Depends(get_db)):
     period = svc.scoped(db, m.Period, pid, user.branch_id)
-    row = db.get(m.RegistrationReview, pid)
-    config = policy(db, user.branch_id)
-    start, end = review_window(db, period, config)
-    return {
-        "reviewed": bool(row),
-        "created_at": row.created_at if row else None,
-        "count": len(row.snapshot) if row else 0,
-        "opens_at": start,
-        "closes_at": end,
-    }
+    _, current, info = state(db, period)
+    start, end = review_window(db, period, policy(db, period.branch_id))
+    last = info["history"][-1] if info["history"] else None
+    return dict(
+        **info,
+        reviewed=bool(last and not current),
+        reopened=bool(current),
+        created_at=last["created_at"] if last else None,
+        count=last["count"] if last else 0,
+        opens_at=current.opened_at if current else start,
+        closes_at=current.deadline if current else end,
+        can_reopen=bool(
+            last
+            and not current
+            and period.end_at > m.now()
+            and policy(db, period.branch_id).enabled
+        ),
+    )
+
+
+class Reopen(Schema):
+    version: int = Field(ge=1)
+    deadline: datetime
+
+
+@router.post("/{pid}/reopen")
+def reopen(pid: str, data: Reopen, user=Depends(owner), db=Depends(get_db)):
+    branch = svc.lock_branch(db, user)
+    period = svc.scoped(db, m.Period, pid, branch.id)
+    now = m.now()
+    if not policy(db, branch.id).enabled:
+        raise HTTPException(409, "Cơ sở đang tắt đăng ký ca.")
+    if not db.get(m.RegistrationReview, pid) or pending(db, pid):
+        raise HTTPException(409, "Cần duyệt xong đợt hiện tại trước khi mở đợt mới.")
+    number = (
+        db.scalar(
+            select(m.RegistrationRound.number)
+            .where(m.RegistrationRound.period_id == pid)
+            .order_by(m.RegistrationRound.number.desc())
+            .limit(1)
+        )
+        or 1
+    )
+    svc.expected(number, data.version)
+    if not data.deadline.tzinfo or not now < data.deadline <= period.end_at:
+        raise HTTPException(
+            422, "Chọn hạn trong tương lai, không quá cuối tuần làm việc."
+        )
+    db.add(
+        m.RegistrationRound(
+            period_id=pid,
+            number=number + 1,
+            opened_by=user.id,
+            opened_at=now,
+            deadline=data.deadline,
+        )
+    )
+    period.registration_open = True
+    period.deadline = data.deadline
+    branch.revision += 1
+    svc.audit(db, user, "registration.week.reopen", pid)
+    return {"round": number + 1, "deadline": data.deadline}
+
+
+class Confirmation(Schema):
+    token: str | None = None
+    close_unchanged: bool = False
+
+
+def record(db, period, rows, current, actor_id, checks):
+    if current:
+        current.snapshot = rows
+        current.warnings = checks
+        current.actor_id = actor_id
+        current.closed_at = m.now()
+    else:
+        db.add(
+            m.RegistrationReview(
+                period_id=period.id, actor_id=actor_id, snapshot=rows, warnings=checks
+            )
+        )
+    period.registration_open = False
 
 
 @router.post("/{pid}/review")
-def review(pid: str, user=Depends(owner), db=Depends(get_db)):
-    svc.lock_branch(db, user)
-    period = svc.scoped(db, m.Period, pid, user.branch_id)
-    if db.get(m.RegistrationReview, pid):
-        raise HTTPException(409, "Tuần này đã được duyệt đăng ký một lần.")
-    if db.get(m.RegistrationPolicy, user.branch_id):
-        _, end = review_window(db, period, policy(db, user.branch_id))
+def review(
+    pid: str, data: Confirmation | None = None, user=Depends(owner), db=Depends(get_db)
+):
+    branch = svc.lock_branch(db, user)
+    period = svc.scoped(db, m.Period, pid, branch.id)
+    rows, current, info = state(db, period)
+    if info["version"] and not current:
+        raise HTTPException(
+            409, "Đợt này đã được duyệt. Hãy mở lại đăng ký để bổ sung."
+        )
+    if not current and db.get(m.RegistrationPolicy, branch.id):
+        _, end = review_window(db, period, policy(db, branch.id))
         if m.now() < end:
-            raise HTTPException(
-                409, "Chưa đến thời gian duyệt; đợt đăng ký vẫn đang mở."
-            )
-    rows = snapshot(db, period)
-    if not rows:
+            raise HTTPException(409, "Đợt đăng ký đầu tiên vẫn đang mở.")
+    if not current and not rows:
         raise HTTPException(422, "Tuần chưa có đăng ký để duyệt.")
-    db.add(m.RegistrationReview(period_id=pid, actor_id=user.id, snapshot=rows))
-    period.registration_open = False
-    svc.audit(db, user, "registration.week.review", pid)
+    data = data or Confirmation()
+    if (current or data.token is not None) and data.token != info["token"]:
+        raise HTTPException(
+            409, "Danh sách đã thay đổi. Đóng hộp thoại và tải lại trước khi duyệt."
+        )
+    unchanged = not info["added"] and not info["removed"]
+    if unchanged != data.close_unchanged:
+        raise HTTPException(409, "Kiểm tra lại thay đổi trước khi đóng đợt.")
+    record(db, period, rows, current, user.id, info["warnings"])
+    branch.revision += 1
+    svc.audit(
+        db,
+        user,
+        "registration.week.close" if unchanged else "registration.week.review",
+        pid,
+    )
     return {"reviewed": True, "count": len(rows)}
 
 
 def run_registration_reviews():
     with SessionLocal.begin() as db:
-        policies = db.scalars(select(m.RegistrationPolicy)).all()
-        for row in policies:
+        for row in db.scalars(
+            select(m.RegistrationPolicy).order_by(m.RegistrationPolicy.branch_id)
+        ).all():
             config = policy(db, row.branch_id)
             if not config.enabled or not config.auto_review:
                 continue
@@ -260,18 +526,22 @@ def run_registration_reviews():
             for period in db.scalars(
                 select(m.Period).where(
                     m.Period.branch_id == row.branch_id,
-                    m.Period.end_at > m.now(),
                     m.Period.registration_open.is_(True),
                 )
             ):
-                _, end = review_window(db, period, config)
-                if m.now() < end or db.get(m.RegistrationReview, period.id):
+                current = pending(db, period.id)
+                if not current and (
+                    period.end_at <= m.now() or db.get(m.RegistrationReview, period.id)
+                ):
+                    continue
+                end = (
+                    current.deadline
+                    if current
+                    else review_window(db, period, config)[1]
+                )
+                if m.now() < end:
                     continue
                 rows = snapshot(db, period)
-                if rows:
-                    db.add(
-                        m.RegistrationReview(
-                            period_id=period.id, actor_id=None, snapshot=rows
-                        )
-                    )
-                    period.registration_open = False
+                if rows or current:
+                    record(db, period, rows, current, None, warnings(db, period, rows))
+                    branch.revision += 1

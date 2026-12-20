@@ -3180,3 +3180,10 @@ ERR-017 khi tách lịch sử phát hành, bộ lọc ID lấy thêm mục của
 ERR-017 tái diễn glob workspace.ts* trong rg, đã đọc BranchFilter.tsx và api.ts bằng tên đầy đủ.
 ERR-013 · node scripts/verify-automatic-task-editor.mjs khớp cả ô Giờ giao lần 2 và nút Xóa giờ giao lần 2. Giới hạn locator trong input của .tre-repeat.
 ERR-193 và ERR-013 ngày 20/12. Tính mốc theo chiều cao vùng cuộn, nhận diện thanh ngang theo breakpoint, giữ bước cuối khi chạm đáy. Căn nút tròn bằng 50% và translateY, hai mép cách đều. Chọn chi nhánh truyền header từng request và xóa lựa chọn cũ. Bộ phận dùng snapshot người nhận theo quyền, lịch và thông báo lưu qua migration 0086. node scripts/verify-automatic-task-editor.mjs với KHUB_TEST_ORIGIN=http://127.0.0.1:5187 đạt 1440/390, cuộn tay cách mép 58 px, cả bốn offset 0, không lỗi JS sau khi giới hạn locator giờ. .venv/Scripts/python.exe .run/tre-final.py đạt 29 test, hai cảnh báo thư viện. Khi đổi giao diện cần kiểm cả cuộn tay lẫn click và kiểm header khi đổi chi nhánh.
+
+- ERR-017 rà soát duyệt lại đăng ký tuần. rg không tìm thấy Availability.tsx và rules.py, đã xác định Employee.tsx và truy ngược import từ services.py.
+- ERR-017 tái diễn khi dùng rg plans/42* trên Windows, lỗi 123. Đọc được quy tắc cũ bằng đường dẫn đầy đủ plans/42-WEEKLY-ATTENDANCE-REGISTRATION.md.
+## ERR-195 Dữ liệu thử giới hạn giờ đăng ký vi phạm employees_check
+- 20/12/2026, python .run/round-pg.py đạt 11/12. test_removal_and_automatic_deadline giảm weekly_minutes xuống 120 nhưng giữ target_minutes ở 960. PostgreSQL yêu cầu mục tiêu không vượt trần tuần. Cập nhật đồng thời hai giá trị trong fixture rồi chạy lại, giữ nguyên ràng buộc thật.
+- ERR-017 duyệt bổ sung, JavaScript bọc lệnh git ls-files thiếu dấu ngoặc. Đã bỏ phép thay tên động và xác nhận trực tiếp ba file backend dùng CRLF.
+- ERR-195 xác nhận .venv/Scripts/python.exe .run/round-pg.py đạt 13/13 trên PostgreSQL. Giữ target_minutes trong trần tuần khi tạo dữ liệu thử.

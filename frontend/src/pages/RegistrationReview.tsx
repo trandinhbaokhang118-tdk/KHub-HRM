@@ -12,7 +12,7 @@ import { api } from "../api";
 import { Button, ErrorBox, Form, Loading, Modal } from "../components";
 import { useWorkspace } from "../workspace";
 import { ScheduleWeekPicker } from "../ScheduleWeekPicker";
-import { dayKey, clock } from "../time";
+import { dayKey, clock, date, localInput, toISO } from "../time";
 import { addDay } from "./weekly-dates";
 import "./weekly-operations.css";
 type Registration = {
@@ -23,12 +23,74 @@ type Registration = {
   start_at: string;
   end_at: string;
 };
+type Delta = {
+  added: Registration[];
+  removed: Registration[];
+  warnings: string[];
+};
+type Receipt = Delta & {
+  number: number;
+  actor_id: string | null;
+  created_at: string;
+  count: number;
+};
+type Review = Delta & {
+  reviewed: boolean;
+  reopened: boolean;
+  can_reopen: boolean;
+  count: number;
+  closes_at: string;
+  version: number;
+  token: string;
+  history: Receipt[];
+};
+function unchanged(r: Delta) {
+  return !r.added.length && !r.removed.length;
+}
+function stamp(value: string) {
+  return date(value) + " · " + clock(value);
+}
+function Changes({ data }: { data: Delta }) {
+  return (
+    <div className="rr-changes">
+      {unchanged(data) && <p>Không có thay đổi so với lần duyệt trước.</p>}
+      {(["added", "removed"] as const).map(
+        (kind) =>
+          data[kind].length > 0 && (
+            <section key={kind}>
+              <strong>
+                {kind === "added" ? "Thêm" : "Hủy"} ({data[kind].length})
+              </strong>
+              {data[kind].map((r) => (
+                <div key={r.employee_id + ":" + r.shift_id}>
+                  {r.employee_name} · {r.label}{" "}
+                  {r.start_at && (
+                    <>
+                      · {stamp(r.start_at)} – {clock(r.end_at)}
+                    </>
+                  )}
+                </div>
+              ))}
+            </section>
+          ),
+      )}
+      {data.warnings.map((w) => (
+        <p className="rr-warning" key={w}>
+          {w}
+        </p>
+      ))}
+    </div>
+  );
+}
 export function RegistrationReview() {
   const { me, period, periods, selectPeriod } = useWorkspace(),
     client = useQueryClient();
   const [settings, setSettings] = useState(false),
-    [confirm, setConfirm] = useState(false),
-    [error, setError] = useState<unknown>(null);
+    [confirm, setConfirm] = useState<{
+      pid: string;
+      end: string;
+      data: Review;
+    } | null>(null);
   const config = useQuery({
     queryKey: ["registration-policy", me.branch.id],
     queryFn: () => api<RegistrationPolicy>("/registration-settings"),
@@ -41,21 +103,37 @@ export function RegistrationReview() {
   });
   const review = useQuery({
     queryKey: ["registration-review", me.branch.id, period?.id],
-    queryFn: () =>
-      api<{
-        reviewed: boolean;
-        count: number;
-        closes_at: string;
-        opens_at: string;
-      }>(`/registration-settings/${period!.id}/review`),
+    queryFn: () => api<Review>(`/registration-settings/${period!.id}/review`),
     enabled: !!period,
+    refetchInterval: 15000,
   });
+  const current = review.data;
+  const ready =
+    config.data?.enabled &&
+    (config.data.version !== 0 || !!current?.version || !!rows.data?.length);
+  const waiting =
+    current &&
+    !current.reviewed &&
+    !current.reopened &&
+    !!config.data?.version &&
+    Date.parse(current.closes_at) > Date.now();
+  const action = current?.reviewed
+    ? current.can_reopen
+      ? "Mở lại đăng ký"
+      : "Tuần đã kết thúc"
+    : current?.reopened
+      ? unchanged(current)
+        ? "Đóng đợt"
+        : "Duyệt thay đổi"
+      : "Duyệt lịch làm việc";
+  const selected = confirm?.data;
   async function reload() {
     await client.invalidateQueries({
       predicate: (q) =>
         [
           "registration-review",
           "weekly-registrations",
+          "registrations",
           "periods",
           "registration-policy",
           "owner-settings",
@@ -64,19 +142,32 @@ export function RegistrationReview() {
   }
   return (
     <div className="registration-review">
-      {config.data?.version !== 0 && config.data?.enabled && (
+      {ready && (
         <div className="registration-notice">
           <Info size={19} />
           <span>
-            Bạn chỉ có thể duyệt đăng ký lịch làm việc{" "}
-            <strong>1 lần mỗi tuần</strong>
+            {current?.reopened ? (
+              <>
+                Đợt bổ sung {current.version + 1} ·{" "}
+                {Date.parse(current.closes_at) > Date.now()
+                  ? "Nhận đăng ký đến"
+                  : "Đã hết hạn lúc"}{" "}
+                {stamp(current.closes_at)}
+              </>
+            ) : waiting ? (
+              <>
+                Có thể duyệt sau khi đóng đăng ký lúc {stamp(current.closes_at)}
+              </>
+            ) : (
+              "Bạn có thể mở lại đăng ký nhiều lần trong tuần. Lịch đã công bố được giữ nguyên."
+            )}
           </span>
         </div>
       )}
       <div className="weekly-toolbar">
         <div className="weekly-filter">
           <BranchFilter label="Cơ sở duyệt đăng ký" />
-          {config.data?.version !== 0 && config.data?.enabled && period && (
+          {ready && period && (
             <ScheduleWeekPicker
               period={period}
               periods={periods || []}
@@ -95,32 +186,49 @@ export function RegistrationReview() {
             Lọc
           </Button>
         </div>
-        {config.data?.version !== 0 && config.data?.enabled && (
+        {ready && (
           <div className="weekly-review-actions">
             <Button onClick={() => setSettings(true)}>
               <Settings size={17} /> Cấu hình đăng ký lịch làm việc
             </Button>
             <Button
-              disabled={!period || review.data?.reviewed || !rows.data?.length}
-              onClick={() => {
-                setError(null);
-                setConfirm(true);
-              }}
+              disabled={
+                !period ||
+                !current ||
+                !!review.error ||
+                !!waiting ||
+                (current.reviewed
+                  ? !current.can_reopen
+                  : !current.reopened && !current.added?.length)
+              }
+              onClick={() =>
+                period &&
+                current &&
+                setConfirm({
+                  pid: period.id,
+                  end: period.end_at,
+                  data: current,
+                })
+              }
             >
-              <CheckCheck size={17} />{" "}
-              {review.data?.reviewed
-                ? "Đã duyệt tuần này"
-                : "Duyệt lịch làm việc"}
+              {current?.reviewed ? (
+                <CalendarPlus size={17} />
+              ) : (
+                <CheckCheck size={17} />
+              )}{" "}
+              {action}
             </Button>
           </div>
         )}
       </div>
-      {!!error && <ErrorBox error={error} />}
+      {review.error && (
+        <ErrorBox error={review.error} retry={() => review.refetch()} />
+      )}
       {config.isLoading ? (
         <Loading />
       ) : config.error ? (
         <ErrorBox error={config.error} retry={() => config.refetch()} />
-      ) : !config.data?.enabled || config.data.version === 0 ? (
+      ) : !ready ? (
         <section className="rr-onboarding">
           <span className="rr-calendar">
             <CalendarPlus size={32} />
@@ -160,6 +268,12 @@ export function RegistrationReview() {
         </section>
       ) : (
         <>
+          {current?.reopened && (
+            <div className="rr-round">
+              <strong>Thay đổi từ lần duyệt {current.version}</strong>
+              <Changes data={current} />
+            </div>
+          )}
           {rows.error ? (
             <ErrorBox error={rows.error} retry={() => rows.refetch()} />
           ) : rows.isLoading ? (
@@ -211,6 +325,21 @@ export function RegistrationReview() {
           ) : (
             <p>Chưa có tuần làm việc. Tạo tuần ở mục Lịch làm việc.</p>
           )}
+          {!!current?.history?.length && (
+            <section className="rr-round">
+              <strong>Lịch sử duyệt</strong>
+              {[...current.history].reverse().map((h) => (
+                <details key={h.number}>
+                  <summary>
+                    Đợt {h.number} · {stamp(h.created_at)} ·{" "}
+                    {unchanged(h) ? "Đóng đợt" : h.count + " lượt đăng ký"}
+                    {!h.actor_id && " · Tự động"}
+                  </summary>
+                  <Changes data={h} />
+                </details>
+              ))}
+            </section>
+          )}
           {review.data?.reviewed && (
             <p role="status">
               Đã duyệt {review.data.count} lượt đăng ký tuần này.{" "}
@@ -248,29 +377,90 @@ export function RegistrationReview() {
           )
         )}
       </Modal>
-      <Modal
-        open={confirm}
-        onClose={() => setConfirm(false)}
-        title="Duyệt đăng ký lịch tuần"
-      >
-        <Form
-          label="Xác nhận duyệt đăng ký"
-          onSubmit={async () => {
-            await api(`/registration-settings/${period!.id}/review`, "POST");
-            setConfirm(false);
-            await reload();
+      {confirm && selected && confirm.pid === period?.id && (
+        <Modal
+          open
+          onClose={() => {
+            setConfirm(null);
+            void reload();
           }}
+          title={
+            selected.reviewed
+              ? "Mở lại đăng ký"
+              : unchanged(selected)
+                ? "Đóng đợt bổ sung"
+                : "Duyệt đăng ký lịch tuần"
+          }
+          description={me.branch.name + " · Tuần từ " + date(period.start_at)}
         >
-          <p>
-            Chốt danh sách đăng ký của tuần đang chọn. Sau khi duyệt không thay
-            đổi đăng ký tuần đó.
-          </p>
-          <p>
-            Đây là duyệt đăng ký, chưa tự gán ca hoặc công bố lịch phân công. Mở
-            Lịch làm việc để kiểm tra kỹ năng, giờ và vị trí.
-          </p>
-        </Form>
-      </Modal>
+          <Form
+            label={
+              selected.reviewed
+                ? "Xác nhận mở lại"
+                : unchanged(selected)
+                  ? "Xác nhận đóng đợt"
+                  : "Xác nhận duyệt đăng ký"
+            }
+            onSubmit={async (form) => {
+              const root = `/registration-settings/${confirm.pid}`;
+              if (selected.reviewed)
+                await api(root + "/reopen", "POST", {
+                  version: selected.version,
+                  deadline: toISO(String(form.get("deadline"))),
+                });
+              else
+                await api(root + "/review", "POST", {
+                  token: selected.token,
+                  close_unchanged: unchanged(selected),
+                });
+              setConfirm(null);
+              await reload();
+            }}
+          >
+            {selected.reviewed ? (
+              <>
+                <p>
+                  Nhân viên có thể thêm hoặc hủy đăng ký cho các ca chưa bắt
+                  đầu. Các lần duyệt trước được lưu trong lịch sử.
+                </p>
+                <label>
+                  Hạn đăng ký bổ sung (giờ Việt Nam)
+                  <input
+                    type="datetime-local"
+                    name="deadline"
+                    required
+                    min={localInput(new Date(Date.now() + 60000).toISOString())}
+                    max={localInput(confirm.end)}
+                    defaultValue={localInput(
+                      new Date(
+                        Math.min(
+                          Date.now() + 86400000,
+                          Date.parse(confirm.end),
+                        ),
+                      ).toISOString(),
+                    )}
+                  />
+                </label>
+                {config.data?.auto_review && (
+                  <p>Hệ thống sẽ tự duyệt khi hết hạn.</p>
+                )}
+              </>
+            ) : (
+              <>
+                <Changes data={selected} />
+                {selected.reopened &&
+                  Date.parse(selected.closes_at) > Date.now() && (
+                    <p>
+                      Xác nhận sẽ đóng đăng ký ngay, trước hạn{" "}
+                      {stamp(selected.closes_at)}.
+                    </p>
+                  )}
+              </>
+            )}
+            <p>Thao tác này không tự phân ca hay thay đổi lịch đã công bố.</p>
+          </Form>
+        </Modal>
+      )}
     </div>
   );
 }

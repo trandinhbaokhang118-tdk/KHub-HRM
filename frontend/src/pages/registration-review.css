@@ -640,3 +640,41 @@
     width: 100%;
   }
 }
+
+.rr-round {
+  margin: 16px 0;
+  padding: 16px 18px;
+  color: #243854;
+  border: 1px solid #dce6ef;
+  border-radius: 12px;
+  background: white;
+}
+.rr-round details {
+  border-top: 1px solid #e5edf4;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.rr-round summary {
+  cursor: pointer;
+  color: #0768aa;
+  line-height: 1.6;
+}
+.rr-changes {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.rr-changes section {
+  padding: 10px 14px;
+  background: #f4f8fb;
+  border-radius: 8px;
+}
+.rr-changes .rr-warning {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #894109;
+  background: #fff5df;
+}

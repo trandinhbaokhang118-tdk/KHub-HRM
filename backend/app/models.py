@@ -635,8 +635,24 @@ class RegistrationReview(Base):
     __tablename__ = "registration_reviews"
     period_id: Mapped[str] = mapped_column(ForeignKey("periods.id"), primary_key=True)
     actor_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    warnings: Mapped[list] = mapped_column(JSONB, default=list)
     snapshot: Mapped[list] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class RegistrationRound(Base):
+    __tablename__ = "registration_rounds"
+    period_id: Mapped[str] = mapped_column(
+        ForeignKey("registration_reviews.period_id"), primary_key=True
+    )
+    number: Mapped[int] = mapped_column(Integer, primary_key=True)
+    opened_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    actor_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    warnings: Mapped[list] = mapped_column(JSONB, default=list)
+    snapshot: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class Availability(Identity, Base):
