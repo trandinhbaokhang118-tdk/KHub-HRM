@@ -161,3 +161,55 @@
     min-height: 45px;
   }
 }
+
+.salary-fields .employee-recovery {
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid #dce3ee;
+  border-radius: 12px;
+  background: #f8f9fb;
+}
+.recovery-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.recovery-heading .button {
+  min-height: 36px;
+  padding: 7px 12px;
+  font-size: 14px;
+}
+.recovery-person {
+  border-top: 1px solid #dde4ed;
+  padding-top: 14px;
+  margin-top: 14px;
+}
+.salary-fields .recovery-person label {
+  margin-top: 10px;
+  min-width: 0;
+}
+.recovery-options {
+  max-height: 210px;
+  overflow: auto;
+  margin-top: 6px;
+}
+.recovery-options button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: white;
+  border: 0;
+  border-bottom: 1px solid #e8ecf1;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+.recovery-options button:is(:hover, :focus-visible) {
+  background: #e7f2ff;
+  color: #075f9f;
+}

@@ -1,3 +1,8 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../api";
+import { useWorkspace } from "../workspace";
+import { Button, ErrorBox } from "../components";
 import { Link } from "react-router-dom";
 import "./salary-settings.css";
 
@@ -175,9 +180,10 @@ export function SalarySettings({ draft: d, update, toggle, busy }: Props) {
         )}
       </div>
       <small>
-        Áp dụng chung cho tất cả khoản lương trả dư của từng nhân viên tại cơ sở
-        này. Phần còn lại chuyển sang các kỳ sau. Khi lưu, hệ thống tính lại các
-        bản nháp và giữ nguyên kỳ đã chốt.
+        Mức chung áp dụng cho nhân viên chưa đặt mức riêng. Mỗi người chỉ có một
+        hạn mức cho tất cả khoản trả dư trong kỳ. Phần còn lại chuyển sang các
+        kỳ sau. Khi lưu, hệ thống tính lại các bản nháp và giữ nguyên kỳ đã
+        chốt.
       </small>
       {mode !== "all" &&
         Number.isInteger(limit) &&
@@ -189,6 +195,7 @@ export function SalarySettings({ draft: d, update, toggle, busy }: Props) {
             này.
           </small>
         )}
+      <PersonalRecovery draft={d} update={update} />
       <label>
         Chu kỳ lương
         <select
@@ -274,5 +281,174 @@ export function SalarySettings({ draft: d, update, toggle, busy }: Props) {
         <Link to="/payroll-config/fines">Hồ sơ bồi thường</Link>
       </div>
     </fieldset>
+  );
+}
+
+type Limit = { mode: "percent" | "fixed"; value: number | "" };
+type Person = { id: string; name: string; code: string; active: boolean };
+
+function PersonalRecovery({ draft, update }: Pick<Props, "draft" | "update">) {
+  const { me } = useWorkspace();
+  const [search, setSearch] = useState("");
+  const [show, setShow] = useState(false);
+  const rules = (draft.recovery_overrides ?? {}) as Record<string, Limit>;
+  const count = Object.keys(rules).length;
+  const team = useQuery({
+    queryKey: ["recovery-employees", me.branch.id],
+    queryFn: () => api<Person[]>("/owner-settings/recovery-employees"),
+    enabled: show || count > 0,
+  });
+  const people = team.data ?? [];
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const matching = people.filter(
+    (p) =>
+      !rules[p.id] &&
+      `${p.code} ${p.name}`
+        .toLocaleLowerCase("vi")
+        .includes(search.trim().toLocaleLowerCase("vi")),
+  );
+  function change(id: string, limit?: Limit) {
+    const next = { ...rules };
+    if (limit) next[id] = limit;
+    else delete next[id];
+    update("recovery_overrides", next);
+  }
+  const label = (p: Person) =>
+    `${p.name} · ${p.code}${p.active ? "" : " · Đã nghỉ"}`;
+  return (
+    <section
+      className="employee-recovery"
+      aria-label="Hạn mức riêng theo nhân viên"
+    >
+      <div className="recovery-heading">
+        <strong>Hạn mức riêng ({count})</strong>
+        <Button
+          variant="secondary"
+          aria-expanded={show}
+          onClick={() => setShow(!show)}
+        >
+          {show ? "Đóng danh sách" : "Thêm nhân viên"}
+        </Button>
+      </div>
+      <small>
+        Mức riêng thay thế mức chung. Chọn “Dùng mức chung” để xóa mức riêng,
+        sau đó lưu cài đặt.
+      </small>
+      {team.error && (
+        <ErrorBox error={team.error} retry={() => team.refetch()} />
+      )}
+      {show && (
+        <div>
+          <input
+            aria-label="Tìm nhân viên đặt hạn mức"
+            placeholder="Tìm theo tên hoặc mã nhân viên"
+            type="search"
+            value={search}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault();
+            }}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <div className="recovery-options">
+            {team.isLoading ? (
+              <small>Đang tải nhân viên…</small>
+            ) : matching.length ? (
+              matching.map((p) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  onClick={() => {
+                    change(p.id, {
+                      mode:
+                        draft.recovery_mode === "fixed" ? "fixed" : "percent",
+                      value:
+                        draft.recovery_mode === "fixed"
+                          ? Number(draft.recovery_fixed_vnd || 500000)
+                          : Number(draft.recovery_percent || 20),
+                    });
+                    setSearch("");
+                    setShow(false);
+                  }}
+                >
+                  {label(p)}
+                </button>
+              ))
+            ) : (
+              <small>Không còn nhân viên phù hợp để thêm.</small>
+            )}
+          </div>
+        </div>
+      )}
+      {Object.entries(rules).map(([id, rule]) => {
+        const person = byId.get(id);
+        const name = person
+          ? label(person)
+          : team.isLoading
+            ? "Đang tải…"
+            : "Không tìm thấy nhân viên";
+        const percent = rule.mode === "percent";
+        return (
+          <div
+            key={id}
+            className="recovery-person"
+            role="group"
+            aria-label={name}
+          >
+            <div className="recovery-heading">
+              <strong>{name}</strong>
+              <Button variant="secondary" onClick={() => change(id)}>
+                Dùng mức chung
+              </Button>
+            </div>
+            <div className="salary-schedule">
+              <label>
+                Cách tính riêng
+                <select
+                  value={rule.mode}
+                  onChange={(e) =>
+                    change(
+                      id,
+                      e.target.value === "percent"
+                        ? {
+                            mode: "percent",
+                            value: Number(draft.recovery_percent || 20),
+                          }
+                        : {
+                            mode: "fixed",
+                            value: Number(draft.recovery_fixed_vnd || 500000),
+                          },
+                    )
+                  }
+                >
+                  <option value="percent">Theo phần trăm lương</option>
+                  <option value="fixed">Theo số tiền cố định</option>
+                </select>
+              </label>
+              <label>
+                {percent
+                  ? "Tỷ lệ riêng tối đa (%)"
+                  : "Số tiền riêng tối đa (₫)"}
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  step={1}
+                  max={percent ? 100 : 1000000000000}
+                  required
+                  value={rule.value}
+                  onChange={(e) =>
+                    change(id, {
+                      ...rule,
+                      value:
+                        e.target.value === "" ? "" : Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+            </div>
+          </div>
+        );
+      })}
+    </section>
   );
 }

@@ -432,19 +432,23 @@ def calculate(db, employee_id, month):
         budget = available
         if any(x["due_vnd"] < 0 for x in carry):
             config = salary.settings(db, db.get(m.Employee, employee_id).branch_id)
-            if config.recovery_mode != "all":
-                if config.recovery_mode == "percent":
-                    value = config.recovery_percent
+            override = config.recovery_overrides.get(employee_id)
+            mode = override.mode if override else config.recovery_mode
+            if mode != "all":
+                if mode == "percent":
+                    value = override.value if override else config.recovery_percent
                     budget = available * value // 100
                 else:
-                    value = config.recovery_fixed_vnd
+                    value = override.value if override else config.recovery_fixed_vnd
                     budget = min(available, value)
                 result["recovery_limit"] = dict(
-                    mode=config.recovery_mode,
+                    mode=mode,
                     value=value,
                     base_vnd=available,
                     limit_vnd=budget,
                 )
+                if override:
+                    result["recovery_limit"]["personal"] = True
         for line in carry:
             due = line["due_vnd"]
             amount = max(due, -budget)
@@ -630,7 +634,7 @@ def refresh_draft(
         refresh_recoveries(db, user, employee_id, month)
 
 
-def refresh_recovery_limits(db, user):
+def refresh_recovery_limits(db, user, changed, overrides, general):
     # Reprice in month order so later drafts see the new reservations once.
     affected = (
         select(m.Payroll.employee_id)
@@ -640,6 +644,12 @@ def refresh_recovery_limits(db, user):
             m.PaidAdjustment.details["delta_vnd"].astext.cast(BigInteger) < 0,
         )
     )
+    if general:
+        affected = affected.where(
+            m.Payroll.employee_id.not_in(overrides.keys() - changed)
+        )
+    else:
+        affected = affected.where(m.Payroll.employee_id.in_(changed))
     drafts = db.scalars(
         select(m.Payroll)
         .where(

@@ -66,6 +66,7 @@ type Payslip = {
   snapshot: {
     carry?: PaidDelta[];
     recovery_limit?: {
+      personal?: boolean;
       mode: "percent" | "fixed";
       value: number;
       base_vnd: number;
@@ -2040,6 +2041,7 @@ function RecoverySummary({ snapshot }: { snapshot: Payslip["snapshot"] }) {
       {limit && (
         <p>
           Hạn mức mỗi kỳ ·{" "}
+          {limit.personal ? "Mức riêng" : "Mức chung của cơ sở"} ·{" "}
           {limit.mode === "percent"
             ? `${limit.value}% của ${money(limit.base_vnd)} = ${money(limit.limit_vnd)}`
             : money(limit.value)}

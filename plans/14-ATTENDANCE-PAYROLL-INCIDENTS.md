@@ -95,3 +95,9 @@ Mỗi khoản dùng ID paid_adjustments. Tính lại theo phiếu đã chốt c�
 Chủ cơ sở đặt hạn mức theo từng cơ sở ở Cài đặt → Lương, bảo hiểm. Cấu hình salary lưu recovery_mode (all mặc định như trước, percent hoặc fixed), recovery_percent 1–100 nguyên, recovery_fixed_vnd số đồng nguyên dương. Dùng thiết lập hiện có, không cần migration. Các giá trị gợi ý 20% và 500.000 đồng chỉ có hiệu lực khi chọn và lưu.
 
 Mỗi nhân viên có một hạn mức chung cho toàn bộ khoản trả dư trong kỳ. Căn cứ là lương khả dụng sau khi tính các khoản khác, làm tròn và cộng truy lĩnh. Làm tròn xuống đến đồng với mức phần trăm. Không thu vượt hạn mức, số dư hay lương khả dụng. Giữ thứ tự thu và chuyển tiếp, không tính lại chứng từ đã chốt. Đổi cấu hình cập nhật nháp liên quan theo thứ tự kỳ trong cùng giao dịch, khóa cơ sở và kiểm tra phiên bản. Xem backend/tests/test_paid_adjustments.py.
+
+### Hạn mức riêng cho từng nhân viên
+
+Chủ cơ sở tìm theo tên hoặc mã trong Cài đặt → Lương, bảo hiểm. Mỗi nhân viên có tối đa một thiết lập riêng trong salary.recovery_overrides theo ID nhân viên, gồm mode percent (1–100 nguyên) hoặc fixed (số đồng nguyên dương) và value. Chỉ nhận ID của cơ sở hiện tại. Không có ngoại lệ thì áp dụng mức chung của cơ sở, kể cả khi mức chung đổi. Dùng mức chung xóa ngoại lệ khi lưu.
+
+Chỉ tính một hạn mức theo nhân viên và kỳ, chia cho mọi khoản trả dư. Thêm, sửa hoặc xóa mức riêng cập nhật nháp liên quan theo thứ tự tháng. Đổi mức chung giữ nguyên các ngoại lệ không thay đổi. Giữ nguyên bản đã chốt và lịch sử. Kết quả lưu nguồn mức riêng trong recovery_limit.personal. Không thêm chứng từ hoặc phát sinh khoản nợ khi lưu cài đặt. Xem backend/tests/test_paid_adjustments.py.

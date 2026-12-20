@@ -18,7 +18,20 @@ HCM = ZoneInfo("Asia/Ho_Chi_Minh")
 CLOCK = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
 
 
+class RecoveryPercent(Schema):
+    mode: Literal["percent"]
+    value: int = Field(ge=1, le=100, strict=True)
+
+
+class RecoveryFixed(Schema):
+    mode: Literal["fixed"]
+    value: int = Field(ge=1, le=1000000000000, strict=True)
+
+
 class Salary(Schema):
+    recovery_overrides: dict[str, RecoveryPercent | RecoveryFixed] = Field(
+        default_factory=dict
+    )
     paid_leave_allowance: StrictBool = True
     taxable_night: StrictBool = True
     recovery_mode: Literal["all", "percent", "fixed"] = "all"

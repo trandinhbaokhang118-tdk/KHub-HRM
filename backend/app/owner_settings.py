@@ -7,6 +7,7 @@ from datetime import timedelta
 from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
+from sqlalchemy import select
 from PIL import Image, UnidentifiedImageError
 from . import models as m, services as svc
 from .db import get_db
@@ -87,6 +88,18 @@ def values(db, branch_id, section):
         branch = db.get(m.Branch, branch_id)
         return Company(name=branch.name, address=branch.address).model_dump()
     return SCHEMAS[section]().model_dump()
+
+
+@router.get("/recovery-employees")
+def recovery_employees(user=Depends(owner), db=Depends(get_db)):
+    return [
+        dict(r)
+        for r in db.execute(
+            select(m.Employee.id, m.Employee.name, m.Employee.code, m.Employee.active)
+            .where(m.Employee.branch_id == user.branch_id)
+            .order_by(m.Employee.name, m.Employee.code)
+        ).mappings()
+    ]
 
 
 @router.get("")
@@ -182,17 +195,36 @@ def save(
     if section == "salary":
         from .salary_settings import save_schedule
 
+        overrides = payload["recovery_overrides"]
+        if overrides:
+            valid = set(
+                db.scalars(
+                    select(m.Employee.id).where(m.Employee.branch_id == branch.id)
+                )
+            )
+            if not overrides.keys() <= valid:
+                raise HTTPException(
+                    422, "Nhân viên áp dụng hạn mức phải thuộc cơ sở đang chọn."
+                )
         save_schedule(db, user, current, payload)
     row.values = payload
     row.version += 1
-    if section == "salary" and any(
-        current[k] != payload[k]
-        for k in ("recovery_mode", "recovery_percent", "recovery_fixed_vnd")
-    ):
+    if section == "salary":
         from .payroll import refresh_recovery_limits
 
-        db.flush()
-        refresh_recovery_limits(db, user)
+        previous = current["recovery_overrides"]
+        changed = {
+            eid
+            for eid in previous.keys() | overrides.keys()
+            if previous.get(eid) != overrides.get(eid)
+        }
+        general = any(
+            current[k] != payload[k]
+            for k in ("recovery_mode", "recovery_percent", "recovery_fixed_vnd")
+        )
+        if general or changed:
+            db.flush()
+            refresh_recovery_limits(db, user, changed, overrides, general)
     branch.revision += 1
     svc.audit(db, user, "owner.settings.update." + section, branch.id)
     return {"version": row.version, "values": payload}

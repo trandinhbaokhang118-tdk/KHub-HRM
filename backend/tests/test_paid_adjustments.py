@@ -393,3 +393,102 @@ def test_recovery_limit_validation_and_rounding(fixture):
     assert slip(o)["snapshot"]["recovery_vnd"] == 30003
     assert put(o, "salary", dict(recovery_mode="all"), 2).status_code == 200
     assert "recovery_limit" not in slip(o)["snapshot"]
+
+
+def test_personal_recovery_override_and_fallback(fixture):
+    from test_owner_settings import put
+
+    o, url, d = paid(fixture, 90000)
+    eid, second = fixture["employees"][:2]
+    commit_change(o, url, dict(d, rate=10000, agreement=WHY))
+    commit_change(o, url, dict(d, rate=5000, agreement=WHY))
+    work_month(fixture, "02", 2)
+    work_month(fixture, "03", 2)
+    settings = dict(
+        recovery_mode="percent",
+        recovery_percent=25,
+        recovery_overrides={second: dict(mode="fixed", value=1000)},
+    )
+    assert put(o, "salary", settings).status_code == 200
+    assert slip(o)["snapshot"]["recovery_vnd"] == 15000
+    settings["recovery_overrides"][eid] = dict(mode="fixed", value=55000)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        writes = list(pool.map(lambda _: put(o, "salary", settings, 1), range(2)))
+    assert sorted(x.status_code for x in writes) == [200, 409]
+    feb = slip(o)
+    assert feb["snapshot"]["recovery_limit"]["personal"]
+    assert [x["applied_vnd"] for x in feb["snapshot"]["carry"]] == [-50000, -5000]
+    assert slip(o, "03")["snapshot"]["recovery_vnd"] == 15000
+    assert put(o, "salary", dict(recovery_percent=10), 2).status_code == 200
+    assert slip(o)["version"] == feb["version"]
+    feb = close_month(o, "02")
+    assert (
+        put(
+            o,
+            "salary",
+            dict(recovery_overrides={eid: dict(mode="percent", value=20)}),
+            3,
+        ).status_code
+        == 200
+    )
+    assert slip(o, "03")["snapshot"]["recovery_vnd"] == 12000
+    assert put(o, "salary", dict(recovery_overrides={}), 4).status_code == 200
+    march = slip(o, "03")
+    assert march["snapshot"]["recovery_vnd"] == 6000
+    assert not march["snapshot"]["recovery_limit"].get("personal")
+    assert slip(o)["snapshot"] == feb["snapshot"]
+    close_month(o, "03")
+    work_month(fixture, "04", 2)
+    close_month(o, "04")
+    work_month(fixture, "05", 2)
+    assert slip(o, "05")["snapshot"]["recovery_vnd"] == 3000
+    assert (
+        sum(slip(o, mo)["snapshot"]["recovery_vnd"] for mo in ["02", "03", "04", "05"])
+        == 70000
+    )
+    work_month(fixture, "06", 2)
+    assert "carry" not in slip(o, "06")["snapshot"]
+
+
+def test_personal_recovery_scope(fixture):
+    from test_owner_settings import put
+    from backend.app.db import SessionLocal
+
+    o = fixture["clients"]["manager"]
+    alice = fixture["clients"]["alice"]
+    eid = fixture["employees"][0]
+    with SessionLocal.begin() as db:
+        branch = m.Branch(name="Other test branch")
+        db.add(branch)
+        db.flush()
+        other = m.Employee(name="Test", code="E001", branch_id=branch.id)
+        db.add(other)
+        db.flush()
+        other_id = other.id
+    roster = o.get("/api/v1/owner-settings/recovery-employees")
+    assert roster.status_code == 200, roster.text
+    assert {x["id"] for x in roster.json()} == set(fixture["employees"])
+    assert alice.get("/api/v1/owner-settings/recovery-employees").status_code == 403
+    for key, mode, value in [
+        (other_id, "percent", 10),
+        (eid, "percent", 101),
+        (eid, "fixed", 0),
+        (eid, "fixed", True),
+        (eid, "invalid", 10),
+    ]:
+        assert (
+            put(
+                o,
+                "salary",
+                dict(recovery_overrides={key: dict(mode=mode, value=value)}),
+            ).status_code
+            == 422
+        )
+    assert (
+        put(
+            alice,
+            "salary",
+            dict(recovery_overrides={eid: dict(mode="percent", value=10)}),
+        ).status_code
+        == 403
+    )
