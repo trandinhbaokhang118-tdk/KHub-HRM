@@ -28,6 +28,8 @@ from .cache import reference_cache
 from .domain import AVAILABILITY_REASON, TZ, covered, minutes
 
 router = APIRouter(prefix="/api/v1")
+SESSION_LIFETIME = timedelta(days=7)
+EMPLOYEE_INVITATION_LIFETIME = timedelta(minutes=10)
 attempts = limiter  # Compatibility for dev/test reset; never flush shared Redis.
 
 
@@ -43,7 +45,7 @@ def set_refresh(response, token):
         httponly=True,
         secure=ENV == "production",
         samesite="strict",
-        max_age=7 * 86400,
+        max_age=int(SESSION_LIFETIME.total_seconds()),
         path="/api/v1/auth",
     )
 
@@ -51,12 +53,13 @@ def set_refresh(response, token):
 def tokens(db, user, response, session=None, mfa_verified=False, request=None):
     refresh = secrets.token_urlsafe(48)
     if not session:
+        created_at = m.now()
         session = m.AuthSession(
             user_id=user.id,
             user_agent=request.headers.get("user-agent", "")[:500] if request else None,
-            created_at=m.now(),
+            created_at=created_at,
             refresh_hash=hash_token(refresh),
-            expires_at=m.now() + timedelta(minutes=10),
+            expires_at=created_at + SESSION_LIFETIME,
             mfa_verified=mfa_verified,
         )
         db.add(session)
@@ -162,7 +165,7 @@ def account_invitation(eid: str, user=Depends(manager), db=Depends(get_db)):
         employee_id=emp.id,
         issued_by=user.id,
         token_hash=hash_token(raw),
-        expires_at=m.now() + timedelta(minutes=10),
+        expires_at=m.now() + EMPLOYEE_INVITATION_LIFETIME,
     )
     db.add(invite)
     db.flush()

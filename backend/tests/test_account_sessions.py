@@ -1,6 +1,23 @@
+from datetime import datetime, timedelta
+
 from fastapi.testclient import TestClient
+from backend.app import models as m
 from backend.app.main import app
 from backend.tests.conftest import PASSWORD, post
+
+
+def test_session_has_fixed_seven_day_lifetime(fixture, monkeypatch):
+    client = fixture["clients"]["alice"]
+    rows = client.get("/api/v1/auth/sessions").json()
+    current = next(row for row in rows if row["current"])
+    start = datetime.fromisoformat(current["created_at"])
+    end = datetime.fromisoformat(current["expires_at"])
+    assert end - start == timedelta(days=7)
+    for now in (start + timedelta(minutes=11), end - timedelta(seconds=1)):
+        monkeypatch.setattr(m, "now", lambda: now)
+        assert post(client, "/auth/refresh").status_code == 200
+    monkeypatch.setattr(m, "now", lambda: end)
+    assert post(client, "/auth/refresh").status_code == 401
 
 
 def test_own_sessions_revoke_and_password(fixture):

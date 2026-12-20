@@ -32,12 +32,15 @@ def body(token, login="new.employee"):
 
 def test_registration_role_scope_session_and_single_use(paid_employee_capacity):
     fixture = paid_employee_capacity
+    before_invite = m.now()
     eid, token = invite(fixture)
     with SessionLocal() as db:
         row = db.scalar(
             select(m.AccountInvitation).where(m.AccountInvitation.employee_id == eid)
         )
         assert row.token_hash == hash_token(token) and row.token_hash != token
+        issued_at = row.expires_at - timedelta(minutes=10)
+        assert before_invite <= issued_at <= m.now()
     with TestClient(
         app, headers={"X-Privacy-Acknowledgement": "2026-12-05.1"}
     ) as client:
