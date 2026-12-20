@@ -18,7 +18,7 @@ function harness() {
 
     open: async () => ({ addAll: async (urls) => cached.push(...urls) }),
 
-    keys: async () => ['khub-offline-v0', 'khub-offline-v1', 'khub-offline-v2', 'khub-offline-v3', 'other-app'],
+    keys: async () => ['khub-offline-v0', 'khub-offline-v1', 'khub-offline-v2', 'khub-offline-v3', 'khub-offline-v4', 'other-app'],
 
     delete: async (key) => deleted.push(key),
 
@@ -46,7 +46,7 @@ test('offline installation stores only public offline page and brand icons', asy
 
   h.handlers.install({ waitUntil: (promise) => done = promise }); await done;
 
-  assert.deepEqual(h.cached.sort(), ['/icons/icon-192.png', '/icons/icon-512.png', '/offline.html']);
+  assert.deepEqual(h.cached.sort(), ['/favicon.ico?v=khub-1', '/icons/icon-192.png', '/icons/icon-512.png', '/offline.html']);
 
 });
 
@@ -84,7 +84,7 @@ test('updates only remove the applications own old offline caches', async () => 
 
   h.handlers.activate({ waitUntil: (promise) => done = promise }); await done;
 
-  assert.deepEqual(h.deleted, ['khub-offline-v0', 'khub-offline-v1', 'khub-offline-v2', 'khub-offline-v3']);
+  assert.deepEqual(h.deleted, ['khub-offline-v0', 'khub-offline-v1', 'khub-offline-v2', 'khub-offline-v3', 'khub-offline-v4']);
 
 });
 
@@ -112,3 +112,14 @@ test('manifest icons are valid PNGs matching their declared install dimensions',
 
 });
 
+
+test('KHub tab and offline page use the versioned multi-size favicon', () => {
+  const ico = readFileSync(new URL('../../frontend/public/favicon.ico', import.meta.url));
+  assert.equal(ico.readUInt32LE(0), 65536);
+  const sizes = Array.from({length: ico.readUInt16LE(4)}, (_, i) => ico[6 + i * 16]);
+  for (const size of [16, 20, 24, 32, 48, 64]) assert.ok(sizes.includes(size));
+  for (const path of ['index.html', 'public/offline.html']) {
+    const html = readFileSync(new URL('../../frontend/' + path, import.meta.url), 'utf8');
+    assert.ok(html.includes('href="/favicon.ico?v=khub-1"'));
+  }
+});

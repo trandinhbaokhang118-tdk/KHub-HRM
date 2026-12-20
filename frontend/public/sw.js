@@ -1,6 +1,6 @@
-const CACHE = "khub-offline-v4";
+const CACHE = "khub-offline-v5";
 
-const STATIC = ["/offline.html", "/icons/icon-192.png", "/icons/icon-512.png"];
+const STATIC = ["/offline.html", "/favicon.ico?v=khub-1", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
 
@@ -32,7 +32,7 @@ self.addEventListener("fetch", (event) => {
 
     event.respondWith(fetch(event.request).catch(() => caches.match("/offline.html")));
 
-  } else if (STATIC.includes(url.pathname)) {
+  } else if (STATIC.includes(url.pathname) || STATIC.includes(url.pathname + url.search)) {
 
     event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
 
