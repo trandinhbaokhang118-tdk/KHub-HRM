@@ -273,6 +273,7 @@ export function AdminConsole({
       .querySelector<HTMLElement>(".ac-sidebar nav button[aria-current='page']")
       ?.focus();
     const onKey = (event: KeyboardEvent) => {
+      if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return;
       if (event.key === "Escape") {
         event.preventDefault();
         setMenu(false);

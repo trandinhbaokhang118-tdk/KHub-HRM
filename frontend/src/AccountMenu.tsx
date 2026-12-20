@@ -35,6 +35,36 @@ export function LogoutControl({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const inFlight = useRef(false);
+  const [confirming, setConfirming] = useState(false);
+  const cancel = useRef<HTMLButtonElement>(null);
+  function dismiss() {
+    if (inFlight.current) return;
+    setConfirming(false);
+    setError(null);
+  }
+  async function submitLogout() {
+    if (inFlight.current) return;
+    if (
+      addAccount &&
+      !window.confirm(
+        "Để đăng nhập tài khoản khác, phiên hiện tại sẽ được đăng xuất. Tiếp tục?",
+      )
+    )
+      return;
+    inFlight.current = true;
+    setPending(true);
+    setError(null);
+    try {
+      await api("/auth/logout", "POST");
+      onLogout();
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      inFlight.current = false;
+      setPending(false);
+    }
+  }
+
   return (
     <>
       <button
@@ -46,28 +76,8 @@ export function LogoutControl({
         title={admin ? (pending ? "Đang đăng xuất…" : "Đăng xuất") : undefined}
         disabled={pending}
         aria-busy={pending}
-        onClick={async () => {
-          if (inFlight.current) return;
-          if (
-            addAccount &&
-            !window.confirm(
-              "Để đăng nhập tài khoản khác, phiên hiện tại sẽ được đăng xuất. Tiếp tục?",
-            )
-          )
-            return;
-          inFlight.current = true;
-          setPending(true);
-          setError(null);
-          try {
-            await api("/auth/logout", "POST");
-            onLogout();
-          } catch (failure) {
-            setError(failure);
-          } finally {
-            inFlight.current = false;
-            setPending(false);
-          }
-        }}
+        aria-haspopup={admin ? "dialog" : undefined}
+        onClick={() => (admin ? setConfirming(true) : void submitLogout())}
       >
         {admin &&
           (children ?? <ArrowLeftFromLine size={17} aria-hidden="true" />)}
@@ -82,7 +92,35 @@ export function LogoutControl({
               ? "Thêm tài khoản"
               : "Đăng xuất")}
       </button>
-      {!!error && <ErrorBox error={error} />}
+      {admin ? (
+        <Modal
+          open={confirming}
+          title="Xác nhận đăng xuất"
+          description="Bạn có muốn đăng xuất khỏi trang quản trị KHub?"
+          className="admin-logout-dialog"
+          initialFocusRef={cancel}
+          dismissible={!pending}
+          onClose={dismiss}
+        >
+          {!!error && <ErrorBox error={error} />}
+          <div className="admin-logout-actions">
+            <button
+              type="button"
+              ref={cancel}
+              className="button secondary"
+              disabled={pending}
+              onClick={dismiss}
+            >
+              Hủy
+            </button>
+            <Button variant="danger" disabled={pending} onClick={submitLogout}>
+              {pending ? "Đang đăng xuất…" : "Đăng xuất"}
+            </Button>
+          </div>
+        </Modal>
+      ) : (
+        !!error && <ErrorBox error={error} />
+      )}
     </>
   );
 }
