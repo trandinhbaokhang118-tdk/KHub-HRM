@@ -1,6 +1,7 @@
 """Bound actual streamed bodies before JSON parsing, including chunked requests."""
 
 import asyncio
+import jwt
 import time
 from uuid import uuid4
 from starlette.requests import Request
@@ -8,8 +9,24 @@ from starlette.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders
 from fastapi import HTTPException
+from .security import decode_access_token
 from .rate_limit import limiter, client_address
 from .config import API_RATE_LIMIT, AUTH_ORIGINS
+
+
+def read_quota(request):
+    # Group reads across sessions by signed subject. Endpoint authorization
+    # still checks the live session, role, branch and object permissions.
+    if request.method == "GET" and not request.url.path.startswith("/api/v1/auth/"):
+        auth = request.headers.get("authorization", "")
+        if auth.startswith("Bearer "):
+            try:
+                subject = decode_access_token(auth[7:])["sub"]
+                if isinstance(subject, str) and subject:
+                    return "api-read-user", subject
+            except (jwt.InvalidTokenError, ValueError, TypeError, OverflowError):
+                pass
+    return "api-ip", client_address(request)
 
 
 class RequestGuard:
@@ -66,7 +83,7 @@ class RequestGuard:
         if scope["path"].startswith("/api/v1/"):
             try:
                 await run_in_threadpool(
-                    limiter.check, "api-ip", client_address(request), API_RATE_LIMIT
+                    limiter.check, *read_quota(request), API_RATE_LIMIT
                 )
             except HTTPException as exc:
                 return await reject(exc.status_code, exc.detail, exc.headers)

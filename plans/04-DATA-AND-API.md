@@ -130,7 +130,7 @@ Migration `0004_account_invitations` bổ sung bảng account_invitations: branc
 - `POST /auth/register`: invitation, login, password; kiểm tra Origin, giới hạn attempts, payload không được có role/scope. Role luôn employee và liên kết hồ sơ có sẵn.
 - Khóa branch rồi khóa invitation/employee trong transaction; hai request nhận cùng mã chỉ một request thành công. Username trùng không tiêu thụ mã. Kiểm tra lại trạng thái người cấp mã và nhân viên trước commit.
 
-Kiểm chứng PostgreSQL thật: `backend/tests/test_account_registration.py`. Rate limit hiện ở từng process; chưa thay thế rate limit tại reverse proxy khi vận hành nhiều process.
+Kiểm chứng PostgreSQL thật: `backend/tests/test_account_registration.py`. GET ngoài /auth/ với JWT hợp lệ dùng hạn mức theo tài khoản, chung giữa các phiên. Các yêu cầu khác vẫn giới hạn theo IP. Redis chia sẻ bộ đếm ở production. Nginx điều tiết theo IP với 20 yêu cầu API mỗi giây, xếp hàng sau burst 30 và từ chối khi vượt burst 100. Đăng nhập giữ giới hạn riêng. Xem backend/tests/test_request_security.py.
 
 ## API sidebar HRM bổ sung18/11/2026
 - /approvals inbox manager, quyết định qua endpoint domain hiệncó/version.

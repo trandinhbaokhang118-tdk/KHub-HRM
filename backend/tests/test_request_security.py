@@ -42,6 +42,22 @@ def test_sql_payload_does_not_change_query_scope(fixture):
     assert owner.get("/api/v1/me").status_code == 200
 
 
+def test_shared_ip_read_budgets(fixture, monkeypatch):
+    from backend.app import request_guard
+
+    monkeypatch.setattr(request_guard, "API_RATE_LIMIT", 1)
+    monkeypatch.setattr(request_guard, "limiter", RateLimiter(lambda: None, False))
+    alice, bob = [fixture["clients"][u] for u in ("alice", "bob")]
+    path = "/api/v1/me"
+    assert alice.get(path).status_code == 200
+    blocked = alice.get(path)
+    assert blocked.status_code == 429 and int(blocked.headers["Retry-After"]) > 0
+    assert bob.get(path).status_code == 200
+    # Invalid tokens share the unauthenticated IP quota.
+    assert alice.get(path, headers={"Authorization": "Bearer bad"}).status_code == 401
+    assert bob.get(path, headers={"Authorization": "Bearer invalid"}).status_code == 429
+
+
 def test_login_limit_ignores_spoofed_forwarding_and_returns_retry(fixture):
     client = fixture["clients"]["alice"]
     for attempt in range(10):

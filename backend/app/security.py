@@ -50,6 +50,17 @@ def hash_token(value):
     return sha256(value.encode()).hexdigest()
 
 
+def decode_access_token(token):
+    return jwt.decode(
+        token,
+        SECRET,
+        algorithms=["HS256"],
+        audience="khub-web",
+        issuer="khub",
+        options={"require": ["sub", "sid", "exp", "iss", "aud"]},
+    )
+
+
 def access_token(user, session):
     return jwt.encode(
         {
@@ -105,14 +116,7 @@ def actor(
     try:
         if not authorization.startswith("Bearer "):
             raise ValueError()
-        payload = jwt.decode(
-            authorization[7:],
-            SECRET,
-            algorithms=["HS256"],
-            audience="khub-web",
-            issuer="khub",
-            options={"require": ["sub", "sid", "exp", "iss", "aud"]},
-        )
+        payload = decode_access_token(authorization[7:])
         user = db.get(User, payload["sub"])
         session = db.get(AuthSession, payload["sid"])
         if (

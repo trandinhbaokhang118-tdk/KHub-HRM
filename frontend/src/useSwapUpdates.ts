@@ -21,6 +21,11 @@ const affected = new Set([
   "message-unread",
 ]);
 
+// Merge the local mutation and its SSE echo into the same refresh batch.
+export function notifySwapChange() {
+  window.dispatchEvent(new Event("khub-swap-change"));
+}
+
 export function useSwapUpdates(me: Me) {
   const client = useQueryClient();
   const branch = me.branch.id;
@@ -72,7 +77,7 @@ export function useSwapUpdates(me: Me) {
           },
         });
         if (waiting.size) schedule();
-      }, 150);
+      }, 220 + Math.random() * 100);
     }
 
     async function connect() {
@@ -130,7 +135,6 @@ export function useSwapUpdates(me: Me) {
     function resume() {
       stop();
       if (!document.hidden) {
-        refresh();
         void connect();
       }
     }
@@ -139,12 +143,14 @@ export function useSwapUpdates(me: Me) {
     }, 10000);
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("online", resume);
+    window.addEventListener("khub-swap-change", refresh);
     void connect();
     return () => {
       stop();
       window.clearInterval(fallback);
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
+      window.removeEventListener("khub-swap-change", refresh);
     };
   }, [client, branch, enabled, me.id]);
 }

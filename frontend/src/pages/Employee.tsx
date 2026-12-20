@@ -1,3 +1,4 @@
+import { notifySwapChange } from "../useSwapUpdates";
 import { EmployeeBackButton } from "../EmployeeBackButton";
 import { ShiftWeekCalendar } from "../ShiftWeekCalendar";
 import { LeaveRequestForm } from "../LeaveRequestForm";
@@ -230,7 +231,7 @@ const employeeGuideTopics = [
 ];
 
 export function MySchedulePage() {
-  const { period, me, refresh } = useWorkspace();
+  const { period, me } = useWorkspace();
   const [person, setPerson] = useState<{
     shift: OwnShift;
     employee_id: string;
@@ -574,7 +575,7 @@ export function MySchedulePage() {
                 target_id: f.get("target"),
                 reason: f.get("reason"),
               });
-              await refresh();
+              notifySwapChange();
               setSource(null);
               setSent(created.id);
             }}
@@ -652,7 +653,7 @@ const statuses: Record<string, string> = {
   expired: "Hết hiệu lực",
 };
 export function SwapsPage() {
-  const { me, refresh } = useWorkspace();
+  const { me } = useWorkspace();
   const [error, setError] = useState<unknown>(null),
     [pending, setPending] = useState(false),
     [decision, setDecision] = useState<{ item: Swap; action: string } | null>(
@@ -847,7 +848,7 @@ export function SwapsPage() {
                   "POST",
                   { version: decision.item.version },
                 );
-                await refresh();
+                notifySwapChange();
                 setDecision(null);
               } finally {
                 setPending(false);
