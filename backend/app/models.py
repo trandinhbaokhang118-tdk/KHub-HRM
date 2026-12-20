@@ -1003,6 +1003,8 @@ class InternalRead(Identity, Base):
 
 class TaskRule(Identity, Base):
     __tablename__ = "task_rules"
+    min_photos: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    camera_only: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     require_photo: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false")
     )
@@ -1040,6 +1042,8 @@ class TaskOccurrence(Identity, Base):
 
 class StaffTask(Identity, Base):
     __tablename__ = "staff_tasks"
+    min_photos: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    camera_only: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)
     employee_id: Mapped[str] = mapped_column(ForeignKey("employees.id"), index=True)
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))

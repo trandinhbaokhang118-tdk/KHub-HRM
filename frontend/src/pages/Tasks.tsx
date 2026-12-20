@@ -103,7 +103,8 @@ function TasksContent({ mine }: { mine: boolean }) {
               )}
               {t.require_photo && (
                 <p className="muted">
-                  Cần đính kèm ảnh trước khi gửi kiểm tra.
+                  Cần ít nhất {t.min_photos ?? 1} ảnh trước khi gửi kiểm tra.
+                  {t.camera_only && " Chỉ chụp ảnh trực tiếp."}
                 </p>
               )}
               <Checklist
@@ -160,6 +161,7 @@ function TasksContent({ mine }: { mine: boolean }) {
                       t.status === "assigned")
                   }
                   imagesOnly
+                  cameraOnly={t.require_photo && t.camera_only}
                 />
                 {permissionForEmployee(me, "tasks.write", t.department_id) &&
                   ["assigned", "submitted"].includes(t.status) && (

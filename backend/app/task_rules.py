@@ -20,6 +20,8 @@ HCM = ZoneInfo("Asia/Ho_Chi_Minh")
 
 class Rule(Schema):
     require_photo: bool = False
+    min_photos: int = Field(default=1, ge=1, le=10, strict=True)
+    camera_only: bool = False
     employee_id: str
     title: str = Field(min_length=3, max_length=120)
     description: str = Field(default="", max_length=2000)
@@ -82,6 +84,8 @@ def output(db, row):
                 "title",
                 "description",
                 "require_photo",
+                "min_photos",
+                "camera_only",
                 "checklist",
                 "weekdays",
                 "run_time",
@@ -136,7 +140,10 @@ def edit(rid: str, data: Edit, user=Depends(manager), db=Depends(get_db)):
     if data.active:
         recipient(db, user, data.employee_id)
     for key, value in data.model_dump(exclude={"version"}).items():
-        if key == "require_photo" and key not in data.model_fields_set:
+        if (
+            key in {"require_photo", "min_photos", "camera_only"}
+            and key not in data.model_fields_set
+        ):
             continue
         setattr(row, key, value)
     row.created_by = user.id
@@ -226,6 +233,8 @@ def run_locked(db, rule_id, current):
                 title=row.title,
                 description=row.description,
                 require_photo=row.require_photo,
+                min_photos=row.min_photos,
+                camera_only=row.camera_only,
                 due_at=due_at,
                 checklist=[{"label": label, "done": False} for label in row.checklist],
             )

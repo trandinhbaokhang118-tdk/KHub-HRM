@@ -26,6 +26,7 @@ Image.MAX_IMAGE_PIXELS = 16_000_000
 
 
 class Upload(Schema):
+    from_camera: bool = False
     text_limits = {"content_base64": 940000}
     name: str = Field(min_length=1, max_length=160, pattern=r"^[^/\\\x00-\x1f]+$")
     content_base64: str = Field(min_length=4, max_length=940000)
@@ -218,6 +219,8 @@ def add_task_file(tid: str, data: Upload, user=Depends(actor), db=Depends(get_db
     svc.lock_branch(db, user)
     task = task_access(db, user, tid, True)
     svc.expected(task.version, data.object_version)
+    if task.require_photo and task.camera_only and not data.from_camera:
+        raise HTTPException(422, "Công việc này yêu cầu chụp ảnh trực tiếp.")
     return upload(db, user, data, task.employee_id, task=task)
 
 

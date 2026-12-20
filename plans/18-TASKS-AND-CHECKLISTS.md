@@ -20,3 +20,6 @@ Phạm vi giao diện theo năm ảnh: thanh lọc và bảng bảy cột, hộp
 
 ## Ảnh hoàn thành việc tự động — 20/12/2026
 Migration 0085 bổ sung require_photo mặc định tắt. Bật hoặc tắt ở hộp thoại thêm hay sửa công việc, lưu cấu hình để áp dụng cho các lần giao tiếp theo. Một checklist là một việc nên dùng chung yêu cầu ảnh. Nhân viên phải có ảnh hợp lệ khi gửi duyệt nếu bật. Các việc đã giao giữ nguyên điều kiện ban đầu.
+
+### Cấu hình ảnh chi tiết
+0087 thêm min_photos 1–10 và camera_only mặc định false trên task_rules và staff_tasks. Khi bật, mặc định một ảnh từ camera hoặc thư viện. Chỉ chụp ảnh dùng camera trình duyệt và cờ from_camera do client khai báo, không chứng thực nguồn ảnh. Khi nộp đếm ảnh hợp lệ trong phạm vi việc. Ảnh trùng đã được loại khi tải lên.

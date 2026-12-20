@@ -778,7 +778,7 @@
 }
 .task-rule-editor .tre-field :is(input, textarea, select),
 .task-rule-editor .tre-field :is(input, textarea, select):focus,
-.modal.task-item-modal .tre-field :is(input, textarea) {
+.modal.task-item-modal .tre-field :is(input, textarea, select) {
   min-width: 0;
   min-height: 44px;
   width: 100%;
@@ -789,7 +789,7 @@
   padding: 9px 12px;
 }
 .task-rule-editor .tre-field :is(input, textarea, select):focus-visible,
-.modal.task-item-modal .tre-field :is(input, textarea):focus-visible {
+.modal.task-item-modal .tre-field :is(input, textarea, select):focus-visible {
   outline: 2px solid #0868ab;
   outline-offset: 1px;
 }
@@ -917,6 +917,24 @@
 }
 .modal.task-item-modal .tre-field textarea {
   min-height: min(320px, 38dvh);
+}
+.modal.task-item-modal .tre-field > span,
+.modal.task-item-modal .tre-switch-row > span {
+  font-weight: 600;
+}
+.modal.task-item-modal .tre-field em {
+  color: #d92d20;
+  font-style: normal;
+}
+.modal.task-item-modal .tre-field:last-child {
+  scroll-margin-bottom: 20px;
+}
+.modal.task-item-modal .tre-field input[aria-invalid="true"] {
+  border-color: #d92d20;
+}
+.modal.task-item-modal .tre-field small[role="alert"] {
+  color: #c82a20;
+  font-weight: 400;
 }
 .task-item-modal .form-footer {
   display: flex;

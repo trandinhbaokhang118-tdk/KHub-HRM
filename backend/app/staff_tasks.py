@@ -64,6 +64,8 @@ def output(db, item):
         "due_at": item.due_at,
         "priority": item.priority,
         "require_photo": item.require_photo,
+        "min_photos": item.min_photos,
+        "camera_only": item.camera_only,
         "notify_completion": item.notify_completion,
         "checklist": item.checklist,
         "status": item.status,
@@ -225,18 +227,18 @@ def decide(
     if action == "submit":
         if item.status != "assigned" or not all(x["done"] for x in item.checklist):
             raise HTTPException(409, "Hoàn tất checklist trước khi gửi kiểm tra.")
-        if item.require_photo and not db.scalar(
-            select(m.PrivateFile.id)
-            .where(
+        if item.require_photo:
+            count = db.scalar(select(func.count()).select_from(m.PrivateFile).where(
                 m.PrivateFile.task_id == item.id,
                 m.PrivateFile.branch_id == item.branch_id,
                 m.PrivateFile.deleted_at.is_(None),
                 m.PrivateFile.expires_at > m.now(),
                 m.PrivateFile.mime.in_(("image/jpeg", "image/png")),
-            )
-            .limit(1)
-        ):
-            raise HTTPException(409, "Cần đính kèm ảnh trước khi gửi kiểm tra.")
+            ))
+            if count < item.min_photos:
+                raise HTTPException(
+                    409, f"Cần ít nhất {item.min_photos} ảnh để gửi kiểm tra. Hiện có {count} ảnh hợp lệ."
+                )
         item.status = "submitted"
     elif action in ("approve", "return"):
         if item.status != "submitted":

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ChatCamera } from "./ChatCamera";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { Button, ErrorBox, Field, Form, Loading, Modal } from "./components";
@@ -21,13 +22,17 @@ export function PrivateFiles({
   canUpload,
   canDelete = false,
   imagesOnly = false,
+  cameraOnly = false,
 }: {
   path: string;
   objectVersion: number;
   canUpload: boolean;
   canDelete?: boolean;
   imagesOnly?: boolean;
+  cameraOnly?: boolean;
 }) {
+  const [camera, setCamera] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
   const client = useQueryClient();
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
@@ -76,7 +81,7 @@ export function PrivateFiles({
         title={imagesOnly ? "Ảnh công việc riêng tư" : "Tệp hợp đồng riêng tư"}
       >
         <p>
-          Tối đa10tệp đang lưu,700000bytes/tệp.{" "}
+          Tối đa 10 tệp đang lưu, 700 KB mỗi tệp.{" "}
           {imagesOnly
             ? "Ảnh JPEG/PNG được loại metadata và chuyển JPEG."
             : "Nhận PDF, JPEG/PNG. Tệp được tải xuống riêng tư, gắn đúng phiên bản."}{" "}
@@ -163,7 +168,45 @@ export function PrivateFiles({
             </Button>
           </Form>
         )}
-        {canUpload && (
+        {canUpload && imagesOnly && (
+          <Button
+            disabled={busy || !query.data}
+            onClick={() => setCamera(true)}
+          >
+            Chụp ảnh
+          </Button>
+        )}
+        {canUpload && imagesOnly && camera && open && (
+          <ChatCamera
+            busy={busy}
+            close={() => setCamera(false)}
+            fallback={
+              cameraOnly
+                ? undefined
+                : () => {
+                    setCamera(false);
+                    picker.current?.click();
+                  }
+            }
+            submit={async (jpeg) => {
+              setBusy(true);
+              try {
+                await api(path, "POST", {
+                  name: "minh-chung.jpg",
+                  content_base64: jpeg.split(",")[1],
+                  object_version: objectVersion,
+                  from_camera: true,
+                });
+                await client.invalidateQueries({
+                  queryKey: ["private-files", path],
+                });
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        )}
+        {canUpload && !cameraOnly && (
           <Form
             label="Tải tệp riêng tư lên"
             disabled={busy || !!query.error || !query.data}
@@ -195,6 +238,7 @@ export function PrivateFiles({
           >
             <Field label="Chọn tệp riêng tư">
               <input
+                ref={picker}
                 type="file"
                 name="file"
                 required

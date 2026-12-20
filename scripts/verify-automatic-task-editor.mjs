@@ -114,6 +114,11 @@ try {
     });
     const photo = page.getByRole("switch", { name: /Yêu cầu chụp ảnh/ });
     await expect(photo).not.toBeChecked();
+    const minimum = page.getByRole("spinbutton", { name: /Số ảnh tối thiểu/ });
+    const source = page.getByRole("combobox", {
+      name: /Cách cung cấp hình ảnh/,
+    });
+    await expect(minimum).toHaveCount(0);
 
     await expect(
       item.getByRole("textbox", { name: "Tên công việc" }),
@@ -134,6 +139,14 @@ try {
       .fill("Kiểm tra khu vực trước khi mở cửa.");
     await expect(photo).not.toBeChecked();
     await photo.check();
+    await expect(minimum).toHaveValue("1");
+    await expect(source).toHaveValue("either");
+    await minimum.fill("");
+    await expect(minimum).toHaveAttribute("aria-invalid", "true");
+    await minimum.fill("11");
+    await expect(minimum).toHaveAttribute("aria-invalid", "true");
+    await minimum.fill("2");
+    await source.selectOption("camera");
     await page.screenshot({ path: output + "/item-" + width + ".png" });
     await item.getByRole("button", { name: "Lưu", exact: true }).click();
     await expect(item).toHaveCount(0);
@@ -144,6 +157,8 @@ try {
     await edit.click();
     await expect(photo).toBeChecked();
     await photo.uncheck();
+    await expect(minimum).toHaveCount(0);
+    await expect(source).toHaveCount(0);
     const editing = page.getByRole("dialog", {
       name: "Sửa công việc",
       exact: true,
@@ -151,6 +166,8 @@ try {
     await editing.getByRole("button", { name: "Quay lại" }).click();
     await edit.click();
     await expect(photo).toBeChecked();
+    await expect(minimum).toHaveValue("2");
+    await expect(source).toHaveValue("camera");
     await editing.getByRole("button", { name: "Lưu", exact: true }).click();
     await page.screenshot({ path: output + "/saved-" + width + ".png" });
     await editor
@@ -187,6 +204,8 @@ try {
       title: "Kiểm tra đầu ca",
       checklist: ["Kiểm tra dụng cụ"],
       require_photo: true,
+      min_photos: 2,
+      camera_only: true,
       description: "Kiểm tra khu vực trước khi mở cửa.",
       weekdays: [0, 1, 2, 3, 4, 5],
       run_time: "23:30",

@@ -14,6 +14,8 @@ export type Task = {
   overdue: boolean;
   priority?: "low" | "medium" | "high";
   require_photo?: boolean;
+  min_photos?: number;
+  camera_only?: boolean;
   notify_completion?: boolean;
   history: {
     action: string;

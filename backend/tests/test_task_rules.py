@@ -169,3 +169,42 @@ def test_rule_scope_even_inactive_and_personal_filter_for_manager(fixture):
         post(owner, "/task-rules", {**payload(fixture), "weekdays": [0, 0]}).status_code
         == 422
     )
+
+
+def test_minimum_camera_photos(fixture):
+    from test_private_files import image_body
+    from PIL import Image
+    from io import BytesIO
+    import base64
+
+    owner, alice = fixture["clients"]["manager"], fixture["clients"]["alice"]
+    data = {**payload(fixture), "require_photo": True, "camera_only": True}
+    for count in [0, 1.5, 11]:
+        assert (
+            post(owner, "/task-rules", {**data, "min_photos": count}).status_code == 422
+        )
+    row = post(owner, "/task-rules", {**data, "min_photos": 2}).json()
+    assert row["min_photos"] == 2 and row["camera_only"]
+    make_due(row["id"])
+    assert run_due_once()
+    task = alice.get("/api/v1/staff-tasks?mine=true").json()["items"][0]
+    assert task["min_photos"] == 2 and task["camera_only"]
+    path = f"/staff-tasks/{task['id']}"
+    assert (
+        alice.put(
+            f"/api/v1{path}/progress", json={"version": 1, "done": [True, True]}
+        ).status_code
+        == 200
+    )
+    photo = image_body(2)
+    assert post(alice, path + "/files", photo).status_code == 422
+    photo["from_camera"] = True
+    for _ in range(2):
+        assert post(alice, path + "/files", photo).status_code == 201
+    submit = {"version": 2, "reason": "Done now"}
+    assert post(alice, path + "/submit", submit).status_code == 409
+    out = BytesIO()
+    Image.new("RGB", (4, 4), "red").save(out, format="PNG")
+    photo["content_base64"] = base64.b64encode(out.getvalue()).decode()
+    assert post(alice, path + "/files", photo).status_code == 201
+    assert post(alice, path + "/submit", submit).status_code == 200

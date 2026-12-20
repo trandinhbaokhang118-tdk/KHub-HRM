@@ -17,6 +17,95 @@ import { Button, ErrorBox, Form, Loading, Modal } from "../components";
 import { useWorkspace } from "../workspace";
 import type { Employee, TaskRule } from "../types";
 
+const noPhotos = { require_photo: false, min_photos: 1, camera_only: false };
+
+function PhotoFields({
+  settings,
+  checklist,
+}: {
+  settings: typeof noPhotos;
+  checklist: boolean;
+}) {
+  const [enabled, setEnabled] = useState(settings.require_photo);
+  const [minimum, setMinimum] = useState(String(settings.min_photos));
+  const [cameraOnly, setCameraOnly] = useState(settings.camera_only);
+  const message = !minimum
+    ? "Số ảnh tối thiểu cần chụp để hoàn thành công việc không được để trống."
+    : !Number.isInteger(Number(minimum)) ||
+        Number(minimum) < 1 ||
+        Number(minimum) > 10
+      ? "Nhập số nguyên từ 1 đến 10."
+      : "";
+  const errorId = useId();
+  return (
+    <>
+      <label className="tre-switch-row">
+        <input
+          type="checkbox"
+          role="switch"
+          name="requirePhoto"
+          checked={enabled}
+          onChange={(event) => {
+            setEnabled(event.target.checked);
+            if (event.target.checked) {
+              const fields = event.target.closest(".form-fields");
+              requestAnimationFrame(() =>
+                fields?.lastElementChild?.scrollIntoView({ block: "nearest" }),
+              );
+            }
+          }}
+        />
+        <span>
+          Yêu cầu chụp ảnh để hoàn thành công việc
+          {checklist && <small>Áp dụng cho toàn bộ checklist.</small>}
+        </span>
+      </label>
+      {enabled && (
+        <>
+          <label className="tre-field">
+            <span>
+              Số ảnh tối thiểu cần chụp để hoàn thành công việc <em>*</em>
+            </span>
+            <input
+              type="number"
+              inputMode="numeric"
+              name="minPhotos"
+              min={1}
+              max={10}
+              required
+              value={minimum}
+              onChange={(event) => setMinimum(event.target.value)}
+              aria-invalid={!!message}
+              aria-describedby={message ? errorId : undefined}
+            />
+            {message && (
+              <small role="alert" id={errorId}>
+                {message}
+              </small>
+            )}
+          </label>
+          <label className="tre-field">
+            <span>
+              Cách cung cấp hình ảnh <em>*</em>
+            </span>
+            <select
+              name="photoSource"
+              required
+              value={cameraOnly ? "camera" : "either"}
+              onChange={(event) =>
+                setCameraOnly(event.target.value === "camera")
+              }
+            >
+              <option value="either">Chụp ảnh hoặc chọn từ thư viện</option>
+              <option value="camera">Chỉ chụp ảnh</option>
+            </select>
+          </label>
+        </>
+      )}
+    </>
+  );
+}
+
 function Picker({
   label,
   value,
@@ -104,9 +193,11 @@ export function TaskRuleEditor({
   const [step, setStep] = useState(0);
   const [taskDialog, setTaskDialog] = useState(false);
   const [editingItem, setEditingItem] = useState<number | null>(null);
-  const [requirePhoto, setRequirePhoto] = useState(
-    initial?.require_photo ?? false,
-  );
+  const [photos, setPhotos] = useState({
+    require_photo: initial?.require_photo ?? false,
+    min_photos: initial?.min_photos ?? 1,
+    camera_only: initial?.camera_only ?? false,
+  });
   const [taskDraft, setTaskDraft] = useState("");
   const taskName = useRef<HTMLInputElement>(null);
   const [dialog, setDialog] = useState<"example" | "templates" | null>(null);
@@ -226,7 +317,7 @@ export function TaskRuleEditor({
                 title: title.trim(),
                 description,
                 checklist: list,
-                require_photo: requirePhoto,
+                ...photos,
                 weekdays,
                 run_time: time,
                 due_minutes: minutes,
@@ -360,7 +451,7 @@ export function TaskRuleEditor({
                     onClick={() => {
                       setItems(items.filter((_, n) => n !== i));
                       if (items.length === 1) {
-                        setRequirePhoto(false);
+                        setPhotos(noPhotos);
                         setDescription("");
                       }
                     }}
@@ -658,7 +749,15 @@ export function TaskRuleEditor({
             }
             if (kind === "single")
               setDescription(String(data.get("taskDetails") ?? ""));
-            setRequirePhoto(data.has("requirePhoto"));
+            setPhotos(
+              data.has("requirePhoto")
+                ? {
+                    require_photo: true,
+                    min_photos: Number(data.get("minPhotos")),
+                    camera_only: data.get("photoSource") === "camera",
+                  }
+                : noPhotos,
+            );
             setItems(
               editingItem === null
                 ? [...items, value]
@@ -695,20 +794,7 @@ export function TaskRuleEditor({
               }
             />
           </label>
-          <label className="tre-switch-row">
-            <input
-              type="checkbox"
-              role="switch"
-              name="requirePhoto"
-              defaultChecked={requirePhoto}
-            />
-            <span>
-              Yêu cầu chụp ảnh để hoàn thành công việc
-              {kind === "checklist" && (
-                <small>Áp dụng cho toàn bộ checklist.</small>
-              )}
-            </span>
-          </label>
+          <PhotoFields settings={photos} checklist={kind === "checklist"} />
         </Form>
       </Modal>
       <Modal
@@ -741,7 +827,7 @@ export function TaskRuleEditor({
                 key={t.name}
                 onClick={() => {
                   setTitle(t.name);
-                  setRequirePhoto(false);
+                  setPhotos(noPhotos);
                   setDescription("");
                   setItems(t.items);
                   setKind("checklist");

@@ -9,7 +9,7 @@ export function ChatCamera({
   busy,
 }: {
   close: () => void;
-  fallback: () => void;
+  fallback?: () => void;
   submit: (jpeg: string) => Promise<void>;
   busy: boolean;
 }) {
@@ -60,7 +60,7 @@ export function ChatCamera({
           reason === "NotAllowedError"
             ? "Trình duyệt chưa cho phép dùng camera. Hãy cấp quyền rồi thử lại."
             : reason === "NotFoundError"
-              ? "Không tìm thấy camera. Hãy kết nối camera hoặc chọn ảnh từ thiết bị."
+              ? "Không tìm thấy camera. Hãy kết nối camera rồi thử lại."
               : "Không mở được camera. Hãy đóng ứng dụng đang dùng camera rồi thử lại.",
         );
       }
@@ -118,9 +118,11 @@ export function ChatCamera({
           </>
         ) : (
           <>
-            <Button variant="secondary" onClick={fallback}>
-              Chọn ảnh từ thiết bị
-            </Button>
+            {fallback && (
+              <Button variant="secondary" onClick={fallback}>
+                Chọn ảnh từ thiết bị
+              </Button>
+            )}
             {notice ? (
               <Button
                 onClick={() => {
@@ -138,7 +140,7 @@ export function ChatCamera({
                   try {
                     if (video.current) setShot(chatPhoto(video.current));
                   } catch {
-                    setNotice("Không chụp được ảnh. Hãy chọn ảnh từ thiết bị.");
+                    setNotice("Không chụp được ảnh. Hãy thử lại.");
                   }
                 }}
               >
