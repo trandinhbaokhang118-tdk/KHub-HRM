@@ -122,8 +122,11 @@
   font-size: 14px;
   cursor: pointer;
 }
-.employee-account-panel > button:last-of-type > svg {
-  color: #d12b33;
+.employee-account .employee-account-panel > button.account-logout > svg,
+.ma-group.ma-logout > button.account-logout > svg,
+.ac-logout > svg {
+  color: #ff4949;
+  transform: scaleX(-1);
 }
 .employee-account-panel > a:focus-visible,
 .employee-account-panel > button:focus-visible {
@@ -149,4 +152,21 @@
 .employee-account .employee-account-panel > button:hover {
   background: #fff0f0;
   color: #a62128;
+}
+.modal.account-logout-dialog {
+  width: min(420px, calc(100% - 32px));
+}
+.account-logout-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.account-logout-actions .button.danger {
+  background: #d62532;
+  border-color: #d62532;
+  box-shadow: none;
+}
+.account-logout-actions .button.danger:hover:not(:disabled) {
+  background: #b71e29;
 }

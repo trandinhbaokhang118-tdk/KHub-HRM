@@ -304,10 +304,15 @@ try {
   await page.keyboard.press('Escape');
   if(width===360)await page.getByRole('button',{name:'Mở điều hướng',exact:true}).click();
   await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();
+  const confirmExit=page.getByRole('dialog',{name:'Xác nhận đăng xuất'});
+  await confirmExit.getByRole('button',{name:'Hủy'}).click();
+  assert.equal(logoutWrites,0);
+  await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();
+  await confirmExit.getByRole('button',{name:'Đăng xuất',exact:true}).click();
   await page.getByRole('alert').getByText('Không thể đăng xuất kiểm thử.',{exact:true}).waitFor();
   await expect(page.getByRole('button',{name:'Đăng xuất',exact:true})).toBeVisible();
   logoutState='held';await page.getByRole('button',{name:'Đăng xuất',exact:true}).evaluate(button=>{button.click();button.click();});
-  assert.equal(logoutWrites,2);logoutState='ok';releaseLogout();
+  await expect.poll(()=>logoutWrites).toBe(2);logoutState='ok';releaseLogout();
   await page.getByRole('heading',{name:'Đăng nhập',exact:true}).waitFor();
   assert.equal(logoutWrites,2);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

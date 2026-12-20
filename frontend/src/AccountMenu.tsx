@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import {
-  ArrowLeftFromLine,
   LogOut,
   UserRoundPlus,
   ShieldCheck,
@@ -69,20 +68,29 @@ export function LogoutControl({
     <>
       <button
         type="button"
-        className={admin ? "button secondary ac-logout" : undefined}
+        className={
+          admin
+            ? "button secondary ac-logout"
+            : addAccount
+              ? undefined
+              : "account-logout"
+        }
         aria-label={
           admin ? (pending ? "Đang đăng xuất…" : "Đăng xuất") : undefined
         }
         title={admin ? (pending ? "Đang đăng xuất…" : "Đăng xuất") : undefined}
         disabled={pending}
         aria-busy={pending}
-        aria-haspopup={admin ? "dialog" : undefined}
-        onClick={() => (admin ? setConfirming(true) : void submitLogout())}
+        aria-haspopup={addAccount ? undefined : "dialog"}
+        onClick={() => (addAccount ? void submitLogout() : setConfirming(true))}
       >
-        {admin &&
-          (children ?? <ArrowLeftFromLine size={17} aria-hidden="true" />)}
+        {admin && (children ?? <LogOut size={19} aria-hidden="true" />)}
         {!admin &&
-          (addAccount ? <UserRoundPlus size={19} /> : <LogOut size={19} />)}
+          (addAccount ? (
+            <UserRoundPlus size={19} />
+          ) : (
+            <LogOut size={19} aria-hidden="true" />
+          ))}
         {!admin &&
           (pending
             ? addAccount
@@ -92,18 +100,22 @@ export function LogoutControl({
               ? "Thêm tài khoản"
               : "Đăng xuất")}
       </button>
-      {admin ? (
+      {!addAccount ? (
         <Modal
           open={confirming}
           title="Xác nhận đăng xuất"
-          description="Bạn có muốn đăng xuất khỏi trang quản trị KHub?"
-          className="admin-logout-dialog"
+          description={
+            admin
+              ? "Bạn có muốn đăng xuất khỏi trang quản trị KHub?"
+              : "Bạn có muốn đăng xuất khỏi KHub?"
+          }
+          className="account-logout-dialog"
           initialFocusRef={cancel}
           dismissible={!pending}
           onClose={dismiss}
         >
           {!!error && <ErrorBox error={error} />}
-          <div className="admin-logout-actions">
+          <div className="account-logout-actions">
             <button
               type="button"
               ref={cancel}
@@ -143,10 +155,19 @@ export function EmployeeAccountMenu({
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
+      if (document.querySelector(".account-logout-dialog")) return;
       if (!region.current?.contains(event.target as Node)) setOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !(
+          event.target instanceof Element &&
+          event.target.closest('[role="dialog"]')
+        ) &&
+        !document.querySelector(".account-logout-dialog")
+      ) {
         setOpen(false);
         trigger.current?.focus();
       }

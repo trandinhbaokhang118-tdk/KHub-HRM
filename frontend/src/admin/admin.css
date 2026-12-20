@@ -252,26 +252,6 @@
   border: 0;
   box-shadow: none;
 }
-.ac-user .ac-logout svg {
-  transform: scaleX(-1);
-}
-.modal.admin-logout-dialog {
-  width: min(420px, calc(100% - 32px));
-}
-.admin-logout-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
-}
-.admin-logout-actions .button.danger {
-  background: #d62532;
-  border-color: #d62532;
-  box-shadow: none;
-}
-.admin-logout-actions .button.danger:hover:not(:disabled) {
-  background: #b71e29;
-}
 .ac-workarea {
   margin-left: 246px;
   width: calc(100% - 246px);
