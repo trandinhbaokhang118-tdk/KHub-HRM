@@ -31,6 +31,7 @@ export function TaskRulesPage() {
   const [editing, setEditing] = useState<TaskRule | null | undefined>();
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [running, setRunning] = useState<TaskRule | null>(null);
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
   const [filtered, setFiltered] = useState("");
@@ -82,6 +83,11 @@ export function TaskRulesPage() {
   return (
     <div className="task-rules-page sidebar-list-page">
       <h1 className="sr-only">Giao việc tự động</h1>
+      {notice && (
+        <p role="status" className="tre-notice">
+          {notice}
+        </p>
+      )}
       <div className="task-rules-toolbar">
         <form
           className="task-rules-filters"
@@ -190,7 +196,10 @@ export function TaskRulesPage() {
                       ? "Hằng ngày"
                       : item.weekdays.map((day) => weekdays[day]).join(", ")}
                     <small>
-                      {item.run_time} · Hạn sau {item.due_minutes} phút
+                      {[item.run_time, ...(item.options?.extra_times ?? [])]
+                        .sort()
+                        .join(", ")}{" "}
+                      · Hạn sau {item.due_minutes} phút
                     </small>
                     {item.active && (
                       <small>
@@ -283,7 +292,8 @@ export function TaskRulesPage() {
             close={() => {
               if (!busy) setEditing(undefined);
             }}
-            saved={async () => {
+            saved={async (message) => {
+              setNotice(message);
               setEditing(undefined);
               await reload();
             }}

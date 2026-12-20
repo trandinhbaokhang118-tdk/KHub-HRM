@@ -46,6 +46,17 @@ try {
           mfa_verified: true,
           branch: { id: "b", name: "Test Branch", revision: 1 },
         };
+      if (path === "/branches")
+        body = [
+          { id: "b", name: "Test Branch", active: true },
+          { id: "other", name: "Other", active: true },
+        ];
+      if (path === "/task-rules/departments")
+        body =
+          route.request().headers()["x-branch-id"] === "other"
+            ? [{ id: "kitchen", name: "Bếp", employee_ids: ["cook1", "cook2"] }]
+            : [];
+      if (path === "/task-rules/department") body = { created: 2 };
       if (path === "/task-rules") {
         const offset = 30 * (Number(url.searchParams.get("page") || "1") - 1);
         body =
@@ -222,7 +233,91 @@ try {
     await expect(
       editor.getByRole("radio", { name: /Checklist/ }),
     ).toBeChecked();
-    await editor.getByRole("button", { name: "Quay lại" }).click();
+    await editor
+      .getByLabel("Tên cấu hình", { exact: true })
+      .fill("Mở ca bộ phận");
+    const manualScroll = async (target) => {
+      await editor.locator(".form-fields").evaluate((el, id) => {
+        const section = el.querySelector("#tre-progress-" + id);
+        el.scrollTop +=
+          section.getBoundingClientRect().top -
+          el.getBoundingClientRect().top -
+          58;
+      }, target);
+      await expect(
+        editor.locator(".tre-progress [aria-current=step]"),
+      ).toContainText(
+        {
+          target: "Đối tượng áp dụng",
+          schedule: "Đặt lịch",
+          notify: "Thông báo",
+        }[target],
+      );
+    };
+    await manualScroll("target");
+    await editor.getByRole("button", { name: /Chọn nhân viên/ }).click();
+    await editor.getByRole("radio", { name: /Test Employee/ }).check();
+    await editor.getByLabel(/Chi nhánh áp dụng/).selectOption("other");
+    await expect(
+      editor.getByRole("button", { name: "Lưu", exact: true }),
+    ).toBeDisabled();
+    await editor.getByRole("button", { name: "Bộ phận", exact: true }).click();
+    await editor
+      .getByRole("combobox", { name: /Bộ phận/ })
+      .selectOption("kitchen");
+    await expect(editor.getByText(/Tổng cộng 2 cấu hình/)).toBeVisible();
+    await page.screenshot({ path: output + "/department-" + width + ".png" });
+    await manualScroll("schedule");
+    await editor
+      .getByRole("button", { name: /Khoảng thời gian áp dụng/ })
+      .click();
+    await editor.getByLabel("Ngày bắt đầu").fill("2030-01-01");
+    await editor.getByLabel("Ngày kết thúc").fill("2030-01-30");
+    await editor.getByRole("button", { name: "Xóa giới hạn ngày" }).click();
+    await expect(editor.getByLabel("Ngày bắt đầu")).toHaveValue("");
+    await editor.getByLabel("Ngày bắt đầu").fill("2030-01-02");
+    await editor.getByRole("switch", { name: /Lặp lại nhiều/ }).check();
+    await editor.locator(".tre-repeat input[type=time]").first().fill("14:00");
+    await editor.getByRole("button", { name: "Thêm giờ giao" }).click();
+    await editor.getByRole("button", { name: "Xóa giờ giao lần 3" }).click();
+    await editor.getByRole("switch", { name: /hoàn thành muộn/ }).uncheck();
+    await editor.getByRole("switch", { name: /Chỉ giao việc/ }).check();
+    await manualScroll("notify");
+    await editor.getByRole("switch", { name: /Gửi thông báo/ }).uncheck();
+    await editor.getByLabel(/Nhắc nhở hoàn thành/).selectOption("15");
+    const offsets = await editor.getByRole("switch").evaluateAll((inputs) =>
+      inputs.map((input) => {
+        const style = getComputedStyle(input, "::before");
+        const y =
+          parseFloat(style.top) +
+          new DOMMatrix(style.transform).m42 +
+          parseFloat(style.height) / 2;
+        return Math.abs(y - input.clientHeight / 2);
+      }),
+    );
+    expect(Math.max(...offsets)).toBeLessThan(0.6);
+    const batch = page.waitForRequest((r) =>
+      r.url().endsWith("/task-rules/department"),
+    );
+    await editor.getByRole("button", { name: "Lưu", exact: true }).click();
+    const request = await batch;
+    expect(request.headers()["x-branch-id"]).toBe("other");
+    expect(request.postDataJSON()).toMatchObject({
+      department_id: "kitchen",
+      employee_ids: ["cook1", "cook2"],
+      rule: {
+        options: {
+          start: "2030-01-02",
+          extra_times: ["14:00"],
+          notify_completion: false,
+          allow_late: false,
+          attendance: true,
+          reminder: 15,
+        },
+      },
+    });
+    await expect(editor).toHaveCount(0);
+    await expect(list.getByText(/Đã tạo 2 cấu hình/)).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -236,6 +331,11 @@ try {
       nestedDialog: true,
       overnightPayload: true,
       templates: true,
+      manualScroll: true,
+      department: true,
+      schedule: true,
+      reminders: true,
+      offsets,
       errors,
     });
     await page.close();

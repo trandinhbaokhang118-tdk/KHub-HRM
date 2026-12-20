@@ -1005,6 +1005,7 @@ class TaskRule(Identity, Base):
     __tablename__ = "task_rules"
     min_photos: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     camera_only: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    options: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     require_photo: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false")
     )
@@ -1044,6 +1045,8 @@ class StaffTask(Identity, Base):
     __tablename__ = "staff_tasks"
     min_photos: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     camera_only: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    allow_late: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    remind_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)
     employee_id: Mapped[str] = mapped_column(ForeignKey("employees.id"), index=True)
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))

@@ -1,3 +1,7 @@
+## Giao việc tự động mục 2–4 ngày 20/12/2026
+
+[Plan 18](18-TASKS-AND-CHECKLISTS.md) · [ERR-193, ERR-013, ERR-017](../docs/operations/ERROR-PLAYBOOK.md). .venv/Scripts/python.exe .run/tre-final.py chạy PostgreSQL riêng cho task_rules, staff_tasks và action_permissions, 29 đạt, 2 cảnh báo deprecation. Ruff check, npm run typecheck, ESLint đạt. node scripts/verify-automatic-task-editor.mjs với KHUB_TEST_ORIGIN=http://127.0.0.1:5187 đạt 1440/390 px dùng API giả lập, [kết quả](../.run/automatic-task-editor/results.json). [Ảnh chọn bộ phận](../.run/automatic-task-editor/department-390.png). Chưa phát hành phần ứng dụng của lượt này. Migration 0086 đã được đưa vào commit 49b4871 của thay đổi ảnh đồng thời. Khi triển khai cần đồng bộ web, API và worker.
+
 ## Đổi ca giữa hai nhân viên và chủ thương hiệu — kiểm tra cục bộ
 
 - [ERR-062 và ERR-088](../docs/operations/ERROR-PLAYBOOK.md) · [SSE](04-DATA-AND-API.md) · [kiểm thử PostgreSQL](../backend/tests/test_swap_events.py). Sửa lịch tuần Việt Nam, dòng trạng thái và đồng bộ sau commit. Khi mất luồng, trang đang mở kiểm tra lại mỗi 10 giây.

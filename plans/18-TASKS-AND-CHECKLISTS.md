@@ -23,3 +23,9 @@ Migration 0085 bổ sung require_photo mặc định tắt. Bật hoặc tắt �
 
 ### Cấu hình ảnh chi tiết
 0087 thêm min_photos 1–10 và camera_only mặc định false trên task_rules và staff_tasks. Khi bật, mặc định một ảnh từ camera hoặc thư viện. Chỉ chụp ảnh dùng camera trình duyệt và cờ from_camera do client khai báo, không chứng thực nguồn ảnh. Khi nộp đếm ảnh hợp lệ trong phạm vi việc. Ảnh trùng đã được loại khi tải lên.
+
+## Mục 2–4 của cấu hình giao việc tự động ngày 20/12/2026
+
+Tạo mới cho phép chủ cơ sở chọn một chi nhánh đang hoạt động. Truy vấn người nhận và lưu dùng cùng X-Branch-ID, đổi chi nhánh xóa người nhận trước. Sửa cấu hình giữ chi nhánh. GET /task-rules/departments chỉ trả bộ phận đang hoạt động có tài khoản đủ điều kiện theo tasks.automation tại cơ sở đó. POST /task-rules/department đối chiếu toàn bộ ID trong giao dịch khóa cơ sở, trả 409 nếu danh sách đổi. Mỗi người có một quy tắc riêng tại thời điểm lưu. Thành viên mới không tự được thêm.
+
+Migration 0086 lưu options với ngày giao đầu và cuối theo giờ Việt Nam, tối đa 12 giờ giao khác nhau cùng thời lượng, tùy chọn đang chấm công, cho phép gửi trễ, thông báo người tạo sau duyệt và nhắc nhân viên trước hạn. Giữ điều kiện trên việc đã tạo. Worker bỏ lượt chưa có phiên chấm công mở nếu bật điều kiện này, dừng sau lượt cuối và chỉ nhắc việc còn assigned chưa quá hạn. Không tạo tiền phạt. Kiểm tra bằng scripts/verify-automatic-task-editor.mjs và backend/tests/test_task_rules.py.

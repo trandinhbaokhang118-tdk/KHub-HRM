@@ -171,6 +171,103 @@ def test_rule_scope_even_inactive_and_personal_filter_for_manager(fixture):
     )
 
 
+def test_department_snapshot_options_and_reminders(fixture):
+    from backend.app.task_rules import remind_tasks
+
+    owner, alice = fixture["clients"]["manager"], fixture["clients"]["alice"]
+    with SessionLocal.begin() as db:
+        dep = m.Department(
+            organization_id=db.get(m.Branch, fixture["branch"]).organization_id,
+            name="Counter",
+        )
+        db.add(dep)
+        db.flush()
+        for eid in fixture["employees"][:2]:
+            db.get(m.Employee, eid).department_id = dep.id
+        did = dep.id
+    assert alice.get("/api/v1/task-rules/departments").status_code == 403
+    group = owner.get("/api/v1/task-rules/departments").json()[0]
+    ids = group["employee_ids"]
+    assert group["id"] == did and set(ids) == set(fixture["employees"][:2])
+    data = payload(fixture)
+    data.pop("employee_id")
+    data["options"] = {
+        "reminder": 15,
+        "notify_completion": False,
+        "allow_late": False,
+        "extra_times": ["16:00"],
+    }
+    body = {"department_id": did, "employee_ids": ids, "rule": data}
+    assert (
+        post(
+            owner, "/task-rules/department", {**body, "employee_ids": ids[:1]}
+        ).status_code
+        == 409
+    )
+    assert (
+        post(
+            owner, "/task-rules/department", {**body, "department_id": "outside"}
+        ).status_code
+        == 404
+    )
+    assert owner.get("/api/v1/task-rules").json()["total"] == 0
+    result = post(owner, "/task-rules/department", body)
+    assert result.status_code == 201, result.text
+    assert result.json()["created"] == 2
+    rows = owner.get("/api/v1/task-rules").json()["items"]
+    assert len(rows) == 2 and rows[0]["options"]["extra_times"] == ["16:00"]
+    make_due(rows[0]["id"], minutes=50)
+    assert run_due_once()
+    with SessionLocal() as db:
+        task = db.scalar(select(m.StaffTask))
+        assert (
+            not task.notify_completion
+            and not task.allow_late
+            and task.remind_at < m.now()
+        )
+    remind_tasks()
+    remind_tasks()
+    with SessionLocal() as db:
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(m.Notification)
+                .where(m.Notification.message.like("Sắp đến hạn%"))
+            )
+            == 1
+        )
+
+
+def test_recurring_time_range_and_presence(fixture):
+    from backend.app.task_rules import Options, upcoming
+
+    then = datetime(2026, 12, 20, 2, tzinfo=timezone.utc)
+    opt = Options(extra_times=["13:30"], end="2026-12-20")
+    assert upcoming(then, [6], "08:00", opt) == then + timedelta(hours=4, minutes=30)
+    assert upcoming(then + timedelta(hours=5), [6], "08:00", opt) is None
+    owner = fixture["clients"]["manager"]
+    for invalid in (
+        {"reminder": 60},
+        {"extra_times": ["08:00"]},
+        {"end": "2000-01-01"},
+        {"start": "2027-04-01", "end": "2027-03-31"},
+    ):
+        assert (
+            post(
+                owner, "/task-rules", {**payload(fixture), "options": invalid}
+            ).status_code
+            == 422
+        )
+    row = post(
+        owner, "/task-rules", {**payload(fixture), "options": {"attendance": True}}
+    ).json()
+    make_due(row["id"])
+    assert run_due_once()
+    with SessionLocal() as db:
+        assert db.scalar(select(m.TaskOccurrence)).status == "skipped"
+        assert not db.scalar(select(m.StaffTask))
+
+
 def test_minimum_camera_photos(fixture):
     from test_private_files import image_body
     from PIL import Image
@@ -208,3 +305,33 @@ def test_minimum_camera_photos(fixture):
     photo["content_base64"] = base64.b64encode(out.getvalue()).decode()
     assert post(alice, path + "/files", photo).status_code == 201
     assert post(alice, path + "/submit", submit).status_code == 200
+
+
+def test_recurring_late_submission_and_preserved_options(fixture):
+    owner, alice = fixture["clients"]["manager"], fixture["clients"]["alice"]
+    data = payload(fixture)
+    row = post(
+        owner,
+        "/task-rules",
+        {**data, "options": {"allow_late": False, "notify_completion": False}},
+    ).json()
+    updated = owner.put(
+        "/api/v1/task-rules/" + row["id"],
+        json={**data, "version": row["version"], "active": True},
+    )
+    assert updated.json()["options"]["allow_late"] is False
+    make_due(row["id"])
+    assert run_due_once()
+    with SessionLocal.begin() as db:
+        task = db.scalar(select(m.StaffTask))
+        tid = task.id
+        task.due_at = m.now() - timedelta(minutes=1)
+        task.checklist = [{**x, "done": True} for x in task.checklist]
+    assert (
+        post(
+            alice, f"/staff-tasks/{tid}/submit", {"version": 1, "reason": "Done"}
+        ).status_code
+        == 409
+    )
+    with SessionLocal() as db:
+        assert db.get(m.StaffTask, tid).status == "assigned"

@@ -15,7 +15,7 @@ import {
 import { api } from "../api";
 import { Button, ErrorBox, Form, Loading, Modal } from "../components";
 import { useWorkspace } from "../workspace";
-import type { Employee, TaskRule } from "../types";
+import type { Employee, RuleOptions, TaskRule } from "../types";
 
 const noPhotos = { require_photo: false, min_photos: 1, camera_only: false };
 
@@ -168,7 +168,7 @@ export function TaskRuleEditor({
   close,
 }: {
   initial: TaskRule | null;
-  saved: () => Promise<void>;
+  saved: (message: string) => Promise<void>;
   onBusy: (v: boolean) => void;
   close: () => void;
 }) {
@@ -202,28 +202,75 @@ export function TaskRuleEditor({
   const taskName = useRef<HTMLInputElement>(null);
   const [dialog, setDialog] = useState<"example" | "templates" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [branch, setBranch] = useState(me.branch.id);
+  const [departmentMode, setDepartmentMode] = useState(false);
+  const [department, setDepartment] = useState("");
+  const [options, setOptions] = useState<RuleOptions>(
+    initial?.options ?? {
+      start: null,
+      end: null,
+      extra_times: [],
+      attendance: false,
+      allow_late: true,
+      notify_completion: true,
+      reminder: 0,
+    },
+  );
+  const change = (patch: Partial<RuleOptions>) =>
+    setOptions((prev) => ({ ...prev, ...patch }));
+  const branches = useQuery({
+    queryKey: ["branches"],
+    queryFn: () =>
+      api<{ id: string; name: string; active: boolean }[]>("/branches"),
+    enabled: me.role === "owner" && !initial,
+  });
+  const branchList = [
+    me.branch,
+    ...(branches.data ?? []).filter((b) => b.id !== me.branch.id && b.active),
+  ];
+  const departments = useQuery({
+    queryKey: ["rule-departments", me.id, branch],
+    queryFn: () =>
+      api<{ id: string; name: string; employee_ids: string[] }[]>(
+        "/task-rules/departments",
+        "GET",
+        undefined,
+        true,
+        undefined,
+        branch,
+      ),
+    enabled: departmentMode,
+    refetchOnWindowFocus: false,
+  });
+  const group = departments.data?.find((d) => d.id === department);
   const candidates = useQuery({
-    queryKey: ["rule-recipients", me.branch.id, search, page],
+    queryKey: ["rule-recipients", me.id, branch, search, page],
+    enabled: !departmentMode,
     queryFn: () =>
       api<{ items: Employee[]; total: number }>(
         `/employees?active=true&has_account=true&purpose=tasks.automation&page_size=30&page=${page}&q=${encodeURIComponent(search)}`,
+        "GET",
+        undefined,
+        true,
+        undefined,
+        branch,
       ),
   });
   const name = employeeName || "Chọn nhân viên";
   const minutes = ((timeMinutes(end) - timeMinutes(time) + 1439) % 1440) + 1;
-  const locked = (label: string, checked = false) => (
+  const toggle = (
+    label: string,
+    checked: boolean,
+    onChange: (next: boolean) => void,
+  ) => (
     <label className="tre-switch-row">
-      <span>
-        {label}
-        <small>Chưa hỗ trợ trong quy tắc tự động</small>
-      </span>
       <input
         type="checkbox"
         role="switch"
         checked={checked}
-        disabled
-        readOnly
+        onChange={(e) => onChange(e.target.checked)}
       />
+      <span>{label}</span>
     </label>
   );
   return (
@@ -240,8 +287,8 @@ export function TaskRuleEditor({
         const navHeight = nav?.getBoundingClientRect().height ?? 0;
         const top =
           scroll.getBoundingClientRect().top +
-          (scroll.clientWidth <= 700 ? navHeight : 0) +
-          40;
+          (window.matchMedia("(max-width: 700px)").matches ? navHeight : 0) +
+          Math.min(160, scroll.clientHeight * 0.28);
         const sections = [...scroll.querySelectorAll(".tre-section")];
         let active = 0;
         sections.forEach((section, index) => {
@@ -252,6 +299,14 @@ export function TaskRuleEditor({
           scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight <= 2
         ) {
           active = sections.length - 1;
+        }
+        if (nav && active !== step && nav.scrollWidth > nav.clientWidth) {
+          const button = nav.querySelectorAll("button")[active];
+          if (button)
+            nav.scrollLeft +=
+              button.getBoundingClientRect().left -
+              nav.getBoundingClientRect().left -
+              (nav.clientWidth - button.offsetWidth) / 2;
         }
         setStep(active);
       }}
@@ -268,7 +323,7 @@ export function TaskRuleEditor({
       </header>
       <Form
         label="Lưu"
-        disabled={!employee}
+        disabled={departmentMode ? !group : !employee}
         footer={
           <div className="tre-footer-content">
             <Button
@@ -309,27 +364,60 @@ export function TaskRuleEditor({
           setBusy(true);
           onBusy(true);
           try {
-            await api(
-              `/task-rules${initial ? `/${initial.id}` : ""}`,
-              initial ? "PUT" : "POST",
-              {
-                employee_id: employee,
-                title: title.trim(),
-                description,
-                checklist: list,
-                ...photos,
-                weekdays,
-                run_time: time,
-                due_minutes: minutes,
-                ...(initial
-                  ? {
-                      version: initial.version,
-                      active: data.get("active") === "on",
-                    }
-                  : {}),
-              },
-            );
-            await saved();
+            const times = [time, ...options.extra_times];
+            if (times.some((t) => !t) || new Set(times).size !== times.length)
+              throw new Error("Chọn giờ giao đầy đủ và không trùng nhau.");
+            if (options.start && options.end && options.start > options.end)
+              throw new Error("Ngày kết thúc phải từ ngày bắt đầu.");
+            if (options.reminder >= minutes)
+              throw new Error(
+                "Thời gian nhắc phải ngắn hơn thời gian làm việc.",
+              );
+            const rule = {
+              options,
+              title: title.trim(),
+              description,
+              checklist: list,
+              ...photos,
+              weekdays,
+              run_time: time,
+              due_minutes: minutes,
+              ...(initial
+                ? {
+                    version: initial.version,
+                    active: data.get("active") === "on",
+                  }
+                : {}),
+            };
+            const location = branchList.find((b) => b.id === branch)?.name;
+            if (departmentMode) {
+              if (!group) throw new Error("Chọn bộ phận.");
+              const result = await api<{ created: number }>(
+                "/task-rules/department",
+                "POST",
+                {
+                  department_id: group.id,
+                  employee_ids: group.employee_ids,
+                  rule,
+                },
+                true,
+                undefined,
+                branch,
+              );
+              await saved(
+                `Đã tạo ${result.created} cấu hình cho ${group.name} tại ${location}.`,
+              );
+            } else {
+              await api(
+                `/task-rules${initial ? `/${initial.id}` : ""}`,
+                initial ? "PUT" : "POST",
+                { ...rule, employee_id: employee },
+                true,
+                undefined,
+                branch,
+              );
+              await saved(`Đã lưu cấu hình tại ${location}.`);
+            }
           } finally {
             setBusy(false);
             onBusy(false);
@@ -349,10 +437,9 @@ export function TaskRuleEditor({
                 );
                 if (!scroll || !section) return;
                 const nav = event.currentTarget.closest("nav");
-                const offset =
-                  scroll.clientWidth <= 700
-                    ? (nav?.getBoundingClientRect().height ?? 0)
-                    : 0;
+                const offset = window.matchMedia("(max-width: 700px)").matches
+                  ? (nav?.getBoundingClientRect().height ?? 0)
+                  : 0;
                 scroll.scrollTo({
                   top:
                     scroll.scrollTop +
@@ -505,99 +592,176 @@ export function TaskRuleEditor({
               <span>
                 Chi nhánh áp dụng <em>*</em>
               </span>
-              <select value={me.branch.id} disabled>
-                <option value={me.branch.id}>{me.branch.name}</option>
+              <select
+                value={branch}
+                disabled={!!initial || busy || me.role !== "owner"}
+                onChange={(e) => {
+                  setBranch(e.target.value);
+                  setEmployee("");
+                  setEmployeeName("");
+                  setDepartment("");
+                  setPage(1);
+                  setSearch("");
+                }}
+              >
+                {branchList.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
               </select>
             </label>
-            <strong>Đối tượng thực hiện</strong>
-            <div
-              className="tre-target-tabs"
-              role="tablist"
-              aria-label="Đối tượng thực hiện"
-            >
-              {["Nhân viên", "Bộ phận", "Ca làm việc", "Chức vụ"].map(
-                (label, index) => (
+            {!!branches.error && (
+              <ErrorBox
+                error={branches.error}
+                retry={() => branches.refetch()}
+              />
+            )}
+            {initial ? (
+              <small className="tre-muted">
+                Muốn giao cho chi nhánh hoặc cả bộ phận khác, hãy tạo cấu hình
+                mới.
+              </small>
+            ) : (
+              <>
+                <strong>Đối tượng thực hiện</strong>
+                <div
+                  className="tre-modes"
+                  role="group"
+                  aria-label="Đối tượng thực hiện"
+                >
                   <button
                     type="button"
-                    role="tab"
-                    aria-selected={index === 0}
-                    disabled={index !== 0}
-                    title={
-                      index !== 0
-                        ? "Chưa hỗ trợ trong quy tắc tự động"
-                        : undefined
-                    }
-                    key={label}
+                    aria-pressed={!departmentMode}
+                    onClick={() => setDepartmentMode(false)}
                   >
-                    {label}
+                    Nhân viên
                   </button>
-                ),
-              )}
-            </div>
-            <Picker label="Nhân viên *" value={name}>
-              <label className="tre-field">
-                <span>Tìm nhân viên</span>
-                <input
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                />
-              </label>
-              {candidates.isLoading ? (
-                <Loading />
-              ) : candidates.error ? (
-                <ErrorBox
-                  error={candidates.error}
-                  retry={() => candidates.refetch()}
-                />
-              ) : (
-                <>
-                  {candidates.data?.items.map((e) => (
-                    <label className="tre-employee" key={e.id}>
-                      <input
-                        type="radio"
-                        name="recipient"
-                        checked={employee === e.id}
-                        onChange={() => {
-                          setEmployee(e.id);
-                          setEmployeeName(e.name);
-                        }}
-                      />
+                  <button
+                    type="button"
+                    aria-pressed={departmentMode}
+                    onClick={() => setDepartmentMode(true)}
+                  >
+                    Bộ phận
+                  </button>
+                </div>
+              </>
+            )}
+            {departmentMode ? (
+              <>
+                {departments.isLoading ? (
+                  <Loading />
+                ) : departments.error ? (
+                  <ErrorBox
+                    error={departments.error}
+                    retry={() => departments.refetch()}
+                  />
+                ) : (
+                  <>
+                    <label className="tre-field">
                       <span>
-                        {e.name}
-                        <small>{e.code}</small>
+                        Bộ phận <em>*</em>
                       </span>
+                      <select
+                        required
+                        value={group?.id ?? ""}
+                        onChange={(e) => setDepartment(e.target.value)}
+                      >
+                        <option value="">Chọn bộ phận</option>
+                        {departments.data?.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.name} ({d.employee_ids.length} nhân viên)
+                          </option>
+                        ))}
+                      </select>
                     </label>
-                  ))}
-                  {!candidates.data?.items.length && (
-                    <p>Không tìm thấy nhân viên phù hợp.</p>
+                    <p className="tre-note">
+                      <Info size={18} />
+                      {!departments.data?.length
+                        ? "Chưa có bộ phận có nhân viên đủ điều kiện trong phạm vi của bạn."
+                        : `Tạo một cấu hình riêng cho mỗi nhân viên đang hoạt động có tài khoản tại thời điểm lưu. ${group ? `Tổng cộng ${group.employee_ids.length} cấu hình.` : ""}`}
+                    </p>
+                    <button
+                      className="tre-add"
+                      type="button"
+                      onClick={() => {
+                        setDepartment("");
+                        void departments.refetch();
+                      }}
+                    >
+                      Tải lại bộ phận
+                    </button>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <Picker label="Nhân viên *" value={name}>
+                  <label className="tre-field">
+                    <span>Tìm nhân viên</span>
+                    <input
+                      value={search}
+                      onChange={(e) => {
+                        setSearch(e.target.value);
+                        setPage(1);
+                      }}
+                    />
+                  </label>
+                  {candidates.isLoading ? (
+                    <Loading />
+                  ) : candidates.error ? (
+                    <ErrorBox
+                      error={candidates.error}
+                      retry={() => candidates.refetch()}
+                    />
+                  ) : (
+                    <>
+                      {candidates.data?.items.map((e) => (
+                        <label className="tre-employee" key={e.id}>
+                          <input
+                            type="radio"
+                            name="recipient"
+                            checked={employee === e.id}
+                            onChange={() => {
+                              setEmployee(e.id);
+                              setEmployeeName(e.name);
+                            }}
+                          />
+                          <span>
+                            {e.name}
+                            <small>{e.code}</small>
+                          </span>
+                        </label>
+                      ))}
+                      {!candidates.data?.items.length && (
+                        <p>Không tìm thấy nhân viên phù hợp.</p>
+                      )}
+                      <div className="tre-page">
+                        <button
+                          type="button"
+                          disabled={page === 1}
+                          onClick={() => setPage(page - 1)}
+                        >
+                          Trước
+                        </button>
+                        <span>Trang {page}</span>
+                        <button
+                          type="button"
+                          disabled={page * 30 >= (candidates.data?.total || 0)}
+                          onClick={() => setPage(page + 1)}
+                        >
+                          Sau
+                        </button>
+                      </div>
+                    </>
                   )}
-                  <div className="tre-page">
-                    <button
-                      type="button"
-                      disabled={page === 1}
-                      onClick={() => setPage(page - 1)}
-                    >
-                      Trước
-                    </button>
-                    <span>Trang {page}</span>
-                    <button
-                      type="button"
-                      disabled={page * 30 >= (candidates.data?.total || 0)}
-                      onClick={() => setPage(page + 1)}
-                    >
-                      Sau
-                    </button>
-                  </div>
-                </>
-              )}
-            </Picker>
-            <p className="tre-note">
-              <Info size={18} /> Nhân viên được chọn hoàn thành checklist rồi
-              gửi quản lý khác duyệt.
-            </p>
+                </Picker>
+                <p className="tre-note">
+                  <Info size={18} /> Nhân viên được chọn hoàn thành checklist
+                  rồi gửi quản lý khác duyệt.
+                </p>
+              </>
+            )}
           </section>
           <section
             id="tre-progress-schedule"
@@ -607,7 +771,9 @@ export function TaskRuleEditor({
             <Picker
               label="Chu kỳ áp dụng *"
               value={
-                weekdays.length === 7 ? "Hằng ngày" : "Theo ngày trong tuần"
+                weekdays.length === 7
+                  ? "Hằng ngày"
+                  : weekdays.map((i) => days[i]).join(", ") || "Chọn ngày giao"
               }
             >
               <button
@@ -634,20 +800,98 @@ export function TaskRuleEditor({
                 </label>
               ))}
             </Picker>
-            <p className="tre-muted">
-              Bắt đầu từ lượt sắp tới sau khi lưu. Tạm dừng cấu hình khi không
-              còn áp dụng.
-            </p>
             <Picker
               label="Khoảng thời gian áp dụng"
-              value="Đến khi tạm dừng cấu hình"
+              value={
+                options.start || options.end
+                  ? `${options.start || "Lượt kế tiếp"} → ${options.end || "Khi tạm dừng"}`
+                  : "Đến khi tạm dừng cấu hình"
+              }
             >
-              <p>
-                Hiện chưa đặt ngày bắt đầu/kết thúc riêng. Cấu hình chạy từ lượt
-                sắp tới; có thể tắt bằng Sửa cấu hình.
-              </p>
+              <div className="tre-times">
+                <label className="tre-field">
+                  <span>Ngày bắt đầu</span>
+                  <input
+                    type="date"
+                    value={options.start ?? ""}
+                    onChange={(e) => change({ start: e.target.value || null })}
+                  />
+                </label>
+                <label className="tre-field">
+                  <span>Ngày kết thúc</span>
+                  <input
+                    type="date"
+                    value={options.end ?? ""}
+                    onChange={(e) => change({ end: e.target.value || null })}
+                  />
+                </label>
+              </div>
+              <button
+                type="button"
+                className="tre-add"
+                onClick={() => change({ start: null, end: null })}
+              >
+                Xóa giới hạn ngày
+              </button>
             </Picker>
-            {locked("Lặp lại nhiều lần trong ngày")}
+            {toggle(
+              "Lặp lại nhiều lần trong ngày",
+              !!options.extra_times.length,
+              (v) =>
+                change({
+                  extra_times: v
+                    ? [
+                        formatTime(
+                          timeMinutes(time) + (minutes === 1440 ? 60 : minutes),
+                        ),
+                      ]
+                    : [],
+                }),
+            )}
+            {options.extra_times.map((t, i) => (
+              <div className="tre-repeat" key={i}>
+                <label className="tre-field">
+                  <span>Giờ giao lần {i + 2}</span>
+                  <CalendarField
+                    type="time"
+                    required
+                    value={t}
+                    onChange={(e) =>
+                      change({
+                        extra_times: options.extra_times.map((a, j) =>
+                          j === i ? e.target.value : a,
+                        ),
+                      })
+                    }
+                  />
+                </label>
+                <button
+                  type="button"
+                  aria-label={`Xóa giờ giao lần ${i + 2}`}
+                  onClick={() =>
+                    change({
+                      extra_times: options.extra_times.filter(
+                        (_, j) => j !== i,
+                      ),
+                    })
+                  }
+                >
+                  <Trash2 size={18} />
+                </button>
+              </div>
+            ))}
+            {options.extra_times.length > 0 &&
+              options.extra_times.length < 11 && (
+                <button
+                  type="button"
+                  className="tre-add"
+                  onClick={() =>
+                    change({ extra_times: [...options.extra_times, ""] })
+                  }
+                >
+                  Thêm giờ giao
+                </button>
+              )}
             <strong>
               Khung giờ phải hoàn thành công việc <em>*</em>
             </strong>
@@ -677,20 +921,26 @@ export function TaskRuleEditor({
               </small>
             )}
             <p className="tre-note">
-              <Info size={18} /> Mỗi ngày được chọn sinh một công việc. Lượt đã
-              quá hạn được bỏ qua, không tạo bù hàng loạt.
+              <Info size={18} />
+              {1 + options.extra_times.length} lượt mỗi ngày đã chọn, mỗi lượt
+              có {minutes} phút để hoàn thành. Giờ Việt Nam. Bỏ qua lượt đã quá
+              hạn.
             </p>
-            <p className="tre-muted">
-              Quá hạn được ghi nhận trên công việc; hoàn thành vẫn theo luồng
-              gửi kiểm tra và duyệt hiện có.
-            </p>
-            <label className="tre-switch-row">
-              <input type="checkbox" role="switch" checked disabled readOnly />
-              <span>Được phép hoàn thành muộn</span>
-            </label>
-            {locked("Phạt khi hoàn thành muộn")}
-            {locked("Phạt khi không hoàn thành")}
-            {locked("Chỉ giao việc khi có chấm công")}
+            {toggle("Được phép hoàn thành muộn", options.allow_late, (v) =>
+              change({ allow_late: v }),
+            )}
+            {toggle("Chỉ giao việc khi có chấm công", options.attendance, (v) =>
+              change({ attendance: v }),
+            )}
+            {options.attendance && (
+              <small className="tre-muted">
+                Bỏ qua lượt nếu nhân viên chưa vào ca hoặc đã chấm công ra.
+              </small>
+            )}
+            <small className="tre-muted">
+              Chưa hỗ trợ phạt tự động khi hoàn thành muộn hoặc không hoàn
+              thành.
+            </small>
             {initial && (
               <label className="tre-day">
                 <input
@@ -704,15 +954,34 @@ export function TaskRuleEditor({
           </section>
           <section id="tre-progress-notify" className="tre-section tre-notify">
             <h2>4. Thông báo</h2>
-            {locked("Gửi thông báo khi nhân viên hoàn thành công việc")}
-            <Picker
-              label="Nhắc nhở hoàn thành công việc trước khi hết hạn"
-              value="Không nhắc"
-            >
-              <p>Quy tắc tự động chưa hỗ trợ nhắc trước hạn.</p>
-            </Picker>
+            {toggle(
+              "Gửi thông báo khi nhân viên hoàn thành công việc",
+              options.notify_completion,
+              (v) => change({ notify_completion: v }),
+            )}
+            <label className="tre-field">
+              <span>Nhắc nhở hoàn thành công việc trước khi hết hạn</span>
+              <select
+                value={options.reminder}
+                onChange={(e) => change({ reminder: Number(e.target.value) })}
+              >
+                <option value={0}>Không nhắc</option>
+                {[1, 5, 10, 15, 30, 60, 120, 240, 720].map((n) => (
+                  <option key={n} value={n} disabled={n >= minutes}>
+                    Trước {n} phút
+                  </option>
+                ))}
+              </select>
+            </label>
+            {options.reminder >= minutes && (
+              <p role="alert">
+                Chọn thời gian nhắc ngắn hơn thời lượng công việc.
+              </p>
+            )}
             <p className="tre-muted">
-              Thông báo giao việc trong ứng dụng giữ theo luồng hiện có.
+              Nhân viên nhận lời nhắc trong ứng dụng nếu chưa gửi duyệt. Người
+              giao nhận thông báo hoàn thành sau khi quản lý duyệt nếu bật công
+              tắc.
             </p>
           </section>
         </div>

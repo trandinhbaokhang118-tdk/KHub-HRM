@@ -12,6 +12,7 @@ export type Task = {
   status: "assigned" | "submitted" | "completed" | "cancelled";
   version: number;
   overdue: boolean;
+  allow_late?: boolean;
   priority?: "low" | "medium" | "high";
   require_photo?: boolean;
   min_photos?: number;

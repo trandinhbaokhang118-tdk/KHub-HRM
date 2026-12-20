@@ -6,7 +6,7 @@ from sqlalchemy import select, or_
 from .db import SessionLocal
 from .models import Job, Branch, Schedule, now
 from .optimizer import solve
-from .task_rules import run_due_once
+from .task_rules import run_due_once, remind_tasks
 from .employee_mail import run_mail_once
 from .registration_settings import run_registration_reviews
 from .payroll_delivery import run_reminders
@@ -72,12 +72,16 @@ def run_once():
 def main():
     logging.basicConfig(level=logging.INFO)
     last_purge = 0.0
+    last_task_reminder = 0.0
     while True:
         try:
             solver_work = run_once()
             task_work = run_due_once()
             mail_work = run_mail_once()
             push_work = run_push_once()
+            if time.monotonic() - last_task_reminder >= 15:
+                last_task_reminder = time.monotonic()
+                remind_tasks()
             if time.monotonic() - last_purge >= 60:
                 run_chat_reminders()
                 run_reminders()

@@ -67,6 +67,7 @@ def output(db, item):
         "min_photos": item.min_photos,
         "camera_only": item.camera_only,
         "notify_completion": item.notify_completion,
+        "allow_late": item.allow_late,
         "checklist": item.checklist,
         "status": item.status,
         "version": item.version,
@@ -225,6 +226,8 @@ def decide(
         raise HTTPException(404, "Thao tác không hợp lệ.")
     svc.expected(item.version, data.version)
     if action == "submit":
+        if not item.allow_late and item.due_at <= m.now():
+            raise HTTPException(409, "Công việc này không cho phép gửi sau hạn.")
         if item.status != "assigned" or not all(x["done"] for x in item.checklist):
             raise HTTPException(409, "Hoàn tất checklist trước khi gửi kiểm tra.")
         if item.require_photo:

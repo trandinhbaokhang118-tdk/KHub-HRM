@@ -296,32 +296,6 @@
 .tre-picker svg.is-open {
   transform: rotate(180deg);
 }
-.tre-target-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2px;
-  padding: 4px;
-  border-radius: 10px;
-  background: #e9eceb;
-}
-.tre-target-tabs button {
-  min-height: 44px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #6e7b90;
-  font-size: 15px;
-}
-.tre-target-tabs button[aria-selected="true"] {
-  background: white;
-  color: #394253;
-  box-shadow: 0 2px 5px #293b501c;
-  font-weight: 600;
-}
-.tre-target-tabs button:disabled {
-  opacity: 1;
-  cursor: default;
-}
 .tre-options {
   border-top: 1px solid #e8edf1;
   padding: 12px;
@@ -606,9 +580,6 @@
     border-right: 0;
     border-bottom: 1px solid #e1e6ec;
     padding: 8px 10px;
-  }
-  .tre-target-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .tre-progress b {
     width: 26px;
@@ -994,4 +965,63 @@
   .task-rule-editor .form-footer .button {
     padding-inline: 9px;
   }
+}
+.tre-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: #e9eeed;
+  border-radius: 10px;
+}
+.tre-modes button,
+.tre-repeat button {
+  min-height: 42px;
+  color: #52667c;
+  background: transparent;
+  font: inherit;
+  border-radius: 8px;
+}
+.tre-modes button[aria-pressed="true"] {
+  background: white;
+  color: #253d51;
+  font-weight: 600;
+  box-shadow: 0 1px 5px #18384e1c;
+}
+.tre-repeat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: end;
+  gap: 10px;
+}
+.tre-repeat button {
+  display: grid;
+  place-items: center;
+}
+.tre-repeat button:hover {
+  background: #fce8e8;
+  color: #a02626;
+}
+.tre-notice {
+  margin: 8px 0;
+  color: #08795a;
+}
+.task-rule-editor .tre-switch-row input,
+.modal.task-item-modal .tre-switch-row input {
+  margin: 0;
+  box-sizing: border-box;
+  cursor: pointer;
+  align-self: center;
+  justify-self: center;
+}
+.task-rule-editor .tre-switch-row input::before,
+.modal.task-item-modal .tre-switch-row input::before {
+  top: 50%;
+  transform: translateY(-50%);
+  left: 2px;
+}
+.task-rule-editor .tre-switch-row input:checked::before,
+.modal.task-item-modal .tre-switch-row input:checked::before {
+  left: auto;
+  right: 2px;
 }

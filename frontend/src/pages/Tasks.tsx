@@ -121,10 +121,15 @@ function TasksContent({ mine }: { mine: boolean }) {
                 {t.status === "assigned" &&
                   t.employee_id === me.employee_id && (
                     <Button
-                      disabled={!t.checklist.every((x) => x.done)}
+                      disabled={
+                        !t.checklist.every((x) => x.done) ||
+                        (t.allow_late === false && t.overdue)
+                      }
                       onClick={() => setDecision({ task: t, action: "submit" })}
                     >
-                      Gửi kiểm tra
+                      {t.allow_late === false && t.overdue
+                        ? "Đã hết hạn gửi"
+                        : "Gửi kiểm tra"}
                     </Button>
                   )}
                 {t.status === "submitted" &&

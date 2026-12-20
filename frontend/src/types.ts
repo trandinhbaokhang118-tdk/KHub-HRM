@@ -351,7 +351,17 @@ export type InternalReceipts = {
   revision: number | null;
 };
 
+export type RuleOptions = {
+  start: string | null;
+  end: string | null;
+  extra_times: string[];
+  attendance: boolean;
+  allow_late: boolean;
+  notify_completion: boolean;
+  reminder: number;
+};
 export type TaskRule = {
+  options?: RuleOptions;
   min_photos: number;
   camera_only: boolean;
   require_photo: boolean;
