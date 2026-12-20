@@ -5,13 +5,13 @@ from test_payroll import approved_work
 from backend.app import models as m
 
 
-def paid(f):
+def paid(f, amount=120000):
     owner, path, closed = setup(f)
     payment = post(
         owner,
         path + "/payments",
         dict(
-            amount_vnd=120000,
+            amount_vnd=amount,
             method="cash",
             reference="CP-001",
             reason=WHY,
@@ -114,3 +114,105 @@ def test_frozen_rate_calculation():
         overtime_segments=[{"seconds": 3600, "percent": "150"}],
     )
     assert corrected_amount(row, 5200000, 7200) == 87500
+
+
+def remainder(o, url, amount, ref):
+    return post(
+        o,
+        url.replace("adjust-paid", "payments"),
+        dict(
+            amount_vnd=amount,
+            method="cash",
+            reference=ref,
+            reason=WHY,
+            paid_at=m.now().isoformat(),
+        ),
+        key="payment-" + ref,
+    )
+
+
+def commit_change(o, url, d):
+    preview = post(o, url, d)
+    assert preview.status_code == 200, preview.text
+    change = post(o, url, dict(d, token=preview.json()["token"]))
+    assert change.status_code == 200, change.text
+    return change.json()
+
+
+def test_partial_rate_and_payment_limit(fixture):
+    o, url, d = paid(fixture, 50000)
+    assert post(fixture["clients"]["alice"], url, d).status_code == 403
+    result = commit_change(o, url, d)
+    assert result["remaining_vnd"] == 110000 and result["delta_vnd"] == 0
+    current = slip(o, "01")
+    assert current["original_vnd"] == 120000 and current["total_vnd"] == 160000
+    assert current["paid_vnd"] == 50000 and current["remaining_vnd"] == 110000
+    assert o.get("/api/v1/payroll?month=2025-02").json()["total"] == 0
+    assert remainder(o, url, 110001, "OVER").status_code == 409
+    assert remainder(o, url, 110000, "FINAL").status_code == 201
+    assert slip(o, "01")["remaining_vnd"] == 0
+    assert o.get("/api/v1/payroll/outstanding?month=2025-01").json()["total"] == 0
+    # Full payment after a partial correction still carries only the new difference.
+    assert commit_change(o, url, dict(d, rate=45000))["delta_vnd"] == 20000
+    assert slip(o, "02")["total_vnd"] == 20000
+
+
+def test_partial_overpayment(fixture):
+    o, url, d = paid(fixture, 80000)
+    d.update(rate=30000, seconds=10800, approve_hours=True)
+    assert commit_change(o, url, d)["remaining_vnd"] == 10000
+    assert remainder(o, url, 10001, "LIMIT").status_code == 409
+    d.update(seconds=7200)
+    estimate = post(o, url, d).json()
+    assert estimate["delta_vnd"] == -20000 and estimate["remaining_vnd"] == 0
+    confirm = dict(d, token=estimate["token"])
+    assert post(o, url, confirm).status_code == 422
+    confirm["agreement"] = "Biên bản xác nhận"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        replies = list(pool.map(lambda _: post(o, url, confirm), range(2)))
+    assert sorted(r.status_code for r in replies) == [200, 409]
+    assert slip(o, "01")["remaining_vnd"] == 0
+    assert slip(o, "01")["paid_vnd"] == 80000
+    assert slip(o, "02")["snapshot"]["carry_vnd"] == -20000
+    assert remainder(o, url, 1, "BLOCK").status_code == 409
+    approved_work(fixture, "2025-02-02T08:00:00+07:00", "2025-02-02T12:00:00+07:00")
+    assert slip(o)["total_vnd"] == 100000
+
+
+def test_partial_stale_and_exact(fixture):
+    o, url, d = paid(fixture, 70000)
+    d.update(rate=20000)
+    token = post(o, url, d).json()["token"]
+    assert remainder(o, url, 10000, "SECOND").status_code == 201
+    assert post(o, url, dict(d, token=token)).status_code == 409
+    result = commit_change(o, url, d)
+    assert result["remaining_vnd"] == result["delta_vnd"] == 0
+    assert slip(o, "01")["total_vnd"] == 80000
+    assert o.get("/api/v1/payroll?month=2025-02").json()["total"] == 0
+
+
+def test_partial_db_rejects_stale_payment(fixture):
+    import pytest
+    from sqlalchemy import select
+    from sqlalchemy.exc import IntegrityError
+    from backend.app.db import SessionLocal
+
+    o, url, d = paid(fixture, 70000)
+    assert commit_change(o, url, dict(d, rate=20000))["remaining_vnd"] == 10000
+    with SessionLocal() as db:
+        payment = db.scalar(select(m.PayrollPayment))
+        db.add(
+            m.PayrollPayment(
+                payroll_id=payment.payroll_id,
+                amount_vnd=10001,
+                method="cash",
+                reference="STALE",
+                reason=WHY,
+                idempotency_key="stale-payment",
+                recorded_by=payment.recorded_by,
+                paid_at=m.now(),
+            )
+        )
+        with pytest.raises(IntegrityError, match="cannot exceed outstanding"):
+            db.flush()
+    assert slip(o, "01")["remaining_vnd"] == 10000

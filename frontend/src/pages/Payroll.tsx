@@ -28,6 +28,9 @@ import {
 import { currentMonth, localInput, toISO, hours, date, clock } from "../time";
 
 type PaidDelta = {
+  partial?: boolean;
+  paid_vnd?: number;
+  remaining_vnd?: number;
   source_month: string;
   target?: string;
   day: string;
@@ -40,6 +43,7 @@ type PaidDelta = {
   reason: string;
 };
 type Payslip = {
+  original_vnd?: number;
   paid_changes?: PaidDelta[];
   reopened?: boolean;
   department_name?: string | null;
@@ -656,20 +660,17 @@ export function PayrollPage({
                                 </>
                               ) : (
                                 <>
-                                  {!outstanding && (
+                                  {(!outstanding || item.paid_vnd > 0) && (
                                     <Button
                                       variant="secondary"
                                       onClick={() =>
-                                        item.paid_vnd > 0 &&
-                                        item.remaining_vnd === 0
+                                        item.paid_vnd > 0
                                           ? setAdjusting(item)
                                           : setReopening(item)
                                       }
                                     >
                                       {item.paid_vnd > 0
-                                        ? item.remaining_vnd === 0
-                                          ? "Điều chỉnh"
-                                          : "Đối soát"
+                                        ? "Điều chỉnh"
                                         : "Mở lại kỳ"}
                                     </Button>
                                   )}
@@ -1105,6 +1106,10 @@ export function PayrollPage({
           close={() => setAdjusting(null)}
           go={(target) => {
             setAdjusting(null);
+            if (outstanding && target !== adjusting.month) {
+              window.location.assign("/payroll?month=" + target);
+              return;
+            }
             setMonth(target);
             setFilterName("");
             setFilterStatus("all");
@@ -1303,11 +1308,34 @@ export function PayrollPage({
               </p>
             </div>
           ))}
+          {detail.paid_changes?.some((x) => x.partial) && (
+            <div className="rate-summary">
+              <strong>
+                Chốt ban đầu {money(detail.original_vnd ?? detail.total_vnd)}
+              </strong>
+              <p>
+                Đã trả {money(detail.paid_vnd)} · Còn phải trả{" "}
+                {money(detail.remaining_vnd)}
+              </p>
+            </div>
+          )}
           {detail.paid_changes?.map((x, i) => (
             <div className="rate-summary" key={i}>
               <strong>
-                Chuyển sang kỳ {x.target} · {signedDelta(x.delta_vnd)}
+                {x.delta_vnd ? (
+                  <>
+                    Chuyển sang kỳ {x.target} · {signedDelta(x.delta_vnd)}
+                  </>
+                ) : (
+                  <>Điều chỉnh trong kỳ {x.source_month}</>
+                )}
               </strong>
+              {x.partial && (
+                <p>
+                  Lương sau điều chỉnh {money(x.revised_vnd)} · Còn phải trả lúc
+                  điều chỉnh {money(x.remaining_vnd ?? 0)}
+                </p>
+              )}
               <p>
                 {x.day} · {durationText(x.old_seconds)} →{" "}
                 {durationText(x.seconds)} · {money(x.old_rate)} →{" "}
@@ -1770,14 +1798,23 @@ function PaidCorrection({
         <strong>
           {item.name} · Kỳ {item.month}
         </strong>
-        <p>Đã trả {money(item.paid_vnd)}. Chứng từ gốc được giữ nguyên.</p>
+        <p>
+          Đã trả {money(item.paid_vnd)} · Còn phải trả{" "}
+          {money(item.remaining_vnd)}. Chứng từ gốc được giữ nguyên.
+        </p>
       </div>
       {!row ? (
         <p>Phiếu này không có ngày công để điều chỉnh.</p>
       ) : review ? (
         <Form
           key="review"
-          label={done ? "Xem kỳ nhận" : "Duyệt điều chỉnh"}
+          label={
+            done
+              ? review.delta_vnd
+                ? "Xem kỳ nhận"
+                : "Xem bảng lương"
+              : "Duyệt điều chỉnh"
+          }
           footer={
             <Button
               variant="secondary"
@@ -1814,13 +1851,37 @@ function PaidCorrection({
           <div className="rate-summary">
             <strong>
               {done ? "Đã ghi nhận · " : ""}
-              {review.delta_vnd > 0
-                ? "Trả thêm"
-                : review.delta_vnd < 0
-                  ? "Khấu trừ"
-                  : "Không đổi sau làm tròn"}{" "}
-              kỳ {review.target} · {money(Math.abs(review.delta_vnd))}
+              {review.partial ? (
+                <>
+                  Còn phải trả kỳ {item.month} ·{" "}
+                  {money(review.remaining_vnd ?? 0)}
+                </>
+              ) : (
+                <>
+                  {" "}
+                  {review.delta_vnd > 0
+                    ? "Trả thêm"
+                    : review.delta_vnd < 0
+                      ? "Khấu trừ"
+                      : "Không đổi sau làm tròn"}{" "}
+                  kỳ {review.target} · {money(Math.abs(review.delta_vnd))}
+                </>
+              )}
             </strong>
+            {review.partial && (
+              <p>
+                {review.delta_vnd < 0 ? (
+                  <>
+                    Đã trả dư {money(-review.delta_vnd)} · Khấu trừ kỳ{" "}
+                    {review.target}
+                  </>
+                ) : review.remaining_vnd ? (
+                  "Thanh toán phần còn lại trong kỳ này."
+                ) : (
+                  "Đã trả đủ. Không chuyển chênh lệch sang kỳ sau."
+                )}
+              </p>
+            )}
             <p>
               Ngày {review.day} · {durationText(review.old_seconds)} →{" "}
               {durationText(review.seconds)}

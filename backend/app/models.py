@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 from sqlalchemy import (
+    select,
+    func,
     String,
     Integer,
     BigInteger,
@@ -15,7 +17,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, column_property
 from .db import Base
 
 
@@ -1332,6 +1334,20 @@ class PaidAdjustment(Identity, Base):
     approved_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (UniqueConstraint("payroll_id", "sequence"),)
+
+
+# Keep the approved snapshot immutable. Old fully-paid corrections only affect a later cycle.
+Payroll.payable_vnd = column_property(
+    func.coalesce(
+        select(PaidAdjustment.details["payable_vnd"].astext.cast(BigInteger))
+        .where(PaidAdjustment.payroll_id == Payroll.id)
+        .order_by(PaidAdjustment.sequence.desc())
+        .limit(1)
+        .correlate(Payroll)
+        .scalar_subquery(),
+        Payroll.total_vnd,
+    )
+)
 
 
 class PayrollRevision(Identity, Base):

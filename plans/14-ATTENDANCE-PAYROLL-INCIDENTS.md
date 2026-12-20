@@ -77,3 +77,9 @@ Chủ cơ sở nhập lý do tối thiểu 10 ký tự để mở lại phiếu 
 Chủ cơ sở chọn từng ngày đã có công trên phiếu đã trả đủ, nhập đơn giá ngày đó hoặc tổng thời gian thực sau nghỉ, ghi lý do và duyệt sau khi xem trước. Việc duyệt giờ ở đây chỉ cho phép tính chênh lệch tiền công, không ghi đè bảng chấm công, đơn giá gốc hay chứng từ. Giữ công chuẩn, giờ tăng ca, hệ số và cách làm tròn của bản chốt. Chỉ chuyển phần tăng giảm chưa xử lý vào kỳ mở tiếp theo. Phần giảm yêu cầu ghi căn cứ thỏa thuận với nhân viên. Không suy diễn thuế, bảo hiểm hoặc tự chuyển tiền.
 
 Lưu lịch sử bất biến, khóa theo chi nhánh và kiểm tra lại phiên bản xem trước. Không hủy chứng từ gốc đã có điều chỉnh. Tránh âm bằng cách đánh dấu bản nháp chưa đủ lương và chặn chốt tới khi đủ. Bản trả một phần đối soát riêng. Kiểm thử tại backend/tests/test_paid_adjustments.py.
+
+### Điều chỉnh trong kỳ đã trả một phần (0084)
+
+Thay quy tắc đối soát riêng ở 0083. Chủ cơ sở xem trước, xác nhận giờ thực tế khi sửa giờ, ghi căn cứ và duyệt trên phiếu đã thanh toán một phần. Giữ nguyên chứng từ, bản chốt và dữ liệu chấm công. Khi còn nợ, số phải trả còn lại bằng lương đã sửa trừ tiền đã trả, tối thiểu 0. Nếu dư, giữ số đã trả làm tổng quyết toán kỳ nguồn và đưa đúng phần dư sang kỳ mở tiếp theo sau khi ghi căn cứ thỏa thuận. Nếu đã thanh toán đủ sau điều chỉnh, các thay đổi tiếp theo xử lý theo luồng đã trả đủ. Không chuyển tiền tự động.
+
+Mỗi lần xác nhận đối chiếu lại tiền đã trả và số thứ tự điều chỉnh. Danh sách công nợ, báo cáo, xuất bảng và giới hạn thanh toán PostgreSQL đọc số quyết toán mới nhất. Không cộng lại điều chỉnh cùng kỳ khi tạo nháp kỳ khác. Xem backend/tests/test_paid_adjustments.py.

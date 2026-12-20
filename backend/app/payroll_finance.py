@@ -698,7 +698,7 @@ def outstanding(
         m.Payroll.branch_id == user.branch_id,
         m.Payroll.month == month,
         m.Payroll.status == "approved",
-        m.Payroll.total_vnd > paid,
+        m.Payroll.payable_vnd > paid,
     )
     if q.strip():
         query = query.join(m.Employee, m.Employee.id == m.Payroll.employee_id).where(
@@ -770,7 +770,7 @@ def company(
     for branch in branches:
         rows = [row for row in payrolls if row.branch_id == branch.id]
         approved = [row for row in rows if row.status == "approved"]
-        due = sum(row.total_vnd for row in approved)
+        due = sum(row.payable_vnd for row in approved)
         paid = sum(payments.get(row.id, 0) for row in approved)
         items.append(
             {

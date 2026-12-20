@@ -236,7 +236,7 @@ def report(
                     "debit": p.snapshot.get("deductions_vnd", 0),
                     "employer": p.snapshot.get("employer_insurance_vnd", 0),
                     "union": p.snapshot.get("employer_union_vnd", 0),
-                    "total": p.total_vnd,
+                    "total": p.payable_vnd,
                 }
                 for p in approved
             ]
@@ -256,9 +256,9 @@ def report(
                 [
                     "Không tính nháp. Chi phí bảo hiểm doanh nghiệp tách khỏi phải trả nhân viên."
                 ],
-                {"Phải trả VND": sum(p.total_vnd for p in approved)},
+                {"Phải trả VND": sum(p.payable_vnd for p in approved)},
             )
-        due = sum(p.total_vnd for p in approved)
+        due = sum(p.payable_vnd for p in approved)
         paid = sum(payments.get(p.id, 0) for p in approved)
         budget = effective_policy(
             db, user.branch_id, "budget", first.date().isoformat()
@@ -294,9 +294,9 @@ def report(
             {
                 "name": names.get(p.employee_id, ""),
                 "status": "Đã chốt" if p.status == "approved" else "Nháp",
-                "total": p.total_vnd,
+                "total": p.payable_vnd,
                 "paid": payments.get(p.id, 0),
-                "remaining": p.total_vnd - payments.get(p.id, 0),
+                "remaining": p.payable_vnd - payments.get(p.id, 0),
             }
             for p in payrolls
         ]

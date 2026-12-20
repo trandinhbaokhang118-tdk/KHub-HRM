@@ -146,7 +146,7 @@ def export(month: str = Query(pattern=r"^\d{4}-\d{2}$"), user=Depends(owner), db
     records = []
     for row in rows:
         item = dto(db, row)
-        records.append([item["name"], month, round(row.snapshot["seconds"] / 3600, 2), row.total_vnd, item["paid_vnd"], item["remaining_vnd"], "Đã chốt" if row.status == "approved" else "Bản nháp"])
+        records.append([item["name"], month, round(row.snapshot["seconds"] / 3600, 2), item["total_vnd"], item["paid_vnd"], item["remaining_vnd"], "Đã chốt" if row.status == "approved" else "Bản nháp"])
     raw = workbook_bytes(headers, records, sheets=[("Bảng lương", headers, records)])
     return dict(filename=f"bang-luong-{month}.xlsx", content_base64=base64.b64encode(raw).decode())
 

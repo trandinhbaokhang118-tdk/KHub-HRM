@@ -376,7 +376,9 @@ def calculate(db, employee_id, month):
         select(m.PaidAdjustment)
         .join(m.Payroll)
         .where(
-            m.Payroll.employee_id == employee_id, m.PaidAdjustment.target_month == month
+            m.Payroll.employee_id == employee_id,
+            m.PaidAdjustment.target_month == month,
+            m.Payroll.month < month,
         )
         .order_by(m.Payroll.month, m.PaidAdjustment.sequence)
     ).all()
@@ -593,7 +595,7 @@ def dto(db, item):
         payment_note=salary.transfer_note(
             config.payment_note, item.month, employee.name
         ),
-        payment_due=paid < item.total_vnd
+        payment_due=paid < item.payable_vnd
         and salary.due(
             item,
             delivery,
@@ -610,9 +612,10 @@ def dto(db, item):
         status=item.status,
         version=item.version,
         snapshot=item.snapshot,
-        total_vnd=item.total_vnd,
+        original_vnd=item.total_vnd,
+        total_vnd=item.payable_vnd,
         paid_vnd=paid,
-        remaining_vnd=item.total_vnd - paid,
+        remaining_vnd=item.payable_vnd - paid,
         approved_at=item.approved_at,
         delivery_status=delivery.status if delivery else None,
         confirmed_at=delivery.confirmed_at if delivery else None,
@@ -1072,12 +1075,9 @@ def adjust_paid(pid: str, data: PaidChange, user=Depends(owner), db=Depends(get_
     item = svc.scoped(db, m.Payroll, pid, user.branch_id)
     eid = item.employee_id
     owned_employee(db, user, eid)
-    if (
-        item.status != "approved"
-        or not item.total_vnd
-        or dto(db, item)["remaining_vnd"] != 0
-    ):
-        raise HTTPException(409, "Chỉ điều chỉnh chuyển kỳ cho phiếu đã trả đủ.")
+    paid = int(dto(db, item)["paid_vnd"])
+    if item.status != "approved" or paid <= 0:
+        raise HTTPException(409, "Chỉ điều chỉnh phiếu đã ghi nhận thanh toán.")
     day = data.day.isoformat()
     row = next((d for d in item.snapshot["days"] if d["day"] == day), None)
     if not row or len(data.reason.strip()) < 10:
@@ -1111,9 +1111,14 @@ def adjust_paid(pid: str, data: PaidChange, user=Depends(owner), db=Depends(get_
     revised = ((total - fixed + unit // 2) // unit) * unit + fixed
     if not 0 <= revised <= 1000000000000:
         raise HTTPException(409, "Tổng lương sau điều chỉnh ngoài giới hạn.")
-    delta = revised - item.total_vnd - sum(x.details["delta_vnd"] for x in prior)
+    # Already carried differences belong to later cycles. Only the unpaid balance
+    # may be changed here, never the cash actually recorded.
+    carried = sum(x.details["delta_vnd"] for x in prior)
+    partial = paid < item.payable_vnd
+    payable = max(paid, revised - carried) if partial else item.payable_vnd
+    delta = revised - payable - carried
     target = item.month
-    while True:
+    while delta:
         target = month_bounds(target)[1].strftime("%Y-%m")
         draft = db.scalar(
             select(m.Payroll).where(
@@ -1124,6 +1129,10 @@ def adjust_paid(pid: str, data: PaidChange, user=Depends(owner), db=Depends(get_
             break
     details = dict(
         source_month=item.month,
+        paid_vnd=paid,
+        partial=partial,
+        payable_vnd=payable,
+        remaining_vnd=payable - paid,
         day=day,
         rate=data.rate,
         seconds=data.seconds,
@@ -1162,6 +1171,13 @@ def adjust_paid(pid: str, data: PaidChange, user=Depends(owner), db=Depends(get_
     db.add(change)
     db.flush()
     svc.audit(db, user, "payroll.adjust_paid", change.id)
+    if not delta:
+        svc.notify(
+            db,
+            eid,
+            f"Điều chỉnh lương {item.month}. Đã trả {paid:,} ₫, còn phải trả {payable - paid:,} ₫.",
+        )
+        return dict(**result, warning=None)
     first, end = salary.period(db, user.branch_id, target)
     refresh_draft(db, user, eid, target, first, end, draft)
     dest = db.scalar(
