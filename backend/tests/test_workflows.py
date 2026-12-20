@@ -216,12 +216,53 @@ def test_swap_complete_three_actors_and_concurrent_approval(fixture):
     assert (
         bob.get("/api/v1/me/schedule").json()[0]["shift"]["id"] == fixture["shifts"][0]
     )
+    assert manager.get("/api/v1/swap-requests").json()[0]["version"] == 3
     versions = manager.get("/api/v1/periods/" + fixture["period"] + "/schedules").json()
     assert len(versions) == 2 and versions[1]["state"] == "superseded"
     assert (
         manager.get("/api/v1/reports?pid=" + fixture["period"]).json()["total_minutes"]
         == 480
     )
+
+
+def test_swap_cancel_races_approval(fixture):
+    from threading import Barrier
+
+    assign_all(fixture)
+    owner, sender, recipient = [fixture["clients"][k] for k in ("manager", "alice", "bob")]
+    path = "/api/v1/me/schedule"
+    before = [client.get(path).json()[0] for client in (sender, recipient)]
+    created = post(
+        sender,
+        "/swap-requests",
+        {
+            "source_id": before[0]["assignment_id"],
+            "target_id": before[1]["assignment_id"],
+            "reason": "Concurrent decision",
+        },
+    )
+    assert created.status_code == 201
+    url = "/swap-requests/" + created.json()["id"]
+    assert post(recipient, url + "/accept", {"version": 1}).status_code == 200
+    barrier = Barrier(2)
+
+    def decide(client, action):
+        barrier.wait(timeout=10)
+        return post(client, url + action, {"version": 2})
+
+    with ThreadPoolExecutor(2) as pool:
+        approve = pool.submit(decide, owner, "/approve")
+        cancel = pool.submit(decide, sender, "/cancel")
+    assert sorted([approve.result().status_code, cancel.result().status_code]) == [200, 409]
+    approved = approve.result().status_code == 200
+    for client in (owner, sender, recipient):
+        row, = client.get("/api/v1/swap-requests").json()
+        assert row["version"] == 3
+        assert row["status"] == ("approved" if approved else "cancelled")
+    for i, client in enumerate((sender, recipient)):
+        shift, = client.get(path).json()
+        assert shift["shift"]["id"] == before[1 - i if approved else i]["shift"]["id"]
+    assert owner.get("/api/v1/approvals").json()["counts"]["swap"] == 0
 
 
 def test_swap_invalid_skills_rolls_back(fixture):

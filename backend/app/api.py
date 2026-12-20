@@ -1922,9 +1922,11 @@ def swap_action(
                     ),
                 ]
             )
+            # Exclude this swap from pending requests expired by publication.
+            # Both updates roll back together if schedule validation fails.
+            item.status = "approved"
             db.flush()
             svc.publish(db, new, branch, user)
-            item.status = "approved"
         elif action == "reject":
             if not is_manager(user) and own_employee(db, user).id != item.recipient_id:
                 raise HTTPException(403, "Chỉ người nhận hoặc quản lý được từ chối.")

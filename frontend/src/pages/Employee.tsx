@@ -19,7 +19,7 @@ import {
   Check,
   X,
 } from "lucide-react";
-import { api } from "../api";
+import { api, ApiError } from "../api";
 import { useWorkspace } from "../workspace";
 import { hasPermission } from "../access";
 import type { Shift, OwnShift, SwapOption, Swap, SharedShift } from "../types";
@@ -654,7 +654,7 @@ const statuses: Record<string, string> = {
 };
 export function SwapsPage() {
   const { me } = useWorkspace();
-  const [error, setError] = useState<unknown>(null),
+  const [updatedId, setUpdatedId] = useState<string | null>(null),
     [pending, setPending] = useState(false),
     [decision, setDecision] = useState<{ item: Swap; action: string } | null>(
       null,
@@ -664,6 +664,14 @@ export function SwapsPage() {
     queryKey: ["swaps", me.branch.id, page],
     queryFn: () => api<Swap[]>(`/swap-requests?page=${page}&page_size=30`),
   });
+  useEffect(() => {
+    if (!decision || pending || !query.data) return;
+    const latest = query.data.find((row) => row.id === decision.item.id);
+    if (latest?.version === decision.item.version) return;
+    setDecision(null);
+    setUpdatedId(decision.item.id);
+  }, [decision, pending, query.data]);
+  const updated = query.data?.find((row) => row.id === updatedId);
   const waiting =
     query.data?.filter(
       (x) =>
@@ -681,7 +689,13 @@ export function SwapsPage() {
           ) : undefined
         }
       />
-      {!!error && <ErrorBox error={error} />}
+      {updatedId && !decision && (
+        <p className="success-note" role="status">
+          {updated && statuses[updated.status]
+            ? `Yêu cầu đổi ca giữa ${updated.requester_name} và ${updated.recipient_name} đã cập nhật. Trạng thái hiện tại là “${statuses[updated.status]}”.`
+            : "Danh sách đã thay đổi. Vui lòng kiểm tra lại yêu cầu đổi ca."}
+        </p>
+      )}
       <section className="panel padded">
         {query.isLoading ? (
           <Loading variant="list" label="Đang tải yêu cầu đổi ca…" />
@@ -841,7 +855,7 @@ export function SwapsPage() {
             label="Xác nhận"
             onSubmit={async () => {
               setPending(true);
-              setError(null);
+              setUpdatedId(null);
               try {
                 await api(
                   "/swap-requests/" + decision.item.id + "/" + decision.action,
@@ -850,6 +864,12 @@ export function SwapsPage() {
                 );
                 notifySwapChange();
                 setDecision(null);
+              } catch (error) {
+                if (error instanceof ApiError && error.status === 409) {
+                  notifySwapChange();
+                  await query.refetch();
+                }
+                throw error;
               } finally {
                 setPending(false);
               }
