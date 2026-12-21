@@ -1,0 +1,385 @@
+/* Employee web shares the cover, clock, shortcuts and routing with mobile. */
+@media (min-width: 701px) {
+  .app-shell.employee-shell {
+    --employee-width: 1080px;
+    --employee-gap: 18px;
+    --employee-ink: #24364a;
+    --employee-muted: #55677d;
+    --employee-blue: #0674c3;
+    --employee-surface: #fff;
+    --employee-selected: #e9f4fd;
+    display: grid;
+    grid-template: "bar" 76px "page" minmax(0, 1fr) / minmax(0, 1fr);
+    background: #f0f2f7;
+    color: var(--employee-ink);
+    min-height: 100dvh;
+  }
+  .app-shell.employee-shell > .employee-app-header {
+    grid-area: bar;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 max(22px, calc((100% - var(--employee-width)) / 2));
+    min-height: 0;
+    background: var(--employee-surface);
+    border-bottom: 1px solid #e2e9f2;
+    position: relative;
+    z-index: 35;
+  }
+  .employee-shell .employee-app-brand {
+    max-width: 200px;
+    min-width: 0;
+  }
+  .employee-shell .employee-app-brand > div {
+    min-width: 0;
+  }
+  .employee-shell .employee-app-brand span {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    color: var(--employee-muted);
+  }
+  .employee-shell .employee-app-brand strong {
+    color: var(--employee-ink);
+    font-size: 16px;
+  }
+  .employee-shell > .employee-app-header > nav,
+  .employee-shell .app-footer {
+    display: none;
+  }
+  .employee-shell > .app-content {
+    grid-area: page;
+    min-width: 0;
+  }
+  .app-shell.employee-shell > .hrm-bottom-nav {
+    grid-area: bar;
+    place-self: center;
+    position: relative;
+    z-index: 36;
+    display: flex;
+    gap: 6px;
+    background: transparent;
+    padding: 0;
+    border: 0;
+    width: auto;
+  }
+  .employee-shell > .hrm-bottom-nav a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: 12px;
+    color: var(--employee-muted);
+    font-size: 15px;
+    font-weight: 550;
+  }
+  .employee-shell .hrm-nav-icon {
+    position: relative;
+    display: inline-flex;
+  }
+  .employee-shell > .hrm-bottom-nav a:is(.active, :hover, :focus-visible),
+  .employee-shell .hrm-task-group .hrm-utility-grid > a:hover {
+    color: var(--employee-blue);
+    background: var(--employee-selected);
+  }
+  .employee-shell
+    :where(.hrm-bottom-nav, .phone-home, .hrm-task-hub)
+    :is(a, button):focus-visible {
+    outline: 3px solid #1688d8;
+    outline-offset: 3px;
+  }
+  .employee-shell
+    .app-content
+    .main-content:has(:is(.hrm-page, .mobile-account)) {
+    width: min(calc(100% - 44px), var(--employee-width));
+    margin: 0 auto;
+    padding: 24px 0 40px;
+  }
+  .employee-shell .main-content :is(.hrm-page, .mobile-account) {
+    max-width: none;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0;
+  }
+  .employee-shell .hrm-home {
+    display: grid;
+    gap: var(--employee-gap);
+  }
+  .employee-shell .hrm-home > :is(.hrm-greeting, .hrm-clock-card, .hrm-card) {
+    display: none;
+  }
+  .employee-shell .phone-home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--employee-gap);
+  }
+  .employee-shell .phone-home-hero {
+    grid-column: 1/-1;
+    min-height: 210px;
+    gap: 14px;
+    overflow: hidden;
+    padding: 24px 32px;
+    border-radius: 22px;
+    color: white;
+  }
+  .employee-shell .phone-home-hero .phone-landscape,
+  .employee-shell .phone-custom-cover {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+  .employee-shell .phone-home-hero .phone-landscape {
+    background-position: center 56%;
+  }
+  .employee-shell .phone-home-hero > p {
+    margin: 0;
+    text-align: left;
+    font-size: 15px;
+  }
+  .employee-shell .phone-home-person strong {
+    font-size: 19px;
+  }
+  .employee-shell .phone-home-person > div > span {
+    font-size: 14px;
+    padding: 0;
+  }
+  .employee-shell .phone-home-hero .khub-guide-home-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .employee-shell .phone-home-hero h1 {
+    font-size: 30px;
+    margin: 0;
+  }
+  .employee-shell .phone-home-hero .khub-guide-home-heading:has(button) button {
+    display: none;
+  }
+  .employee-shell .phone-home .phone-clock-button {
+    min-height: 138px;
+    padding: 24px;
+    cursor: pointer;
+  }
+  .employee-shell .phone-clock-button small {
+    font-size: 14px;
+  }
+  .employee-shell .phone-home-tasks {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 138px;
+  }
+  .employee-shell .phone-home-tasks > div {
+    padding: 10px 20px;
+  }
+  .employee-shell .phone-home-tasks > div > a,
+  .employee-shell .phone-task-preview small {
+    font-size: 14px;
+  }
+  .employee-shell .phone-task-preview {
+    padding: 14px 20px;
+  }
+  .employee-shell .phone-task-preview strong {
+    font-size: 16px;
+  }
+  .employee-shell .phone-home-grid {
+    grid-column: 1/-1;
+    grid-template: auto / repeat(4, minmax(0, 1fr));
+    gap: var(--employee-gap);
+  }
+  .employee-shell .phone-home-grid > a {
+    padding: 20px;
+    gap: 8px;
+    background: var(--employee-surface);
+  }
+  .employee-shell .phone-home-grid > a:hover {
+    box-shadow: 0 4px 18px #2c618621;
+    border-color: #a8d5f4;
+  }
+  .employee-shell .phone-home-grid strong {
+    font-size: 17px;
+  }
+  .employee-shell .phone-home-grid small {
+    font-size: 13px;
+    white-space: normal;
+    color: var(--employee-muted);
+  }
+  .employee-shell .phone-home-shifts {
+    grid-column: 1/-1;
+  }
+  .employee-shell .hrm-quick-links {
+    margin: 0;
+    gap: var(--employee-gap);
+  }
+  .employee-shell .hrm-quick-links a {
+    color: var(--employee-blue);
+    background: var(--employee-surface);
+    border: 0;
+    border-radius: 14px;
+  }
+  .employee-shell .hrm-home-columns {
+    margin: 0;
+    gap: var(--employee-gap);
+  }
+  .employee-shell .hrm-home-columns .hrm-card {
+    border: 0;
+    border-radius: 18px;
+    background: var(--employee-surface);
+  }
+  .employee-shell .hrm-home-columns a {
+    color: var(--employee-blue);
+  }
+  .employee-shell .hrm-task-hub {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-content: start;
+  }
+  .employee-shell .hrm-task-hub > :not(.hrm-task-group) {
+    grid-column: 1/-1;
+  }
+  .employee-shell .hrm-task-hub .hrm-task-group {
+    margin: 0;
+    padding: 20px;
+    border-radius: 18px;
+  }
+  .employee-shell .hrm-task-hub .hrm-task-group h2 {
+    margin-bottom: 12px;
+    font-size: 18px;
+  }
+  .employee-shell .hrm-task-hub .hrm-utility-grid a {
+    min-height: 96px;
+  }
+  .employee-shell :is(.hrm-task-header, .hrm-messages-header) {
+    margin: 0;
+    background: transparent;
+    position: relative;
+    border: 0;
+    padding: 0 0 8px;
+  }
+  .employee-shell .hrm-task-hub.is-list-view {
+    grid-template-columns: 1fr;
+  }
+  .employee-shell .hrm-task-header :is(a, button) {
+    color: var(--employee-blue);
+  }
+  .employee-shell .hrm-task-header-capsule {
+    background: var(--employee-surface);
+  }
+}
+@media (min-width: 701px) and (max-width: 1100px) {
+  .employee-shell .employee-app-brand > div {
+    display: none;
+  }
+  .employee-shell > .hrm-bottom-nav a {
+    flex-direction: column;
+    gap: 3px;
+    min-width: 76px;
+    padding: 6px;
+    font-size: 12px;
+  }
+  .employee-shell .employee-header-tools {
+    gap: 4px;
+  }
+  .employee-shell .employee-header-tools .khub-guide-trigger {
+    font-size: 0;
+  }
+  .app-shell.employee-shell {
+    --employee-gap: 12px;
+  }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  .employee-shell .phone-home-grid,
+  .employee-shell .hrm-task-hub {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .employee-shell .phone-home .phone-clock-button {
+    grid-template-columns: 55px 1fr;
+    padding: 15px;
+  }
+  .employee-shell .phone-clock-button strong {
+    font-size: 22px;
+  }
+  .employee-shell .hrm-task-hub {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 701px) {
+  .employee-shell .hrm-segmented {
+    background: var(--employee-surface);
+    border-radius: 14px;
+    padding: 5px;
+  }
+  .employee-shell .hrm-segmented button {
+    color: var(--employee-muted);
+    border-radius: 10px;
+  }
+  .employee-shell .hrm-segmented button[aria-pressed="true"] {
+    background: var(--employee-selected);
+    color: var(--employee-blue);
+    box-shadow: none;
+  }
+  .employee-shell .hrm-attendance .hrm-capture {
+    border: 0;
+    border-radius: 18px;
+    background: var(--employee-surface);
+  }
+  .employee-shell .hrm-capture details {
+    background: var(--employee-selected);
+    color: var(--employee-ink);
+    border: 0;
+  }
+  html[data-hrm-appearance="black"] .app-shell.employee-shell {
+    --employee-surface: #1f2937;
+    --employee-selected: #273549;
+    --employee-ink: #f1f5f9;
+    --employee-muted: #c0ccda;
+    --employee-blue: #8bc9ff;
+  }
+  html[data-hrm-appearance="black"]
+    .employee-shell
+    :is(.hrm-page, .mobile-account, .main-content) {
+    background: #111827;
+    color: var(--employee-ink);
+  }
+  html[data-hrm-appearance="black"]
+    .employee-shell
+    :is(
+      .hrm-task-group,
+      .phone-home-tasks,
+      .phone-home-shifts,
+      .phone-home-shift-list > a,
+      .ma-group,
+      .panel,
+      .hrm-card,
+      .phone-home-grid a,
+      .phone-task-preview
+    ) {
+    background: var(--employee-surface);
+    border-color: #435268;
+    color: var(--employee-ink);
+  }
+  html[data-hrm-appearance="black"]
+    .employee-shell
+    :is(.hrm-home, .hrm-task-hub, .mobile-account, .hrm-attendance)
+    :is(
+      h1,
+      h2,
+      h3,
+      strong,
+      .ma-row,
+      .hrm-utility-grid a,
+      .hrm-utility-grid span
+    ) {
+    color: var(--employee-ink);
+  }
+  html[data-hrm-appearance="black"]
+    .employee-shell
+    .main-content
+    :is(.hrm-muted, .hrm-empty, small) {
+    color: var(--employee-muted);
+  }
+}

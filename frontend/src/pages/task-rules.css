@@ -232,22 +232,16 @@
 }
 .tre-priority {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+  margin: 0;
+  color: #34475c;
+  font-size: 14px;
+  line-height: 1.5;
 }
-.tre-priority button {
-  min-height: 40px;
-  border-radius: 24px;
-  padding: 7px 15px;
-  border: 1px solid #ddd;
-  background: white;
-  color: #707070;
-  opacity: 1;
-}
-.tre-priority button[aria-pressed="true"] {
-  border-color: var(--tre-blue);
+.tre-priority svg {
+  flex-shrink: 0;
   color: var(--tre-blue);
-  background: #e5f0f7;
 }
 .tre-muted {
   font-size: 12px;
@@ -780,17 +774,6 @@
 }
 .tre-task-items > .tre-add:hover:not(:disabled) {
   background: #e6f0f8;
-}
-.tre-priority button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.tre-priority button:nth-child(3) svg {
-  color: #a5500b;
-}
-.tre-priority button:nth-child(4) svg {
-  color: #ab273d;
 }
 .task-rule-editor .tre-switch-row,
 .task-item-modal .tre-switch-row {

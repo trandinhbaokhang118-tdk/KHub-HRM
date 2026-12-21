@@ -23,6 +23,13 @@ Auto nghỉ việc đang chờ policy người dùng: số ngày hay chỉ cản
 PG thật: test_owner_settings+test_attendance8passed63.87s; employeeauto-code concurrency+contractdirectory2passed14.44s; bổ sung owner_settings6passed42.83s (có4testđã chạy trước). Hai warning dependencydeprecated, không lỗi sản phẩm. Browser verify-owner-settings1440/390 exit0,6tabs/5saves/condition adddelete/readonly-info/nooverflow/noerrors; ảnh đã xem. Typecheck/lint lượt trước exit0; chốt lại sau reloadfix trong STATUS.
 Migration0060 additive đã áp local bằng migrationrole, read-only kiểm version0060/tableexists/runtimeSELECT+INSERTUPDATE true. Không reset DB/volume hoặc seed. TestDB riêng conftest_ test, không nhập hồ sơ thực. Chưa UAT nativeGPS/camera/push thật hoặc đảm bảo pixelperfect100%.
 
+## Bổ sung ngày 18/12/2026 — ce56aa9
+
+- Làm việc qua đêm mặc định bật. Khi tắt, ca tạo, sửa hoặc tạo từ sao chép và mẫu ca được kết thúc tới 00:00 hôm sau theo giờ Việt Nam. Không thay đổi lịch cũ.
+- Bắt buộc số CCCD/hộ chiếu mặc định tắt, áp dụng khi lập hồ sơ đầy đủ mới trong Nhân viên. Mẫu Excel thiếu giấy tờ sẽ báo lỗi ở bước xem trước. Không yêu cầu ảnh.
+- Hiển thị vị trí trên thẻ ca theo nhân viên không thay đổi ràng buộc xếp lịch. Nguyện vọng đồng bộ với RegistrationPolicy.enabled, phát hiện xung đột phiên bản. Cập nhật riêng hạn Chủ nhật không tạo khung đăng ký mới.
+- Quy tắc cố định được hiển thị bằng trạng thái khóa. Không tự động nghỉ việc, tái cấp mã đã dùng, tự check-in hoặc tự duyệt chấm công. Các công tắc chấm công chỉ điều khiển nghiệp vụ tương ứng.
+
 ## Lương và bảo hiểm ngày 18/12
 
 GET owner-settings và PUT owner-settings/salary dùng JSONB theo cơ sở, phiên bản, khóa và audit hiện có. Không cần migration. Chu kỳ tháng bắt đầu ngày 1–31 theo giờ Việt Nam, dùng ngày cuối nếu tháng ngắn. Biên đã chốt và biên chung với kỳ liền kề được giữ nguyên. Đơn vị làm tròn 100, 1.000 hoặc 10.000 đồng, hiển thị phần chênh trong bản xem trước. Khi bỏ phụ cấp nghỉ hưởng lương, khâu đề xuất phụ cấp tháng bỏ qua nhân viên có đơn đã duyệt trong kỳ. Phân loại giờ đêm dùng đối soát, thuế và bảo hiểm vẫn theo nguồn đã xác nhận.

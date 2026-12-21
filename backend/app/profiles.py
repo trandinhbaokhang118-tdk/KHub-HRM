@@ -413,7 +413,8 @@ def decide(
         name_changed = emp.name != item.name
         if name_changed or item.basic_changes:
             svc.expected(emp.version, item.employee_version)
-        if not emp.active or not emp.user_id or not db.get(m.User, emp.user_id).active:
+        account = db.get(m.User, emp.user_id) if emp.user_id else None
+        if not emp.active or not account or not account.active or account.role != "employee":
             raise HTTPException(409, "Nhân viên không còn hoạt động.")
         from .approval_workflows import gate_decision
 

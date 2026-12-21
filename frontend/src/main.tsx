@@ -16,6 +16,7 @@ import "./table-actions.css";
 import "./sidebar-lists.css";
 import "./list-pagination.css";
 import "./owner-mobile-responsive.css";
+import "./pages/employee-web.css";
 initializeMobileApp(import.meta.env.PROD);
 const client = new QueryClient({
   defaultOptions: {

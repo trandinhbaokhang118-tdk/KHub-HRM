@@ -1,5 +1,7 @@
 """Explicit platform metadata CRUD and branch-scoped access administration."""
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
 from sqlalchemy import select, func, update
@@ -153,6 +155,75 @@ def edit_account(
     return account_metadata(db, target)
 
 
+class RoleChange(Reason):
+    branch_id: str = Field(min_length=1, max_length=36)
+    version: int = Field(strict=True, ge=1)
+    role: Literal["owner", "admin", "restore"]
+    organization_name: str | None = Field(None, min_length=2, max_length=120)
+    branch_name: str | None = Field(None, min_length=2, max_length=120)
+
+
+@router.put("/accounts/{uid}/role")
+def change_role(
+    uid: str, data: RoleChange, user=Depends(platform_admin), db=Depends(get_db)
+):
+    if uid == user.id:
+        raise HTTPException(403, "Không tự thay đổi quyền quản trị.")
+    home = lock_branch(db, data.branch_id)
+    target = lock_operator(db, user, uid)
+    if not target or target.branch_id != home.id:
+        raise HTTPException(404, "Tài khoản không thuộc cơ sở gốc đã chọn.")
+    svc.expected(target.admin_version, data.version)
+    old = target.role
+    if not target.active:
+        raise HTTPException(409, "Tài khoản đang bị khóa hoặc chưa kích hoạt.")
+    if data.role == "restore":
+        if old != "admin" or target.previous_role not in ("employee", "owner"):
+            raise HTTPException(
+                403, "Chỉ thu hồi quyền Admin đã cấp qua luồng nâng quyền."
+            )
+        target.role, target.previous_role = target.previous_role, None
+    else:
+        if old not in ("employee", "owner") or not home.active:
+            raise HTTPException(
+                409, "Vai trò hoặc cơ sở không đủ điều kiện nâng quyền."
+            )
+        if old == "employee" and not db.scalar(
+            select(m.Employee.id).where(
+                m.Employee.branch_id == home.id,
+                m.Employee.user_id == uid,
+                m.Employee.active.is_(True),
+            )
+        ):
+            raise HTTPException(
+                409, "Cần hồ sơ nhân viên đang hoạt động tại cơ sở gốc."
+            )
+        if data.role == "owner":
+            if old != "employee" or not data.organization_name or not data.branch_name:
+                raise HTTPException(422, "Cần nhân viên, tên thương hiệu và cơ sở mới.")
+            org = m.Organization(owner_id=uid, name=data.organization_name)
+            db.add(org)
+            db.flush()
+            branch = m.Branch(
+                name=data.branch_name, organization_id=org.id, demo=home.demo
+            )
+            db.add(branch)
+            db.flush()
+            db.add(m.BranchOwnership(branch_id=branch.id, user_id=uid))
+            target.branch_id = branch.id
+        else:
+            target.previous_role = old
+        target.role = data.role
+    target.admin_version += 1
+    target.mfa_pending = target.mfa_pending_until = None
+    db.execute(
+        update(m.AuthSession).where(m.AuthSession.user_id == uid).values(revoked=True)
+    )
+    audit(db, user, home.id, f"role.{old}.{target.role}", uid, data.reason)
+    db.flush()
+    return account_metadata(db, target)
+
+
 @router.post("/branches", status_code=201)
 def create_branch(data: BranchCreate, user=Depends(platform_admin), db=Depends(get_db)):
     org = db.scalar(
@@ -202,6 +273,7 @@ def access(
     bid: str,
     page: int = Query(1, ge=1),
     page_size: int = Query(30, ge=1, le=100),
+    local_only: bool = False,
     kind: str = Query("roles", pattern="^(roles|grants|candidates)$"),
     user=Depends(platform_admin),
     db=Depends(get_db),
@@ -211,21 +283,21 @@ def access(
         raise HTTPException(404, "Không tìm thấy cơ sở.")
     if kind == "candidates":
         ownership = db.get(m.BranchOwnership, bid)
-        if not branch.organization_id or not ownership:
-            return {"items": [], "total": 0, "catalog": []}
         home = aliased(m.Branch)
         home_owner = aliased(m.BranchOwnership)
         stmt = (
             select(m.Employee, m.User, home, home_owner)
             .select_from(m.Employee)
             .join(m.Branch, m.Branch.id == m.Employee.branch_id)
-            .join(m.BranchOwnership, m.BranchOwnership.branch_id == m.Branch.id)
+            .outerjoin(m.BranchOwnership, m.BranchOwnership.branch_id == m.Branch.id)
             .outerjoin(m.User, m.User.id == m.Employee.user_id)
             .outerjoin(home, home.id == m.User.branch_id)
             .outerjoin(home_owner, home_owner.branch_id == home.id)
             .where(
-                m.Branch.organization_id == branch.organization_id,
-                m.BranchOwnership.user_id == ownership.user_id,
+                m.Employee.branch_id == bid
+                if local_only or not ownership or not branch.organization_id
+                else (m.Branch.organization_id == branch.organization_id)
+                & (m.BranchOwnership.user_id == ownership.user_id),
                 m.Branch.active.is_(True),
                 m.Employee.active.is_(True),
                 (m.User.id.is_(None) | (m.User.role == "employee")),
@@ -246,6 +318,7 @@ def access(
                     "id": account.id if account else employee.id,
                     "name": employee.name,
                     "code": employee.code,
+                    "branch_name": home_branch.name if home_branch else branch.name,
                     "eligibility": (
                         "no_account"
                         if not account
@@ -254,6 +327,8 @@ def access(
                         and home_branch
                         and home_branch.active
                         and home_branch.organization_id == branch.organization_id
+                        and home_branch.id == employee.branch_id
+                        and ownership
                         and owner_record
                         and owner_record.user_id == ownership.user_id
                         else "unavailable"
@@ -390,7 +465,8 @@ def write_grant(
             or not home
             or not home.active
             or not branch.active
-            or not branch.organization_id
+            or emp.branch_id != home.id
+            or (not branch.organization_id and home.id != bid)
             or home.organization_id != branch.organization_id
             or not role.active
             or not home_owner

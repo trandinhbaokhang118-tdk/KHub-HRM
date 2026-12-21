@@ -2,7 +2,7 @@ import { NoticeDetail } from "./NoticeDetail";
 import { PayrollConfirmations } from "./PayrollActions";
 import { DevicePushSettings } from "../DevicePushSettings";
 import "./employee-app.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -180,12 +180,35 @@ type Notice = {
 };
 export function EmployeeNotifications() {
   const [error, setError] = useState<unknown>(null);
+  const pending = useRef(false);
+  const [reading, setReading] = useState<string | null>(null);
   const [opened, setOpened] = useState<Notice | null>(null);
   const client = useQueryClient();
   const query = useQuery({
     queryKey: ["notifications"],
     queryFn: () => api<Notice[]>("/notifications"),
   });
+  async function showNotice(n: Notice) {
+    if (pending.current) return;
+    setError(null);
+    setOpened(n);
+    if (n.read) return;
+    pending.current = true;
+    setReading(n.id);
+    try {
+      await api(`/notifications/${n.id}`, "PATCH");
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["notifications"] }),
+        client.invalidateQueries({ queryKey: ["mobile-operations"] }),
+        client.invalidateQueries({ queryKey: ["message-unread"] }),
+      ]);
+    } catch (cause) {
+      setError(cause);
+    } finally {
+      pending.current = false;
+      setReading(null);
+    }
+  }
   return (
     <section className="employee-home">
       <header className="employee-greeting">
@@ -195,7 +218,7 @@ export function EmployeeNotifications() {
       </header>
       <PayrollConfirmations />
       <DevicePushSettings />
-      {!!error && <ErrorBox error={error} />}{" "}
+      {!!error && !opened && <ErrorBox error={error} />}
       {query.isLoading ? (
         <Loading />
       ) : query.error ? (
@@ -208,20 +231,9 @@ export function EmployeeNotifications() {
             type="button"
             className="employee-notice khub-notice-row"
             key={n.id}
-            onClick={async () => {
-              setOpened(n);
-              if (n.read) return;
-              setError(null);
-              try {
-                await api(`/notifications/${n.id}`, "PATCH");
-                await Promise.all([
-                  client.invalidateQueries({ queryKey: ["notifications"] }),
-                  client.invalidateQueries({ queryKey: ["mobile-operations"] }),
-                ]);
-              } catch (cause) {
-                setError(cause);
-              }
-            }}
+            aria-disabled={reading !== null}
+            aria-busy={reading === n.id}
+            onClick={() => void showNotice(n)}
           >
             <Badge tone={n.read ? "" : "amber"}>
               {n.read ? "Đã đọc" : "Chưa đọc"}
@@ -240,6 +252,9 @@ export function EmployeeNotifications() {
         backLabel="Quay lại thông báo"
         onClose={() => setOpened(null)}
       >
+        {!!error && opened && (
+          <ErrorBox error={error} retry={() => void showNotice(opened)} />
+        )}
         {opened && (
           <NoticeDetail body={opened.message} createdAt={opened.created_at} />
         )}

@@ -34,7 +34,7 @@
   margin: 0 0 10px;
 }
 .personal-summary > p {
-  color: #707b8c;
+  color: #59677b;
   margin: 0;
 }
 .personal-summary-details {
@@ -70,7 +70,7 @@
   border-bottom: 2px solid transparent;
   background: transparent;
   padding: 16px 20px;
-  color: #707b8c;
+  color: #59677b;
   font: inherit;
   cursor: pointer;
 }
@@ -109,7 +109,7 @@
   line-height: 1.6;
 }
 .personal-rows dt {
-  color: #707b8c;
+  color: #59677b;
 }
 .personal-rows dd {
   margin: 0;

@@ -572,19 +572,10 @@ export function TaskRuleEditor({
                 />
               </label>
             )}
-            <strong>
-              Độ ưu tiên <em>*</em>
-            </strong>
-            <div className="tre-priority">
-              {["Thấp", "Trung bình", "Cao", "Khẩn cấp"].map((p, i) => (
-                <button type="button" key={p} disabled aria-pressed={i === 1}>
-                  <Flag size={17} aria-hidden="true" /> {p}
-                </button>
-              ))}
-            </div>
-            <small className="tre-muted">
-              Quy tắc hiện tạo việc ở mức Trung bình.
-            </small>
+            <p className="tre-priority">
+              <Flag size={17} aria-hidden="true" />
+              Độ ưu tiên mặc định là Trung bình.
+            </p>
           </section>
           <section id="tre-progress-target" className="tre-section tre-target">
             <h2>2. Đối tượng áp dụng</h2>

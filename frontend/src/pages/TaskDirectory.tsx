@@ -1,6 +1,6 @@
 import { CalendarField } from "../CalendarField";
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Table2,
   List,
@@ -62,6 +62,11 @@ export function TaskDirectory({
   const [filter, setFilter] = useState(initial);
   const [advanced, setAdvanced] = useState(false);
   const [menu, setMenu] = useState(false);
+  const quickButton = useRef<HTMLButtonElement>(null);
+  const client = useQueryClient();
+  const advancedCount = [filter.status, filter.priority, filter.employee].filter(
+    Boolean,
+  ).length;
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const branches = useQuery({
     queryKey: ["branches"],
@@ -215,7 +220,7 @@ export function TaskDirectory({
               onClick={() => setAdvanced(!advanced)}
             >
               <Ellipsis size={19} />
-              <b>3</b>
+              {advancedCount > 0 && <b>{advancedCount}</b>}
             </button>
             <button className="td-blue" type="submit">
               Lọc
@@ -228,7 +233,10 @@ export function TaskDirectory({
                 const next = initial();
                 setDraft(next);
                 setFilter(next);
-                void query.refetch();
+                void client.invalidateQueries({
+                  queryKey: ["staff-tasks", me.branch.id, mine, next],
+                  exact: true,
+                });
               }}
             >
               <RotateCw size={18} />
@@ -238,12 +246,19 @@ export function TaskDirectory({
         {!mine && hasPermission(me, "tasks.write") && (
           <div
             className="td-quick"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false);
+            }}
             onKeyDown={(e) => {
-              if (e.key === "Escape") setMenu(false);
+              if (menu && e.key === "Escape") {
+                setMenu(false);
+                quickButton.current?.focus();
+              }
             }}
           >
             <button
               className="td-blue"
+              ref={quickButton}
               aria-expanded={menu}
               onClick={() => setMenu(!menu)}
             >

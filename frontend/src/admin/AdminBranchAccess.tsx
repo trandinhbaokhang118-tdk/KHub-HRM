@@ -32,6 +32,7 @@ type Candidate = {
   id: string;
   name: string;
   code?: string;
+  branch_name?: string;
   eligibility?: "eligible" | "no_account" | "unavailable";
 };
 type Catalog = { code: string; label: string; group: string };
@@ -48,6 +49,7 @@ export function AdminBranchAccess({
   const [rolePage, setRolePage] = useState(1),
     [candidatePage, setCandidatePage] = useState(1);
   const [roleSize, setRoleSize] = useState(30);
+  const [localOnly, setLocalOnly] = useState(true);
   const [candidateSize, setCandidateSize] = useState(30);
   const [editing, setEditing] = useState<Role | null | undefined>();
   const [permissions, setPermissions] = useState<string[]>([]);
@@ -82,11 +84,17 @@ export function AdminBranchAccess({
     },
   });
   const candidates = useQuery({
-    queryKey: ["admin-access", bid, "candidates", candidatePage, candidateSize],
-    placeholderData: keepPreviousData,
+    queryKey: [
+      "admin-access",
+      bid,
+      "candidates",
+      candidatePage,
+      candidateSize,
+      localOnly,
+    ],
     queryFn: () =>
       api<Result<Candidate>>(
-        `/admin/branches/${bid}/access?kind=candidates&page=${candidatePage}&page_size=${candidateSize}`,
+        `/admin/branches/${bid}/access?kind=candidates&local_only=${localOnly}&page=${candidatePage}&page_size=${candidateSize}`,
       ),
   });
   async function refresh(message: string) {
@@ -98,6 +106,12 @@ export function AdminBranchAccess({
   }
   const error = roles.error || grants.error || candidates.error;
   const candidateItems = candidates.data?.items ?? [];
+  const existing = grants.data?.items.find(
+    (g) =>
+      !g.department_id &&
+      g.role_id === selectedRole?.id &&
+      g.user_id === person?.id,
+  );
   if (error)
     return (
       <ErrorBox
@@ -296,15 +310,43 @@ export function AdminBranchAccess({
       )}
       <section className="aca-access-editor">
         <h3>Cấp quyền cho nhân viên</h3>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={!localOnly}
+            onChange={(e) => {
+              setPerson(null);
+              setCandidatePage(1);
+              setLocalOnly(!e.target.checked);
+            }}
+          />
+          Bao gồm nhân viên chi nhánh khác cùng thương hiệu
+        </label>
         <Form
-          label="Xác nhận cấp quyền"
-          disabled={!active || !person || !selectedRole}
+          label={
+            existing?.active
+              ? "Đã cấp quyền"
+              : existing
+                ? "Xác nhận cấp lại quyền"
+                : "Xác nhận cấp quyền"
+          }
+          disabled={
+            !active ||
+            !person ||
+            !selectedRole ||
+            !!existing?.active ||
+            !candidateItems.some(
+              (p) =>
+                p.id === person.id &&
+                (!p.eligibility || p.eligibility === "eligible"),
+            )
+          }
           onSubmit={async (f) => {
             await api(`/admin/branches/${bid}/grants`, "PUT", {
               user_id: person!.id,
               role_id: selectedRole!.id,
               active: true,
-              version: 0,
+              version: existing?.version ?? 0,
               replace_legacy: f.get("replace_legacy") === "on",
               reason: f.get("reason"),
             });
@@ -343,6 +385,7 @@ export function AdminBranchAccess({
                   }
                 >
                   {p.name}
+                  {!localOnly && p.branch_name ? " · " + p.branch_name : ""}
                   {p.code ? ` · ${p.code}` : ""}
                   {p.eligibility === "no_account"
                     ? " · Chưa có tài khoản"
@@ -375,7 +418,10 @@ export function AdminBranchAccess({
               pageSize={candidateSize}
               onPageSize={setCandidateSize}
               total={candidates.data?.total || 0}
-              onPage={setCandidatePage}
+              onPage={(page) => {
+                setPerson(null);
+                setCandidatePage(page);
+              }}
               label="nhân viên ứng viên"
             />
           )}

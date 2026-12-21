@@ -47,3 +47,7 @@ Kiểm kê từ sidebar owner và plan32/44. Admin hiện có danh mục doanh n
 | Nền tảng | Thu phí, tài khoản chủ, quyền, thương hiệu, backup | Sổ thu hiện có một nguồn phí dịch vụ; chỉ thêm nguồn và biểu đồ khi có ledger phân loại thật |
 
 Triển khai theo thứ tự: nhóm sidebar và tách màn hiện có → tổng hợp liên doanh nghiệp có chọn scope → quyền đọc và ghi từng tài nguyên → nghiệm thu PostgreSQL theo role, đối tượng, audit và giao dịch đồng thời. Admin dùng định danh riêng, không mượn phiên owner. Dữ liệu lương, hợp đồng, sinh trắc cần chốt phạm vi đọc/ghi riêng theo ROLE-RULES. Mỗi mục mới chỉ đưa vào sidebar khi có luồng thật. UI dùng SF Pro Display với fallback hệ thống, xanh biển cho mục đang chọn và màu nút theo ý nghĩa thao tác.
+
+## Bổ sung theo yêu cầu trực tiếp · ERR-196
+
+[ADR-034](../docs/architecture/ADR-034-ADMIN-PROMOTION.md) bổ sung chọn chi nhánh và nhân viên, cấp lại quyền nghiệp vụ, nâng tài khoản cụ thể lên chủ cơ sở mới hoặc Admin, thu hồi Admin về vai trò gốc. Tiêu chí gồm chặn tự nâng quyền, thu hồi phiên cũ, tránh tạo trùng cơ sở khi gửi đồng thời và giữ chủ cũ.

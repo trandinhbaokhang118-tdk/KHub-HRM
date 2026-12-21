@@ -210,6 +210,7 @@ function Distribution({ active, total }: { active: number; total: number }) {
   );
 }
 export function AdminConsole({
+  rolesContent,
   name,
   organizations,
   branches,
@@ -240,6 +241,7 @@ export function AdminConsole({
   security?: ReactNode;
   organizationContent?: ReactNode;
   branchContent?: (status: string) => ReactNode;
+  rolesContent?: ReactNode;
   usersContent?: ReactNode;
   operationsContent?: ReactNode;
   settingsContent?: ReactNode;
@@ -952,6 +954,7 @@ export function AdminConsole({
           )}
           {section === "roles" && (
             <>
+              {rolesContent}
               <div className="ac-role-grid">
                 {roles.map((r) => (
                   <button
@@ -1020,10 +1023,9 @@ export function AdminConsole({
                   </h2>
                   <p>{role.description}</p>
                   <p>
-                    Admin cấp và thu hồi quyền nghiệp vụ tại Cơ sở → Phân quyền.
-                    Chủ cơ sở quản lý quyền trong cơ sở của mình. Cấp admin thực
-                    hiện theo quy trình quản trị riêng có MFA; không đổi role
-                    qua hồ sơ cá nhân.
+                    Quyền nghiệp vụ chỉ có hiệu lực tại chi nhánh được chọn.
+                    Nâng quyền tài khoản thay đổi vai trò chính trên toàn hệ
+                    thống.
                   </p>
                 </div>
               </section>

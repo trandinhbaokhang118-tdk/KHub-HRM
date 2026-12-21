@@ -4,4 +4,5 @@
     <string name="title_activity_main">Khub HRM</string>
     <string name="package_name">vn.khub.employee</string>
     <string name="custom_url_scheme">vn.khub.employee</string>
+    <string name="asset_statements" translatable="false">[{\"include\":\"https://khub.io.vn/.well-known/assetlinks.json\"}]</string>
 </resources>

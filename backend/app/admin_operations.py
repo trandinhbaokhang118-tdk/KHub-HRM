@@ -88,17 +88,29 @@ def owned_branches(uid: str, user=Depends(platform_admin), db=Depends(get_db)):
 def accounts(
     page: int = Query(1, ge=1),
     page_size: int = Query(30, ge=10, le=100),
-    role: str = Query("", pattern="^(|owner|employee)$"),
+    role: str = Query("", pattern="^(|owner|employee|promoted)$"),
     status: str = Query("all", pattern="^(all|active|inactive)$"),
     search: str = Query("", max_length=120),
     branch_id: str | None = Query(None, max_length=100),
     user=Depends(platform_admin),
     db=Depends(get_db),
 ):
-    stmt = select(m.User).where(m.User.role.in_(("owner", "employee")))
+    stmt = select(m.User)
+    if role == "promoted":
+        stmt = stmt.where(m.User.role == "admin", m.User.previous_role.is_not(None))
+    else:
+        stmt = stmt.where(m.User.role.in_(("owner", "employee")))
     if branch_id:
-        stmt = stmt.where(m.User.branch_id == branch_id)
-    if role:
+        stmt = stmt.where(
+            m.User.branch_id == branch_id
+            if role != "owner"
+            else m.User.id.in_(
+                select(m.BranchOwnership.user_id).where(
+                    m.BranchOwnership.branch_id == branch_id
+                )
+            )
+        )
+    if role and role != "promoted":
         stmt = stmt.where(m.User.role == role)
     if status != "all":
         stmt = stmt.where(m.User.active == (status == "active"))
@@ -112,7 +124,12 @@ def accounts(
         .limit(page_size)
     )
     return {
-        "items": [account_metadata(db, row) for row in rows],
+        "items": [
+            {**account_metadata(db, row), "previous_role": row.previous_role}
+            if role == "promoted"
+            else account_metadata(db, row)
+            for row in rows
+        ],
         "total": total,
         "page": page,
         "page_size": page_size,
@@ -138,7 +155,7 @@ def capabilities(user=Depends(platform_admin)):
                 "create": True,
                 "update": True,
                 "delete": False,
-                "rule": "Tạo/sửa tài khoản nhân viên; khóa hoặc xóa quyền truy cập giữ lịch sử. Không đổi role. Lý do + phiên bản.",
+                "rule": "Tạo/sửa tài khoản nhân viên; khóa hoặc xóa quyền truy cập giữ lịch sử. Nâng quyền riêng tại Vai trò & quyền hạn. Lý do + phiên bản.",
             },
             {
                 "id": "organizations",
@@ -410,7 +427,9 @@ def branch_operations(branch_id: str, user=Depends(platform_admin), db=Depends(g
         "departments": dict(
             db.execute(
                 select(
-                    func.coalesce(m.Department.name, "Chưa phân bộ phận").label("department_name"),
+                    func.coalesce(m.Department.name, "Chưa phân bộ phận").label(
+                        "department_name"
+                    ),
                     func.count(),
                 )
                 .select_from(m.Employee)

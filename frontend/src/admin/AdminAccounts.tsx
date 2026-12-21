@@ -23,15 +23,26 @@ type Account = {
   active: boolean;
   version: number;
   branch_name: string | null;
+  branch_id: string;
+  previous_role?: string;
 };
 export function AdminAccounts({
   branches,
+  permissions = false,
 }: {
-  branches: { id: string; name: string }[];
+  permissions?: boolean;
+  branches: {
+    id: string;
+    name: string;
+    active?: boolean;
+    owner_name?: string;
+  }[];
 }) {
   const client = useQueryClient();
-  const [role, setRole] = useState("owner");
+  const [role, setRole] = useState(permissions ? "employee" : "owner");
+  const [promotion, setPromotion] = useState<Account | null>(null);
   const [branchId, setBranchId] = useState("");
+  const branch = branches.find((b) => b.id === branchId);
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -55,23 +66,27 @@ export function AdminAccounts({
     enabled: role !== "employee" || branchId !== "" || search.trim() !== "",
     queryFn: () =>
       api<{ items: Account[]; total: number; page_size: number }>(
-        `/admin/accounts?${new URLSearchParams({ page: String(page), page_size: String(pageSize), status, search, role, ...(role === "employee" && branchId ? { branch_id: branchId } : {}) })}`,
+        `/admin/accounts?${new URLSearchParams({ page: String(page), page_size: String(pageSize), status, search, role, ...(branchId ? { branch_id: branchId } : {}) })}`,
       ),
   });
   return (
     <section className="ac-panel">
       <div className="ac-panel-title">
-        <button
-          className="ac-button acs-primary"
-          onClick={() => setAccountForm(null)}
-        >
-          <Plus size={16} />
-          Thêm tài khoản nhân viên
-        </button>
+        {permissions ? (
+          <h2>Phân quyền theo chi nhánh và tài khoản</h2>
+        ) : (
+          <button
+            className="ac-button acs-primary"
+            onClick={() => setAccountForm(null)}
+          >
+            <Plus size={16} />
+            Thêm tài khoản nhân viên
+          </button>
+        )}
       </div>
       <div className="ac-toolbar aca-directory-toolbar">
         <label className="aca-search-field">
-          {role === "owner" ? "Tìm tên chủ cơ sở" : "Tìm tên nhân viên"}
+          Tìm theo tên tài khoản
           <input
             aria-label="Tìm tài khoản"
             value={search}
@@ -89,16 +104,20 @@ export function AdminAccounts({
             value={role}
             onChange={(e) => {
               setRole(e.target.value);
+              setSearch("");
+              if (!permissions || e.target.value === "promoted")
+                setBranchId("");
               setPage(1);
             }}
           >
             <option value="owner">Chủ cơ sở</option>
             <option value="employee">Nhân viên</option>
+            <option value="promoted">Admin đã nâng quyền</option>
           </select>
         </label>
-        {role === "employee" && (
+        {(role === "employee" || (permissions && role === "owner")) && (
           <label>
-            Phạm vi tìm nhân viên
+            Chi nhánh
             <select
               value={branchId}
               onChange={(event) => {
@@ -110,6 +129,7 @@ export function AdminAccounts({
               {branches.map((branch) => (
                 <option key={branch.id} value={branch.id}>
                   {branch.name}
+                  {branch.owner_name ? " · " + branch.owner_name : ""}
                 </option>
               ))}
             </select>
@@ -176,7 +196,11 @@ export function AdminAccounts({
                     </td>
                     <td>
                       <span className={`aca-role ${a.role}`}>
-                        {a.role === "owner" ? "Chủ cơ sở" : "Nhân viên"}
+                        {a.role === "owner"
+                          ? "Chủ cơ sở"
+                          : a.role === "admin"
+                            ? "Admin"
+                            : "Nhân viên"}
                       </span>
                     </td>
                     <td>{a.branch_name || "Chưa liên kết"}</td>
@@ -189,58 +213,74 @@ export function AdminAccounts({
                     </td>
                     <td>
                       <div className="aca-actions">
-                        {a.role === "owner" && (
+                        {a.active && (
                           <button
                             type="button"
                             className="ac-button"
-                            onClick={() => setOwner(a)}
+                            onClick={() => setPromotion(a)}
                           >
-                            <Users size={16} />
-                            Quản lý nhân viên
+                            <ShieldCheck size={16} />
+                            {a.role === "admin"
+                              ? "Thu hồi Admin"
+                              : "Nâng quyền"}
                           </button>
                         )}
-                        {a.role === "employee" && (
-                          <button
-                            className="ac-button"
-                            onClick={() => setAccountForm(a)}
-                          >
-                            <Pencil size={16} />
-                            Sửa
-                          </button>
-                        )}
-                        <button
-                          className={`ac-button ${a.active ? "aca-danger" : "aca-success"}`}
-                          onClick={() => {
-                            setRemoving(false);
-                            setEditing(a);
-                          }}
-                        >
-                          {a.active ? (
-                            <LockKeyhole size={16} />
-                          ) : (
-                            <LockKeyholeOpen size={16} />
-                          )}
-                          {a.active ? "Khóa tài khoản" : "Mở tài khoản"}
-                        </button>
-                        <button
-                          className="ac-button"
-                          onClick={() => setHistory(a)}
-                          aria-label={`Lịch sử trạng thái ${a.name}`}
-                        >
-                          <History size={16} />
-                          Lịch sử
-                        </button>
-                        {a.role === "employee" && a.active && (
-                          <button
-                            className="ac-button aca-danger"
-                            onClick={() => {
-                              setRemoving(true);
-                              setEditing(a);
-                            }}
-                          >
-                            <Trash2 size={16} />
-                            Xóa quyền truy cập
-                          </button>
+                        {a.role !== "admin" && (
+                          <>
+                            {a.role === "owner" && (
+                              <button
+                                type="button"
+                                className="ac-button"
+                                onClick={() => setOwner(a)}
+                              >
+                                <Users size={16} />
+                                Quản lý nhân viên
+                              </button>
+                            )}
+                            {a.role === "employee" && (
+                              <button
+                                className="ac-button"
+                                onClick={() => setAccountForm(a)}
+                              >
+                                <Pencil size={16} />
+                                Sửa
+                              </button>
+                            )}
+                            <button
+                              className={`ac-button ${a.active ? "aca-danger" : "aca-success"}`}
+                              onClick={() => {
+                                setRemoving(false);
+                                setEditing(a);
+                              }}
+                            >
+                              {a.active ? (
+                                <LockKeyhole size={16} />
+                              ) : (
+                                <LockKeyholeOpen size={16} />
+                              )}
+                              {a.active ? "Khóa tài khoản" : "Mở tài khoản"}
+                            </button>
+                            <button
+                              className="ac-button"
+                              onClick={() => setHistory(a)}
+                              aria-label={`Lịch sử trạng thái ${a.name}`}
+                            >
+                              <History size={16} />
+                              Lịch sử
+                            </button>
+                            {a.role === "employee" && a.active && (
+                              <button
+                                className="ac-button aca-danger"
+                                onClick={() => {
+                                  setRemoving(true);
+                                  setEditing(a);
+                                }}
+                              >
+                                <Trash2 size={16} />
+                                Xóa quyền truy cập
+                              </button>
+                            )}
+                          </>
                         )}
                       </div>
                     </td>
@@ -261,6 +301,28 @@ export function AdminAccounts({
             label="tài khoản"
           />
         </>
+      )}
+      {permissions && branch && role === "employee" && (
+        <section className="aca-access-editor">
+          <h2>
+            {branch.name} · {branch.owner_name}
+          </h2>
+          <AdminBranchAccess
+            key={branch.id}
+            bid={branch.id}
+            active={branch.active === true}
+          />
+        </section>
+      )}
+      {promotion && (
+        <Promotion
+          account={promotion}
+          close={() => setPromotion(null)}
+          saved={(message) => {
+            setNotice(message);
+            setPromotion(null);
+          }}
+        />
       )}
       {owner && (
         <Modal
@@ -497,6 +559,125 @@ function BranchEmployees({ branch }: { branch: OwnedBranch }) {
         <AdminBranchAccess bid={branch.id} active={branch.active} />
       )}
     </>
+  );
+}
+
+function Promotion({
+  account,
+  close,
+  saved,
+}: {
+  account: Account;
+  close: () => void;
+  saved: (message: string) => void;
+}) {
+  const client = useQueryClient();
+  const restore = account.role === "admin";
+  const [role, setRole] = useState(restore ? "restore" : "");
+  const next = role === "restore" ? account.previous_role : role;
+  const title =
+    next === "owner"
+      ? "Chủ cơ sở"
+      : next === "employee"
+        ? "Nhân viên"
+        : "Admin";
+  return (
+    <Modal
+      open
+      title={restore ? "Thu hồi quyền Admin" : "Nâng quyền tài khoản"}
+      onClose={close}
+    >
+      <Form
+        key={role}
+        label={restore ? "Xác nhận thu hồi" : "Xác nhận nâng quyền"}
+        disabled={!role}
+        onSubmit={async (f) => {
+          const result = await api<Account>(
+            `/admin/accounts/${account.id}/role`,
+            "PUT",
+            {
+              version: account.version,
+              branch_id: account.branch_id,
+              reason: f.get("reason"),
+              role,
+              ...(role === "owner"
+                ? {
+                    organization_name: f.get("org"),
+                    branch_name: f.get("branch"),
+                  }
+                : {}),
+            },
+          );
+          saved(
+            `Đã chuyển ${result.name} sang vai trò ${title} · ${result.branch_name}. Người dùng cần đăng nhập lại.`,
+          );
+          await Promise.all(
+            [
+              "admin-accounts",
+              "admin-access",
+              "branches",
+              "organizations",
+              "admin-overview",
+            ].map((key) => client.invalidateQueries({ queryKey: [key] })),
+          );
+        }}
+      >
+        <p>
+          <strong>{account.name}</strong> · {account.branch_name} · ID{" "}
+          {account.id}
+        </p>
+        {restore ? (
+          <p>Khôi phục vai trò {title} trước khi được nâng quyền.</p>
+        ) : (
+          <Field label="Vai trò mới">
+            <select
+              required
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+            >
+              <option value="">Chọn vai trò</option>
+              {account.role === "employee" && (
+                <option value="owner">Chủ cơ sở mới</option>
+              )}
+              <option value="admin">Admin toàn hệ thống</option>
+            </select>
+          </Field>
+        )}
+        {role === "owner" && (
+          <>
+            <p>
+              Tạo thương hiệu và cơ sở riêng. Hồ sơ nhân viên cũ được giữ lại.
+              Tài khoản sẽ mất quyền làm việc tại chi nhánh cũ.
+            </p>
+            <Field label="Tên thương hiệu mới">
+              <input required name="org" minLength={2} maxLength={120} />
+            </Field>
+            <Field label="Tên cơ sở mới">
+              <input required name="branch" minLength={2} maxLength={120} />
+            </Field>
+          </>
+        )}
+        {role === "admin" && (
+          <p>
+            Admin có thể quản trị tài khoản và cấp quyền trên toàn hệ thống. Tài
+            khoản sẽ ngừng thao tác nghiệp vụ cho đến khi Admin khác thu hồi
+            quyền. Quyền sở hữu cơ sở vẫn được giữ.
+          </p>
+        )}
+        {role && (
+          <>
+            <Field label="Lý do thay đổi">
+              <textarea name="reason" required minLength={5} maxLength={50} />
+            </Field>
+            <label className="checkbox">
+              <input required type="checkbox" />
+              Tôi xác nhận chuyển {account.name} thành {title} và đăng xuất mọi
+              phiên của tài khoản này.
+            </label>
+          </>
+        )}
+      </Form>
+    </Modal>
   );
 }
 

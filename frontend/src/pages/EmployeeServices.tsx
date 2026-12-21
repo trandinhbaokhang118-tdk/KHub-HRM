@@ -10,7 +10,6 @@ import {
 } from "../conversations";
 import { RoomPreferences, GroupOptions } from "../ChatRoom";
 import { useChatRoom, groupAvatar } from "../useChatRoom";
-import { NoticeDetail } from "./NoticeDetail";
 import { EmployeeBackButton } from "../EmployeeBackButton";
 import { useState, useRef, useEffect } from "react";
 import {
@@ -485,20 +484,11 @@ export function EmployeeMessages() {
           </Link>
         </section>
       ) : operationsOpen ? (
-        <>
-          <div hidden={openedNotice !== null}>
-            <OperationalMessages
-              actionError={markAllError}
-              onOpen={setOpenedNotice}
-            />
-          </div>
-          {openedNotice && (
-            <NoticeDetail
-              body={openedNotice.body}
-              createdAt={openedNotice.created_at}
-            />
-          )}
-        </>
+        <OperationalMessages
+          opened={openedNotice}
+          actionError={markAllError}
+          onOpen={setOpenedNotice}
+        />
       ) : !selected ? (
         <>
           <button

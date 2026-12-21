@@ -12,7 +12,7 @@ await page.getByRole('heading',{name:'Đăng nhập',exact:true}).waitFor();
 await page.locator('.portal-locale summary').click();
 await page.getByRole('button',{name:'English',exact:true}).click();
 await page.getByRole('heading',{name:'Sign in',exact:true}).waitFor();
-await page.getByRole('textbox',{name:'Account',exact:true}).fill('visual-check');
+await page.getByRole('textbox',{name:'Email',exact:true}).fill('visual-check');
 await page.locator('.portal-locale summary').click();
 await page.screenshot({path:`${dir}/login-${width}-menu.png`});
 await page.keyboard.press('Escape');

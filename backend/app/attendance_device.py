@@ -35,6 +35,10 @@ from .attendance import Correction, create as create_correction
 
 router = APIRouter(prefix="/api/v1/attendance-device")
 RP_ID = urlsplit(ORIGIN).hostname
+# Only the production RP trusts the release certificate published in assetlinks.json.
+PASSKEY_ORIGINS = [ORIGIN]
+if ORIGIN == "https://khub.io.vn":
+    PASSKEY_ORIGINS.append("android:apk-key-hash:lJsUBFZwmenVvZRsLd9MiJaZi2PGTvGmYHO4EJFYm_I")
 
 
 def encode(value):
@@ -437,7 +441,7 @@ def register(data: Registration, user=Depends(actor), db=Depends(get_db)):
             credential=data.credential,
             expected_challenge=item.nonce,
             expected_rp_id=RP_ID,
-            expected_origin=ORIGIN,
+            expected_origin=PASSKEY_ORIGINS,
             require_user_verification=True,
         )
     except Exception:
@@ -653,7 +657,7 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
             credential=data.credential,
             expected_challenge=item.nonce,
             expected_rp_id=RP_ID,
-            expected_origin=ORIGIN,
+            expected_origin=PASSKEY_ORIGINS,
             credential_public_key=device.public_key,
             credential_current_sign_count=device.sign_count,
             require_user_verification=True,

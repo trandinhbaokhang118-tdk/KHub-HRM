@@ -106,7 +106,8 @@ import {
   setActiveBranch,
 } from "./api";
 import type { Me, Period, Notice, ApprovalInbox } from "./types";
-import { ErrorBox, Form, Loading } from "./components";
+import { ErrorBox, Form, Loading, Modal } from "./components";
+import { NoticeDetail } from "./pages/NoticeDetail";
 import "./pages/mobile-company.css";
 import "./pages/account-type.css";
 import { date, clock } from "./time";
@@ -298,24 +299,29 @@ function Notifications() {
   const [tab, setTab] = useState<"system" | "requests">("system");
   const [readError, setReadError] = useState<unknown>(null);
   const [readMessage, setReadMessage] = useState("");
+  const [opened, setOpened] = useState<Notice | null>(null);
+  const bell = useRef<HTMLButtonElement>(null);
   const [reading, setReading] = useState<string | null>(null);
   const readingRef = useRef(false);
   const region = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!open) return;
+    if (!open || opened) return;
     const dismiss = (e: PointerEvent) => {
       if (!region.current?.contains(e.target as Node)) setOpen(false);
     };
     const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        bell.current?.focus();
+      }
     };
     document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("keydown", escape);
+    document.addEventListener("keydown", escape, true);
     return () => {
       document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("keydown", escape);
+      document.removeEventListener("keydown", escape, true);
     };
-  }, [open]);
+  }, [open, opened]);
   const client = useQueryClient();
   const query = useQuery({
     queryKey: ["notifications"],
@@ -361,6 +367,7 @@ function Notifications() {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["notifications"] }),
         client.invalidateQueries({ queryKey: ["mobile-operations"] }),
+        client.invalidateQueries({ queryKey: ["message-unread"] }),
       ]);
     } catch (error) {
       setReadError(error);
@@ -374,9 +381,14 @@ function Notifications() {
     <div className="notifications" ref={region}>
       <button
         className="icon-button notice-button"
+        ref={bell}
         aria-label="Thông báo"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setReadMessage("");
+          setReadError(null);
+          setOpen(!open);
+        }}
       >
         <Bell size={20} />
         {count > 0 && (
@@ -454,7 +466,7 @@ function Notifications() {
             />
           )}
           {readMessage && <p role="status">{readMessage}</p>}
-          {!!readError && <ErrorBox error={readError} />}
+          {!!readError && !opened && <ErrorBox error={readError} />}
           {query.isLoading ? (
             <Loading variant="list" label="Đang tải thông báo…" />
           ) : query.error ? (
@@ -468,7 +480,7 @@ function Notifications() {
               </p>
             ) : null
           ) : (
-            notices.slice(0, 10).map((notice) => {
+            notices.map((notice) => {
               const Icon = noticeIcon(
                 `${notice.event_key ?? ""} ${notice.message}`.toLocaleLowerCase(
                   "vi",
@@ -479,9 +491,13 @@ function Notifications() {
                   type="button"
                   className={`notification-row ${notice.read ? "" : "unread"}`}
                   key={notice.id}
-                  disabled={reading !== null}
+                  aria-disabled={reading !== null}
                   aria-busy={reading === notice.id}
                   onClick={() => {
+                    if (readingRef.current) return;
+                    setReadError(null);
+                    setReadMessage("");
+                    setOpened(notice);
                     if (!notice.read) void markRead(notice.id);
                   }}
                 >
@@ -498,6 +514,28 @@ function Notifications() {
               );
             })
           )}
+          <Modal
+            open={opened !== null}
+            title="Nội dung thông báo"
+            description={null}
+            backLabel="Quay lại thông báo"
+            onClose={() => setOpened(null)}
+          >
+            {opened && (
+              <>
+                {!!readError && (
+                  <ErrorBox
+                    error={readError}
+                    retry={() => void markRead(opened.id)}
+                  />
+                )}
+                <NoticeDetail
+                  body={opened.message}
+                  createdAt={opened.created_at}
+                />
+              </>
+            )}
+          </Modal>
         </div>
       )}
     </div>

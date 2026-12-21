@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "vn.khub.employee",
+      "sha256_cert_fingerprints": [
+        "94:9B:14:04:56:70:99:E9:D5:BD:94:6C:2D:DF:4C:88:96:99:8B:63:C6:4E:F1:A6:60:73:B8:10:91:58:9B:F2"
+      ]
+    }
+  }
+]

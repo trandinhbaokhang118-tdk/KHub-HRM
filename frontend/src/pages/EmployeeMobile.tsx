@@ -575,7 +575,7 @@ export function MobileEmployeeHome() {
       )}
       <nav className="hrm-quick-links" aria-label="Thao tác nhanh">
         {[
-          ["/my-schedule", "Lịch làm", CalendarDays],
+          ["/attendance?tab=calendar", "Bảng công", CalendarDays],
           ["/attendance?tab=requests", "Bổ sung công", Clock3],
           ["/leave", "Xin nghỉ", CalendarPlus],
           ["/payroll", "Phiếu lương", WalletCards],

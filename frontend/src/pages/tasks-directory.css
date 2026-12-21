@@ -90,7 +90,7 @@
   background: #00558e;
 }
 .td-reset {
-  background: #777c8e;
+  background: #596377;
   color: white;
   border-radius: 6px;
   width: 42px;
@@ -115,7 +115,7 @@
   border-radius: 50%;
   width: 19px;
   height: 19px;
-  background: #ef3159;
+  background: #bc2146;
   color: white;
   font-size: 12px;
 }
@@ -403,8 +403,15 @@
 }
 .tc-item button {
   background: transparent;
-  color: #8297af;
+  color: #526d89;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 6px;
   padding: 7px;
+}
+.tc-item button:hover:not(:disabled) {
+  color: #a62626;
+  background: #fff1ef;
 }
 .tc-add {
   display: flex;
@@ -412,10 +419,13 @@
   justify-content: center;
   gap: 8px;
   padding: 13px;
-  color: #657f9e;
+  color: #315c87;
   background: white;
   border: 1px dashed #93abc7;
   border-radius: 6px;
+}
+.tc-add:hover:not(:disabled) {
+  background: #edf5ff;
 }
 .tc-toggle {
   display: flex;
@@ -431,6 +441,23 @@
 @media (max-width: 700px) {
   .td-filter {
     flex-basis: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .td-filter-actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .td-filter-actions > input {
+    flex-basis: 100%;
+    width: 100%;
+  }
+  .td-filter-actions .td-blue {
+    flex: 1;
+  }
+  .td-filter-actions button {
+    min-width: 44px;
+    min-height: 44px;
   }
   .td-filter > select {
     width: 100%;

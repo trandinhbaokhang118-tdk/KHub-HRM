@@ -69,3 +69,7 @@ Safari: owner mở `/settings/wifi`, chọn chi nhánh, nhập SSID và BSSID do
 App iOS: nút lấy WiFi có trạng thái đang đọc, chỉ điền khi native trả dữ liệu hợp lệ; vẫn cho sửa tay trước Lưu. Plugin báo rõ khi tắt dịch vụ vị trí/thiếu quyền/thiếu precise location, chặn đọc đồng thời và kết thúc yêu cầu sau 30 giây nếu chưa có kết quả. Kết quả callback cũ không được ghi vào yêu cầu mới.
 
 Chuẩn bị trên Windows: tiếp tục phát triển React/Swift source; không chạy `cap sync` khi chưa chọn HTTPS origin thật. Chuyển repo sang Mac (không chép node_modules), trong frontend chạy `npm ci`, đặt `KHUB_MOBILE_ORIGIN` thành origin HTTPS do bạn kiểm soát rồi chạy `npx cap sync ios` và `npx cap open ios`. Trong Xcode chọn Apple Team/signing, bật Access WiFi Information, kiểm tra Associated Domains/AASA và passkey theo phần đầu tài liệu. Cài lên iPhone thật để thử permission deny/precise off/location services off/không WiFi/đúng WiFi/đọc lại/check-in/out. Không coi build source trên Windows hoặc fixture browser là nghiệm thu iOS.
+
+### Android 1.1 trên khub.io.vn
+
+Dùng KHUB_MOBILE_ORIGIN=https://khub.io.vn, KHUB_EMULATOR_DEMO=0, cap sync android và assembleRelease. Ký APK bằng khóa riêng lưu ngoài repo. Khi đổi chứng thư phải đồng bộ SHA-256 ở frontend/public/.well-known/assetlinks.json và origin Android của backend/app/attendance_device.py. Kiểm tra apksigner verify --print-certs và nội dung HTTPS trước khi cài. Chỉ dùng tài khoản thử khi kiểm tra chấm công trên VPS.

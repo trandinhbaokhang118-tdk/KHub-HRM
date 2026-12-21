@@ -10,7 +10,7 @@ let current;
 try { for(const width of [1440,360]) {
  const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce',serviceWorkers:'block'}); current=page;
  const errors=[]; page.on('pageerror',e=>errors.push(e.message));
- let roles=[], grants=[], legacy=true, stale=false, failed=false, restricted=false, revoked=false, branchReads=0;
+ let roles=[], grants=[], legacy=true, stale=false, failed=false, restricted=false, revoked=false, revokedActorReads=0;
  const writes=[];
  const catalog=[
   {code:'employees.read',group:'Nhân viên',label:'Xem nhân viên',department_supported:true,dependencies:[]},
@@ -23,9 +23,9 @@ try { for(const width of [1440,360]) {
   const req=route.request(),u=new URL(req.url()),p=u.pathname.replace('/api/v1',''),method=req.method(),d=req.postData()?req.postDataJSON():null;
   let body=[],status=200;
   if(p==='/auth/refresh')body={access_token:'fixture'};
-  else if(p==='/me')body={id:'actor',name:'Kiểm chứng',role:restricted?'employee':'owner',employee_id:restricted?'self':null,can_manage_branch:!restricted||!revoked,mfa_enabled:true,mfa_verified:true,branch,
-    permissions:restricted?(revoked?[]:['employees.read']):catalog.map(c=>c.code),permission_scopes:restricted?(revoked?{}:{'employees.read':['dep']}):{},legacy_management:false};
-  else if(p==='/branches'){branchReads++;body=[branch];}
+  else if(p==='/me'){if(revoked)revokedActorReads++;body={id:'actor',name:'Kiểm chứng',role:restricted?'employee':'owner',employee_id:restricted?'self':null,can_manage_branch:!restricted||!revoked,mfa_enabled:true,mfa_verified:true,branch,
+    permissions:restricted?(revoked?[]:['employees.read']):catalog.map(c=>c.code),permission_scopes:restricted?(revoked?{}:{'employees.read':['dep']}):{},legacy_management:false};}
+  else if(p==='/branches'){body=[branch];}
   else if(p==='/access/permissions')body=catalog;
   else if(p==='/access/roles'&&method==='GET')body={items:roles,total:roles.length};
   else if(p==='/access/roles'&&method==='POST'){body={...d,id:'r',version:1,active:true};roles.push(body);writes.push(d);status=201;}
@@ -72,8 +72,8 @@ try { for(const width of [1440,360]) {
  await page.screenshot({path:new URL(`roles-${width}.png`,dir).pathname.replace(/^\/(\w:)/,'$1'),fullPage:true});
  restricted=true;await page.goto('http://localhost:5173/employees');await expect(page.locator('main h1')).toBeVisible();await expect(page.getByRole('button',{name:'Thêm nhân viên',exact:true})).toHaveCount(0);
  await page.goto('http://localhost:5173/catalog/permissions');await expect(page.locator('main h1')).not.toHaveText('Vai trò & phân quyền');
- failed=true;await page.goto('http://localhost:5173/employees');await expect(page.locator('main').getByRole('alert')).toBeVisible();const previousBranchReads=branchReads;failed=false;revoked=true;await page.locator('main').getByRole('button',{name:'Thử lại',exact:true}).click();
- await expect(page).toHaveURL(/\/app$/);await expect(page.locator('main')).not.toContainText('Vai trò & phân quyền');await expect.poll(()=>branchReads).toBeGreaterThan(previousBranchReads);
+ failed=true;await page.goto('http://localhost:5173/employees');await expect(page.locator('main').getByRole('alert')).toBeVisible();failed=false;revoked=true;await page.locator('main').getByRole('button',{name:'Thử lại',exact:true}).click();
+ await expect(page).toHaveURL(/\/app$/);await expect(page.locator('main')).not.toContainText('Vai trò & phân quyền');await expect.poll(()=>revokedActorReads).toBeGreaterThan(0);
  expect(errors).toEqual([]);results.push({width,dependencyClosure:true,departmentGrant:true,replaceLegacy:true,staleReload:true,historyActor:true,revoke:true,readOnlyUI:true,directRouteDenied:true,liveRevocation:true,errors});await page.close();
 } await fs.writeFile(new URL('browser.json',dir),JSON.stringify({scope:'API fixtures, real source UI; PostgreSQL tested separately',results},null,2));console.log(JSON.stringify(results));
 } catch(error){if(current&&!current.isClosed()){console.log((await current.locator('body').innerText()).slice(-5000));await current.screenshot({path:new URL('failure.png',dir).pathname.replace(/^\/(\w:)/,'$1'),fullPage:true});}throw error;} finally {await browser.close();}

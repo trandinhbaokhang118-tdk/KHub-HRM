@@ -123,6 +123,9 @@ export function AdminWorkspace({
           <AdminCapabilities />
         </>
       }
+      rolesContent={
+        <AdminAccounts permissions branches={branches.data || []} />
+      }
       usersContent={<AdminAccounts branches={branches.data || []} />}
       expiringContractsCard={<AdminAttention />}
       overviewContent={<AdminAccountOverview />}

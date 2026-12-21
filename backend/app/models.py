@@ -303,6 +303,7 @@ class Branch(Identity, Base):
 
 class User(Identity, Base):
     __tablename__ = "users"
+    previous_role: Mapped[str | None] = mapped_column(String(20))
     admin_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)
     login: Mapped[str] = mapped_column(String(120), unique=True)
