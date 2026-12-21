@@ -76,17 +76,31 @@ export async function refreshSession(resume = false) {
       token = data.access_token;
       return true;
     };
-    // Tabs share the refresh cookie, which rotates on every successful refresh.
+    // Serialize across tabs, but release the lock before waiting on Retry-After.
     const locks = globalThis.navigator?.locks;
-    refreshPromise = (
+    const attempt = () =>
       locks
         ? locks.request(
             "khub-auth-refresh",
             { signal: AbortSignal.timeout(60000) },
             refresh,
           )
-        : refresh()
-    )
+        : refresh();
+    refreshPromise = attempt()
+      .catch(async (error: unknown) => {
+        if (
+          !resume ||
+          !(error instanceof ApiError) ||
+          error.status !== 429 ||
+          !error.retryAfter ||
+          error.retryAfter > 60
+        )
+          throw error;
+        const delay = error.retryAfter * 1000;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        if (version !== sessionVersion) return false;
+        return attempt();
+      })
       .catch((error: unknown) => {
         if (version !== sessionVersion) return false;
         if (error instanceof ApiError) throw error;

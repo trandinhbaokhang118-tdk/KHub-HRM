@@ -7,9 +7,28 @@ import {
   refreshSession,
 } from "./api";
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   setToken("");
   setActiveBranch("");
+});
+it("tab restore respects Retry-After once outside the browser lock", async () => {
+  vi.useFakeTimers();
+  const request = vi.fn((_name, _options, callback) => callback());
+  vi.stubGlobal("navigator", { locks: { request } });
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(
+      new Response("{}", { status: 429, headers: { "Retry-After": "3" } }),
+    )
+    .mockResolvedValueOnce(new Response('{"access_token":"restored"}'));
+  vi.stubGlobal("fetch", fetcher);
+  const pending = refreshSession(true);
+  await vi.advanceTimersByTimeAsync(2999);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(await pending).toBe(true);
+  expect(request).toHaveBeenCalledTimes(2);
 });
 it("logout while refresh is pending cannot restore a bearer token", async () => {
   let complete!: (response: Response) => void;
