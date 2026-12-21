@@ -118,13 +118,16 @@ it("refresh waits for the shared browser lock before reading the cookie", async 
     .fn()
     .mockResolvedValue(new Response('{"access_token":"renewed"}'));
   vi.stubGlobal("fetch", fetcher);
-  const first = refreshSession();
+  const first = refreshSession(true);
   const second = refreshSession();
   expect(fetcher).not.toHaveBeenCalled();
   expect(request).toHaveBeenCalledTimes(1);
   acquire();
   expect(await Promise.all([first, second])).toEqual([true, true]);
   expect(fetcher).toHaveBeenCalledTimes(1);
+  const options = fetcher.mock.calls[0][1];
+  expect(options.headers["X-KHub-Resume"]).toBe("1");
+  expect(options.signal).not.toBe(request.mock.calls[0][1].signal);
 });
 it("branch context accompanies business requests but not authentication and can be cleared", async () => {
   const fetcher = vi

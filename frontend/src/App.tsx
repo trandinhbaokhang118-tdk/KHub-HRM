@@ -2179,7 +2179,7 @@ export default function App() {
       registrationLink(window.location.href) ||
       attendanceLink(window.location.href);
     if (link) setActiveBranch(link.branchId);
-    refreshSession()
+    refreshSession(true)
       .then((ok) => {
         if (live) {
           setSessionError(null);

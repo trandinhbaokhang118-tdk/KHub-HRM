@@ -38,16 +38,16 @@ export const setToken = (value: string) => {
   sessionVersion += 1;
   token = value;
 };
-export async function refreshSession() {
+export async function refreshSession(resume = false) {
   if (!refreshPromise) {
     const version = sessionVersion;
-    const signal = AbortSignal.timeout(15000);
     const refresh = async () => {
       if (version !== sessionVersion) return false;
       const r = await fetch("/api/v1/auth/refresh", {
         method: "POST",
         credentials: "include",
-        signal,
+        headers: resume ? { "X-KHub-Resume": "1" } : undefined,
+        signal: AbortSignal.timeout(15000),
       });
       if (version !== sessionVersion) return false;
       if (r.status === 401) {
@@ -80,7 +80,11 @@ export async function refreshSession() {
     const locks = globalThis.navigator?.locks;
     refreshPromise = (
       locks
-        ? locks.request("khub-auth-refresh", { signal }, refresh)
+        ? locks.request(
+            "khub-auth-refresh",
+            { signal: AbortSignal.timeout(60000) },
+            refresh,
+          )
         : refresh()
     )
       .catch((error: unknown) => {

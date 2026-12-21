@@ -48,3 +48,6 @@ ADR-001 monolith + worker PostgreSQL; ADR-002 hai vai trò và một cơ sở MV
 ## ADR bổ sung
 
 [ADR-007: đăng ký bằng mã mời](../docs/architecture/ADR-007-INVITED-REGISTRATION.md) triển khai signup gắn với hồ sơ nhân viên hiện hữu, giữ một cơ sở/hai vai trò.
+
+### Khôi phục nhiều tab trên cùng trình duyệt
+Khi mở trang, frontend gửi X-KHub-Resume cùng yêu cầu làm mới. Backend kiểm tra cookie hiện hành, thời hạn, thu hồi và tài khoản dưới khóa như trước. Trong 120 giây kể từ lần phát cookie, các tab có thể lấy lại cùng access JWT với mốc hết hạn ban đầu. Dấu thời gian là một phần của cookie được đối chiếu toàn bộ với hash trong cơ sở dữ liệu. Cookie cũ chưa có dấu thời gian đi qua luồng xoay bình thường. Khi access JWT hết hạn, luồng refresh thông thường vẫn xoay cookie. Phiên có hạn cố định 7 ngày, không gia hạn theo lần mở tab.

@@ -51,15 +51,16 @@ def set_refresh(response, token):
 
 
 def tokens(db, user, response, session=None, mfa_verified=False, request=None):
-    refresh = secrets.token_urlsafe(48)
+    issued_at = m.now()
+    # The stored hash covers both the timestamp and the random credential.
+    refresh = f"{int(issued_at.timestamp())}.{secrets.token_urlsafe(48)}"
     if not session:
-        created_at = m.now()
         session = m.AuthSession(
             user_id=user.id,
             user_agent=request.headers.get("user-agent", "")[:500] if request else None,
-            created_at=created_at,
+            created_at=issued_at,
             refresh_hash=hash_token(refresh),
-            expires_at=created_at + SESSION_LIFETIME,
+            expires_at=issued_at + SESSION_LIFETIME,
             mfa_verified=mfa_verified,
         )
         db.add(session)
@@ -67,7 +68,10 @@ def tokens(db, user, response, session=None, mfa_verified=False, request=None):
     else:
         session.refresh_hash = hash_token(refresh)
     set_refresh(response, refresh)
-    return {"access_token": access_token(user, session), "token_type": "bearer"}
+    return {
+        "access_token": access_token(user, session, issued_at=issued_at),
+        "token_type": "bearer",
+    }
 
 
 def idem(db, user, key, path, body, callback):
@@ -141,6 +145,20 @@ def refresh(request: Request, response: Response, db=Depends(get_db)):
     user = db.get(m.User, session.user_id)
     if not user.active:
         raise HTTPException(401, "Tài khoản đã bị khóa.")
+    # Concurrent tab restores can reuse the same short-lived access token.
+    # Only the current cookie matches the locked row. Legacy cookies rotate once.
+    if request.headers.get("X-KHub-Resume") == "1":
+        stamp, sep, _ = cookie.partition(".")
+        if sep and stamp.isascii() and stamp.isdecimal():
+            now = m.now()
+            age = int(now.timestamp()) - int(stamp)
+            if 0 <= age < 120:
+                return {
+                    "access_token": access_token(
+                        user, session, issued_at=now - timedelta(seconds=age)
+                    ),
+                    "token_type": "bearer",
+                }
     return tokens(db, user, response, session)
 
 

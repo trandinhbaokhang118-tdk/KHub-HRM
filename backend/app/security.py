@@ -61,12 +61,12 @@ def decode_access_token(token):
     )
 
 
-def access_token(user, session):
+def access_token(user, session, *, issued_at=None):
     return jwt.encode(
         {
             "sub": user.id,
             "sid": session.id,
-            "exp": now() + timedelta(minutes=15),
+            "exp": (issued_at or now()) + timedelta(minutes=15),
             "iss": "khub",
             "aud": "khub-web",
         },
