@@ -415,10 +415,24 @@ def publish(db, schedule, branch, user):
                 end_at=shift.end_at,
             )
         )
-        notify(
-            db,
-            item.employee_id,
-            f"Lịch làm việc phiên bản {schedule.revision} đã được công bố.",
+    # A publication is one event per account, even for a week with many shifts.
+    recipients = db.scalars(
+        select(Employee.user_id)
+        .join(Assignment, Assignment.employee_id == Employee.id)
+        .where(
+            Assignment.schedule_id == schedule.id,
+            Employee.branch_id == branch.id,
+            Employee.user_id.is_not(None),
+        )
+        .distinct()
+    )
+    for user_id in recipients:
+        db.add(
+            Notification(
+                user_id=user_id,
+                message=f"Lịch làm việc phiên bản {schedule.revision} đã được công bố.",
+                event_key=f"schedule-published:{schedule.id}:{user_id}",
+            )
         )
     schedule.state = "published"
     schedule.version += 1
