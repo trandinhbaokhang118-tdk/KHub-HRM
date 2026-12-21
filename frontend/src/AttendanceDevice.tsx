@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { CalendarField } from "./CalendarField";
 import { lazy, Suspense, useEffect, useState } from "react";
 import {
@@ -62,6 +63,7 @@ type Policy = {
 };
 export type AttendanceDeviceStatus = {
   wifi_required?: boolean;
+  on_site_available?: boolean;
   wifi_configured?: boolean;
   wifi_name?: string | null;
   policy: Policy | null;
@@ -78,6 +80,8 @@ export type AttendanceDeviceStatus = {
   shifts: { assignment_id: string; start_at: string; end_at: string }[];
 };
 type Options = {
+  presence_code?: string;
+  expires_at?: string;
   challenge_id: string;
   options: Record<string, unknown>;
   requires_face?: boolean;
@@ -205,6 +209,8 @@ export function AttendanceCapture({
   homeSheetOpen?: boolean;
   onHomeSheetClose?: () => void;
 }) {
+  const [pending, setPending] = useState<Options | null>(null);
+  const nativeWifi = Capacitor.isNativePlatform();
   const [chosenShift, setChosenShift] = useState("");
   const [shiftPickerOpen, setShiftPickerOpen] = useState(false);
   const [wifiPreview, setWifiPreview] = useState<{
@@ -223,7 +229,7 @@ export function AttendanceCapture({
     // Read Wi-Fi first because the native bridge can prompt for location permission.
     void (async () => {
       try {
-        const wifi = await readCompanyWifi();
+        const wifi = nativeWifi ? await readCompanyWifi() : null;
         if (live) setWifiPreview(wifi);
       } catch {
         if (live) setWifiUnavailable(true);
@@ -239,7 +245,7 @@ export function AttendanceCapture({
     return () => {
       live = false;
     };
-  }, [homeSheetOpen, previewAttempt]);
+  }, [homeSheetOpen, previewAttempt, nativeWifi]);
   const [receiptShare, setReceiptShare] = useState("");
   const [receipt, setReceipt] = useState<Session | null>(null);
   const { me } = useWorkspace(),
@@ -274,6 +280,7 @@ export function AttendanceCapture({
         `/attendance-device/sessions?page=${page}`,
       ),
   });
+  const onSite = !nativeWifi && !!status.data?.on_site_available;
   const expectedWifi = status.data?.wifi_name;
   const wrongWifi = !!(
     expectedWifi &&
@@ -295,9 +302,10 @@ export function AttendanceCapture({
   }
   async function complete(cid: string, credential: Record<string, unknown>) {
     const gps = await location();
-    const wifi = status.data?.wifi_required
-      ? await readCompanyWifi()
-      : undefined;
+    const wifi =
+      !onSite && status.data?.wifi_required
+        ? await readCompanyWifi()
+        : undefined;
     const saved = await api<Session>("/attendance-device/proof", "POST", {
       challenge_id: cid,
       credential,
@@ -321,13 +329,18 @@ export function AttendanceCapture({
     setError(null);
     setMessage("");
     try {
-      if (status.data?.wifi_required && status.data.wifi_configured === false)
+      if (
+        !onSite &&
+        status.data?.wifi_required &&
+        status.data.wifi_configured === false
+      )
         throw new Error(
           "Chi nhánh chưa cấu hình đủ WiFi chấm công. Liên hệ chủ cơ sở.",
         );
-      if (status.data?.wifi_required) await readCompanyWifi();
+      if (!onSite && status.data?.wifi_required) await readCompanyWifi();
       const data = await api<Options>("/attendance-device/challenge", "POST", {
         action,
+        on_site: onSite,
         assignment_id,
         session_id:
           action === "out" ? status.data?.open_session?.id : undefined,
@@ -335,6 +348,20 @@ export function AttendanceCapture({
           ? `attendance-policy-v${status.data?.policy_version}`
           : "",
       });
+      if (onSite) {
+        if (!data.presence_code) throw new Error("Chưa tạo được mã đối chiếu.");
+        setPending(data);
+      } else await verify(data);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function verify(data: Options) {
+    setBusy(true);
+    setError(null);
+    try {
       const credential = await passkey(data);
       if (data.requires_face) {
         const session = await api<FaceSession>(
@@ -354,7 +381,7 @@ export function AttendanceCapture({
       className={`panel padded completed-feature ${compact ? "hrm-capture" : ""} ${homeSheetOpen !== undefined ? "hrm-home-capture-host" : ""}`}
     >
       <Modal
-        open={!!homeSheetOpen}
+        open={!!homeSheetOpen && !pending}
         className="hrm-clock-modal"
         focusContainerOnOpen
         title={
@@ -448,29 +475,41 @@ export function AttendanceCapture({
                 </div>
               </div>
               <div className="hrm-wifi-preview">
+                {onSite && (
+                  <p>
+                    Đưa mã cho chủ cơ sở đối chiếu trực tiếp, sau đó xác minh
+                    passkey và vị trí.
+                  </p>
+                )}
                 <dl>
-                  <div>
-                    <dt>
-                      <Wifi size={16} aria-hidden="true" />
-                      Tên Wi-Fi
-                    </dt>
-                    <dd>
-                      {wifiPreview?.ssid ||
-                        (wifiUnavailable
-                          ? "Chưa đọc được Wi-Fi"
-                          : "Đang kiểm tra…")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>
-                      <Hash size={16} aria-hidden="true" />
-                      Mã BSSID
-                    </dt>
-                    <dd>
-                      {wifiPreview?.bssid ||
-                        (wifiUnavailable ? "Chưa xác định" : "Đang kiểm tra…")}
-                    </dd>
-                  </div>
+                  {!onSite && (
+                    <>
+                      <div>
+                        <dt>
+                          <Wifi size={16} aria-hidden="true" />
+                          Tên Wi-Fi
+                        </dt>
+                        <dd>
+                          {wifiPreview?.ssid ||
+                            (wifiUnavailable
+                              ? "Chưa đọc được Wi-Fi"
+                              : "Đang kiểm tra…")}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>
+                          <Hash size={16} aria-hidden="true" />
+                          Mã BSSID
+                        </dt>
+                        <dd>
+                          {wifiPreview?.bssid ||
+                            (wifiUnavailable
+                              ? "Chưa xác định"
+                              : "Đang kiểm tra…")}
+                        </dd>
+                      </div>
+                    </>
+                  )}
                   <div>
                     <dt>
                       <MapPin size={16} aria-hidden="true" />
@@ -497,9 +536,9 @@ export function AttendanceCapture({
               {(wifiUnavailable ||
                 gpsUnavailable ||
                 wrongWifi ||
-                status.data?.wifi_configured === false) && (
+                (!onSite && status.data?.wifi_configured === false)) && (
                 <div className="hrm-sheet-notice" role="status">
-                  {status.data?.wifi_configured === false ? (
+                  {!onSite && status.data?.wifi_configured === false ? (
                     <p>
                       Cơ sở chưa thiết lập Wi-Fi chấm công. Bạn có thể nhờ quản
                       lý kiểm tra.
@@ -560,7 +599,7 @@ export function AttendanceCapture({
                     busy ||
                     !supported ||
                     wrongWifi ||
-                    status.data?.wifi_configured === false ||
+                    (!onSite && status.data?.wifi_configured === false) ||
                     !status.data?.policy?.active ||
                     !status.data?.devices.length ||
                     (!status.data?.open_session && !chosenShift) ||
@@ -573,13 +612,27 @@ export function AttendanceCapture({
                     )
                   }
                 >
-                  {busy ? "Đang xác minh…" : "Đồng ý"}
+                  {busy
+                    ? "Đang xác minh…"
+                    : onSite
+                      ? "Tạo mã đối chiếu"
+                      : "Đồng ý"}
                 </Button>
               </div>
             </>
           )}
         </div>
       </Modal>
+      {pending && (
+        <PresenceDialog
+          data={pending}
+          close={() => setPending(null)}
+          proceed={() => {
+            setPending(null);
+            void verify(pending);
+          }}
+        />
+      )}
       <h2>{compact ? "Ghi nhận ca làm" : "Chấm công thiết bị"}</h2>
       <p>
         Passkey xác minh người dùng theo thiết bị (PIN, vân tay hoặc mặt). GPS
@@ -597,12 +650,19 @@ export function AttendanceCapture({
       ) : (
         status.data && (
           <>
-            {status.data.wifi_required && (
+            {onSite ? (
               <p>
-                Chấm công bằng ứng dụng KHub trên điện thoại đang kết nối WiFi
-                công ty. Ứng dụng sẽ đọc và kiểm tra lại mạng khi vào hoặc ra
-                ca.
+                Trên trình duyệt, hãy tạo mã và đưa trực tiếp cho chủ cơ sở. Sau
+                khi được xác nhận, bạn cần xác minh passkey và vị trí.
               </p>
+            ) : (
+              status.data.wifi_required && (
+                <p>
+                  Chấm công bằng ứng dụng KHub trên điện thoại đang kết nối WiFi
+                  công ty. Ứng dụng sẽ đọc và kiểm tra lại mạng khi vào hoặc ra
+                  ca.
+                </p>
+              )
             )}
             <p>
               {status.data.policy?.active
@@ -736,7 +796,7 @@ export function AttendanceCapture({
                   }
                   onClick={() => start("out")}
                 >
-                  Xác minh và ra ca
+                  {onSite ? "Tạo mã ra ca" : "Xác minh và ra ca"}
                 </Button>
                 <Button
                   variant="secondary"
@@ -767,7 +827,7 @@ export function AttendanceCapture({
                     }
                     onClick={() => start("in", shift.assignment_id)}
                   >
-                    Xác minh và vào ca
+                    {onSite ? "Tạo mã vào ca" : "Xác minh và vào ca"}
                   </Button>
                 </div>
               ))
@@ -1172,6 +1232,171 @@ export function AttendanceCapture({
   );
 }
 
+function PresenceDialog({
+  data,
+  close,
+  proceed,
+}: {
+  data: Options;
+  close: () => void;
+  proceed: () => void;
+}) {
+  const confirmed = useQuery({
+    queryKey: ["attendance-presence", data.challenge_id],
+    queryFn: () =>
+      api<{ confirmed: boolean }>(
+        "/attendance-device/presence/" + data.challenge_id,
+      ),
+    refetchInterval: (query) =>
+      query.state.data?.confirmed || query.state.error ? false : 4000,
+    retry: false,
+  });
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setExpired(true), 180000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <Modal open title="Xác nhận tại cơ sở" onClose={close}>
+      <div className="attendance-presence">
+        {expired ? (
+          <p role="alert">Mã hết hạn. Đóng cửa sổ và tạo mã mới.</p>
+        ) : confirmed.error ? (
+          <ErrorBox error={confirmed.error} retry={() => confirmed.refetch()} />
+        ) : confirmed.data?.confirmed ? (
+          <>
+            <p role="status">
+              Chủ cơ sở đã xác nhận. Hãy xác minh ngay để ghi nhận giờ công.
+            </p>
+            <Button onClick={proceed}>Xác minh bằng passkey</Button>
+          </>
+        ) : (
+          <>
+            <p>
+              Đưa màn hình này cho chủ cơ sở tại nơi làm việc. Không gửi mã từ
+              xa.
+            </p>
+            <strong className="presence-code">{data.presence_code}</strong>
+            <p role="status">
+              Đang chờ xác nhận · Mã dùng một lần trong 3 phút
+            </p>
+            <p>Giờ công được ghi khi hoàn tất xác minh.</p>
+          </>
+        )}
+        <Button variant="secondary" onClick={close}>
+          Đóng
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
+type PresenceRow = {
+  id: string;
+  name: string;
+  action: "in" | "out";
+  expires_at: string;
+};
+function PresenceQueue() {
+  const { me } = useWorkspace();
+  const [show, setShow] = useState(false);
+  const [selected, setSelected] = useState<PresenceRow | null>(null);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<unknown>(null);
+  const [saving, setSaving] = useState(false);
+  const rows = useQuery({
+    queryKey: ["attendance-witness", me.branch.id],
+    queryFn: () => api<PresenceRow[]>("/attendance-device/witness"),
+    enabled: show && me.role === "owner",
+    refetchInterval: show ? 8000 : false,
+  });
+  if (me.role !== "owner") return null;
+  async function submit() {
+    if (!selected || saving) return;
+    setSaving(true);
+    try {
+      await api("/attendance-device/witness/" + selected.id, "POST", { code });
+      setSelected(null);
+      setCode("");
+      await rows.refetch();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <div className="attendance-presence">
+      <Button
+        variant="secondary"
+        aria-expanded={show}
+        onClick={() => setShow(!show)}
+      >
+        {show ? "Ẩn danh sách" : "Xác nhận có mặt tại cơ sở"}
+      </Button>
+      {show && (
+        <>
+          <p>
+            Chỉ xác nhận khi trực tiếp thấy đúng nhân viên và mã trên thiết bị
+            của họ. Giờ công vẫn cần duyệt riêng.
+          </p>
+          {rows.isLoading ? (
+            <Loading />
+          ) : rows.error ? (
+            <ErrorBox error={rows.error} retry={() => rows.refetch()} />
+          ) : rows.data?.length ? (
+            rows.data.map((row) => (
+              <Button
+                key={row.id}
+                variant="secondary"
+                onClick={() => {
+                  setSelected(row);
+                  setCode("");
+                  setError(null);
+                }}
+              >
+                {row.name} · {row.action === "in" ? "Vào ca" : "Ra ca"} · Hạn{" "}
+                {clock(row.expires_at)}
+              </Button>
+            ))
+          ) : (
+            <p>Chưa có lượt chờ xác nhận.</p>
+          )}
+        </>
+      )}
+      <Modal
+        open={!!selected}
+        title="Đối chiếu trực tiếp"
+        onClose={() => {
+          if (!saving) setSelected(null);
+        }}
+      >
+        <div className="attendance-presence">
+          <strong>
+            {selected?.name} · {selected?.action === "in" ? "Vào ca" : "Ra ca"}
+          </strong>
+          <Field label="Mã 8 số trên màn hình nhân viên">
+            <input
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={8}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ""))}
+            />
+          </Field>
+          {!!error && <ErrorBox error={error} />}
+          <Button
+            disabled={saving || code.length !== 8}
+            onClick={() => void submit()}
+          >
+            Xác nhận có mặt
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
 export function AttendanceDeviceSettings() {
   const client = useQueryClient();
   const [devicePage, setDevicePage] = useState(1),
@@ -1231,6 +1456,7 @@ export function AttendanceDeviceSettings() {
               : "chưa cấu hình"}
           </p>
           <Button onClick={() => setOpen(true)}>Cấu hình chấm công</Button>
+          {policy.data?.config?.active && <PresenceQueue />}
         </>
       )}
       <h3>Thu hồi passkey khi mất thiết bị</h3>

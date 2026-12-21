@@ -28,7 +28,7 @@ from . import models as m, services as svc, attendance_face_provider as face
 from .db import get_db, SessionLocal
 from .config import ORIGIN
 from .schemas import Schema
-from .security import actor, owner, own_employee, verify_password, require_live_session
+from .security import manages_branch, actor, owner, own_employee, verify_password, require_live_session
 from .authorization import employee_condition, permits_employee
 from .mfa import cipher
 from .attendance import Correction, create as create_correction
@@ -71,6 +71,7 @@ class Password(Schema):
 
 
 class ChallengeInput(Schema):
+    on_site: bool = False
     action: Literal["in", "out"]
     assignment_id: str | None = None
     session_id: str | None = None
@@ -368,6 +369,7 @@ def status(user=Depends(actor), db=Depends(get_db)):
     return {
         "policy": row.config if row else None,
         "wifi_required": True,
+        "on_site_available": True,
         "wifi_configured": bool(branch.wifi_ssid and branch.wifi_bssid),
         "wifi_name": branch.wifi_ssid,
         "policy_version": row.version if row else 0,
@@ -591,6 +593,7 @@ def auth_options(data: ChallengeInput, user=Depends(actor), db=Depends(get_db)):
         db,
         user,
         data.action,
+        presence_code=f"{secrets.randbelow(100_000_000):08d}" if data.on_site else None,
         assignment_id=data.assignment_id,
         attendance_session_id=open_session.id if data.action == "out" else None,
         policy_id=row.id,
@@ -608,7 +611,57 @@ def auth_options(data: ChallengeInput, user=Depends(actor), db=Depends(get_db)):
         "challenge_id": item.id,
         "options": json.loads(options_to_json(options)),
         "requires_face": row.config["require_face"],
+        "presence_code": item.presence_code,
+        "expires_at": item.expires_at,
     }
+
+
+class WitnessInput(Schema):
+    code: str = Field(pattern=r"^[0-9]{8}$")
+
+
+def awaiting_witness(user):
+    c = m.AttendanceChallenge
+    return select(c).where(
+        c.branch_id == user.branch_id,
+        c.user_id != user.id,
+        c.purpose.in_(("in", "out")),
+        c.presence_code.is_not(None),
+        c.witness_id.is_(None),
+        c.consumed_at.is_(None),
+        c.expires_at > m.now(),
+    )
+
+
+@router.get("/witness")
+def waiting(user=Depends(owner), db=Depends(get_db)):
+    c = m.AttendanceChallenge
+    rows = db.execute(
+        awaiting_witness(user).join(m.User, m.User.id == c.user_id)
+        .add_columns(m.User.name).order_by(c.expires_at)
+    )
+    return [
+        {"id": item.id, "name": name, "action": item.purpose, "expires_at": item.expires_at}
+        for item, name in rows
+    ]
+
+
+@router.post("/witness/{cid}")
+def witness(cid: str, data: WitnessInput, user=Depends(owner), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    item = db.scalar(awaiting_witness(user).where(m.AttendanceChallenge.id == cid).with_for_update())
+    if not item or not secrets.compare_digest(item.presence_code, data.code):
+        raise HTTPException(409, "Mã không đúng, đã xác nhận hoặc hết hạn.")
+    item.witness_id = user.id
+    item.witnessed_at = m.now()
+    svc.audit(db, user, "attendance.witness", item.id)
+    return {"confirmed": True}
+
+
+@router.get("/presence/{cid}")
+def presence(cid: str, user=Depends(actor), db=Depends(get_db)):
+    item = live_challenge(db, user, cid)
+    return {"confirmed": bool(item.presence_code and item.witness_id)}
 
 
 @router.post("/face/start/{cid}")
@@ -638,7 +691,19 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
     if not row or row.id != item.policy_id or not row.config["active"]:
         raise HTTPException(409, "Cấu hình chấm công đã đổi; bắt đầu lại.")
     evidence = position(data.location, row.config, now)
-    wifi_evidence = company_wifi(db, user, data.wifi)
+    if item.presence_code is not None:
+        if data.wifi or not item.witness_id or not item.witnessed_at:
+            raise HTTPException(403, "Cần chủ cơ sở xác nhận trực tiếp lượt này.")
+        witness_user = db.get(m.User, item.witness_id)
+        if not witness_user or witness_user.role != "owner" or not witness_user.active or not manages_branch(db, witness_user, user.branch_id):
+            raise HTTPException(403, "Người xác nhận không còn quyền.")
+        wifi_evidence = {
+            "presence": "owner_witnessed",
+            "witness_id": item.witness_id,
+            "witnessed_at": item.witnessed_at.isoformat(),
+        }
+    else:
+        wifi_evidence = company_wifi(db, user, data.wifi)
     cid = data.credential.get("id", "")
     device = db.scalar(
         select(m.AttendanceCredential)

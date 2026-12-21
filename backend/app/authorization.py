@@ -252,7 +252,8 @@ def route_policy(method, path):
         return Policy(metadata=True)
     if p.startswith("/attendance-device/"):
         if (
-            p == "/attendance-device/policy"
+            p.startswith("/attendance-device/witness")
+            or p == "/attendance-device/policy"
             and write
             or p.startswith("/attendance-device/faces")
             and method == "GET"

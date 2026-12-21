@@ -666,3 +666,52 @@ def test_managed_devices_employee_scope(fixture):
         .status_code
         == 403
     )
+
+
+def test_on_site_witness_bound_to_person_action_and_time(fixture, monkeypatch):
+    f = fixture
+    aid, clock, auth = setup(f, monkeypatch)
+    c, owner = f["clients"]["alice"], f["clients"]["manager"]
+    url = "/attendance-device/witness"
+    endpoint = "/attendance-device/proof"
+
+    def request(sid=None):
+        r = post(c, "/attendance-device/challenge", {
+            "action": "out" if sid else "in", "on_site": True,
+            "session_id": sid, "assignment_id": None if sid else aid,
+        })
+        assert r.status_code == 200, r.text
+        data = r.json()
+        body = proof(f, data, auth, clock)
+        del body["wifi"]
+        return body, url + "/" + data["challenge_id"], {"code": data["presence_code"]}
+
+    body, path, code = request()
+    assert post(c, endpoint, body).status_code == 403
+    assert post(c, path, code).status_code == 403
+    pending = owner.get("/api/v1" + url).json()
+    assert len(pending) == 1 and "presence_code" not in pending[0]
+    assert post(owner, path, {"code": f"{(int(code['code'])+1)%100000000:08d}"}).status_code == 409
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: post(owner, path, code), range(2)))
+    assert sorted(r.status_code for r in results) == [200, 409]
+    assert c.get("/api/v1/attendance-device/presence/" + body["challenge_id"]).json()["confirmed"]
+    invalid = {**body, "location": {**body["location"], "latitude": 15}}
+    assert post(c, endpoint, invalid).status_code >= 400
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: post(c, endpoint, body), range(2)))
+    assert sorted(r.status_code for r in results) == [201, 409], [r.text for r in results]
+    sid = next(r.json()["id"] for r in results if r.status_code == 201)
+    clock[0] += timedelta(hours=1)
+    body, path, code = request(sid)
+    assert post(c, endpoint, body).status_code == 403
+    clock[0] += timedelta(minutes=3)
+    assert post(owner, path, code).status_code == 409
+    body, path, code = request(sid)
+    assert post(owner, path, code).status_code == 200
+    r = post(c, endpoint, body)
+    assert r.status_code == 201 and r.json()["status"] == "pending", r.text
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(m.ApprovedWork)) == 0
+        events = db.scalars(select(m.AttendanceEvent).where(m.AttendanceEvent.session_id == sid)).all()
+        assert len(events) == 2 and all(e.proof["presence"] == "owner_witnessed" for e in events)

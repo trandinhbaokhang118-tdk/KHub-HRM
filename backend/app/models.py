@@ -1534,6 +1534,9 @@ class AttendanceChallenge(Identity, Base):
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"))
     auth_session_id: Mapped[str] = mapped_column(ForeignKey("auth_sessions.id"))
     purpose: Mapped[str] = mapped_column(String(24))
+    presence_code: Mapped[str | None] = mapped_column(String(8))
+    witness_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    witnessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     nonce: Mapped[bytes] = mapped_column(LargeBinary)
     assignment_id: Mapped[str | None] = mapped_column(ForeignKey("assignments.id"))
     attendance_session_id: Mapped[str | None] = mapped_column(

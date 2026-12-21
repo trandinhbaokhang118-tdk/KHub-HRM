@@ -3468,3 +3468,20 @@ dialog::backdrop {
 input[type="number"][placeholder="0"]:focus::placeholder {
   opacity: 0;
 }
+
+.attendance-presence {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-block: 16px;
+  line-height: 1.55;
+}
+.attendance-presence .presence-code {
+  color: #075e9d;
+  background: #eaf5ff;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: clamp(22px, 7vw, 32px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.15em;
+}

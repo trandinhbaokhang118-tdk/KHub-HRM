@@ -73,3 +73,9 @@ Chuẩn bị trên Windows: tiếp tục phát triển React/Swift source; khôn
 ### Android 1.1 trên khub.io.vn
 
 Dùng KHUB_MOBILE_ORIGIN=https://khub.io.vn, KHUB_EMULATOR_DEMO=0, cap sync android và assembleRelease. Ký APK bằng khóa riêng lưu ngoài repo. Khi đổi chứng thư phải đồng bộ SHA-256 ở frontend/public/.well-known/assetlinks.json và origin Android của backend/app/attendance_device.py. Kiểm tra apksigner verify --print-certs và nội dung HTTPS trước khi cài. Chỉ dùng tài khoản thử khi kiểm tra chấm công trên VPS.
+
+### Xác nhận tại cơ sở trên trình duyệt
+
+Áp dụng migration 0090 trước khi chạy API mới. Ứng dụng native tiếp tục kiểm tra Wi-Fi. Trên web, khi chấm công thiết bị đã bật, nhân viên đăng ký passkey, chọn ca và tạo mã. Chủ cơ sở vào Cài đặt → Chấm công → Xác nhận có mặt tại cơ sở, kiểm tra trực tiếp người và đúng lượt vào/ra rồi nhập 8 số từ màn hình nhân viên. Không nhận mã qua tin nhắn. Mỗi mã gắn với một lượt, một phiên đăng nhập và có hạn 3 phút tính cả bước xác minh cuối. Không dùng mã để phê duyệt giờ lương.
+
+Nhân viên hoàn tất passkey, camera nếu bắt buộc và vị trí. Giờ trên máy chủ lúc hoàn tất là giờ được ghi nhận. Khi Windows báo vị trí thiếu chính xác, thử iPhone có quyền vị trí chính xác hoặc gửi đề nghị bổ sung công để đối chiếu. Không nới bán kính để thử. Nếu chủ cơ sở vắng mặt thì dùng yêu cầu bổ sung công. Rủi ro còn lại gồm thông đồng, chuyển tiếp mã và vị trí giả. Kiểm tra thiết bị thực trước khi vận hành.
