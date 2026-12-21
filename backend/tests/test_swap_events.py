@@ -147,3 +147,35 @@ def test_draft_events_after_commit_scoped_to_readers(fixture):
                 await listener.aclose()
 
     asyncio.run(asyncio.wait_for(check(), 25))
+
+
+def test_publish_event_reaches_branch_only_after_commit(fixture):
+    branch = fixture["branch"]
+
+    async def check():
+        first, second = SwapFeed(), SwapFeed()
+        listeners = [
+            feed.events(time.time() + 30, frozenset({("published", bid)}))
+            for feed, bid in ((first, branch), (second, branch), (second, "other"))
+        ]
+        try:
+            for listener in listeners:
+                assert await anext(listener) == "data: ready\n\n"
+            with SessionLocal() as db:
+                db.get(m.Schedule, fixture["schedule"]).state = "published"
+                db.flush()
+                db.rollback()
+            await asyncio.to_thread(assign_all, fixture)
+            for listener in listeners[:2]:
+                assert await anext(listener) == "data: published\n\n"
+            with SessionLocal.begin() as db:
+                db.execute(select(func.pg_notify(first.channel, f"published:{branch}")))
+            for listener in listeners[:2]:
+                assert await anext(listener) == "data: published\n\n"
+            for feed in (first, second):
+                assert all(q.empty() for q in feed.clients)
+        finally:
+            for listener in listeners:
+                await listener.aclose()
+
+    asyncio.run(asyncio.wait_for(check(), 25))

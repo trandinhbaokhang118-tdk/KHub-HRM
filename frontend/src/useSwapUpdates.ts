@@ -114,7 +114,11 @@ export function useSwapUpdates(me: Me) {
               draft = true;
               schedule();
             }
-            if (["ready", "swap", "all"].includes(topic)) refresh();
+            if (topic === "published" && me.can_manage_branch) {
+              // Publishing advances the input revision for the next draft.
+              void client.invalidateQueries({ queryKey: ["me"] });
+            }
+            if (["ready", "swap", "published", "all"].includes(topic)) refresh();
           }
         }
       } catch {
@@ -161,5 +165,5 @@ export function useSwapUpdates(me: Me) {
       window.removeEventListener("online", resume);
       window.removeEventListener("khub-swap-change", refresh);
     };
-  }, [client, branch, enabled, me.id]);
+  }, [client, branch, enabled, me.id, me.can_manage_branch]);
 }

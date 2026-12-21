@@ -1804,10 +1804,15 @@ function ScheduleContent({
             publishing.inputRevision !== me.branch.revision
           }
           onSubmit={async () => {
-            await api("/schedules/" + publishing!.id + "/publish", "POST", {
-              version: publishing!.version,
-              input_revision: publishing!.inputRevision,
-            });
+            try {
+              await api("/schedules/" + publishing!.id + "/publish", "POST", {
+                version: publishing!.version,
+                input_revision: publishing!.inputRevision,
+              });
+            } catch (err) {
+              if (err instanceof ApiError && err.status === 409) await refresh();
+              throw err;
+            }
             setValidation(null);
             await refresh();
             setPublishing(null);
@@ -1818,6 +1823,14 @@ function ScheduleContent({
             {shifts.data?.length} ca. Hệ thống sẽ kiểm tra lại toàn bộ điều
             kiện.
           </p>
+          {publishing &&
+            (publishing.id !== current?.id ||
+              publishing.version !== current.version ||
+              publishing.inputRevision !== me.branch.revision) && (
+              <p role="alert">
+                Lịch đã thay đổi. Hãy đóng và kiểm tra lại trước khi công bố.
+              </p>
+            )}
         </Form>
       </Modal>
       <Modal

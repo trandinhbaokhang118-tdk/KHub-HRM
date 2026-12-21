@@ -17,8 +17,8 @@ class SwapFeed(AnalyticsFeed):
 
     def decode(self, payload):
         parts = payload.split(":")
-        if len(parts) == 2 and parts[0] == "draft" and parts[1]:
-            return "draft", {("draft", parts[1])}
+        if len(parts) == 2 and parts[0] in {"draft", "published"} and parts[1]:
+            return parts[0], {(parts[0], parts[1])}
         if len(parts) != 3 or not all(parts):
             return None
         branch, sender, recipient = parts
@@ -38,14 +38,14 @@ def notify_swap(mapper, connection, item):
 
 @event.listens_for(m.Schedule, "after_insert")
 @event.listens_for(m.Schedule, "after_update")
-def notify_draft(mapper, connection, item):
-    if item.state != "draft":
+def notify_schedule(mapper, connection, item):
+    if item.state not in {"draft", "published"}:
         return
     branch = connection.scalar(
         select(m.Period.branch_id).where(m.Period.id == item.period_id)
     )
     if branch:
-        connection.execute(select(func.pg_notify(feed.channel, f"draft:{branch}")))
+        connection.execute(select(func.pg_notify(feed.channel, f"{item.state}:{branch}")))
 
 
 @router.get("/events")
@@ -65,6 +65,8 @@ def updates(user=Depends(actor), db=Depends(get_db)):
         scopes.add(("draft", user.branch_id))
     if not scopes:
         raise HTTPException(403, "Tài khoản chưa được liên kết hồ sơ nhân viên.")
+    # Include the whole branch: people losing their last shift must refresh too.
+    scopes.add(("published", user.branch_id))
     audience = frozenset(scopes)
     expires = min(user._token_exp, m.now().timestamp() + 120)
     db.close()
