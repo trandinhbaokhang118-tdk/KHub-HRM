@@ -30,8 +30,12 @@ class AnalyticsFeed:
         if topic == "ready":
             self.ready = True
         for queue, audience in self.clients.items():
-            if recipients is not None and audience not in recipients:
-                continue
+            if recipients is not None:
+                if isinstance(audience, frozenset):
+                    if audience.isdisjoint(recipients):
+                        continue
+                elif audience not in recipients:
+                    continue
             if queue.full():
                 queue.get_nowait()
                 queue.put_nowait("all")

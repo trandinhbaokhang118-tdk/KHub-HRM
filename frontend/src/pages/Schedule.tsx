@@ -17,7 +17,7 @@ import {
   Trash2,
   Pencil,
 } from "lucide-react";
-import { api } from "../api";
+import { api, ApiError } from "../api";
 import { useWorkspace } from "../workspace";
 import { hasPermission, routeAllowed } from "../access";
 import { Avatar } from "../components";
@@ -1125,6 +1125,24 @@ function ScheduleContent({
       operation.current = false;
     }
   }
+  async function assignEmployee(employee: FormDataEntryValue | null, locked: boolean) {
+    if (!canEdit || !selection || !employee) return;
+    try {
+      await api("/schedules/" + current.id + "/assignments", "POST", {
+        version: current.version,
+        employee_id: employee,
+        requirement_id: selection.req.id,
+        locked,
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        setRec(null);
+        await schedules.refetch();
+      }
+      throw err;
+    }
+    setRec(null);
+  }
   function choose(shift: Shift, req: Requirement) {
     setSelection({ shift, req });
     setRec(null);
@@ -1646,17 +1664,7 @@ function ScheduleContent({
                           disabled={pending}
                           onClick={() =>
                             run(async () => {
-                              await api(
-                                "/schedules/" + current.id + "/assignments",
-                                "POST",
-                                {
-                                  version: current.version,
-                                  employee_id: c.candidate_id,
-                                  requirement_id: selection.req.id,
-                                  locked: false,
-                                },
-                              );
-                              setRec(null);
+                              await assignEmployee(c.candidate_id, false);
                             })
                           }
                         >
@@ -1675,22 +1683,12 @@ function ScheduleContent({
                 <Form
                   label="Phân công thủ công"
                   onSubmit={async (f) => {
-                    await api(
-                      "/schedules/" + current.id + "/assignments",
-                      "POST",
-                      {
-                        version: current.version,
-                        employee_id: f.get("employee"),
-                        requirement_id: selection.req.id,
-                        locked: f.get("locked") === "on",
-                      },
-                    );
+                    await assignEmployee(f.get("employee"), f.get("locked") === "on");
                     await refresh();
-                    setRec(null);
                   }}
                 >
                   <Field label="Chọn nhân viên (backend sẽ kiểm tra điều kiện)">
-                    <select name="employee" required>
+                    <select key={snapshot} name="employee" required>
                       <option value="">Chọn nhân viên</option>
                       {employees.data?.items
                         .filter((e) => e.active)

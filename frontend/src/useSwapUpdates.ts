@@ -32,7 +32,8 @@ export function useSwapUpdates(me: Me) {
   const enabled =
     me.role === "owner" ||
     !!me.employee_id ||
-    me.permissions?.includes("swaps.review");
+    me.permissions?.includes("swaps.review") ||
+    me.permissions?.includes("schedule.read");
   useEffect(() => {
     if (!enabled) return;
     let controller: AbortController | undefined;
@@ -43,6 +44,7 @@ export function useSwapUpdates(me: Me) {
     let failures = 0;
 
     let all = false;
+    let draft = false;
     function refresh() {
       if (document.hidden) return;
       all = true;
@@ -53,6 +55,8 @@ export function useSwapUpdates(me: Me) {
       if (update !== undefined) return;
       update = window.setTimeout(() => {
         update = undefined;
+        const refreshDraft = draft;
+        draft = false;
         const refreshAll = all;
         all = false;
         // A first fetch may have read its snapshot before the commit.
@@ -62,7 +66,8 @@ export function useSwapUpdates(me: Me) {
           predicate: (q) => {
             if (
               !affected.has(String(q.queryKey[0])) ||
-              (!refreshAll && !keys.has(q.queryHash))
+              (!refreshAll && !keys.has(q.queryHash) &&
+                !(refreshDraft && q.queryKey[0] === "schedules"))
             )
               return false;
             if (
@@ -104,6 +109,10 @@ export function useSwapUpdates(me: Me) {
             if (topic === "ready") {
               live = true;
               failures = 0;
+            }
+            if (topic === "draft") {
+              draft = true;
+              schedule();
             }
             if (["ready", "swap", "all"].includes(topic)) refresh();
           }

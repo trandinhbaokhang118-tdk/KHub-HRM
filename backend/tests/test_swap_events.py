@@ -86,3 +86,64 @@ def test_swap_events_after_commit_across_replicas(fixture):
                 await stream.aclose()
 
     asyncio.run(asyncio.wait_for(check(), 25))
+
+
+def test_draft_events_after_commit_scoped_to_readers(fixture):
+    branch = fixture["branch"]
+    sid = fixture["schedule"]
+    manager = fixture["clients"]["manager"]
+    employee = fixture["employees"][0]
+
+    async def check():
+        first, second = SwapFeed(), SwapFeed()
+        readers = frozenset({(branch, None), ("draft", branch)})
+        listeners = [
+            first.events(time.time() + 30, readers),
+            second.events(
+                time.time() + 30, frozenset({(branch, employee), ("draft", branch)})
+            ),
+            first.events(time.time() + 30, frozenset({(branch, employee)})),
+            second.events(time.time() + 30, frozenset({("draft", "foreign")})),
+        ]
+        try:
+            for listener in listeners:
+                assert await anext(listener) == "data: ready\n\n"
+            with SessionLocal() as db:
+                db.get(m.Schedule, sid).version += 1
+                db.flush()
+                db.rollback()
+            response = await asyncio.to_thread(
+                post,
+                manager,
+                f"/schedules/{sid}/assignments",
+                {
+                    "version": 1,
+                    "employee_id": employee,
+                    "requirement_id": fixture["requirements"][0],
+                },
+            )
+            assert response.status_code == 200
+            for listener in listeners[:2]:
+                assert await anext(listener) == "data: draft\n\n"
+            path = f"/api/v1/schedules/{sid}/assignments"
+            assert (
+                await asyncio.to_thread(manager.delete, path + "?version=1")
+            ).status_code == 409
+            assert (
+                await asyncio.to_thread(manager.delete, path + "?version=2")
+            ).status_code == 200
+            for listener in listeners[:2]:
+                assert await anext(listener) == "data: draft\n\n"
+            with SessionLocal.begin() as db:
+                db.execute(
+                    select(func.pg_notify(first.channel, f"{branch}:{employee}:other"))
+                )
+            for listener in listeners[:3]:
+                assert await anext(listener) == "data: swap\n\n"
+            for feed in (first, second):
+                assert all(q.empty() for q in feed.clients)
+        finally:
+            for listener in listeners:
+                await listener.aclose()
+
+    asyncio.run(asyncio.wait_for(check(), 25))
