@@ -715,3 +715,77 @@ def test_on_site_witness_bound_to_person_action_and_time(fixture, monkeypatch):
         assert db.scalar(select(func.count()).select_from(m.ApprovedWork)) == 0
         events = db.scalars(select(m.AttendanceEvent).where(m.AttendanceEvent.session_id == sid)).all()
         assert len(events) == 2 and all(e.proof["presence"] == "owner_witnessed" for e in events)
+
+
+def test_clock_display_pair_rotate_checkout_and_revoke(fixture, monkeypatch):
+    f = fixture
+    aid, clock, auth = setup(f, monkeypatch)
+    staff = f["clients"]["alice"]
+    owner = f["clients"]["manager"]
+    path = "/attendance-device/display"
+    url = "/api/v1" + path
+    pair = {"password": PASSWORD, "enable": True}
+    assert post(staff, path, pair).status_code == 403
+    assert owner.get(url).status_code == 403
+    r = post(owner, path, pair)
+    assert r.status_code == 200, r.text
+    assert "httponly" in r.headers["set-cookie"].lower()
+    assert staff.get(url).status_code == 403
+    assert staff.get("/api/v1/attendance-device/status").json()["display_active"]
+    assert "code" not in staff.get("/api/v1/attendance-device/status").json()
+    def current():
+        r = owner.get(url)
+        assert r.status_code == 200, r.text
+        assert 0 < r.json()["remaining_ms"] <= 60000
+        assert r.json()["qr"].startswith("data:image/svg+xml;base64,")
+        assert b"<svg" in base64.b64decode(r.json()["qr"].split(",")[1])
+        return r.json()["code"]
+
+    def attempt(code, sid=None):
+        return post(staff, "/attendance-device/challenge", {
+            "action":"out" if sid else "in", "assignment_id": None if sid else aid,
+            "session_id":sid, "display_code":code,
+        })
+
+    code = current()
+    clock[0] += timedelta(seconds=30)
+    assert current() == code
+    clock[0] += timedelta(seconds=30)
+    assert attempt(code).status_code == 403
+    r = attempt(current())
+    assert r.status_code == 200, r.text
+    data = r.json()
+    clock[0] += timedelta(seconds=91)
+    payload = proof(f, data, auth, clock)
+    del payload["wifi"]
+    endpoint = "/attendance-device/proof"
+    assert post(staff, endpoint, payload).status_code == 409
+    data = attempt(current()).json()
+    payload = proof(f, data, auth, clock)
+    del payload["wifi"]
+    bad = {**payload, "location":{**payload["location"],"accuracy":999}}
+    assert post(staff,endpoint,bad).status_code == 422
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        rr = list(pool.map(lambda _: post(staff, endpoint, payload), range(2)))
+    assert sorted(r.status_code for r in rr) == [201,409], [r.text for r in rr]
+    sid = next(r.json()["id"] for r in rr if r.status_code == 201)
+    clock[0] += timedelta(hours=1)
+    data = attempt(current(),sid).json()
+    payload = proof(f,data,auth,clock)
+    del payload["wifi"]
+    pair["version"] = owner.get("/api/v1/attendance-device/policy").json()["display_until"]
+    assert post(owner,path,pair).status_code == 200
+    assert post(staff,endpoint,payload).status_code == 409
+    data = attempt(current(),sid).json()
+    payload = proof(f,data,auth,clock)
+    del payload["wifi"]
+    result = post(staff,endpoint,payload)
+    assert result.status_code == 201 and result.json()["status"] == "pending", result.text
+    assert post(owner,path,{**pair,"enable":False}).status_code == 409
+    pair["version"] = owner.get("/api/v1/attendance-device/policy").json()["display_until"]
+    assert post(owner,path,{**pair,"enable":False}).status_code == 200
+    assert owner.get(url).status_code == 403
+    with SessionLocal() as db:
+        events = db.scalars(select(m.AttendanceEvent).where(m.AttendanceEvent.session_id == sid)).all()
+        assert len(events) == 2 and all(e.proof["presence"] == "branch_display" for e in events)
+        assert db.scalar(select(func.count()).select_from(m.ApprovedWork)) == 0

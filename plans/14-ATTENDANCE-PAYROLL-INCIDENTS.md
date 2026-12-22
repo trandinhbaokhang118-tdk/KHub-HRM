@@ -101,3 +101,5 @@ Mỗi nhân viên có một hạn mức chung cho toàn bộ khoản trả dư t
 Chủ cơ sở tìm theo tên hoặc mã trong Cài đặt → Lương, bảo hiểm. Mỗi nhân viên có tối đa một thiết lập riêng trong salary.recovery_overrides theo ID nhân viên, gồm mode percent (1–100 nguyên) hoặc fixed (số đồng nguyên dương) và value. Chỉ nhận ID của cơ sở hiện tại. Không có ngoại lệ thì áp dụng mức chung của cơ sở, kể cả khi mức chung đổi. Dùng mức chung xóa ngoại lệ khi lưu.
 
 Chỉ tính một hạn mức theo nhân viên và kỳ, chia cho mọi khoản trả dư. Thêm, sửa hoặc xóa mức riêng cập nhật nháp liên quan theo thứ tự tháng. Đổi mức chung giữ nguyên các ngoại lệ không thay đổi. Giữ nguyên bản đã chốt và lịch sử. Kết quả lưu nguồn mức riêng trong recovery_limit.personal. Không thêm chứng từ hoặc phát sinh khoản nợ khi lưu cài đặt. Xem backend/tests/test_paid_adjustments.py.
+
+Nhân viên tự chấm công web bằng mã tại quầy. [Thiết lập và điều kiện](../docs/operations/MOBILE-WIFI-ATTENDANCE.md). Tách xác minh hiện diện khỏi duyệt công tính lương. Giữ Wi-Fi native và đối chiếu chủ cơ sở khi không có máy mã.

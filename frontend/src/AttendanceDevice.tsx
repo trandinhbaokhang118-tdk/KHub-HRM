@@ -1,3 +1,5 @@
+import { ClockEntry } from "./ClockEntry";
+import { DisplaySettings } from "./ClockDisplay";
 import { Capacitor } from "@capacitor/core";
 import { CalendarField } from "./CalendarField";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -64,6 +66,7 @@ type Policy = {
 export type AttendanceDeviceStatus = {
   wifi_required?: boolean;
   on_site_available?: boolean;
+  display_active?: boolean;
   wifi_configured?: boolean;
   wifi_name?: string | null;
   policy: Policy | null;
@@ -280,6 +283,16 @@ export function AttendanceCapture({
         `/attendance-device/sessions?page=${page}`,
       ),
   });
+  const [displayCode, setDisplayCode] = useState("");
+  const displayMode = !nativeWifi && !!status.data?.display_active;
+  const codeInput = (
+    <ClockEntry
+      branch={me.branch.id}
+      code={displayCode}
+      change={setDisplayCode}
+      busy={busy}
+    />
+  );
   const onSite = !nativeWifi && !!status.data?.on_site_available;
   const expectedWifi = status.data?.wifi_name;
   const wrongWifi = !!(
@@ -289,6 +302,7 @@ export function AttendanceCapture({
   );
   const resetPreview = () => {
     setShiftPickerOpen(false);
+    setDisplayCode("");
     setWifiPreview(null);
     setGpsPreview(null);
     setWifiUnavailable(false);
@@ -337,10 +351,13 @@ export function AttendanceCapture({
         throw new Error(
           "Chi nhánh chưa cấu hình đủ WiFi chấm công. Liên hệ chủ cơ sở.",
         );
+      if (displayMode && displayCode.length !== 8)
+        throw new Error("Nhập đủ 8 số trên màn hình tại quầy.");
       if (!onSite && status.data?.wifi_required) await readCompanyWifi();
       const data = await api<Options>("/attendance-device/challenge", "POST", {
         action,
-        on_site: onSite,
+        on_site: onSite && !displayMode,
+        display_code: displayMode ? displayCode : undefined,
         assignment_id,
         session_id:
           action === "out" ? status.data?.open_session?.id : undefined,
@@ -348,7 +365,8 @@ export function AttendanceCapture({
           ? `attendance-policy-v${status.data?.policy_version}`
           : "",
       });
-      if (onSite) {
+      if (displayMode) setDisplayCode("");
+      if (onSite && !displayMode) {
         if (!data.presence_code) throw new Error("Chưa tạo được mã đối chiếu.");
         setPending(data);
       } else await verify(data);
@@ -475,12 +493,14 @@ export function AttendanceCapture({
                 </div>
               </div>
               <div className="hrm-wifi-preview">
-                {onSite && (
-                  <p>
-                    Đưa mã cho chủ cơ sở đối chiếu trực tiếp, sau đó xác minh
-                    passkey và vị trí.
-                  </p>
-                )}
+                {displayMode
+                  ? codeInput
+                  : onSite && (
+                      <p>
+                        Đưa mã cho chủ cơ sở đối chiếu trực tiếp, sau đó xác
+                        minh passkey và vị trí.
+                      </p>
+                    )}
                 <dl>
                   {!onSite && (
                     <>
@@ -615,7 +635,9 @@ export function AttendanceCapture({
                   {busy
                     ? "Đang xác minh…"
                     : onSite
-                      ? "Tạo mã đối chiếu"
+                      ? displayMode
+                        ? "Xác minh chấm công"
+                        : "Tạo mã đối chiếu"
                       : "Đồng ý"}
                 </Button>
               </div>
@@ -650,7 +672,9 @@ export function AttendanceCapture({
       ) : (
         status.data && (
           <>
-            {onSite ? (
+            {displayMode ? (
+              codeInput
+            ) : onSite ? (
               <p>
                 Trên trình duyệt, hãy tạo mã và đưa trực tiếp cho chủ cơ sở. Sau
                 khi được xác nhận, bạn cần xác minh passkey và vị trí.
@@ -796,7 +820,9 @@ export function AttendanceCapture({
                   }
                   onClick={() => start("out")}
                 >
-                  {onSite ? "Tạo mã ra ca" : "Xác minh và ra ca"}
+                  {onSite && !displayMode
+                    ? "Tạo mã ra ca"
+                    : "Xác minh và ra ca"}
                 </Button>
                 <Button
                   variant="secondary"
@@ -827,7 +853,9 @@ export function AttendanceCapture({
                     }
                     onClick={() => start("in", shift.assignment_id)}
                   >
-                    {onSite ? "Tạo mã vào ca" : "Xác minh và vào ca"}
+                    {onSite && !displayMode
+                      ? "Tạo mã vào ca"
+                      : "Xác minh và vào ca"}
                   </Button>
                 </div>
               ))
@@ -1424,6 +1452,7 @@ export function AttendanceDeviceSettings() {
       api<{
         version: number;
         config: Policy | null;
+        display_until?: string | null;
         face_provider_configured: boolean;
       }>("/attendance-device/policy"),
   });
@@ -1456,6 +1485,14 @@ export function AttendanceDeviceSettings() {
               : "chưa cấu hình"}
           </p>
           <Button onClick={() => setOpen(true)}>Cấu hình chấm công</Button>
+          {(policy.data?.config?.active || policy.data?.display_until) && (
+            <DisplaySettings
+              until={policy.data?.display_until}
+              refresh={() => {
+                void policy.refetch();
+              }}
+            />
+          )}
           {policy.data?.config?.active && <PresenceQueue />}
         </>
       )}

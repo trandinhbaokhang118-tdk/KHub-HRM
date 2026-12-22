@@ -1,0 +1,107 @@
+.clock-display {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-height: 100dvh;
+  color: #eff6ff;
+  background: #102443;
+  padding: 24px;
+}
+.clock-display section {
+  width: min(100%, 1080px);
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+}
+.clock-display h1 {
+  color: inherit;
+  font-size: clamp(20px, 3vw, 38px);
+}
+.clock-display strong {
+  font:
+    700 clamp(34px, 7.6vw, 92px) / 1.2 ui-monospace,
+    monospace;
+  color: white;
+  white-space: nowrap;
+}
+.clock-display progress {
+  width: 80%;
+  accent-color: #43d8bd;
+  height: 10px;
+}
+.clock-display p,
+.clock-display small {
+  color: #cfdef2;
+}
+.clock-display button {
+  background: white;
+  color: #102443;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 20px;
+}
+.clock-pair {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+  line-height: 1.55;
+}
+.clock-pair > div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.clock-pair a {
+  color: #0672bd;
+  overflow-wrap: anywhere;
+}
+.clock-entry {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+}
+.clock-entry input {
+  font-size: 20px;
+  letter-spacing: 0.15em;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #aac4db;
+  border-radius: 12px;
+}
+
+.clock-display-pair {
+  display: flex;
+  gap: clamp(16px, 4vw, 56px);
+  align-items: center;
+}
+.clock-display-pair img {
+  width: min(34vw, 49dvh, 390px);
+  aspect-ratio: 1;
+  background: white;
+  border-radius: 16px;
+}
+.clock-display-pair p {
+  font-size: clamp(17px, 2vw, 26px);
+  margin-bottom: 12px;
+}
+.clock-video {
+  display: block;
+  width: min(100%, 420px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 14px;
+  margin: 0 auto 12px;
+  background: #102443;
+}
+@media (max-width: 720px) {
+  .clock-display-pair {
+    flex-direction: column;
+  }
+  .clock-display-pair img {
+    width: min(74vw, 38dvh);
+  }
+  .clock-display section {
+    gap: 14px;
+  }
+}

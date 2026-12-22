@@ -289,6 +289,8 @@ class Branch(Identity, Base):
         Boolean, default=False, server_default="false"
     )
     wifi_ssid: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    clock_display_hash: Mapped[str | None] = mapped_column(String(64))
+    clock_display_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     wifi_bssid: Mapped[str] = mapped_column(String(17), default="", server_default="")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     revision: Mapped[int] = mapped_column(Integer, default=1)
@@ -1534,6 +1536,7 @@ class AttendanceChallenge(Identity, Base):
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"))
     auth_session_id: Mapped[str] = mapped_column(ForeignKey("auth_sessions.id"))
     purpose: Mapped[str] = mapped_column(String(24))
+    display_binding: Mapped[str | None] = mapped_column(String(64))
     presence_code: Mapped[str | None] = mapped_column(String(8))
     witness_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     witnessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

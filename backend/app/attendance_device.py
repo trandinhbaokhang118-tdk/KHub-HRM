@@ -1,15 +1,20 @@
 """Device/GPS/server-time capture feeds independently reviewed work, never payroll directly."""
 
 import base64
+import hashlib
+import hmac
 import json
 import math
 import os
 import secrets
+
+import qrcode
+from qrcode.image.svg import SvgPathFillImage
 from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 from uuid import uuid5, NAMESPACE_URL
 from typing import Literal
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import Request, Response, APIRouter, Depends, HTTPException, Query
 from pydantic import Field, model_validator
 from sqlalchemy import select, func, text, or_
 from webauthn import (
@@ -26,7 +31,8 @@ from webauthn.helpers.structs import (
 )
 from . import models as m, services as svc, attendance_face_provider as face
 from .db import get_db, SessionLocal
-from .config import ORIGIN
+from .config import ORIGIN, SECRET
+from .rate_limit import limiter
 from .schemas import Schema
 from .security import manages_branch, actor, owner, own_employee, verify_password, require_live_session
 from .authorization import employee_condition, permits_employee
@@ -72,6 +78,7 @@ class Password(Schema):
 
 class ChallengeInput(Schema):
     on_site: bool = False
+    display_code: str | None = Field(default=None, pattern=r"^[0-9]{8}$")
     action: Literal["in", "out"]
     assignment_id: str | None = None
     session_id: str | None = None
@@ -302,12 +309,88 @@ def face_profile(db, user):
     )
 
 
+DISPLAY_SECONDS = 60
+DISPLAY_COOKIE = "khub_clock_display"
+DISPLAY_PATH = "/api/v1/attendance-device/display"
+
+
+def display_active(branch, now):
+    return bool(branch.clock_display_hash and branch.clock_display_until and branch.clock_display_until > now)
+
+
+def display_code(branch, slot):
+    message = f"clock-display:v1:{branch.id}:{branch.clock_display_hash}:{slot}"
+    digest = hmac.digest(SECRET.encode(), message.encode(), "sha256")
+    return f"{int.from_bytes(digest[:8], 'big') % 100_000_000:08d}"
+
+
+class DisplayChange(Schema):
+    password: str = Field(min_length=1, max_length=128)
+    enable: bool
+    version: str | None = None
+
+
+@router.post("/display")
+def pair_display(data: DisplayChange, response: Response, user=Depends(owner), db=Depends(get_db)):
+    limiter.check("clock-display-pair", user.id, 5)
+    svc.lock_branch(db, user)
+    require_live_session(db, user)
+    proof_password(user, data.password)
+    branch = db.get(m.Branch, user.branch_id)
+    if data.version != (branch.clock_display_until.isoformat() if branch.clock_display_until else None):
+        raise HTTPException(409, "Máy hiển thị đã thay đổi. Tải lại cài đặt.")
+    if data.enable:
+        row = policy(db, user.branch_id)
+        if not row or not row.config["active"]:
+            raise HTTPException(409, "Hãy bật chấm công thiết bị trước.")
+        token = secrets.token_urlsafe(32)
+        branch.clock_display_hash = hashlib.sha256(token.encode()).hexdigest()
+        branch.clock_display_until = m.now() + timedelta(days=90)
+        response.set_cookie(
+            DISPLAY_COOKIE, branch.id + "." + token, max_age=90*86400,
+            httponly=True, secure=ORIGIN.startswith("https://"),
+            samesite="strict", path=DISPLAY_PATH,
+        )
+    else:
+        branch.clock_display_hash = None
+        branch.clock_display_until = None
+        response.delete_cookie(DISPLAY_COOKIE, path=DISPLAY_PATH)
+    svc.audit(db, user, "attendance.display.pair" if data.enable else "attendance.display.revoke", branch.id)
+    return {"enabled": data.enable}
+
+
+@router.get("/display")
+def show_display(request: Request, db=Depends(get_db)):
+    bid, _, token = request.cookies.get(DISPLAY_COOKIE, "").partition(".")
+    branch = db.get(m.Branch, bid) if len(bid) == 36 else None
+    now = m.now()
+    if not branch or not display_active(branch, now) or not secrets.compare_digest(
+        branch.clock_display_hash, hashlib.sha256(token.encode()).hexdigest()
+    ):
+        raise HTTPException(403, "Máy chưa được kích hoạt hoặc đã bị thu hồi.")
+    row = policy(db, bid)
+    if not row or not row.config["active"]:
+        raise HTTPException(409, "Chấm công thiết bị đang tắt.")
+    slot = int(now.timestamp()) // DISPLAY_SECONDS
+    code = display_code(branch, slot)
+    expires = (slot + 1) * DISPLAY_SECONDS
+    url = f"{ORIGIN}/attendance#branch={bid}&clock={code}&expires={expires}"
+    qr = qrcode.make(url, image_factory=SvgPathFillImage, border=4)
+    return {
+        "code": code,
+        "name": branch.name,
+        "qr": "data:image/svg+xml;base64," + base64.b64encode(qr.to_string()).decode(),
+        "remaining_ms": max(0, int((expires - m.now().timestamp()) * 1000)),
+    }
+
+
 @router.get("/policy")
 def get_policy(user=Depends(actor), db=Depends(get_db)):
     from .owner_settings import values as settings_values
 
     row = policy(db, user.branch_id)
     return {
+        "display_until": (until.isoformat() if (until := db.get(m.Branch, user.branch_id).clock_display_until) else None),
         "version": row.version if row else 0,
         "config": row.config if row else None,
         "face_provider_configured": face.configured(),
@@ -370,6 +453,7 @@ def status(user=Depends(actor), db=Depends(get_db)):
         "policy": row.config if row else None,
         "wifi_required": True,
         "on_site_available": True,
+        "display_active": display_active(branch, m.now()),
         "wifi_configured": bool(branch.wifi_ssid and branch.wifi_bssid),
         "wifi_name": branch.wifi_ssid,
         "policy_version": row.version if row else 0,
@@ -589,19 +673,35 @@ def auth_options(data: ChallengeInput, user=Depends(actor), db=Depends(get_db)):
                 409, "Phiên quá hạn; kết thúc ngoại lệ rồi gửi công cần đối chiếu."
             )
         data.assignment_id = open_session.assignment_id
+    binding = None
+    if data.display_code is not None:
+        if data.on_site:
+            raise HTTPException(422, "Chỉ chọn một cách xác nhận.")
+        limiter.check("attendance-display", user.id, 6)
+        branch = db.get(m.Branch, user.branch_id)
+        now = m.now()
+        slot = int(now.timestamp()) // DISPLAY_SECONDS
+        if not display_active(branch, now) or not secrets.compare_digest(
+            display_code(branch, slot), data.display_code
+        ):
+            raise HTTPException(403, "Mã tại quầy sai hoặc đã hết hạn. Nhập mã đang hiển thị.")
+        binding = branch.clock_display_hash
     item = challenge(
         db,
         user,
         data.action,
+        display_binding=binding,
         presence_code=f"{secrets.randbelow(100_000_000):08d}" if data.on_site else None,
         assignment_id=data.assignment_id,
         attendance_session_id=open_session.id if data.action == "out" else None,
         policy_id=row.id,
     )
+    if binding:
+        item.expires_at = now + timedelta(seconds=90)
     options = generate_authentication_options(
         rp_id=RP_ID,
         challenge=item.nonce,
-        timeout=180000,
+        timeout=90000 if binding else 180000,
         allow_credentials=[
             PublicKeyCredentialDescriptor(id=decode(d.id)) for d in current
         ],
@@ -691,7 +791,12 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
     if not row or row.id != item.policy_id or not row.config["active"]:
         raise HTTPException(409, "Cấu hình chấm công đã đổi; bắt đầu lại.")
     evidence = position(data.location, row.config, now)
-    if item.presence_code is not None:
+    if item.display_binding:
+        branch = db.get(m.Branch, user.branch_id)
+        if data.wifi or not display_active(branch, now) or item.display_binding != branch.clock_display_hash:
+            raise HTTPException(409, "Máy hiển thị đã thay đổi. Xác minh lại.")
+        wifi_evidence = {"presence": "branch_display"}
+    elif item.presence_code is not None:
         if data.wifi or not item.witness_id or not item.witnessed_at:
             raise HTTPException(403, "Cần chủ cơ sở xác nhận trực tiếp lượt này.")
         witness_user = db.get(m.User, item.witness_id)
