@@ -24,6 +24,7 @@ import {
   Database,
   Settings2,
   PanelsTopLeft,
+  QrCode,
   HardDriveDownload,
   WalletCards,
 } from "lucide-react";
@@ -68,11 +69,13 @@ type Section =
   | "branch-staff"
   | "branch-recruitment"
   | "branch-schedule"
+  | "branch-qr"
   | "branch-tasks";
 const navigation = [
   { id: "branch-staff", label: "Nhân sự theo cơ sở", icon: Users },
   { id: "branch-recruitment", label: "Tuyển dụng theo cơ sở", icon: Users },
   { id: "branch-schedule", label: "Kỳ đăng ký lịch", icon: Store },
+  { id: "branch-qr", label:"Chấm công QR",icon:QrCode },
   { id: "branch-tasks", label: "Tiến độ công việc", icon: Activity },
   { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
   { id: "trends", label: "Xu hướng thu nhập và người dùng", icon: Activity },
@@ -99,6 +102,7 @@ const navigationGroups = [
       "branch-staff",
       "branch-recruitment",
       "branch-schedule",
+      "branch-qr",
       "branch-tasks",
     ],
   },
@@ -256,8 +260,8 @@ export function AdminConsole({
   extraSections?: Partial<Record<Section, ReactNode>>;
   headerContent?: ReactNode;
 }) {
-  const [openGroup, setOpenGroup] = useState<string | null>(null);
-  const [section, setSection] = useState<Section>("overview");
+  const [openGroup, setOpenGroup] = useState<string | null>(window.location.hash === "#branch-qr" ? "Vận hành cơ sở" : null);
+  const [section, setSection] = useState<Section>(window.location.hash === "#branch-qr" ? "branch-qr" : "overview");
   const [menu, setMenu] = useState(false),
     [search, setSearch] = useState(""),
     [status, setStatus] = useState("all");

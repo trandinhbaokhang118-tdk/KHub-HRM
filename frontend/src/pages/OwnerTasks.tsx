@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, List, LayoutGrid, Headset, Home, X } from "lucide-react";
+import { QrCode, Search, List, LayoutGrid, Headset, Home, X } from "lucide-react";
 import { Modal } from "../components";
 import { useWorkspace } from "../workspace";
 import groups from "./owner-task-items.json";
@@ -22,7 +22,9 @@ export function OwnerTasks() {
   const visible = groups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) =>
+      items: (group.title==="Chấm công" && me.role==="owner"
+        ? [...group.items,{label:"Chấm công\nQR", path:"/attendance-qr",image:0,x:0,y:0}]
+        :group.items).filter((item) =>
         normalize(`${group.title} ${item.label}`).includes(
           normalize(query.trim()),
         ),
@@ -97,14 +99,14 @@ export function OwnerTasks() {
               {group.items.map((item) => {
                 const contents = (
                   <>
-                    <span
+                    {item.path==="/attendance-qr" ? <span className="ot-icon ot-qr" aria-hidden="true"><QrCode size={26}/></span> : <span
                       className="ot-icon"
                       aria-hidden="true"
                       style={{
                         backgroundImage: `url(/task-reference/${item.image}.png)`,
                         backgroundPosition: `-${item.x * 0.3}px -${item.y * 0.3}px`,
                       }}
-                    />
+                    />}
                     <span>{item.label}</span>
                   </>
                 );

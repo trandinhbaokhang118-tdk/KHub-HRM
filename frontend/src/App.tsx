@@ -1,3 +1,5 @@
+import {QrCode} from "lucide-react";
+import {OwnerClock} from "./ClockManagement";
 import "./catalog-layout.css";
 import { PrivacyConsentHost } from "./PrivacyConsent";
 import {
@@ -758,6 +760,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
         ],
         ["/schedule", "Lịch làm việc", CalendarDays],
         ["/attendance", "Bảng chấm công", Clock3],
+        ["/attendance-qr", "Chấm công QR", QrCode],
         ["/tasks", "Công việc", ClipboardCheck],
         ["/internal/bulletins", "Truyền thông nội bộ", Bell],
         [
@@ -1664,6 +1667,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                         path="/account/security"
                         element={<AccountSecurityPage />}
                       />
+                      <Route path="/attendance-qr" element={me.role==="owner"?<OwnerClock/>:<Navigate to="/attendance" replace/>}/>
                       <Route
                         path="/attendance"
                         element={

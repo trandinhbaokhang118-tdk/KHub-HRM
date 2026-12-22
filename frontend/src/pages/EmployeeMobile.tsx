@@ -17,6 +17,7 @@ import {
   Clock3,
   Coffee,
   FileText,
+  QrCode,
   Fingerprint,
   Grid2X2,
   Home,
@@ -736,6 +737,12 @@ const utilityGroups: { title: string; items: Utility[] }[] = [
     title: "Chấm công",
     items: [
       {
+        to: "/attendance?tab=qr",
+        label: "Điểm danh",
+        detail: "Quét QR hoặc nhập mã 4 số",
+        icon: QrCode,
+      },
+      {
         to: "/attendance",
         label: "Chấm công",
         detail: "Vào và ra ca",
@@ -957,7 +964,7 @@ export function EmployeeMobileAttendance() {
       </header>
       <nav className="hrm-segmented" aria-label="Chế độ chấm công">
         {[
-          ["clock", "Vào / ra ca"],
+          ["clock", "Điểm danh"],
           ["calendar", "Bảng công"],
           ["requests", "Yêu cầu"],
         ].map(([value, label]) => (
@@ -972,7 +979,11 @@ export function EmployeeMobileAttendance() {
         ))}
       </nav>
       {tab === "clock" ? (
-        <AttendanceCapture compact />
+        <AttendanceCapture
+          compact
+          key={requested}
+          directQR={requested === "qr"}
+        />
       ) : tab === "calendar" ? (
         <AttendanceCalendar />
       ) : (

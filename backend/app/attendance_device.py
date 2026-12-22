@@ -10,7 +10,7 @@ import secrets
 
 import qrcode
 from qrcode.image.svg import SvgPathFillImage
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from urllib.parse import urlsplit
 from uuid import uuid5, NAMESPACE_URL
 from typing import Literal
@@ -78,7 +78,7 @@ class Password(Schema):
 
 class ChallengeInput(Schema):
     on_site: bool = False
-    display_code: str | None = Field(default=None, pattern=r"^[0-9]{8}$")
+    display_code: str | None = Field(default=None, pattern=r"^[0-9]{4}$")
     action: Literal["in", "out"]
     assignment_id: str | None = None
     session_id: str | None = None
@@ -315,13 +315,13 @@ DISPLAY_PATH = "/api/v1/attendance-device/display"
 
 
 def display_active(branch, now):
-    return bool(branch.clock_display_hash and branch.clock_display_until and branch.clock_display_until > now)
+    return bool(branch.active and branch.clock_display_hash and branch.clock_display_until and branch.clock_display_until > now)
 
 
 def display_code(branch, slot):
-    message = f"clock-display:v1:{branch.id}:{branch.clock_display_hash}:{slot}"
+    message = f"clock-display:v2:{branch.id}:{branch.clock_display_hash}:{slot}"
     digest = hmac.digest(SECRET.encode(), message.encode(), "sha256")
-    return f"{int.from_bytes(digest[:8], 'big') % 100_000_000:08d}"
+    return f"{int.from_bytes(digest[:8], 'big') % 10_000:04d}"
 
 
 class DisplayChange(Schema):
@@ -379,7 +379,9 @@ def show_display(request: Request, db=Depends(get_db)):
     return {
         "code": code,
         "name": branch.name,
+        "branch_id": branch.id,
         "qr": "data:image/svg+xml;base64," + base64.b64encode(qr.to_string()).decode(),
+        "expires_at_ms": expires * 1000,
         "remaining_ms": max(0, int((expires - m.now().timestamp()) * 1000)),
     }
 
@@ -677,10 +679,10 @@ def auth_options(data: ChallengeInput, user=Depends(actor), db=Depends(get_db)):
     if data.display_code is not None:
         if data.on_site:
             raise HTTPException(422, "Chỉ chọn một cách xác nhận.")
-        limiter.check("attendance-display", user.id, 6)
         branch = db.get(m.Branch, user.branch_id)
         now = m.now()
         slot = int(now.timestamp()) // DISPLAY_SECONDS
+        limiter.check("attendance-display", f"{user.id}:{slot}", 3, DISPLAY_SECONDS)
         if not display_active(branch, now) or not secrets.compare_digest(
             display_code(branch, slot), data.display_code
         ):
@@ -1197,3 +1199,10 @@ def purge_once():
         for item in expired:
             item.nonce = b""
         return len(rows)
+
+
+@router.get("/roll-call")
+def clock_summary(day: date, user=Depends(owner), db=Depends(get_db)):
+    from .attendance_rollcall import roll_call
+
+    return roll_call(db, day, user.branch_id)

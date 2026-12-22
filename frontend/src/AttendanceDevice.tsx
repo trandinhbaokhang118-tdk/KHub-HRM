@@ -4,6 +4,9 @@ import { Capacitor } from "@capacitor/core";
 import { CalendarField } from "./CalendarField";
 import { lazy, Suspense, useEffect, useState } from "react";
 import {
+  QrCode,
+  ArrowLeft,
+  UserCheck,
   Wifi,
   Hash,
   MapPin,
@@ -205,15 +208,20 @@ function location(): Promise<{
 
 export function AttendanceCapture({
   compact = false,
+  directQR = false,
   homeSheetOpen,
   onHomeSheetClose,
 }: {
   compact?: boolean;
+  directQR?: boolean;
   homeSheetOpen?: boolean;
   onHomeSheetClose?: () => void;
 }) {
   const [pending, setPending] = useState<Options | null>(null);
   const nativeWifi = Capacitor.isNativePlatform();
+  const [method, setMethod] = useState<"qr" | "legacy" | null>(() =>
+    directQR || window.location.hash.includes("clock=") ? "qr" : null,
+  );
   const [chosenShift, setChosenShift] = useState("");
   const [shiftPickerOpen, setShiftPickerOpen] = useState(false);
   const [wifiPreview, setWifiPreview] = useState<{
@@ -227,12 +235,13 @@ export function AttendanceCapture({
   const [wifiUnavailable, setWifiUnavailable] = useState(false);
   const [gpsUnavailable, setGpsUnavailable] = useState(false);
   useEffect(() => {
-    if (!homeSheetOpen) return;
+    if (!homeSheetOpen || !method) return;
     let live = true;
     // Read Wi-Fi first because the native bridge can prompt for location permission.
     void (async () => {
       try {
-        const wifi = nativeWifi ? await readCompanyWifi() : null;
+        const wifi =
+          nativeWifi && method === "legacy" ? await readCompanyWifi() : null;
         if (live) setWifiPreview(wifi);
       } catch {
         if (live) setWifiUnavailable(true);
@@ -248,7 +257,7 @@ export function AttendanceCapture({
     return () => {
       live = false;
     };
-  }, [homeSheetOpen, previewAttempt, nativeWifi]);
+  }, [homeSheetOpen, previewAttempt, nativeWifi, method]);
   const [receiptShare, setReceiptShare] = useState("");
   const [receipt, setReceipt] = useState<Session | null>(null);
   const { me } = useWorkspace(),
@@ -284,7 +293,63 @@ export function AttendanceCapture({
       ),
   });
   const [displayCode, setDisplayCode] = useState("");
-  const displayMode = !nativeWifi && !!status.data?.display_active;
+  const displayMode = method === "qr";
+  const choose = (
+    <div className="ce-choices">
+      <h3>Chọn cách chấm công</h3>
+      <button
+        type="button"
+        disabled={!status.data?.display_active}
+        onClick={() => setMethod("qr")}
+      >
+        <span>
+          <QrCode />
+        </span>
+        <div>
+          <b>Chấm công QR</b>
+          <small>
+            {status.data?.display_active
+              ? "Quét QR hoặc nhập mã 4 số tại quầy"
+              : "Cơ sở chưa kích hoạt máy tại quầy"}
+          </small>
+        </div>
+        <ChevronDown />
+      </button>
+      <button type="button" onClick={() => setMethod("legacy")}>
+        <span>{nativeWifi ? <Wifi /> : <UserCheck />}</span>
+        <div>
+          <b>{nativeWifi ? "Chấm công Wi-Fi" : "Chủ cơ sở xác nhận"}</b>
+          <small>
+            {nativeWifi
+              ? "Kết nối Wi-Fi của cơ sở"
+              : "Tạo mã 8 số để đối chiếu trực tiếp"}
+          </small>
+        </div>
+        <ChevronDown />
+      </button>
+    </div>
+  );
+  const back = (
+    <button
+      type="button"
+      className="ce-back"
+      disabled={busy}
+      onClick={() => {
+        setMethod(null);
+        setDisplayCode("");
+        setError(null);
+        setWifiUnavailable(false);
+        setGpsUnavailable(false);
+        setWifiPreview(null);
+        setGpsPreview(null);
+        setShiftPickerOpen(false);
+      }}
+    >
+      <ArrowLeft size={16} />
+      Đổi phương thức
+    </button>
+  );
+
   const codeInput = (
     <ClockEntry
       branch={me.branch.id}
@@ -293,7 +358,8 @@ export function AttendanceCapture({
       busy={busy}
     />
   );
-  const onSite = !nativeWifi && !!status.data?.on_site_available;
+  const onSite =
+    displayMode || (!nativeWifi && !!status.data?.on_site_available);
   const expectedWifi = status.data?.wifi_name;
   const wrongWifi = !!(
     expectedWifi &&
@@ -334,11 +400,13 @@ export function AttendanceCapture({
     );
     setCamera(null);
     setReceipt(saved);
+    setMethod(null);
     resetPreview();
     onHomeSheetClose?.();
     await refresh();
   }
   async function start(action: "in" | "out", assignment_id?: string) {
+    if (!method) return;
     setBusy(true);
     setError(null);
     setMessage("");
@@ -351,8 +419,8 @@ export function AttendanceCapture({
         throw new Error(
           "Chi nhánh chưa cấu hình đủ WiFi chấm công. Liên hệ chủ cơ sở.",
         );
-      if (displayMode && displayCode.length !== 8)
-        throw new Error("Nhập đủ 8 số trên màn hình tại quầy.");
+      if (displayMode && displayCode.length !== 4)
+        throw new Error("Nhập đủ 4 số hoặc quét QR tại quầy.");
       if (!onSite && status.data?.wifi_required) await readCompanyWifi();
       const data = await api<Options>("/attendance-device/challenge", "POST", {
         action,
@@ -409,6 +477,7 @@ export function AttendanceCapture({
         }
         onClose={() => {
           if (!busy) {
+            setMethod(null);
             resetPreview();
             onHomeSheetClose?.();
           }
@@ -424,8 +493,11 @@ export function AttendanceCapture({
                 Tải lại
               </button>
             </div>
+          ) : !method ? (
+            choose
           ) : (
             <>
+              {back}
               <div className="hrm-shift-picker">
                 <div className="hrm-shift-picker-frame">
                   <button
@@ -618,6 +690,7 @@ export function AttendanceCapture({
                   disabled={
                     busy ||
                     !supported ||
+                    (displayMode && displayCode.length !== 4) ||
                     wrongWifi ||
                     (!onSite && status.data?.wifi_configured === false) ||
                     !status.data?.policy?.active ||
@@ -655,213 +728,223 @@ export function AttendanceCapture({
           }}
         />
       )}
-      <h2>{compact ? "Ghi nhận ca làm" : "Chấm công thiết bị"}</h2>
-      <p>
-        Passkey xác minh người dùng theo thiết bị (PIN, vân tay hoặc mặt). GPS
-        là tín hiệu có thể sai/giả; công chỉ được tính sau khi duyệt độc lập.
-        Không ghi nhận offline bằng giờ tự nhập.
-      </p>
-      {message && <p role="status">{message}</p>}
-      {!!error && <ErrorBox error={error} />}{" "}
-      {!me.employee_id ? (
-        <p>Tài khoản chưa gắn hồ sơ nhân viên để tự chấm công.</p>
-      ) : status.isLoading ? (
-        <Loading label="Đang tải chấm công thiết bị…" />
-      ) : status.error ? (
-        <ErrorBox error={status.error} retry={() => status.refetch()} />
-      ) : (
-        status.data && (
-          <>
-            {displayMode ? (
-              codeInput
-            ) : onSite ? (
-              <p>
-                Trên trình duyệt, hãy tạo mã và đưa trực tiếp cho chủ cơ sở. Sau
-                khi được xác nhận, bạn cần xác minh passkey và vị trí.
-              </p>
-            ) : (
-              status.data.wifi_required && (
-                <p>
-                  Chấm công bằng ứng dụng KHub trên điện thoại đang kết nối WiFi
-                  công ty. Ứng dụng sẽ đọc và kiểm tra lại mạng khi vào hoặc ra
-                  ca.
-                </p>
-              )
-            )}
-            <p>
-              {status.data.policy?.active
-                ? "Chấm công thiết bị đã bật"
-                : "Cơ sở chưa bật chấm công thiết bị. Bạn vẫn có thể gửi yêu cầu công ngoại lệ bên dưới."}
-            </p>
-            {status.data.policy && (
+      {homeSheetOpen === undefined && (
+        <>
+          <h2>{compact ? "Ghi nhận ca làm" : "Chấm công thiết bị"}</h2>
+          <p>
+            Passkey xác minh người dùng theo thiết bị (PIN, vân tay hoặc mặt).
+            GPS là tín hiệu có thể sai/giả; công chỉ được tính sau khi duyệt độc
+            lập. Không ghi nhận offline bằng giờ tự nhập.
+          </p>
+          {message && <p role="status">{message}</p>}
+          {!!error && <ErrorBox error={error} />}{" "}
+          {!me.employee_id ? (
+            <p>Tài khoản chưa gắn hồ sơ nhân viên để tự chấm công.</p>
+          ) : status.isLoading ? (
+            <Loading label="Đang tải chấm công thiết bị…" />
+          ) : status.error ? (
+            <ErrorBox error={status.error} retry={() => status.refetch()} />
+          ) : (
+            status.data && (
               <>
-                <p>{status.data.policy.notice}</p>
+                {!method ? choose : back}
+                {!method ? null : displayMode ? (
+                  codeInput
+                ) : onSite ? (
+                  <p>
+                    Trên trình duyệt, hãy tạo mã và đưa trực tiếp cho chủ cơ sở.
+                    Sau khi được xác nhận, bạn cần xác minh passkey và vị trí.
+                  </p>
+                ) : (
+                  status.data.wifi_required && (
+                    <p>
+                      Chấm công bằng ứng dụng KHub trên điện thoại đang kết nối
+                      WiFi công ty. Ứng dụng sẽ đọc và kiểm tra lại mạng khi vào
+                      hoặc ra ca.
+                    </p>
+                  )
+                )}
+                <p>
+                  {status.data.policy?.active
+                    ? "Chấm công thiết bị đã bật"
+                    : "Cơ sở chưa bật chấm công thiết bị. Bạn vẫn có thể gửi yêu cầu công ngoại lệ bên dưới."}
+                </p>
                 {status.data.policy && (
                   <>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={consent}
-                        onChange={(e) =>
-                          setConsentedVersion(
-                            e.target.checked
-                              ? status.data!.policy_version
-                              : null,
-                          )
-                        }
-                      />{" "}
-                      Tôi đồng ý thông báo xử lý khuôn mặt cho lần xác minh này
-                    </label>
-                    {status.data.policy.require_face &&
-                      !status.data.face_provider_configured && (
-                        <p role="status">
-                          Camera chưa được cấu hình; không thể bỏ qua xác minh
-                          khi cơ sở yêu cầu.
-                        </p>
-                      )}
+                    <p>{status.data.policy.notice}</p>
+                    {status.data.policy && (
+                      <>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={consent}
+                            onChange={(e) =>
+                              setConsentedVersion(
+                                e.target.checked
+                                  ? status.data!.policy_version
+                                  : null,
+                              )
+                            }
+                          />{" "}
+                          Tôi đồng ý thông báo xử lý khuôn mặt cho lần xác minh
+                          này
+                        </label>
+                        {status.data.policy.require_face &&
+                          !status.data.face_provider_configured && (
+                            <p role="status">
+                              Camera chưa được cấu hình; không thể bỏ qua xác
+                              minh khi cơ sở yêu cầu.
+                            </p>
+                          )}
+                      </>
+                    )}
                   </>
                 )}
-              </>
-            )}
-            {!supported && (
-              <p role="status">
-                Passkey cần trình duyệt hỗ trợ và HTTPS (localhost được dùng khi
-                phát triển).
-              </p>
-            )}
-            <details
-              className="hrm-device-settings"
-              open={compact ? undefined : true}
-            >
-              <summary>Thiết lập thiết bị và xác minh</summary>
-              <h3>Passkey của tôi</h3>
-              {status.data.devices.map((device) => (
-                <div className="panel padded" key={device.id}>
-                  <p>
-                    {device.label} ·{" "}
-                    {device.backed_up
-                      ? "Có thể đồng bộ qua tài khoản thiết bị"
-                      : "Không báo sao lưu"}{" "}
-                    · {date(device.created_at)}
+                {!supported && (
+                  <p role="status">
+                    Passkey cần trình duyệt hỗ trợ và HTTPS (localhost được dùng
+                    khi phát triển).
                   </p>
+                )}
+                <details
+                  className="hrm-device-settings"
+                  open={compact ? undefined : true}
+                >
+                  <summary>Thiết lập thiết bị và xác minh</summary>
+                  <h3>Passkey của tôi</h3>
+                  {status.data.devices.map((device) => (
+                    <div className="panel padded" key={device.id}>
+                      <p>
+                        {device.label} ·{" "}
+                        {device.backed_up
+                          ? "Có thể đồng bộ qua tài khoản thiết bị"
+                          : "Không báo sao lưu"}{" "}
+                        · {date(device.created_at)}
+                      </p>
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => setAction({ type: "revoke", device })}
+                      >
+                        Thu hồi {device.label}
+                      </Button>
+                    </div>
+                  ))}
                   <Button
                     variant="secondary"
-                    disabled={busy}
-                    onClick={() => setAction({ type: "revoke", device })}
+                    disabled={!supported || busy}
+                    onClick={() => setAction({ type: "register" })}
                   >
-                    Thu hồi {device.label}
+                    Đăng ký passkey chấm công
                   </Button>
-                </div>
-              ))}
-              <Button
-                variant="secondary"
-                disabled={!supported || busy}
-                onClick={() => setAction({ type: "register" })}
-              >
-                Đăng ký passkey chấm công
-              </Button>
-              <h3>Hồ sơ camera của tôi</h3>
-              {status.data.face ? (
-                <>
+                  <h3>Hồ sơ camera của tôi</h3>
+                  {status.data.face ? (
+                    <>
+                      <p>
+                        {labels[status.data.face.status]} · Hạn{" "}
+                        {date(status.data.face.expires_at)}
+                      </p>
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => setAction({ type: "face_revoke" })}
+                      >
+                        Thu hồi và xóa mẫu khuôn mặt
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      disabled={
+                        busy ||
+                        !status.data.face_provider_configured ||
+                        !consent
+                      }
+                      onClick={() => setAction({ type: "enroll" })}
+                    >
+                      Đăng ký mẫu qua camera liveness
+                    </Button>
+                  )}
+                </details>
+                <h3>Vào / ra ca</h3>
+                {status.data.open_session ? (
+                  <>
+                    <p>
+                      Phiên đang mở: {date(status.data.open_session.start_at)}{" "}
+                      {clock(status.data.open_session.start_at)}
+                    </p>
+                    <p className="muted">
+                      Nếu có nghỉ không hưởng lương, khai đủ hai mốc. Mốc nghỉ
+                      do bạn khai cần được quản lý đối chiếu.
+                    </p>
+                    <Field label="Bắt đầu nghỉ không hưởng lương">
+                      <CalendarField
+                        type="datetime-local"
+                        value={breakStart}
+                        onChange={(e) => setBreakStart(e.target.value)}
+                      />
+                    </Field>
+                    <Field label="Kết thúc nghỉ không hưởng lương">
+                      <CalendarField
+                        type="datetime-local"
+                        value={breakEnd}
+                        onChange={(e) => setBreakEnd(e.target.value)}
+                      />
+                    </Field>
+                    <Button
+                      disabled={
+                        busy ||
+                        !supported ||
+                        (!!status.data.policy?.require_face && !consent)
+                      }
+                      hidden={!method}
+                      onClick={() => start("out")}
+                    >
+                      {onSite && !displayMode
+                        ? "Tạo mã ra ca"
+                        : "Xác minh và ra ca"}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => setAction({ type: "abandon" })}
+                    >
+                      Kết thúc ngoại lệ phiên mở
+                    </Button>
+                  </>
+                ) : !status.data.shifts.length ? (
                   <p>
-                    {labels[status.data.face.status]} · Hạn{" "}
-                    {date(status.data.face.expires_at)}
+                    Không có ca phát hành sắp bắt đầu hoặc đang diễn ra. Gửi
+                    ngoại lệ nếu có công cần đối chiếu.
                   </p>
-                  <Button
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => setAction({ type: "face_revoke" })}
-                  >
-                    Thu hồi và xóa mẫu khuôn mặt
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  variant="secondary"
-                  disabled={
-                    busy || !status.data.face_provider_configured || !consent
-                  }
-                  onClick={() => setAction({ type: "enroll" })}
-                >
-                  Đăng ký mẫu qua camera liveness
-                </Button>
-              )}
-            </details>
-            <h3>Vào / ra ca</h3>
-            {status.data.open_session ? (
-              <>
-                <p>
-                  Phiên đang mở: {date(status.data.open_session.start_at)}{" "}
-                  {clock(status.data.open_session.start_at)}
-                </p>
-                <p className="muted">
-                  Nếu có nghỉ không hưởng lương, khai đủ hai mốc. Mốc nghỉ do
-                  bạn khai cần được quản lý đối chiếu.
-                </p>
-                <Field label="Bắt đầu nghỉ không hưởng lương">
-                  <CalendarField
-                    type="datetime-local"
-                    value={breakStart}
-                    onChange={(e) => setBreakStart(e.target.value)}
-                  />
-                </Field>
-                <Field label="Kết thúc nghỉ không hưởng lương">
-                  <CalendarField
-                    type="datetime-local"
-                    value={breakEnd}
-                    onChange={(e) => setBreakEnd(e.target.value)}
-                  />
-                </Field>
-                <Button
-                  disabled={
-                    busy ||
-                    !supported ||
-                    (!!status.data.policy?.require_face && !consent)
-                  }
-                  onClick={() => start("out")}
-                >
-                  {onSite && !displayMode
-                    ? "Tạo mã ra ca"
-                    : "Xác minh và ra ca"}
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => setAction({ type: "abandon" })}
-                >
-                  Kết thúc ngoại lệ phiên mở
-                </Button>
+                ) : (
+                  status.data.shifts.map((shift) => (
+                    <div className="panel padded" key={shift.assignment_id}>
+                      <p>
+                        {date(shift.start_at)} {clock(shift.start_at)} →{" "}
+                        {date(shift.end_at)} {clock(shift.end_at)}
+                      </p>
+                      <Button
+                        disabled={
+                          busy ||
+                          !supported ||
+                          !status.data.policy?.active ||
+                          (!!status.data.policy.require_face && !consent)
+                        }
+                        hidden={!method}
+                        onClick={() => start("in", shift.assignment_id)}
+                      >
+                        {onSite && !displayMode
+                          ? "Tạo mã vào ca"
+                          : "Xác minh và vào ca"}
+                      </Button>
+                    </div>
+                  ))
+                )}
               </>
-            ) : !status.data.shifts.length ? (
-              <p>
-                Không có ca phát hành sắp bắt đầu hoặc đang diễn ra. Gửi ngoại
-                lệ nếu có công cần đối chiếu.
-              </p>
-            ) : (
-              status.data.shifts.map((shift) => (
-                <div className="panel padded" key={shift.assignment_id}>
-                  <p>
-                    {date(shift.start_at)} {clock(shift.start_at)} →{" "}
-                    {date(shift.end_at)} {clock(shift.end_at)}
-                  </p>
-                  <Button
-                    disabled={
-                      busy ||
-                      !supported ||
-                      !status.data.policy?.active ||
-                      (!!status.data.policy.require_face && !consent)
-                    }
-                    onClick={() => start("in", shift.assignment_id)}
-                  >
-                    {onSite && !displayMode
-                      ? "Tạo mã vào ca"
-                      : "Xác minh và vào ca"}
-                  </Button>
-                </div>
-              ))
-            )}
-          </>
-        )
+            )
+          )}
+        </>
       )}
       <Modal
         open={!!receipt}
@@ -1325,7 +1408,7 @@ type PresenceRow = {
   action: "in" | "out";
   expires_at: string;
 };
-function PresenceQueue() {
+export function PresenceQueue() {
   const { me } = useWorkspace();
   const [show, setShow] = useState(false);
   const [selected, setSelected] = useState<PresenceRow | null>(null);

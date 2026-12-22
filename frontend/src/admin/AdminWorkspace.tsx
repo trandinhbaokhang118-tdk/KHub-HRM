@@ -1,3 +1,4 @@
+import {AdminClock} from "../ClockManagement";
 import { AdminAttention } from "./AdminAttention";
 import { AdminBranchMetrics } from "./AdminBranchMetrics";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -157,6 +158,7 @@ export function AdminWorkspace({
         "branch-recruitment": branchReport("recruitment"),
         "branch-schedule": branchReport("schedule"),
         "branch-tasks": branchReport("tasks"),
+        "branch-qr":<AdminClock/>,
         trends: <AdminAnalytics />,
         registrations: <AdminRegistrations branches={branches.data || []} />,
         sessions: <AccountSecurityPage />,

@@ -20,17 +20,14 @@ describe("attendance QR navigation", () => {
   });
   it("only fills fresh clock codes from this origin and active branch", () => {
     const origin = "https://example.test";
-    const qr =
-      origin + "/attendance#branch=" + id + "&clock=01234567&expires=120";
+    const qr = origin + "/attendance#branch=" + id + "&clock=0123&expires=120";
     expect(clockLink(qr, origin, id, 60000)).toEqual({
-      code: "01234567",
+      code: "0123",
       expires: 120000,
     });
     expect(clockLink(qr, origin, id, 120000)).toBeNull();
     expect(clockLink(qr, origin, "other", 60000)).toBeNull();
     expect(clockLink(qr, "https://other.test", id, 60000)).toBeNull();
-    expect(
-      clockLink(qr.replace("01234567", "123"), origin, id, 60000),
-    ).toBeNull();
+    expect(clockLink(qr.replace("0123", "123"), origin, id, 60000)).toBeNull();
   });
 });

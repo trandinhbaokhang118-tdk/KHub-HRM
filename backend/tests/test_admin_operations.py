@@ -47,7 +47,7 @@ def admin_client(branch, verified=True):
 def test_admin_metadata_and_versioned_account_status(fixture):
     client, aid = admin_client(fixture["branch"])
     pending, _ = admin_client(fixture["branch"], False)
-    for path in ("/accounts", "/overview", "/operations"):
+    for path in ("/accounts", "/overview", "/operations", "/clock-displays", "/clock-summary?day=2026-01-01"):
         assert (
             fixture["clients"]["manager"].get("/api/v1/admin" + path).status_code == 403
         )
@@ -55,6 +55,9 @@ def test_admin_metadata_and_versioned_account_status(fixture):
             fixture["clients"]["alice"].get("/api/v1/admin" + path).status_code == 403
         )
         assert pending.get("/api/v1/admin" + path).status_code == 403
+    assert client.get("/api/v1/admin/clock-summary?day=2026-01-01").status_code == 200
+    screens = client.get("/api/v1/admin/clock-displays").json()
+    assert screens and all(set(row) == {"id", "name", "until", "status"} for row in screens)
     result = client.get("/api/v1/admin/accounts?role=employee&status=active").json()
     assert result["total"] == 3
     assert all(

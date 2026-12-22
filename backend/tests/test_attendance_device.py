@@ -736,6 +736,8 @@ def test_clock_display_pair_rotate_checkout_and_revoke(fixture, monkeypatch):
     def current():
         r = owner.get(url)
         assert r.status_code == 200, r.text
+        assert len(r.json()["code"]) == 4 and r.json()["code"].isdigit()
+        assert r.json()["expires_at_ms"] % 60000 == 0
         assert 0 < r.json()["remaining_ms"] <= 60000
         assert r.json()["qr"].startswith("data:image/svg+xml;base64,")
         assert b"<svg" in base64.b64decode(r.json()["qr"].split(",")[1])
@@ -748,6 +750,11 @@ def test_clock_display_pair_rotate_checkout_and_revoke(fixture, monkeypatch):
         })
 
     code = current()
+    assert len(code) == 4
+    bad_code = f"{(int(code)+1)%10000:04d}"
+    for _ in range(3):
+        assert attempt(bad_code).status_code == 403
+    assert attempt(code).status_code == 429
     clock[0] += timedelta(seconds=30)
     assert current() == code
     clock[0] += timedelta(seconds=30)
@@ -770,6 +777,10 @@ def test_clock_display_pair_rotate_checkout_and_revoke(fixture, monkeypatch):
     assert sorted(r.status_code for r in rr) == [201,409], [r.text for r in rr]
     sid = next(r.json()["id"] for r in rr if r.status_code == 201)
     clock[0] += timedelta(hours=1)
+    day = (clock[0] + timedelta(hours=7)).date()
+    roster = f"/api/v1/attendance-device/roll-call?day={day}"
+    assert staff.get(roster).status_code == 403
+    assert any(row["status"] == "open" for row in owner.get(roster).json())
     data = attempt(current(),sid).json()
     payload = proof(f,data,auth,clock)
     del payload["wifi"]
@@ -781,6 +792,7 @@ def test_clock_display_pair_rotate_checkout_and_revoke(fixture, monkeypatch):
     del payload["wifi"]
     result = post(staff,endpoint,payload)
     assert result.status_code == 201 and result.json()["status"] == "pending", result.text
+    assert any(row["status"] == "pending_review" for row in owner.get(roster).json())
     assert post(owner,path,{**pair,"enable":False}).status_code == 409
     pair["version"] = owner.get("/api/v1/attendance-device/policy").json()["display_until"]
     assert post(owner,path,{**pair,"enable":False}).status_code == 200

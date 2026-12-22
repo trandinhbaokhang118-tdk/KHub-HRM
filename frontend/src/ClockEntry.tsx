@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { QrCode } from "lucide-react";
+import { QrCode, Keyboard, CheckCircle2 } from "lucide-react";
 import { Button, Modal } from "./components";
 import { clockLink } from "./attendance-link";
 
@@ -89,7 +89,7 @@ function Reader({
         stop();
         if (live)
           setNotice(
-            "Không mở được camera. Hãy cấp quyền camera hoặc nhập mã 8 số.",
+            "Không mở được camera. Hãy cấp quyền camera hoặc nhập mã 4 số.",
           );
       }
     }
@@ -121,6 +121,7 @@ export function ClockEntry({
   change: (value: string) => void;
   busy: boolean;
 }) {
+  const [manual, setManual] = useState(false);
   const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState("");
   const [expiry, setExpiry] = useState(0);
@@ -137,6 +138,7 @@ export function ClockEntry({
       window.location.origin,
       branch,
     );
+    setManual(false);
     change(data?.code || "");
     setExpiry(data?.expires || 0);
     setNotice(
@@ -160,37 +162,79 @@ export function ClockEntry({
   }, [expiry, code, change, busy]);
   return (
     <div className="clock-entry">
-      <Button
-        variant="secondary"
-        disabled={busy}
-        onClick={() => setReading(true)}
-      >
-        <QrCode size={19} /> Quét QR tại quầy
-      </Button>
-      <label>
-        Hoặc nhập mã 8 số
-        <input
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="Mã tại quầy"
-          maxLength={8}
+      <div className="ce-tabs">
+        <button
+          type="button"
           disabled={busy}
-          value={code}
-          onChange={(e) => {
+          aria-pressed={!manual}
+          onClick={() => {
+            setManual(false);
+            change("");
+            setNotice("");
+            setExpiry(0);
+            setReading(true);
+          }}
+        >
+          <QrCode size={18} />
+          Quét mã
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          aria-pressed={manual}
+          onClick={() => {
+            setManual(true);
             setExpiry(0);
             setNotice("");
-            change(e.target.value.replace(/[^0-9]/g, ""));
+            change("");
           }}
-        />
-      </label>
+        >
+          <Keyboard size={19} />
+          Nhập mã
+        </button>
+      </div>
+      {manual ? (
+        <label className="ce-number">
+          Mã 4 số tại quầy
+          <input
+            aria-label="Mã 4 số tại quầy"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="••••"
+            maxLength={4}
+            disabled={busy}
+            value={code}
+            onChange={(e) =>
+              change(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))
+            }
+          />
+        </label>
+      ) : code ? (
+        <div className="ce-received">
+          <CheckCircle2 size={19} />
+          Đã nhận mã {code}
+        </div>
+      ) : (
+        <button
+          className="ce-scan"
+          type="button"
+          disabled={busy}
+          onClick={() => setReading(true)}
+        >
+          <QrCode size={28} />
+          Mở camera quét QR
+        </button>
+      )}
       <small role="status">
-        {notice ||
-          "QR và mã số đổi mỗi phút. Sau khi gửi mã, bạn có 90 giây để hoàn tất xác minh."}
+        {notice || "QR và mã 4 số đổi cùng lúc mỗi phút."}
       </small>
       {reading && (
         <Reader
           branch={branch}
-          close={() => setReading(false)}
+          close={() => {
+            setReading(false);
+            setManual(true);
+          }}
           done={(data) => {
             setReading(false);
             change(data.code);

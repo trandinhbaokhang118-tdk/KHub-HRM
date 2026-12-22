@@ -30,7 +30,7 @@ export function clockLink(
     url.origin !== origin ||
     url.username ||
     url.password ||
-    !/^[0-9]{8}$/.test(code) ||
+    !/^[0-9]{4}$/.test(code) ||
     !Number.isSafeInteger(expires) ||
     expires <= now ||
     expires > now + 65000

@@ -1,13 +1,29 @@
 import { useEffect, useState } from "react";
+import { BrandLogo } from "./Brand";
+import {
+  RefreshCw,
+  ShieldCheck,
+  Clock3,
+  ScanLine,
+  KeyRound,
+  ExternalLink,
+} from "lucide-react";
 import { api } from "./api";
 import { Button, Field, ErrorBox, Modal } from "./components";
 import { useWorkspace } from "./workspace";
 import "./clock-display.css";
 
-type Screen = { qr: string; name: string; code: string; remaining_ms: number };
+type Screen = {
+  branch_id: string;
+  expires_at_ms: number;
+  qr: string;
+  name: string;
+  code: string;
+  remaining_ms: number;
+};
 
 // No account refresh or employee data on this screen.
-export function ClockDisplay() {
+export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
   const [screen, setScreen] = useState<Screen | null>(null);
   const [remaining, setRemaining] = useState(0);
   const [message, setMessage] = useState("Đang tải mã tại quầy…");
@@ -35,6 +51,7 @@ export function ClockDisplay() {
         });
         if (!response.ok) throw new Error();
         const data: Screen = await response.json();
+        if (branchId && branchId !== data.branch_id) throw new Error();
         if (!active || document.hidden) return;
         deadline = now + data.remaining_ms;
         if (deadline > performance.now()) {
@@ -67,41 +84,102 @@ export function ClockDisplay() {
       controller?.abort();
       document.removeEventListener("visibilitychange", resume);
     };
-  }, []);
+  }, [branchId]);
+  const now = screen ? new Date(screen.expires_at_ms - remaining * 1000) : null;
+  const zone = "Asia/Ho_Chi_Minh";
   return (
-    <main className="clock-display">
-      <section>
-        <p>KHub · Chấm công tại quầy</p>
-        {screen ? (
-          <>
-            <h1>{screen.name}</h1>
-            <div className="clock-display-pair">
-              <img alt="QR chấm công tại quầy" src={screen.qr} />
-              <div>
-                <p>Quét QR hoặc nhập mã</p>
-                <strong aria-label="Mã tại quầy">
-                  {screen.code.slice(0, 4)} {screen.code.slice(4)}
+    <div className="clock-display">
+      <header>
+        <BrandLogo />
+        <span>Chấm công tại quầy</span>
+      </header>
+      {screen && now ? (
+        <section>
+          <div className="cd-head">
+            <div>
+              <div className="cd-live">
+                <i />
+                Đang hoạt động
+              </div>
+              <h1>{screen.name}</h1>
+            </div>
+            <div className="cd-time">
+              <b>
+                <Clock3 size={22} />
+                {now.toLocaleTimeString("vi-VN", {
+                  timeZone: zone,
+                  hourCycle: "h23",
+                })}
+              </b>
+              <span>
+                {now.toLocaleDateString("vi-VN", {
+                  timeZone: zone,
+                  weekday: "long",
+                  day: "2-digit",
+                  month: "2-digit",
+                  year: "numeric",
+                })}
+              </span>
+            </div>
+          </div>
+          <div className="cd-card">
+            <div className="cd-content">
+              <div className="cd-scan">
+                <div className="cd-frame">
+                  <img alt="QR chấm công tại quầy" src={screen.qr} />
+                </div>
+                <h2>
+                  <ScanLine />
+                  Quét mã QR
+                </h2>
+              </div>
+              <div className="cd-or">
+                <span>hoặc</span>
+              </div>
+              <div className="cd-pin">
+                <h2>
+                  <KeyRound />
+                  Nhập mã tại quầy
+                </h2>
+                <strong aria-label={"Mã " + screen.code}>
+                  {screen.code.split("").map((n, i) => (
+                    <span key={i}>{n}</span>
+                  ))}
                 </strong>
+                <p>
+                  Mở <b>Chấm công QR</b> trên thiết bị cá nhân và chọn{" "}
+                  <b>Nhập mã</b>.
+                </p>
               </div>
             </div>
-            <progress
-              max={60}
-              value={remaining}
-              aria-label="Thời gian còn lại"
-            />
-            <p>Mã đổi sau {remaining} giây</p>
-            <small>
-              Dùng thiết bị cá nhân. Không chụp hoặc gửi mã cho người khác.
-            </small>
-          </>
-        ) : (
-          <>
-            <h1>{message}</h1>
-            <button onClick={() => window.location.reload()}>Tải lại</button>
-          </>
-        )}
-      </section>
-    </main>
+            <div className="cd-counter">
+              <RefreshCw size={17} />
+              <span>
+                Đổi mã sau <b>{remaining} giây</b>
+              </span>
+              <div
+                role="progressbar"
+                aria-label="Thời gian còn lại"
+                aria-valuenow={remaining}
+                aria-valuemin={0}
+                aria-valuemax={60}
+              >
+                <i style={{ width: (remaining / 60) * 100 + "%" }} />
+              </div>
+            </div>
+          </div>
+          <footer>
+            <ShieldCheck size={18} />
+            Chỉ sử dụng tại cơ sở. Không chia sẻ mã cho người khác.
+          </footer>
+        </section>
+      ) : (
+        <section className="cd-empty">
+          <h1>{message}</h1>
+          <Button onClick={() => window.location.reload()}>Tải lại</Button>
+        </section>
+      )}
+    </div>
   );
 }
 
@@ -156,7 +234,7 @@ export function DisplaySettings({
         viên quét QR hoặc nhập mã đổi mỗi phút và xác minh trên thiết bị riêng.
       </p>
       <a href="/clock-display" target="_blank" rel="noopener noreferrer">
-        Mở màn hình mã · /clock-display
+        <ExternalLink size={17} /> Mở màn hình tại quầy
       </a>
       <div>
         <Button

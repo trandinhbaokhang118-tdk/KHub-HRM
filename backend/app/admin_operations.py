@@ -1,6 +1,6 @@
 """Platform account controls; never expose employee business records or credentials."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import Field
@@ -333,6 +333,29 @@ def account_status(
     return account_metadata(db, target)
 
 
+@router.get("/clock-displays")
+def clock_displays(user=Depends(platform_admin), db=Depends(get_db)):
+    # Metadata only. Never return clock codes, device identifiers or cookies.
+    enabled = (
+        select(m.AttendancePolicy.config["active"].as_boolean())
+        .where(m.AttendancePolicy.branch_id == m.Branch.id)
+        .order_by(m.AttendancePolicy.version.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    rows = db.execute(
+        select(m.Branch.id, m.Branch.name, m.Branch.active, m.Branch.clock_display_until, enabled)
+        .order_by(m.Branch.name, m.Branch.id)
+    )
+    now = m.now()
+    return [
+        {"id": bid, "name": name, "until": until,
+         "status": "off" if not active or not policy_active else
+         "active" if until and until > now else "unpaired"}
+        for bid, name, active, until, policy_active in rows
+    ]
+
+
 @router.get("/overview")
 def overview(user=Depends(platform_admin), db=Depends(get_db)):
     rows = db.execute(
@@ -549,3 +572,10 @@ def attention(
                 ):
                     rows[bid]["shortages"] += 1
     return {"branches": list(rows.values())}
+
+
+@router.get("/clock-summary")
+def clock_summary(day: date, user=Depends(platform_admin), db=Depends(get_db)):
+    from .attendance_rollcall import roll_call
+
+    return roll_call(db, day)
