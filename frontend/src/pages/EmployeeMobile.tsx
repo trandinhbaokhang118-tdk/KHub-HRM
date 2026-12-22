@@ -739,7 +739,7 @@ const utilityGroups: { title: string; items: Utility[] }[] = [
       {
         to: "/attendance?tab=qr",
         label: "Điểm danh",
-        detail: "Quét QR hoặc nhập mã 4 số",
+        detail: "Theo phương thức của cơ sở",
         icon: QrCode,
       },
       {

@@ -39,6 +39,7 @@ type Status = {
   policy: {
     active: boolean;
     require_face: boolean;
+    location_only?: boolean;
     accuracy_m?: number;
   } | null;
   display_active: boolean;
@@ -290,14 +291,19 @@ export function DevicePermissions({
                     "Chủ cơ sở cần bật chấm công thiết bị.",
                     "Ask your owner to enable device attendance.",
                   )
-                : !data.display_active
+                : data.policy.location_only
                   ? t(
-                      "Chưa kích hoạt máy phát mã.",
-                      "The counter display needs pairing.",
+                      "Chỉ cần vị trí khi vào và ra ca.",
+                      "Only location is required for clock-in and clock-out.",
                     )
-                  : t("Đã bật QR và mã 4 số.", "QR and PIN are enabled.")}
+                  : !data.display_active
+                    ? t(
+                        "Chưa kích hoạt máy phát mã.",
+                        "The counter display needs pairing.",
+                      )
+                    : t("Đã bật QR và mã 4 số.", "QR and PIN are enabled.")}
         </p>
-        {data && (
+        {data && !data.policy?.location_only && (
           <p>
             {t("Passkey của tài khoản", "Account passkeys")} ·{" "}
             {data.devices.length}
@@ -358,13 +364,7 @@ export function DevicePermissions({
           </div>
         );
       })}
-      <Link to="/attendance">
-        {t(
-          "Mở chấm công và thiết lập passkey",
-          "Open attendance and set up passkeys",
-        )}{" "}
-        →
-      </Link>
+      <Link to="/attendance">{t("Mở chấm công", "Open attendance")} →</Link>
     </section>
   );
 }

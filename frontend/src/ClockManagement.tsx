@@ -22,14 +22,28 @@ export function OwnerClock() {
   const policy = useQuery({
     queryKey: ["attendance-device-policy", me.branch.id],
     queryFn: () =>
-      api<{ display_until: string | null; config: { active: boolean } | null }>(
-        "/attendance-device/policy",
-      ),
+      api<{
+        display_until: string | null;
+        config: { active: boolean; location_only?: boolean } | null;
+      }>("/attendance-device/policy"),
   });
   if (policy.isLoading) return <Loading />;
   if (policy.error)
     return <ErrorBox error={policy.error} retry={() => policy.refetch()} />;
   const enabled = policy.data?.config?.active;
+  if (enabled && policy.data?.config?.location_only)
+    return (
+      <div className="cq-page">
+        <header>
+          <div>
+            <h2>Điểm danh nhân viên</h2>
+            <p>{me.branch.name} · Chỉ dùng vị trí</p>
+          </div>
+          <Link to="/settings?section=attendance">Cấu hình chấm công</Link>
+        </header>
+        <Roster />
+      </div>
+    );
   return (
     <div className="cq-page">
       <header>
@@ -125,9 +139,10 @@ export function OwnerClock() {
     </div>
   );
 }
-type State = "active" | "off" | "unpaired";
+type State = "location" | "active" | "off" | "unpaired";
 type Row = { name: string; id: string; until: string | null; status: State };
 const labels = {
+  location: "Chỉ dùng vị trí",
   active: "Đã kích hoạt",
   off: "Tắt chấm công",
   unpaired: "Chưa ghép máy",

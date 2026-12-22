@@ -56,6 +56,7 @@ def decode(value):
 
 
 class PolicyInput(Schema):
+    location_only: bool = False
     version: int = Field(ge=0)
     active: bool = False
     latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
@@ -285,7 +286,10 @@ def position(data, config, now):
         * math.sin((data.longitude - config["longitude"]) * r / 2) ** 2
     )
     distance = 6371000 * 2 * math.atan2(math.sqrt(a), math.sqrt(max(0, 1 - a)))
-    if distance + data.accuracy > config["radius_m"]:
+    if config.get("location_only"):
+        if distance > config["radius_m"]:
+            raise HTTPException(422, f"Ngoài phạm vi chấm công. Bạn cách cơ sở khoảng {math.ceil(distance)} m, bán kính cho phép {config['radius_m']} m.")
+    elif distance + data.accuracy > config["radius_m"]:
         raise HTTPException(
             422, "Vị trí chưa nằm chắc trong phạm vi cơ sở; lấy lại hoặc gửi ngoại lệ."
         )
@@ -343,6 +347,8 @@ def pair_display(data: DisplayChange, response: Response, user=Depends(owner), d
         row = policy(db, user.branch_id)
         if not row or not row.config["active"]:
             raise HTTPException(409, "Hãy bật chấm công thiết bị trước.")
+        if row.config.get("location_only"):
+            raise HTTPException(409, "Cơ sở đang chấm công chỉ bằng vị trí.")
         token = secrets.token_urlsafe(32)
         branch.clock_display_hash = hashlib.sha256(token.encode()).hexdigest()
         branch.clock_display_until = m.now() + timedelta(days=90)
@@ -371,6 +377,8 @@ def show_display(request: Request, db=Depends(get_db)):
     row = policy(db, bid)
     if not row or not row.config["active"]:
         raise HTTPException(409, "Chấm công thiết bị đang tắt.")
+    if row.config.get("location_only"):
+        raise HTTPException(409, "Cơ sở đang chấm công chỉ bằng vị trí.")
     slot = int(now.timestamp()) // DISPLAY_SECONDS
     code = display_code(branch, slot)
     expires = (slot + 1) * DISPLAY_SECONDS
@@ -408,6 +416,8 @@ def put_policy(data: PolicyInput, user=Depends(owner), db=Depends(get_db)):
     proof_password(user, data.password)
     old = policy(db, user.branch_id)
     svc.expected(old.version if old else 0, data.version)
+    if data.location_only and data.require_face:
+        raise HTTPException(422, "Chế độ chỉ dùng vị trí không yêu cầu camera.")
     if data.accuracy_m >= data.radius_m:
         raise HTTPException(422, "Độ chính xác cho phép phải nhỏ hơn bán kính.")
     row = m.AttendancePolicy(
@@ -455,7 +465,7 @@ def status(user=Depends(actor), db=Depends(get_db)):
         "policy": row.config if row else None,
         "wifi_required": True,
         "on_site_available": True,
-        "display_active": display_active(branch, m.now()),
+        "display_active": bool(row and row.config["active"] and not row.config.get("location_only") and display_active(branch, m.now())),
         "wifi_configured": bool(branch.wifi_ssid and branch.wifi_bssid),
         "wifi_name": branch.wifi_ssid,
         "policy_version": row.version if row else 0,
@@ -634,6 +644,8 @@ def auth_options(data: ChallengeInput, user=Depends(actor), db=Depends(get_db)):
         raise HTTPException(
             409, "Cơ sở chưa bật chấm công thiết bị; gửi công ngoại lệ nếu cần."
         )
+    if row.config.get("location_only"):
+        raise HTTPException(409, "Cơ sở dùng vị trí. Tải lại trang để chấm công.")
     current = credentials(db, user)
     if not current:
         raise HTTPException(409, "Đăng ký passkey trước khi chấm công.")
@@ -857,6 +869,45 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
     evidence = position(data.location, row.config, now)
     device.sign_count = result.new_sign_count
     device.backed_up = result.credential_backed_up
+    item.consumed_at = now
+    evidence.update(wifi_evidence, user_verified=True, backed_up=result.credential_backed_up)
+    return record_attendance(db, user, emp, row, now, data, evidence, item.purpose,
+                             item.assignment_id, item.attendance_session_id, item.id, device.id)
+
+
+class LocationCapture(Schema):
+    action: Literal["in", "out"]
+    version: int = Field(ge=1)
+    assignment_id: str | None = None
+    session_id: str | None = None
+    location: GPS
+    break_start: datetime | None = None
+    break_end: datetime | None = None
+
+
+@router.post("/location", status_code=201)
+def capture_location(data: LocationCapture, user=Depends(actor), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    require_live_session(db, user)
+    emp = employee(db, user)
+    row = policy(db, user.branch_id)
+    if not row or not row.config["active"] or not row.config.get("location_only") or row.config["require_face"]:
+        raise HTTPException(403, "Cơ sở chưa bật chấm công chỉ bằng vị trí.")
+    svc.expected(row.version, data.version)
+    if data.action == "in":
+        if not data.assignment_id or data.session_id or data.break_start or data.break_end:
+            raise HTTPException(422, "Cần đúng ca để vào.")
+    elif not data.session_id or data.assignment_id:
+        raise HTTPException(422, "Cần phiên đang mở để ra ca.")
+    now = m.now()
+    evidence = position(data.location, row.config, now)
+    evidence.update(presence="location_only", user_verified=False)
+    return record_attendance(db, user, emp, row, now, data, evidence, data.action,
+                             data.assignment_id, data.session_id)
+
+
+def record_attendance(db, user, emp, row, now, data, evidence, action,
+                      assignment_id, attendance_session_id, challenge_id=None, credential_id=None):
     open_session = db.scalar(
         select(m.AttendanceSession)
         .where(
@@ -864,8 +915,8 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
         )
         .with_for_update()
     )
-    if item.purpose == "in":
-        assigned(db, user, item.assignment_id, now, row.config["early_minutes"])
+    if action == "in":
+        assigned(db, user, assignment_id, now, row.config["early_minutes"])
         if open_session:
             raise HTTPException(409, "Đã có phiên vào; không ghi trùng.")
         from .payroll import ensure_open
@@ -875,7 +926,7 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
             branch_id=user.branch_id,
             employee_id=emp.id,
             user_id=user.id,
-            assignment_id=item.assignment_id,
+            assignment_id=assignment_id,
             start_at=now.replace(microsecond=0),
         )
         db.add(record)
@@ -884,7 +935,7 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
         record = open_session
         if (
             not record
-            or record.id != item.attendance_session_id
+            or record.id != attendance_session_id
             or record.branch_id != user.branch_id
         ):
             raise HTTPException(409, "Phiên mở đã đổi; không ghi ra trùng.")
@@ -905,7 +956,7 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
                 end_at=now.replace(microsecond=0),
                 break_start=data.break_start,
                 break_end=data.break_end,
-                reason="Phiên thiết bị với passkey/vị trí"
+                reason=("Chấm công bằng vị trí" if row.config.get("location_only") else "Phiên thiết bị với passkey/vị trí")
                 + ("/camera" if row.config["require_face"] else "")
                 + "; cần đối chiếu công thực độc lập.",
             ),
@@ -919,20 +970,24 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
         record.status = "pending_review"
         record.correction_id = correction["id"]
         record.version = next_version
-    item.consumed_at = now
+    if row.config.get("location_only"):
+        attempt = challenge(
+            db, user, action, assignment_id=record.assignment_id,
+            attendance_session_id=attendance_session_id, policy_id=row.id,
+        )
+        attempt.consumed_at = now
+        db.flush()
+        challenge_id = attempt.id
     db.add(
         m.AttendanceEvent(
             session_id=record.id,
-            challenge_id=item.id,
-            credential_id=device.id,
+            challenge_id=challenge_id,
+            credential_id=credential_id,
             actor_id=user.id,
-            kind=item.purpose,
+            kind=action,
             server_time=now,
             proof={
                 **evidence,
-                **wifi_evidence,
-                "user_verified": True,
-                "backed_up": result.credential_backed_up,
                 "face": "provider_matched"
                 if row.config["require_face"]
                 else "not_required",
@@ -943,8 +998,8 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
     )
     from .owner_settings import capture_notice
 
-    capture_notice(db, user, record, item.purpose)
-    svc.audit(db, user, "attendance.device." + item.purpose, record.id)
+    capture_notice(db, user, record, action)
+    svc.audit(db, user, "attendance.device." + action, record.id)
     db.flush()
     return session_dto(db, record)
 

@@ -107,3 +107,9 @@ Nhân viên mở Tài khoản → Quyền thiết bị. Trạng thái trình duy
 ### Lấy tọa độ cơ sở
 
 Tại cơ sở, chủ mở Cài đặt → Chấm công → Cấu hình chấm công → Lấy vị trí hiện tại. Cho phép định vị chính xác. Kiểm tra sai số và chỉnh tọa độ nếu cần trước khi lưu chính sách bằng mật khẩu. Từ chối quyền hoặc không lấy được vị trí sẽ giữ nguyên hai ô. Trên máy tính, vị trí có thể lệch xa cơ sở nên ưu tiên dùng điện thoại tại điểm chấm công.
+
+### Chỉ dùng vị trí
+
+Trong Cài đặt → Chấm công → Cấu hình chấm công, bật chấm công thiết bị, chọn Chỉ dùng vị trí, đặt tâm bằng nút Lấy vị trí hiện tại hoặc sửa tọa độ. Có thể kiểm tra điểm trên bản đồ. Chọn bán kính và sai số chấp nhận theo mét, xác nhận lưu. Giao diện mặc định chọn chế độ này cho thiết lập mới, chính sách cũ cần chủ chủ động đổi.
+
+Nhân viên đã đăng nhập chọn ca được phân công và bấm Vào ca hoặc Ra ca. POST /attendance-device/location kiểm tra phiên, cơ sở, chính sách và phiên bản hiện tại, vị trí mới và độ chính xác, khoảng cách từ tâm không vượt bán kính. Không yêu cầu QR, Wi-Fi, passkey hoặc camera. Máy chủ lưu khoảng cách theo nhóm và độ chính xác thay vì tọa độ cá nhân trong sự kiện. Vị trí thiết bị có thể bị giả mạo. Khi ra ca công chờ duyệt độc lập trước tính lương.

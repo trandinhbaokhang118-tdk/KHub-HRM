@@ -337,7 +337,7 @@ def account_status(
 def clock_displays(user=Depends(platform_admin), db=Depends(get_db)):
     # Metadata only. Never return clock codes, device identifiers or cookies.
     enabled = (
-        select(m.AttendancePolicy.config["active"].as_boolean())
+        select(m.AttendancePolicy.config)
         .where(m.AttendancePolicy.branch_id == m.Branch.id)
         .order_by(m.AttendancePolicy.version.desc())
         .limit(1)
@@ -350,7 +350,8 @@ def clock_displays(user=Depends(platform_admin), db=Depends(get_db)):
     now = m.now()
     return [
         {"id": bid, "name": name, "until": until,
-         "status": "off" if not active or not policy_active else
+         "status": "off" if not active or not policy_active or not policy_active.get("active") else
+         "location" if policy_active.get("location_only") else
          "active" if until and until > now else "unpaired"}
         for bid, name, active, until, policy_active in rows
     ]

@@ -95,10 +95,11 @@ class Authenticator:
         }
 
 
-def configure(f, face=False):
+def configure(f, face=False, location_only=False):
     data = {
         "version": 0,
         "active": True,
+        "location_only": location_only,
         "latitude": 10.0,
         "longitude": 106.0,
         "radius_m": 100,
@@ -801,3 +802,35 @@ def test_clock_display_pair_rotate_checkout_and_revoke(fixture, monkeypatch):
         events = db.scalars(select(m.AttendanceEvent).where(m.AttendanceEvent.session_id == sid)).all()
         assert len(events) == 2 and all(e.proof["presence"] == "branch_display" for e in events)
         assert db.scalar(select(func.count()).select_from(m.ApprovedWork)) == 0
+
+
+def test_location_only_branch_without_passkeys(fixture, monkeypatch):
+    f = fixture
+    published = assign_all(f)
+    aid = next(a["id"] for a in published["assignments"] if a["employee_id"] == f["employees"][0])
+    with SessionLocal() as db:
+        start = db.scalar(select(m.ActiveAssignment.start_at).where(m.ActiveAssignment.assignment_id == aid))
+    clock = [start + timedelta(minutes=1)]
+    monkeypatch.setattr(m, "now", lambda: clock[0])
+    staff = f["clients"]["alice"]
+    path = "/attendance-device/location"
+    gps = dict(latitude=10.00085, longitude=106, accuracy=15, timestamp=clock[0].isoformat())
+    data = dict(action="in", assignment_id=aid, version=1, location=gps)
+    assert post(staff, path, data).status_code == 403
+    configure(f, location_only=True)
+    assert post(staff, path, dict(data, version=2)).status_code == 409
+    for change in (dict(latitude=10.001), dict(accuracy=100), dict(timestamp=(start - timedelta(minutes=1)).isoformat())):
+        assert post(staff, path, dict(data, location=dict(gps, **change))).status_code == 422
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(lambda _: post(staff, path, data), range(2)))
+    assert sorted(r.status_code for r in responses) == [201, 409], [r.text for r in responses]
+    result = next(r.json() for r in responses if r.status_code == 201)
+    assert result["events"][0]["proof"]["presence"] == "location_only"
+    assert "latitude" not in result["events"][0]["proof"]
+    clock[0] += timedelta(minutes=45)
+    gps["timestamp"] = clock[0].isoformat()
+    checkout = dict(action="out", session_id=result["id"], version=1, location=gps)
+    assert post(staff, path, dict(checkout, location=dict(gps, longitude=107))).status_code == 422
+    r = post(staff, path, checkout)
+    assert r.status_code == 201 and r.json()["status"] == "pending", r.text
+    assert post(staff, path, checkout).status_code == 409
