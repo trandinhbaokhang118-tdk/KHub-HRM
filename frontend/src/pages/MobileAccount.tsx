@@ -55,7 +55,9 @@ import {
 } from "../components";
 import { LogoutControl } from "../AccountMenu";
 import "./employee-account.css";
+import { DevicePermissions } from "../DevicePermissions";
 type Panel =
+  | "permissions"
   | "profile"
   | "switch"
   | "appearance"
@@ -313,6 +315,7 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
     feedback: t("Góp ý, báo lỗi", "Feedback and bug reports"),
     community: t("Cộng đồng KHub", "KHub community"),
     language: t("Ngôn ngữ", "Language"),
+    permissions: t("Quyền thiết bị", "Device permissions"),
     notifications: t("Cài đặt thông báo", "Notification settings"),
   };
   const open = (value: Panel) => {
@@ -831,6 +834,13 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
           <span>{t("Bảo mật", "Security")}</span>
           <ChevronRight />
         </Link>
+        {me.role === "employee" && (
+          <button className="ma-row" onClick={() => open("permissions")}>
+            <Smartphone />
+            <span>{titles.permissions}</span>
+            <ChevronRight />
+          </button>
+        )}
         <button className="ma-row" onClick={() => open("notifications")}>
           <Bell />
           <span>{t("Cài đặt thông báo", "Notification settings")}</span>
@@ -962,6 +972,9 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
         }
       >
         <div className={`ma-detail ma-detail-${panel}`}>
+          {panel === "permissions" && me.role === "employee" && (
+            <DevicePermissions t={t} />
+          )}
           {panel === "profile" && (
             <>
               <header className="ma-profile-top">

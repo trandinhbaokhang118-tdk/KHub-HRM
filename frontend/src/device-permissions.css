@@ -1,0 +1,85 @@
+.dp-checks {
+  display: grid;
+  gap: 14px;
+  line-height: 1.55;
+  min-width: 0;
+  color: #213653;
+}
+.dp-checks .dp-summary {
+  background: #eef6ff;
+  padding: 14px;
+  border-radius: 12px;
+}
+.dp-checks .dp-summary button {
+  float: right;
+}
+.dp-checks .dp-item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  align-items: center;
+  border-top: 1px solid #e1e8f1;
+  padding-top: 14px;
+}
+.dp-checks .dp-item > svg {
+  color: #096ab3;
+}
+.dp-checks .dp-item p {
+  grid-column: 2/-1;
+}
+.dp-checks p {
+  font-size: 14px;
+  margin: 0;
+  color: #536781;
+}
+.dp-checks span[role="status"] {
+  display: block;
+  font-size: 13px;
+  color: #576984;
+}
+.dp-checks span:is([data-status="granted"], [data-status="ready"]) {
+  color: #067359;
+}
+.dp-checks
+  span:is(
+    [data-status="denied"],
+    [data-status="failed"],
+    [data-status="limited"]
+  ) {
+  color: #b03815;
+}
+.dp-checks button,
+.dp-checks .dp-pick,
+.dp-checks a {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 40px;
+  border-radius: 9px;
+  padding: 6px 12px;
+  color: #0563ac;
+  background: #edf6ff;
+  border: 1px solid #ccdef2;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.dp-checks .dp-pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.dp-checks .dp-pick:focus-within {
+  outline: 2px solid #0669b4;
+}
+.dp-checks a {
+  background: #0669b4;
+  color: white;
+  text-align: center;
+}

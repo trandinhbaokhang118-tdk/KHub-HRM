@@ -93,7 +93,10 @@ function Reader({
           );
       }
     }
-    void open();
+    // Skip mounts already cleaned up before the camera request (StrictMode).
+    queueMicrotask(() => {
+      if (live) void open();
+    });
     return () => {
       live = false;
       stop();

@@ -99,3 +99,7 @@ Từ trang chủ nhân viên chọn Chấm công QR rồi Quét mã hoặc Nhậ
 - Chủ cơ sở vào Chấm công QR → Cài đặt máy để ghép máy. Mã tại quầy hiển thị khi máy đã ghép đúng cơ sở. Chỉ mở màn hình riêng `/clock-display` khi để máy tại quầy, tránh để lộ phiên quản lý.
 - Điểm danh nhân viên đọc GET `/attendance-device/roll-call?day=YYYY-MM-DD` theo cơ sở của chủ. Mỗi phân công đang công bố lấy phiên thiết bị gần nhất. Ca tính theo ngày bắt đầu tại Việt Nam, kể cả qua đêm. Thiếu giờ ra không dùng giờ đóng phiên tự động làm giờ ra. Đây không phải dữ liệu công đã duyệt.
 - Admin có MFA xem GET `/admin/clock-summary?day=YYYY-MM-DD` theo chủ, cơ sở và lượt ca. Trạng thái ghép máy là hiện tại. Không trả tên nhân viên, dữ liệu xác thực, mã hoặc vị trí.
+
+### Quyền thiết bị
+
+Nhân viên mở Tài khoản → Quyền thiết bị. Trạng thái trình duyệt không hỗ trợ truy vấn sẽ hiện Chưa kiểm tra. Chọn thử ảnh và PDF không tải lên máy chủ. Kiểm tra camera đóng luồng ngay, kiểm tra GPS đối chiếu độ chính xác cấu hình tại máy và không ghi công. Passkey của tài khoản đếm các khóa còn hiệu lực, khả năng xác thực của máy kiểm tra riêng. Khi đổi quyền hệ điều hành, quay lại trang và bấm làm mới.
