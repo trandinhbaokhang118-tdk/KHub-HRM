@@ -103,3 +103,7 @@ Từ trang chủ nhân viên chọn Chấm công QR rồi Quét mã hoặc Nhậ
 ### Quyền thiết bị
 
 Nhân viên mở Tài khoản → Quyền thiết bị. Trạng thái trình duyệt không hỗ trợ truy vấn sẽ hiện Chưa kiểm tra. Chọn thử ảnh và PDF không tải lên máy chủ. Kiểm tra camera đóng luồng ngay, kiểm tra GPS đối chiếu độ chính xác cấu hình tại máy và không ghi công. Passkey của tài khoản đếm các khóa còn hiệu lực, khả năng xác thực của máy kiểm tra riêng. Khi đổi quyền hệ điều hành, quay lại trang và bấm làm mới.
+
+### Lấy tọa độ cơ sở
+
+Tại cơ sở, chủ mở Cài đặt → Chấm công → Cấu hình chấm công → Lấy vị trí hiện tại. Cho phép định vị chính xác. Kiểm tra sai số và chỉnh tọa độ nếu cần trước khi lưu chính sách bằng mật khẩu. Từ chối quyền hoặc không lấy được vị trí sẽ giữ nguyên hai ô. Trên máy tính, vị trí có thể lệch xa cơ sở nên ưu tiên dùng điện thoại tại điểm chấm công.

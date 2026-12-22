@@ -1508,6 +1508,164 @@ export function PresenceQueue() {
   );
 }
 
+function BranchPolicyForm({
+  config,
+  onSubmit,
+  children,
+}: {
+  config: Policy | null;
+  onSubmit: (data: FormData) => Promise<void>;
+  children: React.ReactNode;
+}) {
+  const [latitude, setLatitude] = useState(String(config?.latitude ?? ""));
+  const [longitude, setLongitude] = useState(String(config?.longitude ?? ""));
+  const [locating, setLocating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [warning, setWarning] = useState(false);
+  function locate() {
+    if (locating || saving) return;
+    setWarning(false);
+    setNotice("");
+    const fail = (message: string) => {
+      setLocating(false);
+      setWarning(true);
+      setNotice(message);
+    };
+    if (!window.isSecureContext || !navigator.geolocation) {
+      fail(
+        "Không thể lấy vị trí trên trình duyệt này. Mở KHub bằng HTTPS hoặc nhập tọa độ thủ công.",
+      );
+      return;
+    }
+    setLocating(true);
+    try {
+      navigator.geolocation.getCurrentPosition(
+        ({ coords, timestamp }) => {
+          const { latitude: lat, longitude: lng, accuracy } = coords;
+          if (
+            !Number.isFinite(lat) ||
+            Math.abs(lat) > 90 ||
+            !Number.isFinite(lng) ||
+            Math.abs(lng) > 180 ||
+            !Number.isFinite(accuracy) ||
+            accuracy <= 0 ||
+            !Number.isFinite(timestamp) ||
+            Date.now() - timestamp > 60000
+          ) {
+            fail("Vị trí chưa chính xác hoặc đã cũ. Hãy thử lại tại cơ sở.");
+            return;
+          }
+          setLatitude(lat.toFixed(7));
+          setLongitude(lng.toFixed(7));
+          setLocating(false);
+          const coarse = accuracy > (config?.accuracy_m ?? 50);
+          setWarning(coarse);
+          setNotice(
+            "Sai số ước tính ±" +
+              Math.ceil(accuracy) +
+              " m. " +
+              (coarse
+                ? "Vị trí có thể lệch nhiều. Hãy bật vị trí chính xác trên điện thoại và thử lại."
+                : "Kiểm tra tọa độ trước khi lưu."),
+          );
+        },
+        ({ code }) =>
+          fail(
+            code === 1
+              ? "Chưa có quyền vị trí. Cho phép vị trí cho KHub trong cài đặt trình duyệt rồi thử lại."
+              : code === 3
+                ? "Lấy vị trí quá thời gian. Hãy thử lại ở nơi thoáng hơn."
+                : "Không xác định được vị trí. Kiểm tra dịch vụ định vị hoặc nhập thủ công.",
+          ),
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+      );
+    } catch {
+      fail(
+        "Không truy cập được vị trí. Hãy kiểm tra quyền trình duyệt hoặc nhập thủ công.",
+      );
+    }
+  }
+  return (
+    <Form
+      label="Lưu chính sách chấm công"
+      disabled={locating}
+      onSubmit={async (data) => {
+        setSaving(true);
+        try {
+          await onSubmit(data);
+        } finally {
+          setSaving(false);
+        }
+      }}
+    >
+      <label>
+        <input
+          name="active"
+          type="checkbox"
+          defaultChecked={config?.active || false}
+        />{" "}
+        Bật chấm công thiết bị
+      </label>
+      <div style={{ display: "grid", gap: 8, justifyItems: "start" }}>
+        <Button
+          variant="secondary"
+          onClick={locate}
+          disabled={locating || saving}
+          aria-busy={locating}
+        >
+          <MapPin size={17} />
+          {locating ? "Đang lấy vị trí…" : "Lấy vị trí hiện tại"}
+        </Button>
+        <small
+          role="status"
+          style={{ lineHeight: 1.5, color: warning ? "#a63d12" : "#48617b" }}
+        >
+          {locating
+            ? "Đang xác định vị trí của thiết bị…"
+            : notice ||
+              "Chỉ lấy vị trí khi bạn đang ở cơ sở. Bạn vẫn có thể sửa tọa độ trước khi lưu."}
+        </small>
+      </div>
+      <Field label="Vĩ độ cơ sở">
+        <input
+          name="latitude"
+          type="number"
+          min={-90}
+          max={90}
+          required
+          step="any"
+          readOnly={locating}
+          value={latitude}
+          onChange={(e) => {
+            setLatitude(e.target.value);
+            setNotice("");
+            setWarning(false);
+          }}
+        />
+      </Field>
+      <Field label="Kinh độ cơ sở">
+        <input
+          name="longitude"
+          type="number"
+          min={-180}
+          max={180}
+          required
+          step="any"
+          readOnly={locating}
+          value={longitude}
+          onChange={(e) => {
+            setLongitude(e.target.value);
+            setNotice("");
+            setWarning(false);
+          }}
+        />
+      </Field>
+      {children}
+    </Form>
+  );
+}
+
 export function AttendanceDeviceSettings() {
   const client = useQueryClient();
   const [devicePage, setDevicePage] = useState(1),
@@ -1708,10 +1866,10 @@ export function AttendanceDeviceSettings() {
         onClose={() => setOpen(false)}
         title="Chính sách chấm công thiết bị"
       >
-        {policy.data && (
-          <Form
+        {open && policy.data && (
+          <BranchPolicyForm
             key={policy.data.version}
-            label="Lưu chính sách chấm công"
+            config={policy.data.config}
             onSubmit={async (d) => {
               const numeric = Object.fromEntries(
                 [
@@ -1736,30 +1894,8 @@ export function AttendanceDeviceSettings() {
               await client.invalidateQueries();
             }}
           >
-            <label>
-              <input
-                name="active"
-                type="checkbox"
-                defaultChecked={policy.data.config?.active || false}
-              />{" "}
-              Bật chấm công thiết bị
-            </label>
             {(
               [
-                {
-                  key: "latitude",
-                  label: "Vĩ độ cơ sở",
-                  min: -90,
-                  max: 90,
-                  step: "any",
-                },
-                {
-                  key: "longitude",
-                  label: "Kinh độ cơ sở",
-                  min: -180,
-                  max: 180,
-                  step: "any",
-                },
                 { key: "radius_m", label: "Bán kính mét", min: 20, max: 2000 },
                 {
                   key: "accuracy_m",
@@ -1788,7 +1924,7 @@ export function AttendanceDeviceSettings() {
                   required
                   min={item.min}
                   max={item.max}
-                  step={"step" in item ? item.step : 1}
+                  step={1}
                   defaultValue={policy.data!.config?.[item.key]}
                 />
               </Field>
@@ -1821,7 +1957,7 @@ export function AttendanceDeviceSettings() {
                 autoComplete="current-password"
               />
             </Field>
-          </Form>
+          </BranchPolicyForm>
         )}
       </Modal>
       <Modal
