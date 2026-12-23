@@ -219,7 +219,9 @@ export function LegacySettingsPage() {
       registration_open: boolean;
     } | null;
   };
-  const [snapshotReady, setSnapshotReady] = useState(false);
+  // Both forms write the same branch revision. Keep their remount keys independent.
+  const [revision, setRevision] = useState<number | null>(null);
+  const snapshotReady = revision !== null;
   const snapshotQuery = useQuery({
     queryKey: ["settings-snapshot", period?.id],
     queryFn: () =>
@@ -240,7 +242,7 @@ export function LegacySettingsPage() {
     if (!snapshotReady && snapshotQuery.data) {
       setPolicySnapshot(snapshotQuery.data.policy);
       setRegistrationSnapshot(snapshotQuery.data.registration);
-      setSnapshotReady(true);
+      setRevision(snapshotQuery.data.policy.revision);
     }
   }, [snapshotReady, snapshotQuery.data]);
   const [settingsBusy, setSettingsBusy] = useState(false);
@@ -254,7 +256,7 @@ export function LegacySettingsPage() {
       );
       setPolicySnapshot(fresh.policy);
       setRegistrationSnapshot(fresh.registration);
-      setSnapshotReady(true);
+      setRevision(fresh.policy.revision);
       setSaved(false);
       await refresh();
     } catch (error) {
@@ -332,12 +334,13 @@ export function LegacySettingsPage() {
                   "/policy",
                   "PUT",
                   {
-                    revision: policySnapshot.revision,
+                    revision,
                     rest_minutes: Number(f.get("rest")) * 60,
                     daily_minutes: Number(f.get("daily")) * 60,
                   },
                 );
                 setPolicySnapshot(result);
+                setRevision(result.revision);
                 await refresh();
                 setSaved(true);
               } finally {
@@ -402,11 +405,12 @@ export function LegacySettingsPage() {
                     "/periods/" + registrationSnapshot.id,
                     "PATCH",
                     {
-                      revision: registrationSnapshot.revision,
+                      revision,
                       deadline,
                       registration_open: open,
                     },
                   );
+                  setRevision(result.revision);
                   setRegistrationSnapshot({
                     ...registrationSnapshot,
                     deadline,
@@ -639,7 +643,15 @@ export function LegacySettingsPage() {
         <Form
           label="Tạo kỹ năng"
           onSubmit={async (f) => {
-            await api("/skills", "POST", { name: f.get("name") });
+            const result = await api<{ revision: number }>("/skills", "POST", {
+              name: f.get("name"),
+            });
+            // Do not mask a concurrent edit by another session.
+            setRevision((current) =>
+              current !== null && result.revision === current + 1
+                ? result.revision
+                : current,
+            );
             await refresh();
             setSkillOpen(false);
           }}

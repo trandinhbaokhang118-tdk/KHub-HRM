@@ -126,6 +126,37 @@ def test_conversion_requires_policy_preserves_original_and_replay(fixture):
         assert work.start_at != original.start_at
 
 
+def test_attendance_limits_scoped_to_organization(fixture):
+    owner = fixture["clients"]["manager"]
+    with SessionLocal.begin() as db:
+        org_id = db.get(m.Branch, fixture["branch"]).organization_id
+        other = m.Organization(owner_id=fixture["users"][1], name="Other")
+        db.add(other)
+        db.flush()
+        departments = [
+            m.Department(organization_id=org_id, name="Kitchen"),
+            m.Department(organization_id=org_id, name="Closed", active=False),
+            m.Department(organization_id=other.id, name="Kitchen"),
+        ]
+        db.add_all(departments)
+        db.flush()
+        valid, inactive, foreign = [d.id for d in departments]
+
+    def save(*ids):
+        limits = [{"department_id": did, "maximum": 5} for did in ids]
+        return put(owner, "attendance", {"edit_limits": limits})
+
+    assert save(foreign).status_code == 404
+    assert save(inactive).status_code == 422
+    assert save(valid, valid).status_code == 422
+    assert save([]).status_code == 422
+    assert save(valid).status_code == 200
+    with SessionLocal() as db:
+        assert settings.values(db, fixture["branch"], "attendance")["edit_limits"] == [
+            {"department_id": valid, "maximum": 5}
+        ]
+
+
 def test_conditions_reject_unknown_department_and_task_gate(fixture):
     owner = fixture["clients"]["manager"]
     assert (

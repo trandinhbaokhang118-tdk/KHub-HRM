@@ -162,6 +162,7 @@ def save(
         for limit in payload["edit_limits"]:
             if (
                 set(limit) != {"department_id", "maximum"}
+                or not isinstance(limit["department_id"], str)
                 or not isinstance(limit["maximum"], int)
                 or isinstance(limit["maximum"], bool)
                 or not 1 <= limit["maximum"] <= 100
@@ -169,7 +170,13 @@ def save(
                 raise HTTPException(
                     422, "Điều kiện giới hạn sửa cần bộ phận và số lần từ 1 đến 100."
                 )
-            dep = svc.scoped(db, m.Department, limit["department_id"], branch.id)
+            dep = db.get(m.Department, limit["department_id"])
+            if (
+                not dep
+                or not branch.organization_id
+                or dep.organization_id != branch.organization_id
+            ):
+                raise HTTPException(404, "Không tìm thấy bộ phận trong doanh nghiệp.")
             if dep.id in seen or not dep.active:
                 raise HTTPException(422, "Bộ phận cần đang hoạt động và không trùng.")
             seen.add(dep.id)

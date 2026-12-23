@@ -2548,3 +2548,9 @@ Ruff check và format --check đạt, .run/guide-real.ps1 chạy migration và p
 - Migration 0088 giữ biên nhận gốc. Mở đợt có hạn riêng, chốt thay đổi, lưu cảnh báo và lịch sử. Xem [hướng dẫn](../docs/operations/WEEKLY-OPERATIONS.md), [ERR-017 và ERR-195](../docs/operations/ERROR-PLAYBOOK.md).
 - PostgreSQL riêng, pytest backend/tests/test_registration_rounds.py backend/tests/test_registration_configuration.py backend/tests/test_weekly_operations.py backend/tests/test_workflows.py::test_manual_publish_idempotency_and_immutable_history -q đạt 13/13, hai cảnh báo thư viện. [Kiểm thử](../backend/tests/test_registration_rounds.py) bao gồm tranh chấp duyệt, biên nhận cũ, hủy hết, tự duyệt, lịch đã công bố.
 - ruff check backend, npm run typecheck, eslint src/pages/RegistrationReview.tsx đạt. node [scripts/verify-registration-rounds.mjs](../scripts/verify-registration-rounds.mjs) đạt 1440 và 390 px trên Edge với API mô phỏng. Tiếp theo theo dõi CI, bản phát hành VPS và kiểm tra lại trang công khai.
+
+### 24/12/2026 · Kiểm tra Cài đặt owner
+- .venv/Scripts/python .run/owner-real.py đạt 39 test. node .run/owner-real.mjs với testsections.js, revconfirm.js, ownerextra.js, gpsverify.js và ownersecurity.js kiểm tra trên Chrome với API và PostgreSQL thử riêng. [Kết quả](../docs/operations/OWNER-SETTINGS-CHECK-20261224.md).
+- Còn ERR-201 và ERR-202. Cần đồng bộ phiên bản hai biểu mẫu Nghiệp vụ và kiểm tra bộ phận theo tổ chức trước khi thử lại. Chưa sửa ứng dụng hay triển khai.
+### 24/12/2026 · Sửa Cài đặt owner
+- ERR-201 và ERR-202 đã sửa. .venv/Scripts/python .run/owner-real.py đạt 40 kiểm thử PostgreSQL. Ruff, ESLint Reports.tsx, npm run build đạt. node .run/owner-real.mjs với fixdepartment.js và fixrevision.js chạy Chrome bằng owner thử, [kết quả sau sửa](../docs/operations/OWNER-SETTINGS-CHECK-20261224.md). Tiếp theo kiểm tra phát hành VPS.

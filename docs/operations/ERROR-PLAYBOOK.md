@@ -3187,3 +3187,9 @@ ERR-193 và ERR-013 ngày 20/12. Tính mốc theo chiều cao vùng cuộn, nh�
 - 20/12/2026, python .run/round-pg.py đạt 11/12. test_removal_and_automatic_deadline giảm weekly_minutes xuống 120 nhưng giữ target_minutes ở 960. PostgreSQL yêu cầu mục tiêu không vượt trần tuần. Cập nhật đồng thời hai giá trị trong fixture rồi chạy lại, giữ nguyên ràng buộc thật.
 - ERR-017 duyệt bổ sung, JavaScript bọc lệnh git ls-files thiếu dấu ngoặc. Đã bỏ phép thay tên động và xác nhận trực tiếp ba file backend dùng CRLF.
 - ERR-195 xác nhận .venv/Scripts/python.exe .run/round-pg.py đạt 13/13 trên PostgreSQL. Giữ target_minutes trong trần tuần khi tạo dữ liệu thử.
+
+## ERR-201 Hai biểu mẫu Nghiệp vụ dùng phiên bản cũ
+24/12 · node .run/owner-real.mjs revconfirm.js tái hiện HTTP 409 ở cả hai thứ tự lưu vì mỗi biểu mẫu chỉ cập nhật phiên bản riêng. Reports.tsx dùng chung phiên bản cơ sở trả về khi lưu, tách khóa hiển thị để giữ bản nhập. Khi thêm kỹ năng chỉ nhận phiên bản kế tiếp ngay sau phiên hiện tại. Giữ kiểm tra xung đột thật trên máy chủ. Kiểm thử cả hai thứ tự và thêm kỹ năng trước khi lưu đợt.
+
+## ERR-202 Lưu điều kiện bộ phận trong Chấm công
+24/12 · node .run/owner-real.mjs ownerextra.js tạo bộ phận 201, lưu trả 500. svc.scoped báo Scoped model not implemented do Department thuộc tổ chức. Đổi sang đối chiếu organization_id của cơ sở, từ chối mã sai kiểu, không tồn tại, khác tổ chức, trùng và ngừng hoạt động. test_attendance_limits_scoped_to_organization đạt trên PostgreSQL. Chrome fixdepartment.js thêm, tải lại và xóa điều kiện đều thành công.

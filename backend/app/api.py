@@ -482,7 +482,7 @@ def skill_create(data: s.SkillCreate, user=Depends(manager), db=Depends(get_db))
     db.flush()
     branch.revision += 1
     svc.audit(db, user, "skill.create", item.id)
-    return {"id": item.id, "name": item.name}
+    return {"id": item.id, "name": item.name, "revision": branch.revision}
 
 
 @router.get("/employees")
