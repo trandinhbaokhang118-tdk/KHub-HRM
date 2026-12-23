@@ -22,8 +22,11 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>NSLocationWhenInUseUsageDescription</key><string>KHub cần vị trí chính xác để đọc tên và địa chỉ WiFi công ty khi chấm công.</string>
-<key>NSCameraUsageDescription</key><string>KHub sử dụng camera khi bạn xác nhận chấm công cần đối chiếu khuôn mặt.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>KHub dùng vị trí để chấm công và kiểm tra phạm vi trong ca. Nếu bạn bật kiểm tra nền, KHub tiếp tục dùng vị trí khi màn hình khóa đến khi bạn tắt hoặc ca kết thúc.</string>
+    <key>UIBackgroundModes</key>
+    <array><string>location</string></array>
+<key>NSCameraUsageDescription</key><string>KHub dùng camera khi bạn quét QR, chụp ảnh hoặc đối chiếu khuôn mặt.</string>
 <key>NSFaceIDUsageDescription</key><string>KHub dùng xác thực thiết bị để bảo vệ thao tác chấm công.</string>
 <key>LSRequiresIPhoneOS</key>
 	<true/>

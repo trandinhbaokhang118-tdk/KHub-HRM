@@ -1,0 +1,46 @@
+name: KHub iPhone preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, codex/ios-preview]
+    paths: ['frontend/ios/**', '.github/workflows/ios-preview.yml', 'frontend/capacitor.config.ts']
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sync preview with live HTTPS origin
+        working-directory: frontend
+        env:
+          KHUB_MOBILE_ORIGIN: https://khub.io.vn
+        run: |
+          npm ci --no-audit --no-fund
+          ./node_modules/.bin/cap sync ios
+          plutil -lint ios/App/App/Info.plist
+          grep -q 'https://khub.io.vn/login' ios/App/App/capacitor.config.json
+      - name: Build unsigned device app without paid capabilities
+        run: |
+          set -eo pipefail
+          xcodebuild -version
+          xcodebuild -project frontend/ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS= build
+          mkdir Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/App.app Payload/
+          plutil -extract UIBackgroundModes.0 raw Payload/App.app/Info.plist | grep -x location
+          file Payload/App.app/App | grep arm64
+          /usr/bin/zip -qry KHub-iPhone.ipa Payload
+          shasum -a 256 KHub-iPhone.ipa > SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KHub-iPhone
+          path: |
+            KHub-iPhone.ipa
+            SHA256.txt
+          retention-days: 14

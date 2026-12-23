@@ -76,5 +76,8 @@ public class KHubWifiPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDeleg
 
 @objc(KHubBridgeViewController)
 class KHubBridgeViewController: CAPBridgeViewController {
-    override func capacitorDidLoad() { bridge?.registerPluginInstance(KHubWifiPlugin()) }
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(KHubWifiPlugin())
+        bridge?.registerPluginInstance(ShiftLocationPlugin())
+    }
 }
