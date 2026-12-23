@@ -5,6 +5,13 @@ import { api } from "./api";
 import { useWorkspace } from "./workspace";
 import type { AttendanceDeviceStatus } from "./AttendanceDevice";
 import "./presence.css";
+import {
+  backgroundAvailable,
+  shiftLocation,
+  stopBackground,
+  type Ticket,
+  type BackgroundState,
+} from "./ios-presence";
 
 import { presenceLabels, type Presence } from "./presence";
 type Check = Presence & {
@@ -23,10 +30,94 @@ export function PresenceWatch() {
     retry: false,
   });
   const session = data?.policy?.monitor_presence && data.open_session?.id;
-  return session ? <Watch key={session} sid={session} /> : null;
+  useEffect(() => {
+    if (data && !session) stopBackground();
+  }, [data, session]);
+  if (!session) return null;
+  return backgroundAvailable() ? (
+    <IOSWatch key={session} sid={session} />
+  ) : (
+    <Watch key={session} sid={session} />
+  );
 }
 
-function Watch({ sid }: { sid: string }) {
+function IOSWatch({ sid }: { sid: string }) {
+  const [current, set] = useState<BackgroundState | null>(null);
+  const [error, show] = useState("");
+  const [busy, pending] = useState(false);
+  const alive = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    function apply(value: BackgroundState) {
+      if (!alive.current) return;
+      if (value.running && value.session_id !== sid) {
+        stopBackground();
+        return;
+      }
+      set(value);
+    }
+    const listener = shiftLocation.addListener("change", apply);
+    void shiftLocation
+      .status()
+      .then(apply)
+      .catch(() => show("Không đọc được trạng thái định vị nền."));
+    return () => {
+      alive.current = false;
+      void listener.then((handle) => handle.remove()).catch(() => undefined);
+    };
+  }, [sid]);
+  async function toggle() {
+    if (busy) return;
+    pending(true);
+    show("");
+    try {
+      if (current?.running) {
+        await shiftLocation.end();
+        return;
+      }
+      const grant = await api<Ticket>("/attendance-device/ios-ticket", "POST", {
+        session_id: sid,
+      });
+      if (alive.current && grant.session_id === sid)
+        set(await shiftLocation.begin(grant));
+    } catch (e) {
+      show(e instanceof Error ? e.message : "Không bật được định vị nền.");
+    } finally {
+      pending(false);
+    }
+  }
+  const label =
+    current?.state && Object.hasOwn(presenceLabels, current.state)
+      ? presenceLabels[current.state as Presence["state"]]
+      : current?.state === "denied"
+        ? "Cần bật vị trí chính xác"
+        : current?.state === "permission"
+          ? "Chờ cấp quyền"
+          : "Đang định vị";
+  return (
+    <>
+      {!current?.running && <Watch sid={sid} inline />}
+      <aside className="ios-presence" aria-label="Định vị trong ca">
+        {error && <small role="alert">{error}</small>}
+        {current?.state === "denied" && (
+          <small>Cho phép vị trí chính xác trong Cài đặt iPhone.</small>
+        )}
+        {current?.running && (
+          <button type="button" onClick={() => void shiftLocation.check()}>
+            {label} · Đo lại
+          </button>
+        )}
+        <button type="button" disabled={busy} onClick={() => void toggle()}>
+          {current?.running
+            ? "Tắt định vị nền"
+            : "Bật định vị khi khóa màn hình"}
+        </button>
+      </aside>
+    </>
+  );
+}
+
+function Watch({ sid, inline }: { sid: string; inline?: boolean }) {
   const [mode, setMode] = useState<Presence["state"] | null>(null);
   const [checking, setChecking] = useState(false);
   const retry = useRef<() => void>(() => {});
@@ -136,7 +227,7 @@ function Watch({ sid }: { sid: string }) {
   return (
     <button
       type="button"
-      className="geo-watch"
+      className={inline ? "geo-watch ios-foreground" : "geo-watch"}
       data-geo={mode}
       onClick={() => retry.current()}
       disabled={checking || mode === "excused"}

@@ -116,7 +116,16 @@ def actor(
     try:
         if not authorization.startswith("Bearer "):
             raise ValueError()
-        payload = decode_access_token(authorization[7:])
+        if request.url.path == "/api/v1/attendance-device/ios-presence":
+            payload = jwt.decode(
+                authorization[7:], SECRET, algorithms=["HS256"],
+                audience="khub-ios-presence", issuer="khub",
+                options={"require": ["sub", "sid", "exp", "iss", "aud", "shift", "branch"]},
+            )
+            request.state.presence_shift = payload["shift"]
+            x_branch_id = payload["branch"]
+        else:
+            payload = decode_access_token(authorization[7:])
         user = db.get(User, payload["sub"])
         session = db.get(AuthSession, payload["sid"])
         if (

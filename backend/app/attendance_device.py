@@ -1339,3 +1339,58 @@ def report_presence(data: PresenceSample, user=Depends(actor), db=Depends(get_db
     if result is None:
         raise HTTPException(409, "Không còn phiên kiểm tra hiện diện phù hợp.")
     return result
+
+
+class ShiftTicket(Schema):
+    session_id: str
+
+
+@router.post("/ios-ticket")
+def ios_ticket(
+    data: ShiftTicket, response: Response, user=Depends(actor), db=Depends(get_db)
+):
+    import jwt
+    from datetime import timezone
+
+    require_live_session(db, user)
+    active = monitoring(db, user)
+    if user.role != "employee" or not active or active["session_id"] != data.session_id:
+        raise HTTPException(
+            409, "Chỉ bật định vị nền trong ca đã xác nhận theo dõi trên máy này."
+        )
+    ttl = min(86400, int(active["expires_in"]))
+    if ttl < 2:
+        raise HTTPException(409, "Ca đã kết thúc.")
+    response.headers["Cache-Control"] = "no-store"
+    ticket = jwt.encode(
+        {
+            "iss": "khub",
+            "aud": "khub-ios-presence",
+            "sub": user.id,
+            "sid": session_id(user),
+            "shift": data.session_id,
+            "branch": user.branch_id,
+            "exp": datetime.now(timezone.utc) + timedelta(seconds=ttl),
+        },
+        SECRET,
+        algorithm="HS256",
+    )
+    return {"ticket": ticket, "expires_in": ttl, "session_id": data.session_id}
+
+
+@router.post("/ios-presence")
+def ios_presence(
+    data: PresenceSample, request: Request, user=Depends(actor), db=Depends(get_db)
+):
+    if (
+        user.role != "employee"
+        or getattr(request.state, "presence_shift", None) != data.session_id
+    ):
+        raise HTTPException(403, "Phiên định vị không đúng ca.")
+    if data.location is not None:
+        return report_presence(data, user, db)
+    require_live_session(db, user)
+    result = monitoring(db, user)
+    if not result or result["session_id"] != data.session_id:
+        raise HTTPException(409, "Đã dừng xác minh trong ca.")
+    return result

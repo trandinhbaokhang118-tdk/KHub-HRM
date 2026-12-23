@@ -1,3 +1,4 @@
+import { backgroundAvailable, stopBackground } from "./ios-presence";
 import { ClockEntry } from "./ClockEntry";
 import { DisplaySettings } from "./ClockDisplay";
 import { Capacitor } from "@capacitor/core";
@@ -411,8 +412,10 @@ export function AttendanceCapture({
         Tôi đồng ý kiểm tra vị trí trong ca, tối đa{" "}
         {status.data?.policy?.presence_interval} phút giữa các lần kiểm tra. Khi
         ra ngoài, kiểm tra mỗi phút và báo chủ sau{" "}
-        {status.data?.policy?.outside_minutes} phút. Giữ KHub mở trên màn hình
-        để duy trì xác minh.
+        {status.data?.policy?.outside_minutes} phút.{" "}
+        {backgroundAvailable()
+          ? "Sau khi vào ca, bạn có thể bật định vị khi khóa màn hình. iPhone sẽ tiếp tục dùng GPS trong ca cho tới khi bạn tắt hoặc hết ca."
+          : "Giữ KHub mở trên màn hình để duy trì xác minh."}
       </span>
     </label>
   ) : null;
@@ -440,6 +443,7 @@ export function AttendanceCapture({
     await finish(saved);
   }
   async function finish(saved: Session) {
+    if (saved.end_at) stopBackground();
     setMessage(
       "Đã ghi sự kiện thiết bị. Ra ca vẫn cần người độc lập đối chiếu trước khi tính công.",
     );

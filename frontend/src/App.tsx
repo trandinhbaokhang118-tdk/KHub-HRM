@@ -142,6 +142,7 @@ const AttendanceWifiPage = lazy(() =>
     default: m.AttendanceWifiPage,
   })),
 );
+import {stopBackground} from "./ios-presence";
 import { PresenceWatch } from "./PresenceWatch";
 import { WorkspaceContext, useWorkspace } from "./workspace";
 const AuthPage = lazy(() =>
@@ -2266,6 +2267,7 @@ export default function App() {
       );
   }, [authenticated, client]);
   function logout() {
+    stopBackground();
     setToken("");
     setActiveBranch("");
     setAuthenticated(false);

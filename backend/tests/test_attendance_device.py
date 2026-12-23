@@ -891,6 +891,17 @@ def test_shift_monitoring(fixture, monkeypatch):
             )
 
     assert c.get("/api/v1" + path).json()["state"] == "inside"
+    ticket_path = "/attendance-device/ios-ticket"
+    native = "/api/v1/attendance-device/ios-presence"
+    assert post(c,ticket_path,{"session_id":"wrong"}).status_code == 409
+    auth = post(c,ticket_path,{"session_id":sid})
+    assert auth.status_code == 200, auth.text
+    headers = {"Authorization":"Bearer " + auth.json()["ticket"]}
+    assert c.get("/api/v1/me",headers=headers).status_code == 401
+    assert c.post(native,json={"session_id":sid}).status_code == 401
+    assert c.post(native,headers=headers,json={"session_id":"wrong"}).status_code == 403
+    assert c.post(native,headers=headers,json={"session_id":sid}).json()["state"] == "inside"
+    assert c.post(native,headers=headers,json={"session_id":sid,"location":gps()}).status_code == 200
     assert sample(gps(), f["clients"]["manager"]).status_code in (403, 404, 409)
     advance(10)
     assert sample(gps(10.002)).json()["state"] == "outside"
@@ -946,4 +957,5 @@ def test_shift_monitoring(fixture, monkeypatch):
     )
     clock[0] = end
     assert sample(gps()).status_code == 409
+    assert c.post(native,headers=headers,json={"session_id":sid}).status_code == 409
     assert c.get("/api/v1" + path).json() is None
