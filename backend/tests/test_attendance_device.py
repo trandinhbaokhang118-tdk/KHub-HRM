@@ -95,11 +95,13 @@ class Authenticator:
         }
 
 
-def configure(f, face=False, location_only=False):
+def configure(f, face=False, location_only=False, monitor=False):
     data = {
         "version": 0,
         "active": True,
         "location_only": location_only,
+        "monitor_presence": monitor,
+        "outside_minutes": 1,
         "latitude": 10.0,
         "longitude": 106.0,
         "radius_m": 100,
@@ -834,3 +836,114 @@ def test_location_only_branch_without_passkeys(fixture, monkeypatch):
     r = post(staff, path, checkout)
     assert r.status_code == 201 and r.json()["status"] == "pending", r.text
     assert post(staff, path, checkout).status_code == 409
+
+
+def test_shift_monitoring(fixture, monkeypatch):
+    f = fixture
+    published = assign_all(f)
+    aid = next(
+        a["id"]
+        for a in published["assignments"]
+        if a["employee_id"] == f["employees"][0]
+    )
+    with SessionLocal() as db:
+        a = db.scalar(
+            select(m.ActiveAssignment).where(m.ActiveAssignment.assignment_id == aid)
+        )
+        start, end = a.start_at, a.end_at
+        owner_id = db.get(m.BranchOwnership, f["branch"]).user_id
+    clock = [start + timedelta(minutes=1)]
+    monkeypatch.setattr(m, "now", lambda: clock[0])
+    configure(f, location_only=True, monitor=True)
+    c = f["clients"]["alice"]
+
+    def gps(lat=10.0, accuracy=5):
+        return dict(
+            latitude=lat,
+            longitude=106,
+            accuracy=accuracy,
+            timestamp=clock[0].isoformat(),
+        )
+
+    path = "/attendance-device/shift-presence"
+    check = "/attendance-device/location"
+    payload = dict(action="in", assignment_id=aid, version=1, location=gps())
+    assert post(c, check, payload).status_code == 422
+    r = post(c, check, dict(payload, acknowledge_presence=True))
+    assert r.status_code == 201, r.text
+    sid = r.json()["id"]
+
+    def sample(location, client=c):
+        return post(client, path, dict(session_id=sid, location=location))
+
+    def advance(seconds):
+        clock[0] += timedelta(seconds=seconds)
+
+    def alerts():
+        with SessionLocal() as db:
+            return db.scalar(
+                select(func.count())
+                .select_from(m.Notification)
+                .where(
+                    m.Notification.user_id == owner_id,
+                    m.Notification.event_key.like(f"presence:owner:{sid}:%"),
+                )
+            )
+
+    assert c.get("/api/v1" + path).json()["state"] == "inside"
+    assert sample(gps(), f["clients"]["manager"]).status_code in (403, 404, 409)
+    advance(10)
+    assert sample(gps(10.002)).json()["state"] == "outside"
+    advance(121)
+    assert c.get("/api/v1" + path).json()["state"] == "lost"
+    assert not sample(gps(10.002)).json()["alerted"]
+    advance(40)
+    assert sample(gps(10.002, 100)).json()["state"] == "lost"
+    advance(10)
+    assert not sample(gps(10.002)).json()["alerted"]
+    advance(59)
+    assert not sample(gps(10.002)).json()["alerted"]
+    assert alerts() == 0
+    advance(6)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: sample(gps(10.002)), range(2)))
+    assert all(r.json()["alerted"] for r in results)
+    assert alerts() == 1
+    day = (start + timedelta(hours=7)).date()
+    roster = (
+        f["clients"]["manager"]
+        .get(f"/api/v1/attendance-device/roll-call?day={day}")
+        .json()
+    )
+    assert any(row["presence"] and row["presence"]["alerted"] for row in roster)
+    assert "login" not in str(roster)
+    advance(10)
+    assert sample(gps()).json()["returned_at"]
+    with SessionLocal.begin() as db:
+        uid = db.get(m.AttendanceSession, sid).user_id
+        local = clock[0] + timedelta(hours=7)
+        db.add(
+            m.StaffServiceRequest(
+                branch_id=f["branch"],
+                user_id=uid,
+                kind="leave_workplace",
+                status="approved",
+                details={
+                    "day": local.date().isoformat(),
+                    "start_time": "00:00",
+                    "end_time": "23:59",
+                },
+                reason="approved test",
+                client_key="presence",
+            )
+        )
+    advance(10)
+    assert sample(gps(10.002)).json()["state"] == "excused"
+    assert alerts() == 1
+    assert (
+        post(c, path, dict(session_id="wrong-session", location=gps())).status_code
+        == 409
+    )
+    clock[0] = end
+    assert sample(gps()).status_code == 409
+    assert c.get("/api/v1" + path).json() is None

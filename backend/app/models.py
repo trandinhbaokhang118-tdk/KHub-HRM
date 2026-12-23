@@ -1555,6 +1555,12 @@ class AttendanceChallenge(Identity, Base):
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class ShiftPresence(Base):
+    __tablename__ = "shift_presence"
+    session_id: Mapped[str] = mapped_column(ForeignKey("attendance_sessions.id"),primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB)
+
+
 class AttendanceSession(Identity, Base):
     __tablename__ = "attendance_sessions"
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)

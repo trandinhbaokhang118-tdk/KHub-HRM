@@ -142,6 +142,7 @@ const AttendanceWifiPage = lazy(() =>
     default: m.AttendanceWifiPage,
   })),
 );
+import { PresenceWatch } from "./PresenceWatch";
 import { WorkspaceContext, useWorkspace } from "./workspace";
 const AuthPage = lazy(() =>
   import("./pages/Auth").then((module) => ({ default: module.AuthPage })),
@@ -760,7 +761,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
         ],
         ["/schedule", "Lịch làm việc", CalendarDays],
         ["/attendance", "Bảng chấm công", Clock3],
-        ["/attendance-qr", "Chấm công QR", QrCode],
+        ["/attendance-qr", "Điểm danh nhân viên", QrCode],
         ["/tasks", "Công việc", ClipboardCheck],
         ["/internal/bulletins", "Truyền thông nội bộ", Bell],
         [
@@ -809,6 +810,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
       <div
         className={`app-shell ${["/employee/account", "/account/security", "/notifications", "/internal/bulletins"].includes(location.pathname) && me.can_manage_branch ? "manager-account-shell" : ""} ${me.can_manage_branch ? "owner-shell" : ""} ${collapsed ? "sidebar-collapsed" : ""} ${me.role === "employee" && !me.can_manage_branch ? "employee-shell" : ""}`}
       >
+        {me.role==="employee"&&me.employee_id&&<PresenceWatch key={me.id+me.branch.id}/>}
         <OwnerWifiSetupGate key={me.branch.id} />
         <a className="skip-link" href="#main">
           Bỏ qua điều hướng

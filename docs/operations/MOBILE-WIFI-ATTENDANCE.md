@@ -113,3 +113,13 @@ Tại cơ sở, chủ mở Cài đặt → Chấm công → Cấu hình chấm c
 Trong Cài đặt → Chấm công → Cấu hình chấm công, bật chấm công thiết bị, chọn Chỉ dùng vị trí, đặt tâm bằng nút Lấy vị trí hiện tại hoặc sửa tọa độ. Có thể kiểm tra điểm trên bản đồ. Chọn bán kính và sai số chấp nhận theo mét, xác nhận lưu. Giao diện mặc định chọn chế độ này cho thiết lập mới, chính sách cũ cần chủ chủ động đổi.
 
 Nhân viên đã đăng nhập chọn ca được phân công và bấm Vào ca hoặc Ra ca. POST /attendance-device/location kiểm tra phiên, cơ sở, chính sách và phiên bản hiện tại, vị trí mới và độ chính xác, khoảng cách từ tâm không vượt bán kính. Không yêu cầu QR, Wi-Fi, passkey hoặc camera. Máy chủ lưu khoảng cách theo nhóm và độ chính xác thay vì tọa độ cá nhân trong sự kiện. Vị trí thiết bị có thể bị giả mạo. Khi ra ca công chờ duyệt độc lập trước tính lương.
+
+### Bản đồ và hiện diện trong ca
+
+Chủ cơ sở mở Cài đặt → Chấm công → Cấu hình chấm công. Chọn vị trí hiện tại, chạm bản đồ hoặc kéo tâm. Bản đồ dùng ô ảnh OpenStreetMap, vòng xanh cập nhật khi đổi bán kính 20–2.000 m. Có thể nhập tọa độ nếu mất kết nối bản đồ. Dịch vụ bản đồ nhận thông tin vùng bản đồ chủ đang xem, không nhận tọa độ kiểm tra của nhân viên từ KHub.
+
+Trong chế độ Chỉ dùng vị trí, bật Theo dõi hiện diện trong ca. Mặc định tắt. Chọn thời gian giữa các lần kiểm tra 1–60 phút và thời gian cho phép ra ngoài 1–120 phút. Để thử nhanh chọn 1 và 1. Nhân viên xác nhận thông báo trước khi vào ca mới. Dùng cùng phiên đăng nhập, bật vị trí chính xác, giữ Safari ở phía trước. Chạm kiểm tra lại nếu cần. Khi mở lại trang KHub kiểm tra phiên trước khi lấy vị trí. Không bảo đảm theo dõi khi khóa máy, đổi ứng dụng hoặc mất mạng. Khi ra ca, hết ca theo lịch hoặc đổi chính sách, các mẫu của phiên cũ không được nhận.
+
+Chủ xem Điểm danh nhân viên tại /attendance-qr. Trạng thái theo ca, danh sách làm mới mỗi 15 giây khi mở. Kiểm tra định kỳ với thời gian dao động, khi phát hiện ở ngoài kiểm tra lại tối đa mỗi phút. Chỉ xác nhận ở ngoài khi khoảng cách trừ sai số lớn hơn bán kính. Cảnh báo trong thông báo KHub của chủ sau mẫu xác nhận đủ thời gian tính từ lần đầu ở ngoài. Không suy diễn thời gian giữa các lần đo là bằng chứng tuyệt đối. Đơn ra ngoài đã duyệt tạm miễn kiểm tra. Trễ mẫu quá 60 giây sau hạn hoặc sai số quá lớn sẽ mất xác minh, không gửi cảnh báo ra ngoài từ dữ liệu cũ.
+
+GET và POST /attendance-device/shift-presence giới hạn theo phiên, người dùng, cơ sở, phân công đang hiệu lực. Bảng shift_presence chỉ giữ trạng thái gần nhất theo ca và thời điểm, không lưu chuỗi tọa độ. Thông báo không đổi giờ công, lương hay tự động xử phạt. Không dùng GPS làm bằng chứng duy nhất về hiệu quả làm việc.

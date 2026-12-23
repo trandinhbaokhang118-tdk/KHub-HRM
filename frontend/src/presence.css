@@ -1,0 +1,108 @@
+.geo-map-box,
+.geo-options {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.geo-map-box small,
+.geo-options small {
+  color: #51647e;
+  font-size: 14px;
+}
+.geo-map.leaflet-container {
+  height: clamp(235px, 35dvh, 350px);
+  width: 100%;
+  border: 1px solid #d5e1ed;
+  border-radius: 14px;
+  isolation: isolate;
+  z-index: 0;
+  background: #edf3f8;
+}
+.geo-map .geo-pin {
+  background: #0866bf;
+  border: 3px solid white;
+  border-radius: 50%;
+  box-shadow: 0 1px 7px #142e58a1;
+}
+.geo-map .leaflet-tile-pane img {
+  max-width: none !important;
+  max-height: none !important;
+}
+.geo-map .leaflet-control-attribution {
+  font-size: 11px;
+}
+.geo-options {
+  background: #f5f9ff;
+  border-radius: 12px;
+  padding: 14px;
+}
+.geo-options > label:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-direction: row;
+}
+.geo-options > label:first-child input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+}
+[data-geo="inside"] {
+  --geo: #087758;
+  --geo-bg: #e9faf3;
+}
+[data-geo="outside"] {
+  --geo: #b32c29;
+  --geo-bg: #fff1f0;
+}
+[data-geo="lost"] {
+  --geo: #945200;
+  --geo-bg: #fff5e4;
+}
+[data-geo="excused"] {
+  --geo: #045fa3;
+  --geo-bg: #e8f5ff;
+}
+.geo-line,
+.geo-filters {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 14px;
+}
+.geo-filters {
+  margin: 0 0 16px;
+}
+.geo-line,
+.geo-filters button,
+.geo-watch {
+  background: var(--geo-bg, #f3f6f9);
+  color: var(--geo, #254869);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.geo-filters button {
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.geo-filters button[aria-pressed="true"] {
+  border-color: currentColor;
+}
+.geo-watch {
+  position: fixed;
+  bottom: calc(85px + env(safe-area-inset-bottom));
+  right: 12px;
+  z-index: 25;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 10px #10294624;
+  border: 1px solid currentColor;
+  cursor: pointer;
+}

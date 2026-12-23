@@ -33,6 +33,7 @@ import { useWorkspace } from "./workspace";
 import { date, clock, toISO } from "./time";
 import { readCompanyWifi } from "./native-wifi";
 import type { FaceSession } from "./AttendanceCamera";
+const BranchMap = lazy(() => import("./BranchMap"));
 const Camera = lazy(() => import("./AttendanceCamera"));
 type Device = {
   id: string;
@@ -56,6 +57,9 @@ type Session = {
   }[];
 };
 type Policy = {
+  monitor_presence?: boolean;
+  presence_interval?: number;
+  outside_minutes?: number;
   location_only?: boolean;
   active: boolean;
   latitude: number;
@@ -390,6 +394,28 @@ export function AttendanceCapture({
     setError(null);
   };
   const consent = consentedVersion === status.data?.policy_version;
+  const askPresence =
+    !!status.data?.policy?.monitor_presence && !status.data.open_session;
+  const presenceConsent = askPresence ? (
+    <label className="hrm-sheet-consent">
+      <input
+        type="checkbox"
+        checked={consent}
+        onChange={(e) =>
+          setConsentedVersion(
+            e.target.checked ? status.data!.policy_version : null,
+          )
+        }
+      />
+      <span>
+        Tôi đồng ý kiểm tra vị trí trong ca, tối đa{" "}
+        {status.data?.policy?.presence_interval} phút giữa các lần kiểm tra. Khi
+        ra ngoài, kiểm tra mỗi phút và báo chủ sau{" "}
+        {status.data?.policy?.outside_minutes} phút. Giữ KHub mở trên màn hình
+        để duy trì xác minh.
+      </span>
+    </label>
+  ) : null;
   const supported =
     window.isSecureContext &&
     (gpsOnly ? !!navigator.geolocation : !!window.PublicKeyCredential);
@@ -437,6 +463,7 @@ export function AttendanceCapture({
           {
             action,
             version: status.data!.policy_version,
+            acknowledge_presence: askPresence && consent,
             assignment_id: action === "in" ? assignment_id : undefined,
             session_id:
               action === "out" ? status.data?.open_session?.id : undefined,
@@ -702,7 +729,10 @@ export function AttendanceCapture({
                 </div>
               )}
               {gpsOnly ? (
-                <p>{status.data?.policy?.notice}</p>
+                <>
+                  <p>{status.data?.policy?.notice}</p>
+                  {presenceConsent}
+                </>
               ) : (
                 status.data?.policy && (
                   <label className="hrm-sheet-consent">
@@ -738,6 +768,7 @@ export function AttendanceCapture({
                     wrongWifi ||
                     (!onSite && status.data?.wifi_configured === false) ||
                     !status.data?.policy?.active ||
+                    (askPresence && !consent) ||
                     (!gpsOnly && !status.data?.devices.length) ||
                     (!status.data?.open_session && !chosenShift) ||
                     (!!status.data?.policy?.require_face && !consent)
@@ -824,6 +855,7 @@ export function AttendanceCapture({
                 {status.data.policy && (
                   <>
                     <p>{status.data.policy.notice}</p>
+                    {presenceConsent}
                     {!gpsOnly && status.data.policy && (
                       <>
                         <label>
@@ -989,6 +1021,7 @@ export function AttendanceCapture({
                         disabled={
                           busy ||
                           !supported ||
+                          (askPresence && !consent) ||
                           !status.data.policy?.active ||
                           (!!status.data.policy.require_face && !consent)
                         }
@@ -1585,6 +1618,8 @@ function BranchPolicyForm({
   const [gpsOnly, setGpsOnly] = useState(
     config ? !!config.location_only : true,
   );
+  const [radius, setRadius] = useState(String(config?.radius_m ?? 100));
+  const [monitor, setMonitor] = useState(!!config?.monitor_presence);
   const [latitude, setLatitude] = useState(String(config?.latitude ?? ""));
   const [longitude, setLongitude] = useState(String(config?.longitude ?? ""));
   const [locating, setLocating] = useState(false);
@@ -1713,6 +1748,33 @@ function BranchPolicyForm({
               "Chỉ lấy vị trí khi bạn đang ở cơ sở. Bạn vẫn có thể sửa tọa độ trước khi lưu."}
         </small>
       </div>
+      <Field label="Bán kính mét">
+        <input
+          type="number"
+          min={20}
+          max={2000}
+          required
+          name="radius_m"
+          value={radius}
+          onChange={(e) => setRadius(e.target.value)}
+        />
+      </Field>
+      <Suspense fallback={<p>Đang tải bản đồ…</p>}>
+        <BranchMap
+          locked={locating || saving}
+          latitude={latitude}
+          longitude={longitude}
+          radius={Math.min(2000, Math.max(20, Number(radius) || 20))}
+          select={(lat, lng) => {
+            if (!locating && !saving) {
+              setLatitude(lat);
+              setLongitude(lng);
+              setNotice("");
+              setWarning(false);
+            }
+          }}
+        />
+      </Suspense>
       <Field label="Vĩ độ cơ sở">
         <input
           name="latitude"
@@ -1747,6 +1809,48 @@ function BranchPolicyForm({
           }}
         />
       </Field>
+      {gpsOnly && (
+        <div className="geo-options">
+          <label>
+            <input
+              type="checkbox"
+              name="monitor_presence"
+              checked={monitor}
+              onChange={(e) => setMonitor(e.target.checked)}
+            />{" "}
+            Theo dõi hiện diện trong ca
+          </label>
+          {monitor && (
+            <>
+              <Field label="Kiểm tra tối đa mỗi (phút)">
+                <input
+                  type="number"
+                  name="presence_interval"
+                  min={1}
+                  max={60}
+                  required
+                  defaultValue={config?.presence_interval ?? 15}
+                />
+              </Field>
+              <Field label="Cho phép ra ngoài (phút)">
+                <input
+                  type="number"
+                  name="outside_minutes"
+                  min={1}
+                  max={120}
+                  required
+                  defaultValue={config?.outside_minutes ?? 5}
+                />
+              </Field>
+              <small>
+                Áp dụng khi vào ca mới. Vị trí được kiểm tra khi KHub mở trên
+                màn hình. Mất tín hiệu không tính là ra ngoài. Đơn ra ngoài đã
+                duyệt được miễn kiểm tra trong thời gian cho phép.
+              </small>
+            </>
+          )}
+        </div>
+      )}
       {latitude && longitude && (
         <a
           href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(latitude + "," + longitude)}`}
@@ -2000,6 +2104,11 @@ export function AttendanceDeviceSettings() {
                 ...numeric,
                 active: d.get("active") === "on",
                 location_only: d.get("mode") === "location",
+                monitor_presence:
+                  d.get("mode") === "location" &&
+                  d.get("monitor_presence") === "on",
+                presence_interval: Number(d.get("presence_interval") ?? 15),
+                outside_minutes: Number(d.get("outside_minutes") ?? 5),
                 require_face:
                   d.get("mode") === "verified" &&
                   d.get("require_face") === "on",
@@ -2013,7 +2122,6 @@ export function AttendanceDeviceSettings() {
           >
             {(
               [
-                { key: "radius_m", label: "Bán kính mét", min: 20, max: 2000 },
                 {
                   key: "accuracy_m",
                   label: "Độ chính xác tối đa mét",
@@ -2045,7 +2153,6 @@ export function AttendanceDeviceSettings() {
                   defaultValue={
                     policy.data!.config?.[item.key] ??
                     {
-                      radius_m: 100,
                       accuracy_m: 30,
                       early_minutes: 30,
                       max_hours: 12,

@@ -23,7 +23,7 @@ export function OwnerTasks() {
     .map((group) => ({
       ...group,
       items: (group.title==="Chấm công" && me.role==="owner"
-        ? [...group.items,{label:"Chấm công\nQR", path:"/attendance-qr",image:0,x:0,y:0}]
+        ? [...group.items,{label:"Điểm danh\nnhân viên", path:"/attendance-qr",image:0,x:0,y:0}]
         :group.items).filter((item) =>
         normalize(`${group.title} ${item.label}`).includes(
           normalize(query.trim()),

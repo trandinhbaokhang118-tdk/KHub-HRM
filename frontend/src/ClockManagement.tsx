@@ -1,3 +1,4 @@
+import { presenceLabels, type Presence } from "./presence";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -166,6 +167,7 @@ const states = {
 type StateKey = keyof typeof states;
 type Shift = { label: string; start_at: string; end_at: string };
 type Entry = Shift & {
+  presence?: Presence | null;
   name: string;
   code: string;
   shift_id: string;
@@ -220,20 +222,23 @@ function Roster() {
   const [day, set] = useState(today);
   const [q, search] = useState("");
   const [filter, select] = useState("");
+  const [scope, showScope] = useState("");
   const data = useQuery({
     queryKey: ["roll-call", me.branch.id, day],
     queryFn: () => api<Entry[]>("/attendance-device/roll-call?day=" + day),
     refetchInterval: 15000,
   });
   const rows = data.data || [];
-  const filtered = rows.filter(
-    (r) =>
-      (!filter || (r.status || "waiting") === filter) &&
-      [r.name, r.code, r.label]
-        .join(" ")
-        .toLowerCase()
-        .includes(q.trim().toLowerCase()),
-  );
+  const filtered = rows
+    .filter((r) => !scope || r.presence?.state === scope)
+    .filter(
+      (r) =>
+        (!filter || (r.status || "waiting") === filter) &&
+        [r.name, r.code, r.label]
+          .join(" ")
+          .toLowerCase()
+          .includes(q.trim().toLowerCase()),
+    );
   const counts = totals([]);
   for (const row of rows) counts[row.status || "waiting"]++;
   return (
@@ -246,6 +251,24 @@ function Roster() {
       ) : (
         <>
           <Stats counts={counts} />
+          {(scope || rows.some((r) => r.presence)) && (
+            <div className="geo-filters">
+              <button aria-pressed={!scope} onClick={() => showScope("")}>
+                Tất cả
+              </button>
+              {(Object.keys(presenceLabels) as Presence["state"][]).map((k) => (
+                <button
+                  key={k}
+                  data-geo={k}
+                  aria-pressed={scope === k}
+                  onClick={() => showScope(scope === k ? "" : k)}
+                >
+                  {presenceLabels[k]} ·{" "}
+                  {rows.filter((r) => r.presence?.state === k).length}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="cq-filters">
             <label>
               <Search size={18} />
@@ -284,6 +307,19 @@ function Roster() {
               <strong data-state={r.status}>
                 {states[r.status || "waiting"]}
               </strong>
+              {r.presence && (
+                <div className="geo-line" data-geo={r.presence.state}>
+                  <b>{presenceLabels[r.presence.state]}</b>
+                  {r.presence.outside_since && (
+                    <span>Từ {time(r.presence.outside_since)}</span>
+                  )}
+                  {r.presence.alerted && <span>Đã báo chủ cơ sở</span>}
+                  {r.presence.state === "inside" && r.presence.returned_at && (
+                    <span>Quay lại {time(r.presence.returned_at)}</span>
+                  )}
+                  <span>Lần kiểm tra gần nhất {time(r.presence.last_at)}</span>
+                </div>
+              )}
             </div>
           ))}
           {!filtered.length && (

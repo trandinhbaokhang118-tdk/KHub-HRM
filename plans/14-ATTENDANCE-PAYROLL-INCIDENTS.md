@@ -103,3 +103,7 @@ Chủ cơ sở tìm theo tên hoặc mã trong Cài đặt → Lương, bảo hi
 Chỉ tính một hạn mức theo nhân viên và kỳ, chia cho mọi khoản trả dư. Thêm, sửa hoặc xóa mức riêng cập nhật nháp liên quan theo thứ tự tháng. Đổi mức chung giữ nguyên các ngoại lệ không thay đổi. Giữ nguyên bản đã chốt và lịch sử. Kết quả lưu nguồn mức riêng trong recovery_limit.personal. Không thêm chứng từ hoặc phát sinh khoản nợ khi lưu cài đặt. Xem backend/tests/test_paid_adjustments.py.
 
 Nhân viên tự chấm công web bằng mã tại quầy. [Thiết lập và điều kiện](../docs/operations/MOBILE-WIFI-ATTENDANCE.md). Tách xác minh hiện diện khỏi duyệt công tính lương. Giữ Wi-Fi native và đối chiếu chủ cơ sở khi không có máy mã.
+
+### Hiện diện theo yêu cầu bổ sung
+
+Chủ chọn tâm và bán kính trên bản đồ. Theo dõi tùy chọn trong thời gian ca trên trình duyệt đang mở, có xác nhận của nhân viên. Không coi mất tín hiệu là ra ngoài. Miễn kiểm tra khi đơn ra ngoài đã duyệt có hiệu lực. Mỗi đợt ra ngoài đủ thời lượng có một cảnh báo chủ, không thay đổi dữ liệu công hoặc lương. [Vận hành](../docs/operations/MOBILE-WIFI-ATTENDANCE.md).

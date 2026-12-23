@@ -31,6 +31,7 @@ from webauthn.helpers.structs import (
 )
 from . import models as m, services as svc, attendance_face_provider as face
 from .db import get_db, SessionLocal
+from . import shift_presence as presence
 from .config import ORIGIN, SECRET
 from .rate_limit import limiter
 from .schemas import Schema
@@ -56,6 +57,9 @@ def decode(value):
 
 
 class PolicyInput(Schema):
+    monitor_presence: bool = False
+    presence_interval: int = Field(default=15, ge=1, le=60)
+    outside_minutes: int = Field(default=5, ge=1, le=120)
     location_only: bool = False
     version: int = Field(ge=0)
     active: bool = False
@@ -278,14 +282,7 @@ def position(data, config, now):
         raise HTTPException(
             422, "Vị trí quá cũ hoặc độ chính xác chưa đủ; lấy lại vị trí."
         )
-    r = math.pi / 180
-    a = (
-        math.sin((data.latitude - config["latitude"]) * r / 2) ** 2
-        + math.cos(data.latitude * r)
-        * math.cos(config["latitude"] * r)
-        * math.sin((data.longitude - config["longitude"]) * r / 2) ** 2
-    )
-    distance = 6371000 * 2 * math.atan2(math.sqrt(a), math.sqrt(max(0, 1 - a)))
+    distance = presence.distance_m(data, config)
     if config.get("location_only"):
         if distance > config["radius_m"]:
             raise HTTPException(422, f"Ngoài phạm vi chấm công. Bạn cách cơ sở khoảng {math.ceil(distance)} m, bán kính cho phép {config['radius_m']} m.")
@@ -416,6 +413,8 @@ def put_policy(data: PolicyInput, user=Depends(owner), db=Depends(get_db)):
     proof_password(user, data.password)
     old = policy(db, user.branch_id)
     svc.expected(old.version if old else 0, data.version)
+    if data.monitor_presence and not data.location_only:
+        raise HTTPException(422, "Theo dõi hiện diện cần chế độ chỉ dùng vị trí.")
     if data.location_only and data.require_face:
         raise HTTPException(422, "Chế độ chỉ dùng vị trí không yêu cầu camera.")
     if data.accuracy_m >= data.radius_m:
@@ -773,7 +772,7 @@ def witness(cid: str, data: WitnessInput, user=Depends(owner), db=Depends(get_db
 
 
 @router.get("/presence/{cid}")
-def presence(cid: str, user=Depends(actor), db=Depends(get_db)):
+def witness_presence(cid: str, user=Depends(actor), db=Depends(get_db)):
     item = live_challenge(db, user, cid)
     return {"confirmed": bool(item.presence_code and item.witness_id)}
 
@@ -876,6 +875,7 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
 
 
 class LocationCapture(Schema):
+    acknowledge_presence: bool = False
     action: Literal["in", "out"]
     version: int = Field(ge=1)
     assignment_id: str | None = None
@@ -895,6 +895,8 @@ def capture_location(data: LocationCapture, user=Depends(actor), db=Depends(get_
         raise HTTPException(403, "Cơ sở chưa bật chấm công chỉ bằng vị trí.")
     svc.expected(row.version, data.version)
     if data.action == "in":
+        if row.config.get("monitor_presence") and not data.acknowledge_presence:
+            raise HTTPException(422, "Cần xác nhận thông báo kiểm tra vị trí trong ca.")
         if not data.assignment_id or data.session_id or data.break_start or data.break_end:
             raise HTTPException(422, "Cần đúng ca để vào.")
     elif not data.session_id or data.assignment_id:
@@ -931,6 +933,8 @@ def record_attendance(db, user, emp, row, now, data, evidence, action,
         )
         db.add(record)
         db.flush()
+        if row.config.get("monitor_presence"):
+            db.add(m.ShiftPresence(session_id=record.id,data=presence.initial(row,hashlib.sha256(session_id(user).encode()).hexdigest(),now)))
     else:
         record = open_session
         if (
@@ -1261,3 +1265,77 @@ def clock_summary(day: date, user=Depends(owner), db=Depends(get_db)):
     from .attendance_rollcall import roll_call
 
     return roll_call(db, day, user.branch_id)
+
+
+class PresenceSample(Schema):
+    session_id: str
+    location: GPS | None = None
+
+
+def monitoring(db, user, data=None):
+    emp = employee(db, user)
+    query = select(m.AttendanceSession).where(
+        m.AttendanceSession.branch_id == user.branch_id,
+        m.AttendanceSession.employee_id == emp.id,
+        m.AttendanceSession.user_id == user.id,
+        m.AttendanceSession.status == "open",
+    )
+    if data:
+        query = query.with_for_update()
+    record = db.scalar(query)
+    state = db.get(m.ShiftPresence, record.id) if record else None
+    if (
+        not state
+        or state.data["login"] != hashlib.sha256(session_id(user).encode()).hexdigest()
+    ):
+        return None
+    if data and record.id != data.session_id:
+        return None
+    row = policy(db, user.branch_id)
+    if (
+        not row
+        or not row.config["active"]
+        or not row.config.get("monitor_presence")
+        or state.data["policy"] != row.id
+    ):
+        return None
+    now = m.now()
+    shift = db.scalar(
+        select(m.ActiveAssignment).where(
+            m.ActiveAssignment.assignment_id == record.assignment_id,
+            m.ActiveAssignment.branch_id == user.branch_id,
+            m.ActiveAssignment.employee_id == emp.id,
+        )
+    )
+    if not shift or not shift.start_at <= now < shift.end_at:
+        return None
+    windows = presence.exemptions(db, user.branch_id, now, user.id).get(user.id, [])
+    if data:
+        result = presence.sample(
+            db, state, record, emp, row, now, data.location, windows, shift.end_at
+        )
+    else:
+        result = presence.view(state.data, now, windows, shift.end_at, row.id)
+    if not result:
+        return None
+    return {
+        **result,
+        "session_id": record.id,
+        "expires_in": (shift.end_at - now).total_seconds(),
+        "due_in": max(0, state.data["due"] - now.timestamp()),
+    }
+
+
+@router.get("/shift-presence")
+def check_presence(user=Depends(actor), db=Depends(get_db)):
+    return monitoring(db, user)
+
+
+@router.post("/shift-presence")
+def report_presence(data: PresenceSample, user=Depends(actor), db=Depends(get_db)):
+    svc.lock_branch(db, user)
+    require_live_session(db, user)
+    result = monitoring(db, user, data)
+    if result is None:
+        raise HTTPException(409, "Không còn phiên kiểm tra hiện diện phù hợp.")
+    return result

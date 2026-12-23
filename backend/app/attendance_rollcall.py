@@ -4,7 +4,7 @@ from datetime import datetime, time, timedelta, timezone
 
 from sqlalchemy import and_, select
 
-from . import models as m
+from . import models as m, shift_presence
 
 
 def roll_call(db, day, branch_id=None):
@@ -42,7 +42,8 @@ def roll_call(db, day, branch_id=None):
     )
     if branch_id is not None:
         query = (
-            query.add_columns(m.Employee.name, m.Employee.code)
+            query.add_columns(m.Employee.name, m.Employee.code, s.user_id, m.ShiftPresence.data.label("presence"))
+            .outerjoin(m.ShiftPresence, m.ShiftPresence.session_id == s.id)
             .join(
                 m.Employee,
                 and_(
@@ -52,7 +53,28 @@ def roll_call(db, day, branch_id=None):
             .where(a.branch_id == branch_id)
             .order_by(m.Employee.name)
         )
-        return db.execute(query).mappings().all()
+        now = m.now()
+        policy_id = db.scalar(
+            select(m.AttendancePolicy.id)
+            .where(m.AttendancePolicy.branch_id == branch_id)
+            .order_by(m.AttendancePolicy.version.desc())
+            .limit(1)
+        )
+        windows = shift_presence.exemptions(db, branch_id, now)
+        results = []
+        for raw in db.execute(query).mappings():
+            item = dict(raw)
+            info = item.pop("presence")
+            uid = item.pop("user_id")
+            item["presence"] = (
+                shift_presence.view(
+                    info, now, windows.get(uid, []), item["end_at"], policy_id
+                )
+                if item["status"] == "open" and item["start_at"] <= now
+                else None
+            )
+            results.append(item)
+        return results
 
     groups = {}
     for row in db.execute(query):
