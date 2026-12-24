@@ -929,9 +929,11 @@ html[data-hrm-appearance="black"] .employee-shell .hrm-bottom-nav {
 }
 @media (max-width: 700px) {
   .phone-home:has(.phone-home-shifts) {
-    grid-template-rows: minmax(120px, auto) 88px minmax(180px, auto) auto auto;
-    align-content: start;
+    grid-template-rows: minmax(min-content, 1fr) 88px minmax(180px, auto) auto auto;
     overflow-y: auto;
+  }
+  .phone-home:has(.phone-home-shifts) .phone-home-hero {
+    min-height: 120px;
   }
 }
 @media all {
@@ -1019,7 +1021,7 @@ html[data-hrm-appearance="black"] .employee-shell .hrm-bottom-nav {
       minmax(102px, 0.8fr);
     gap: clamp(9px, 1.8dvh, 16px);
     height: calc(100dvh - 74px - env(safe-area-inset-bottom));
-    padding: env(safe-area-inset-top) 14px 12px;
+    padding: env(safe-area-inset-top) 14px 0;
     box-sizing: border-box;
     background: linear-gradient(
       #6bbce9 0%,
@@ -1351,7 +1353,6 @@ html[data-hrm-appearance="black"] .employee-shell .hrm-bottom-nav {
   .phone-home {
     gap: 8px;
     grid-template-rows: minmax(100px, 1.1fr) 80px minmax(150px, 1.5fr) 88px;
-    padding-bottom: 8px;
   }
   .phone-home-hero h1 {
     font-size: 23px;
