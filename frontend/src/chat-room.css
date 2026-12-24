@@ -221,7 +221,7 @@ body:has(.hrm-messages.chat-is-open)
     padding-inline: 0 !important;
   }
   .hrm-messages.chat-is-open > .hrm-messages-header {
-    padding: calc(7px + env(safe-area-inset-top, 0px)) 8px 7px;
+    padding: 7px 8px;
   }
   .chat-stream {
     padding: 12px;
