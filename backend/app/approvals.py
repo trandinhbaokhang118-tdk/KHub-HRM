@@ -207,15 +207,51 @@ def approval_rows(db, user):
         m.StaffTask.due_at,
         "tasks.review",
     )
-    return union_all(leave, work, swap, profile, task).subquery()
+    queries = [leave, work, swap, profile, task]
+    # Match the owner-only authority of mobile/requests/{rid}/decision.
+    if user.role == "owner":
+        request = m.StaffServiceRequest
+        departure = func.timezone(
+            "Asia/Ho_Chi_Minh",
+            cast(
+                request.details["day"].astext + " " + request.details["time"].astext,
+                DateTime(timezone=False),
+            ),
+        )
+        queries.append(
+            select(
+                request.id,
+                literal("early"),
+                m.User.name,
+                empty_text,
+                literal("Xin về sớm"),
+                departure,
+                departure,
+                empty_text,
+                empty_date,
+                empty_date,
+                request.reason,
+                request.version,
+                request.created_at,
+                request.status,
+            )
+            .join(m.User, m.User.id == request.user_id)
+            .where(
+                request.branch_id == user.branch_id,
+                request.user_id != user.id,
+                request.kind == "early_departure",
+            )
+        )
+    return union_all(*queries).subquery()
 
 
 @router.get("/approvals")
 def inbox(
-    kind: Literal["all", "leave", "attendance", "swap", "profile", "task"] = "all",
+    kind: Literal["all", "early", "leave", "attendance", "swap", "profile", "task"] = "all",
     page: int = Query(1, ge=1),
     category: Literal[
         "all",
+        "early",
         "leave_day",
         "leave_shift",
         "maternity",
@@ -310,7 +346,7 @@ def inbox(
             "workflow": progress(
                 db, item["kind"], db.get(MODELS[item["kind"]], item["id"])
             )
-            if item["status"] == "pending"
+            if item["status"] == "pending" and item["kind"] != "early"
             else None,
         }
         for item in items

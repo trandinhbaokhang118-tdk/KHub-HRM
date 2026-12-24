@@ -509,7 +509,7 @@ export type Approval = {
     can_act: boolean;
   } | null;
   id: string;
-  kind: ApprovalKind;
+  kind: ApprovalKind | "early";
   name: string;
   recipient_name: string | null;
   label: string;
@@ -525,7 +525,7 @@ export type Approval = {
 export type ApprovalInbox = {
   items: Approval[];
   total: number;
-  counts: Record<ApprovalKind, number>;
+  counts: Record<ApprovalKind, number> & { early?: number };
   category_counts?: Record<string, number>;
   page: number;
   page_size: number;

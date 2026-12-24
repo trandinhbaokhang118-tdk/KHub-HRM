@@ -26,19 +26,21 @@ import {
 } from "../approval-categories";
 import "./approvals-inbox.css";
 import { api, ApiError } from "../api";
-import type { Approval, ApprovalInbox, ApprovalKind } from "../types";
+import type { Approval, ApprovalInbox } from "../types";
 import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
-import { date, toISO } from "../time";
+import { clock, date, toISO } from "../time";
 import { useWorkspace } from "../workspace";
 
-const paths: Record<ApprovalKind, string> = {
+const paths: Record<Approval["kind"], string> = {
+  early: "/mobile/requests",
   leave: "/leave-requests",
   attendance: "/attendance/corrections",
   swap: "/swap-requests",
   profile: "/profile-requests",
   task: "/staff-tasks",
 };
-const requestSources: Record<ApprovalKind, string> = {
+const requestSources: Record<Approval["kind"], string> = {
+  early: "Đơn xin về sớm",
   leave: "Yêu cầu nghỉ phép",
   attendance: "Đề nghị bổ sung công",
   swap: "Yêu cầu đổi ca",
@@ -63,7 +65,9 @@ export function ApprovalsPage() {
     requestedCategory &&
     categories.some((item) => item.id === requestedCategory)
       ? requestedCategory
-      : categories.find((c) => "kind" in c)?.id || categories[0]?.id || "none";
+      : categories.find((c) => "kind" in c && c.id !== "early")?.id ||
+        categories[0]?.id ||
+        "none";
   const selectedCategory = categories.find((c) => c.id === category);
   const available = selectedCategory && "kind" in selectedCategory;
   const summary = useApprovalSummary();
@@ -506,6 +510,8 @@ export function ApprovalsPage() {
                           ) : (
                             "Thiếu ca được đổi"
                           )
+                        ) : item.kind === "early" ? (
+                          clock(item.start_at)
                         ) : (
                           intervalText(item.start_at, item.end_at)
                         )}
@@ -783,6 +789,13 @@ export function ApprovalsPage() {
               const note = String(data.get("reason") || "").trim();
               if (decision.items.some((item) => item.kind !== "swap") && !note)
                 throw new Error("Nhập ghi chú quyết định.");
+              if (
+                decision.items.some((item) => item.kind === "early") &&
+                (note.length < 10 || note.length > 1000)
+              )
+                throw new Error(
+                  "Ghi chú duyệt đơn xin về sớm cần từ 10 đến 1.000 ký tự.",
+                );
               setBusy(true);
               const failures: Approval[] = [];
               const errors: string[] = [];
@@ -790,14 +803,23 @@ export function ApprovalsPage() {
               try {
                 for (const item of decision.items) {
                   try {
+                    const endpoint =
+                      item.kind === "early"
+                        ? "decision"
+                        : item.kind === "task" && decision.action === "reject"
+                          ? "return"
+                          : decision.action;
                     await api(
-                      `${paths[item.kind]}/${item.id}/${item.kind === "task" && decision.action === "reject" ? "return" : decision.action}`,
+                      `${paths[item.kind]}/${item.id}/${endpoint}`,
                       "POST",
                       item.kind === "swap"
                         ? { version: item.version }
                         : {
                             version: item.version,
                             reason: note,
+                            ...(item.kind === "early"
+                              ? { action: decision.action }
+                              : {}),
                             ...(item.kind === "attendance" &&
                             decision.action === "approve" &&
                             data.get("overtime") === "on"

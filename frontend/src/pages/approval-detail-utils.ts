@@ -1,6 +1,7 @@
 import type { Approval } from "../types";
 import { date, clock } from "../time";
 const names = {
+  early: "đơn xin về sớm",
   leave: "nghỉ phép",
   attendance: "bổ sung công",
   swap: "đổi ca",
@@ -28,6 +29,7 @@ export function completeApproval(item: Approval) {
     Number.isFinite(Date.parse(item.start_at)) &&
     Number.isFinite(Date.parse(item.end_at)) &&
     (item.kind === "profile" ||
+      item.kind === "early" ||
       Date.parse(item.end_at) > Date.parse(item.start_at)) &&
     (item.kind !== "swap" ||
       (!!item.recipient_name?.trim() &&

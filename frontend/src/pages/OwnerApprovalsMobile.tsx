@@ -17,6 +17,7 @@ import {
   List,
   SlidersHorizontal,
   ChevronRight,
+  Clock3,
   Fingerprint,
   CalendarDays,
   UserRound,
@@ -35,6 +36,7 @@ import { date, clock } from "../time";
 import { PageNavigation } from "../PageNavigation";
 
 const icons = {
+  early: Clock3,
   attendance: Fingerprint,
   leave: CalendarDays,
   swap: ArrowLeftRight,
@@ -242,8 +244,9 @@ export function OwnerApprovalsMobile({
                       {item.recipient_name ? ` ↔ ${item.recipient_name}` : ""}
                     </p>
                     <p>
-                      {date(item.start_at)} · {clock(item.start_at)} →{" "}
-                      {date(item.end_at)} {clock(item.end_at)}
+                      {date(item.start_at)} · {clock(item.start_at)}
+                      {item.kind !== "early" &&
+                        ` → ${date(item.end_at)} ${clock(item.end_at)}`}
                     </p>
                     <p>{item.reason || item.label}</p>
                     <small>{approvalStatusLabel(item)}</small>

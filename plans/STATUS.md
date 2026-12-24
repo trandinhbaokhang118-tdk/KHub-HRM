@@ -1,3 +1,6 @@
+## Đơn xin về sớm trong danh sách duyệt
+Chủ cơ sở xem đơn early_departure theo chi nhánh tại /approvals?category=early và xử lý bằng API quyết định hiện có. Không cần migration. Đã chạy pytest backend/tests/test_approvals.py với PostgreSQL 17 riêng (5 đạt, 2 cảnh báo deprecation), chạy lại test early_departure sau khi thêm kiểm tra quyền (1 đạt). Ruff, TypeScript và ESLint đạt. Playwright với API giả lập kiểm tra duyệt desktop 1440 px và từ chối mobile 360 px. Chưa kiểm tra dữ liệu production.
+
 ## Vùng an toàn phía trên màn hình nhân viên
 Bổ sung khoảng đệm chung cho mobile, giữ đệm riêng cho các tiêu đề toàn chiều rộng và bỏ đệm trùng ở tài khoản. Chạy bản kiểm tra scripts/verify-employee-mobile-headers.mjs với Edge, Vite local, API giả lập, lưu bằng chứng riêng trong .run. Đạt 25 đường dẫn ở mỗi cấu hình 360×800 (0 px), 375×812 (47 px), 390×844 (59 px) và kiểm tra tiêu đề desktop 1440 px. Bài kiểm tra đo phần tử điều hướng hoặc tiêu đề đầu tiên, gồm cả đường dẫn chuyển hướng. Cần đối chiếu trên iPhone thật sau triển khai.
 

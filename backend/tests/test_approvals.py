@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from backend.app import models as m
 from backend.app.db import SessionLocal
@@ -252,3 +252,47 @@ def test_inbox_created_date_filter_hcm(fixture):
     assert (
         owner.get(url + "?date_from=2030-01-03&date_to=2030-01-02").status_code == 422
     )
+
+
+def test_early_departure_inbox(fixture):
+    owner, alice = [fixture["clients"][k] for k in ("manager", "alice")]
+    bob = fixture["clients"]["bob"]
+    grant = f"/api/v1/branches/{fixture['branch']}/managements/{fixture['users'][2]}"
+    assert owner.put(grant, json={"active": True, "version": 0}).status_code == 200
+    url = "/api/v1/approvals?category=early"
+    reason = "Xin về sớm để đón con"
+    for action in ("approve", "reject"):
+        response = post(
+            alice,
+            "/mobile/requests",
+            dict(
+                kind="early_departure",
+                details={"day": "2030-02-01", "time": "16:30"},
+                reason=reason,
+                client_key="early-request-" + action,
+            ),
+        )
+        assert response.status_code == 201, response.text
+        rid = response.json()["id"]
+        inbox = owner.get(url).json()
+        assert inbox["category_counts"]["early"] == inbox["total"] == 1
+        assert bob.get(url).json()["total"] == 0
+        (item,) = inbox["items"]
+        assert item["id"] == rid and item["reason"] == reason
+        assert item["kind"] == "early" and item["workflow"] is None
+        assert item["start_at"] == item["end_at"]
+        assert datetime.fromisoformat(item["start_at"]) == datetime(
+            2030, 2, 1, 9, 30, tzinfo=timezone.utc
+        )
+        decision = dict(action=action, version=item["version"], reason="Đã kiểm tra đơn")
+        path = f"/mobile/requests/{rid}/decision"
+        assert post(bob, path, decision).status_code == 403
+        assert post(owner, path, decision).status_code == 200
+        assert post(owner, path, decision).status_code == 409
+        assert owner.get(url).json()["total"] == 0
+        status = "approved" if action == "approve" else "rejected"
+        assert owner.get(url + "&status=" + status).json()["items"][0]["id"] == rid
+        assert next(
+            row["status"] for row in alice.get("/api/v1/mobile/requests").json()
+            if row["id"] == rid
+        ) == status

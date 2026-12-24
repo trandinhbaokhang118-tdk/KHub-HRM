@@ -16,6 +16,15 @@ export function ApprovalDetails({ item }: { item: Approval }) {
     >
       <dl>
         {pair("Nhân viên yêu cầu", item.name)}
+        {item.kind === "early" && (
+          <>
+            {pair(
+              "Thời gian xin về",
+              `${date(item.start_at, { dateStyle: "short" })} · ${clock(item.start_at)}`,
+            )}
+            {pair("Lý do xin về sớm", item.reason)}
+          </>
+        )}
         {item.kind === "leave" && (
           <>
             {pair("Loại ngày nghỉ", item.label)}
