@@ -1,6 +1,7 @@
 import {QrCode} from "lucide-react";
 import {OwnerClock} from "./ClockManagement";
 import "./catalog-layout.css";
+import "./session-notice.css";
 import { PrivacyConsentHost } from "./PrivacyConsent";
 import {
   KnowledgeAssistant,
@@ -1353,6 +1354,11 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                   <EmployeeBackButton />
                 </div>
               )}
+            {me.role === "employee" && !!me.access_roles?.length && (
+              <p className="muted" role="status" style={{ overflowWrap: "anywhere" }}>
+                Vai trò tại {me.branch.name} · <strong>{me.access_roles.join(", ")}</strong>
+              </p>
+            )}
             {periods.isLoading ? (
               <Loading variant="dashboard" label="Đang tải tuần làm việc…" />
             ) : periods.error ? (
@@ -2214,6 +2220,7 @@ export default function App() {
     [welcome, setWelcome] = useState(false);
   const [sessionError, setSessionError] = useState<ApiError | null>(null);
   const [sessionAttempt, setSessionAttempt] = useState(0);
+  const [expired, setExpired] = useState(false);
   useEffect(() => {
     if (!welcome) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -2259,6 +2266,7 @@ export default function App() {
   }, [sessionAttempt]);
   useEffect(() => {
     const expire = () => {
+      setExpired(true);
       setToken("");
       setAuthenticated(false);
       setActiveBranch("");
@@ -2326,6 +2334,12 @@ export default function App() {
   return (
     <BrowserRouter>
       <PrivacyConsentHost />
+      {expired && !authenticated && (
+        <div role="alert" className="session-expired-notice">
+          Phiên đã kết thúc. Vui lòng đăng nhập lại để cập nhật quyền truy cập.
+          <button type="button" onClick={() => setExpired(false)}>Đóng</button>
+        </div>
+      )}
       <PublicGateway
         ready={ready}
         authenticated={authenticated}
@@ -2344,6 +2358,7 @@ export default function App() {
             );
           if (link) setActiveBranch(link.branchId);
           client.clear();
+          setExpired(false);
           setAuthenticated(true);
           setWelcome(true);
         }}

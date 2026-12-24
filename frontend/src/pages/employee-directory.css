@@ -146,6 +146,21 @@
   min-width: 1050px;
   border-collapse: collapse;
 }
+.employee-directory-table .directory-roles {
+  min-width: 136px;
+  max-width: 240px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.directory-roles span {
+  display: inline-block;
+  padding: 4px 9px;
+  margin: 2px;
+  background: #e6f6ef;
+  color: #12543d;
+  border-radius: 8px;
+  font-weight: 600;
+}
 .employee-directory-table th {
   text-transform: none;
   letter-spacing: 0;

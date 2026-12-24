@@ -8,6 +8,8 @@ from conftest import assign_all, post
 from backend.app import models as m
 from backend.app.db import SessionLocal
 from backend.app.swap_events import SwapFeed
+from backend.app.analytics_events import AnalyticsFeed
+from backend.tests.test_action_permissions import role, grant
 
 
 def test_swap_events_after_commit_across_replicas(fixture):
@@ -177,5 +179,63 @@ def test_publish_event_reaches_branch_only_after_commit(fixture):
         finally:
             for listener in listeners:
                 await listener.aclose()
+
+    asyncio.run(asyncio.wait_for(check(), 25))
+
+
+def test_access_events_and_visible_roles(fixture):
+    branch, uid = fixture["branch"], fixture["users"][1]
+    owner, employee = (fixture["clients"][k] for k in ("manager", "alice"))
+    editor = role(fixture, ["employees.read"], "Editor")
+
+    def verify(names):
+        items = owner.get("/api/v1/employees?directory=true").json()["items"]
+        row = next(e for e in items if e["id"] == fixture["employees"][0])
+        assert row["access_roles"] == names
+        assert employee.get("/api/v1/me").json()["access_roles"] == names
+        if names:
+            rows = employee.get("/api/v1/employees?directory=true").json()["items"]
+            assert all("access_roles" not in e for e in rows)
+
+    async def check():
+        admin, first, second = AnalyticsFeed(), SwapFeed(), SwapFeed()
+        streams = [
+            admin.events(time.time() + 30),
+            first.events(time.time() + 30, ("access-owner", branch)),
+            second.events(time.time() + 30, ("access-user", uid)),
+            first.events(time.time() + 30, ("access-owner", "foreign")),
+            second.events(time.time() + 30, ("access-user", fixture["users"][2])),
+        ]
+
+        async def receive():
+            for stream in streams[:3]:
+                assert await anext(stream) == "data: access\n\n"
+            for feed in (admin, first, second):
+                assert all(q.empty() for q in feed.clients)
+
+        try:
+            for stream in streams:
+                assert await anext(stream) == "data: ready\n\n"
+            with SessionLocal() as db:
+                db.add(m.BranchAccessEvent(
+                    branch_id=branch, entity_kind="grant", entity_id=uid, version=1,
+                    actor_id=fixture["users"][0], reason="Rollback test",
+                    snapshot={"user_id": uid},
+                ))
+                db.flush()
+                db.rollback()
+            g = await asyncio.to_thread(grant, fixture, editor)
+            await receive()
+            await asyncio.to_thread(verify, ["Editor"])
+            result = await asyncio.to_thread(
+                owner.put, f"/api/v1/access/grants/{g['id']}",
+                json={"version": 1, "active": False, "reason": "Remove access"},
+            )
+            assert result.status_code == 200
+            await receive()
+            await asyncio.to_thread(verify, [])
+        finally:
+            for stream in streams:
+                await stream.aclose()
 
     asyncio.run(asyncio.wait_for(check(), 25))

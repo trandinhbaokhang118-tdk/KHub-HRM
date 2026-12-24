@@ -131,6 +131,13 @@ def test_branch_crud_permissions_versions_and_live_revocation(fixture):
     assert fixture["clients"]["alice"].get("/api/v1/me").status_code == 401
     with SessionLocal() as db:
         assert "employees.write" in resolve_access(db, db.get(m.User, uid), bid)[0]
+
+    def directory_roles():
+        owner = fixture["clients"]["manager"]
+        rows = owner.get("/api/v1/employees?directory=true").json()["items"]
+        return next(e for e in rows if e["id"] == fixture["employees"][0])["access_roles"]
+
+    assert directory_roles() == [role["name"]]
     assert client.put(path + "/grants", json=grant).status_code == 409
     grants = client.get(path + "/access?kind=grants").json()["items"]
     assert len(grants) == 1 and grants[0]["effective"]
@@ -143,6 +150,7 @@ def test_branch_crud_permissions_versions_and_live_revocation(fixture):
         ).status_code
         == 200
     )
+    assert directory_roles() == []
     with SessionLocal() as db:
         assert not resolve_access(db, db.get(m.User, uid), bid)[0]
         history = db.scalars(

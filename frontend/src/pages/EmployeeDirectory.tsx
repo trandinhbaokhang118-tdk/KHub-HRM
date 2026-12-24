@@ -33,6 +33,7 @@ export function EmployeeDirectory({
   invitationsOnly?: boolean;
 }) {
   const { me } = useWorkspace();
+  const showRoles = me.role === "owner" && !invitationsOnly;
   const client = useQueryClient();
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState("");
@@ -402,6 +403,7 @@ export function EmployeeDirectory({
                   <th>Chi nhánh</th>
                   <th>Bộ phận</th>
                   <th>Chức vụ</th>
+                  {showRoles && <th>Vai trò được cấp</th>}
                   <th>Thao tác</th>
                 </tr>
               </thead>
@@ -442,6 +444,13 @@ export function EmployeeDirectory({
                             : ""}
                       </small>
                     </td>
+                    {showRoles && (
+                      <td className="directory-roles">
+                        {e.account_role === "owner" ? "—" : e.access_roles?.length
+                          ? e.access_roles.map((role, i) => <span key={i}>{role}</span>)
+                          : "Chưa cấp"}
+                      </td>
+                    )}
                     <td>
                       <div className="row-actions">
                         <Button

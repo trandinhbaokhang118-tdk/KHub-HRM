@@ -76,6 +76,38 @@ def expand_permissions(values):
             return sorted(result)
 
 
+def role_labels(db, branch, user_ids):
+    """Active role names for a directory page or the current profile."""
+    if not user_ids:
+        return {}
+    grant, role, dept = m.BranchAccessGrant, m.BranchAccessRole, m.Department
+    rows = db.execute(
+        select(grant.user_id, role.name, dept.name)
+        .select_from(grant)
+        .join(role, role.id == grant.role_id)
+        .join(m.User, m.User.id == grant.user_id)
+        .outerjoin(dept, dept.id == grant.department_id)
+        .where(
+            grant.branch_id == branch.id,
+            role.branch_id == branch.id,
+            grant.user_id.in_(user_ids),
+            m.User.active.is_(True),
+            m.User.role == "employee",
+            grant.active.is_(True),
+            role.active.is_(True),
+            or_(
+                grant.department_id.is_(None),
+                dept.active.is_(True) & (dept.organization_id == branch.organization_id),
+            ),
+        )
+        .order_by(role.name, dept.name)
+    )
+    labels = {}
+    for uid, name, department in rows:
+        labels.setdefault(uid, []).append(f"{name} ({department})" if department else name)
+    return labels
+
+
 def resolve_access(db, user, branch_id):
     """None means whole-branch for that capability; a set means departments."""
     ownership = db.get(m.BranchOwnership, branch_id)

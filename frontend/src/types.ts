@@ -1,5 +1,6 @@
 export type Skill = { id: string; name: string };
 export type Employee = {
+  access_roles?: string[];
   directory_account?: boolean;
   email?: string;
   phone?: string;
@@ -25,6 +26,7 @@ export type Employee = {
   skills: { skill_id: string; level: number }[];
 };
 export type Me = {
+  access_roles?: string[];
   has_work_profiles?: boolean;
   login?: string;
   permissions?: string[];

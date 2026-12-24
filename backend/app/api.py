@@ -505,6 +505,8 @@ def password(data: s.Password, user=Depends(actor), db=Depends(get_db)):
 
 @router.get("/me")
 def me(user=Depends(actor), db=Depends(get_db)):
+    from .authorization import role_labels
+
     preferences = dict(
         db.execute(
             select(m.OwnerHrmSettings.section, m.OwnerHrmSettings.values).where(
@@ -525,6 +527,9 @@ def me(user=Depends(actor), db=Depends(get_db)):
         "login": getattr(user, "_identity", user).login,
         "role": user.role,
         "can_manage_branch": is_manager(user),
+        "access_roles": role_labels(db, branch, [user.id]).get(user.id, [])
+        if user.role == "employee" and is_manager(user)
+        else [],
         "has_work_profiles": wp.linked(db, user),
         "permissions": sorted(getattr(user, "_access_permissions", {})),
         "permission_scopes": {
@@ -729,9 +734,19 @@ def employees(
         .offset(offset)
         .limit(page_size - (1 if owner_row and page == 1 else 0))
     ).all()
+    items = [svc.employee_dict(db, e) for e in rows]
+    if directory and user.role == "owner":
+        from .authorization import role_labels
+
+        labels = role_labels(
+            db,
+            db.get(m.Branch, user.branch_id),
+            [e.user_id for e in rows if e.active and e.user_id],
+        )
+        for item, employee in zip(items, rows, strict=True):
+            item["access_roles"] = labels.get(employee.user_id, [])
     return {
-        "items": ([owner_row] if owner_row and page == 1 else [])
-        + [svc.employee_dict(db, e) for e in rows],
+        "items": ([owner_row] if owner_row and page == 1 else []) + items,
         "total": total,
         "page": page,
     }

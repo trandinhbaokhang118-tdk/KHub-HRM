@@ -1,3 +1,4 @@
+import { useAnalyticsStream } from "./useAnalyticsStream";
 import { useState } from "react";
 import {
   keepPreviousData,
@@ -46,6 +47,7 @@ export function AdminBranchAccess({
   active: boolean;
 }) {
   const client = useQueryClient();
+  const live = useAnalyticsStream(true, "access");
   const [rolePage, setRolePage] = useState(1),
     [candidatePage, setCandidatePage] = useState(1);
   const [roleSize, setRoleSize] = useState(30);
@@ -58,6 +60,7 @@ export function AdminBranchAccess({
   const [decision, setDecision] = useState<Grant | null>(null);
   const [notice, setNotice] = useState("");
   const roles = useQuery({
+    refetchInterval: live ? false : 15000,
     queryKey: ["admin-access", bid, "roles", rolePage, roleSize],
     placeholderData: keepPreviousData,
     queryFn: () =>
@@ -66,6 +69,7 @@ export function AdminBranchAccess({
       ),
   });
   const grants = useQuery({
+    refetchInterval: live ? false : 15000,
     queryKey: ["admin-access", bid, "grants"],
     queryFn: async () => {
       const pageSize = 100;
@@ -138,7 +142,7 @@ export function AdminBranchAccess({
         <div>
           <h2>Phân quyền nghiệp vụ</h2>
           <p>
-            Áp dụng tại cơ sở đang chọn. Người nhận cần đăng nhập lại sau khi
+            Chỉ cấp quyền tại cơ sở đang chọn, giữ nguyên chức vụ hồ sơ. Người nhận cần đăng nhập lại sau khi
             quyền thay đổi.
           </p>
         </div>

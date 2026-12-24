@@ -20,7 +20,7 @@ class AnalyticsFeed:
         self.listener = None
 
     def decode(self, payload):
-        if payload in {"sepay", "receipts", "accounts"}:
+        if payload in {"sepay", "receipts", "accounts", "access"}:
             return payload, None
         return None
 

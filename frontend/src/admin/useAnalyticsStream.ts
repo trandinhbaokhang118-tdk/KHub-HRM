@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 export function useAnalyticsStream(enabled: boolean, source: string) {
   const client = useQueryClient();
   const [live, setLive] = useState(false);
+  const access = source === "access";
   const current = useRef(source);
   useEffect(() => {
     current.current = source;
@@ -22,7 +23,7 @@ export function useAnalyticsStream(enabled: boolean, source: string) {
       if (update !== undefined) return;
       update = window.setTimeout(() => {
         update = undefined;
-        const filter = { queryKey: ["admin-analytics"] };
+        const filter = { queryKey: [access ? "admin-access" : "admin-analytics"] };
         // A commit can arrive after the running query took its snapshot.
         if (client.isFetching(filter)) {
           scheduleUpdate();
@@ -94,6 +95,6 @@ export function useAnalyticsStream(enabled: boolean, source: string) {
       document.removeEventListener("visibilitychange", visibility);
       stop();
     };
-  }, [enabled, client]);
+  }, [enabled, client, access]);
   return live;
 }
