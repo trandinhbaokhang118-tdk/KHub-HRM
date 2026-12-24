@@ -251,7 +251,7 @@ export function AttendanceCapture({
   const [gpsPreview, setGpsPreview] = useState<Awaited<
     ReturnType<typeof location>
   > | null>(null);
-  const [wifiUnavailable, setWifiUnavailable] = useState(false);
+  const [wifiUnavailable, setWifiUnavailable] = useState("");
   const [gpsUnavailable, setGpsUnavailable] = useState(false);
   useEffect(() => {
     if (!homeSheetOpen || !method) return;
@@ -262,8 +262,15 @@ export function AttendanceCapture({
         const wifi =
           nativeWifi && method === "legacy" ? await readCompanyWifi() : null;
         if (live) setWifiPreview(wifi);
-      } catch {
-        if (live) setWifiUnavailable(true);
+      } catch (error) {
+        if (live) {
+          setWifiPreview(null);
+          setWifiUnavailable(
+            error instanceof Error && error.message
+              ? error.message
+              : "Chưa đọc được Wi-Fi.",
+          );
+        }
       }
       if (!live) return;
       try {
@@ -357,7 +364,7 @@ export function AttendanceCapture({
         setMethod(null);
         setDisplayCode("");
         setError(null);
-        setWifiUnavailable(false);
+        setWifiUnavailable("");
         setGpsUnavailable(false);
         setWifiPreview(null);
         setGpsPreview(null);
@@ -390,7 +397,7 @@ export function AttendanceCapture({
     setDisplayCode("");
     setWifiPreview(null);
     setGpsPreview(null);
-    setWifiUnavailable(false);
+    setWifiUnavailable("");
     setGpsUnavailable(false);
     setError(null);
   };
@@ -647,10 +654,19 @@ export function AttendanceCapture({
                 <dl>
                   {!onSite && (
                     <>
+                      {expectedWifi && (
+                        <div>
+                          <dt>
+                            <Wifi size={16} aria-hidden="true" />
+                            Wi-Fi cơ sở
+                          </dt>
+                          <dd>{expectedWifi}</dd>
+                        </div>
+                      )}
                       <div>
                         <dt>
                           <Wifi size={16} aria-hidden="true" />
-                          Tên Wi-Fi
+                          Wi-Fi thiết bị
                         </dt>
                         <dd>
                           {wifiPreview?.ssid ||
@@ -662,7 +678,7 @@ export function AttendanceCapture({
                       <div>
                         <dt>
                           <Hash size={16} aria-hidden="true" />
-                          Mã BSSID
+                          BSSID thiết bị
                         </dt>
                         <dd>
                           {wifiPreview?.bssid ||
@@ -714,7 +730,7 @@ export function AttendanceCapture({
                   ) : wifiUnavailable ? (
                     <p>
                       {Capacitor.getPlatform() === "ios"
-                        ? "Bật Vị trí chính xác và kết nối Wi-Fi cơ sở. Nếu iOS không cấp quyền đọc Wi-Fi cho bản cài thử, hãy dùng QR hoặc báo chủ cơ sở."
+                        ? wifiUnavailable
                         : "Hãy mở app KHub trên điện thoại, kết nối Wi-Fi cơ sở và cấp quyền vị trí chính xác."}
                     </p>
                   ) : null}
@@ -1893,7 +1909,9 @@ export function AttendanceDeviceSettings() {
   const client = useQueryClient();
   useEffect(() => {
     if (window.location.hash === "#os-device-settings") {
-      document.getElementById("os-device-settings")?.scrollIntoView({ block: "start" });
+      document
+        .getElementById("os-device-settings")
+        ?.scrollIntoView({ block: "start" });
     }
   }, []);
   const [devicePage, setDevicePage] = useState(1),

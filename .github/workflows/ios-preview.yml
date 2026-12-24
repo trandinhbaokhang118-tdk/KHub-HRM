@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   iphone:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -26,21 +26,27 @@ jobs:
           ./node_modules/.bin/cap sync ios
           plutil -lint ios/App/App/Info.plist
           grep -q 'https://khub.io.vn/login' ios/App/App/capacitor.config.json
-      - name: Build unsigned device app without paid capabilities
+      - name: Build free preview and Wi-Fi signing candidate
         run: |
           set -eo pipefail
           xcodebuild -version
-          xcodebuild -project frontend/ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS= build
+          xcodebuild -project frontend/ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} build
           mkdir Payload
           cp -R build/ios/Build/Products/Release-iphoneos/App.app Payload/
           plutil -extract UIBackgroundModes.0 raw Payload/App.app/Info.plist | grep -x location
           file Payload/App.app/App | grep arm64
           /usr/bin/zip -qry KHub-iPhone.ipa Payload
-          shasum -a 256 KHub-iPhone.ipa > SHA256.txt
+          codesign --force --sign - --timestamp=none --entitlements frontend/ios/App/App/App.entitlements Payload/App.app
+          codesign --verify --strict Payload/App.app
+          codesign -d --entitlements :- Payload/App.app > signed.plist
+          python3 -c 'import plistlib; assert plistlib.load(open("signed.plist","rb"))["com.apple.developer.networking.wifi-info"] is True'
+          /usr/bin/zip -qry KHub-WiFi.ipa Payload
+          shasum -a 256 KHub-iPhone.ipa KHub-WiFi.ipa > SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
           name: KHub-iPhone
           path: |
             KHub-iPhone.ipa
+            KHub-WiFi.ipa
             SHA256.txt
           retention-days: 14

@@ -54,6 +54,19 @@ public class KHubWifiPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDeleg
         clear()
         call?.reject(message)
     }
+    // Diagnostic only. Only iOS can authorize access and report the actual access point.
+    private func profileOmitsWifi() -> Bool {
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+              let dict = try? PropertyListSerialization.propertyList(
+                from: data.subdata(in: start.lowerBound..<end.upperBound), format: nil
+              ) as? [String: Any],
+              let entitlements = dict["Entitlements"] as? [String: Any] else { return false }
+        return entitlements["com.apple.developer.networking.wifi-info"] as? Bool != true
+    }
+
     private func read() {
         guard let call = pending, !reading else { return }
         guard manager?.accuracyAuthorization == .fullAccuracy else {
@@ -65,7 +78,12 @@ public class KHubWifiPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDeleg
             DispatchQueue.main.async {
                 guard self.pending === call else { return }
                 guard let network = network, !network.ssid.isEmpty, network.bssid != "00:00:00:00:00:00", network.bssid != "02:00:00:00:00:00" else {
-                    self.fail("Kết nối WiFi công ty và kiểm tra quyền vị trí chính xác."); return
+                    if self.profileOmitsWifi() {
+                        self.fail("Hồ sơ ký ứng dụng thiếu quyền đọc Wi-Fi. Chọn Đổi phương thức để dùng QR hoặc mã điểm danh.")
+                    } else {
+                        self.fail("iOS chưa trả thông tin Wi-Fi. Kiểm tra kết nối, Vị trí chính xác và quyền Access WiFi Information của bản cài.")
+                    }
+                    return
                 }
                 self.clear()
                 call.resolve(["ssid": network.ssid, "bssid": network.bssid.uppercased(), "platform": "ios"])
