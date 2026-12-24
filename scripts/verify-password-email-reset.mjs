@@ -5,8 +5,10 @@ const require = createRequire(
 const { chromium, expect } = require("@playwright/test");
 const b = await chromium.launch({ channel: "msedge", headless: true });
 try {
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 390, 320]) {
     const p = await b.newPage({
+      isMobile: width < 820,
+      hasTouch: width < 820,
       viewport: { width, height: width === 390 ? 670 : 720 },
     });
     const errors = [];
@@ -47,11 +49,24 @@ try {
       }
       return r.fulfill({ json: [] });
     });
+    async function checkWidth() {
+      for (const input of await p.locator(".portal-form-card input:visible").all()) {
+        await input.focus();
+        if (width < 820) await expect(input).toHaveCSS("font-size", "16px");
+        const box = await input.boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+      const contentWidth = await p.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth).toBeLessThanOrEqual(width);
+    }
     await p.goto("http://localhost:5173/forgot-password");
     await expect(
       p.getByRole("heading", { name: "Đặt lại mật khẩu", exact: true }),
     ).toBeVisible();
-    await p.locator("input[name=email]").fill("test@example.test");
+    const email = width === 320 ? "a".repeat(55) + "@example.test" : "test@example.test";
+    await p.locator("input[name=email]").fill(email);
+    await checkWidth();
     await expect(
       p.getByRole("button", { name: "Gửi mã xác thực", exact: true }),
     ).toBeEnabled();
@@ -80,6 +95,7 @@ try {
         () => document.documentElement.scrollHeight <= innerHeight + 1,
       ),
     ).toBe(true);
+    await checkWidth();
     await p.clock.install();
     await p.clock.fastForward(61_000);
     const resend = p.getByRole("button", { name: "Gửi lại mã", exact: true });
@@ -102,6 +118,7 @@ try {
         exact: true,
       }),
     ).toBeVisible();
+    await checkWidth();
     await p.screenshot({ path: `.run/password-reset-code-${width}.png` });
     await p.getByRole("button", { name: "Xác nhận", exact: true }).click();
     await expect(

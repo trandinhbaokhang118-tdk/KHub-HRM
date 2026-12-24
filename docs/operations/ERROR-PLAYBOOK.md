@@ -3202,3 +3202,6 @@ ERR-193 và ERR-013 ngày 20/12. Tính mốc theo chiều cao vùng cuộn, nh�
 Web trả về /login?google=expired khi callback sai hoặc cũ, giữ cookie của lần mới. Với app, /auth/google/start?mobile=true tạo state riêng. Sau PKCE và nonce, trình duyệt chỉ hiển thị mã 8 số. POST /auth/google/mobile/complete từ app cần cookie gốc và mã dùng một lần trong 5 phút tính từ lúc bắt đầu. Giữ giới hạn tần suất, khóa dòng, MFA và lựa chọn công ty. Không ghi mã vào log. Giữ test hai client khi sửa OAuth.
 ERR-017 · Kiểm tra header bằng PowerShell -replace dư đối số. Đã dùng regex 2 đối số ẩn giá trị cookie trước khi in, xác nhận HTTP 200.
 ERR-074 · .run/edit-google.py đọc UTF-8 bằng cp1252 gây UnicodeDecodeError. Chạy lại với -X utf8 và raw string cho regex thành công.
+
+## ERR-204 Quên mật khẩu cần kéo ngang trên điện thoại
+24/12 · LIVE=1 node .run/fp.mjs chưa tái hiện tràn ngang tĩnh. Cả bốn ô có chữ 14px, có khả năng phóng khi focus trên iOS. Dùng 16px trên điện thoại, giới hạn ô theo chiều rộng form, cho phép ngắt chuỗi dài. scripts/verify-password-email-reset.mjs kiểm tra chiều rộng khi focus, email dài, báo lỗi và hoàn tất. Cần đối chiếu thêm iPhone thật.

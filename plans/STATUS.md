@@ -2560,3 +2560,6 @@ Ruff check và format --check đạt, .run/guide-real.ps1 chạy migration và p
 
 ## ERR-205 · Đăng nhập Google qua trình duyệt ngoài trên điện thoại
 24/12 · [Sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#err-205-google-trả-json-403-trên-safari) và [test hồi quy](../backend/tests/test_google_auth.py). pwsh -File .run/check-google204.ps1 chạy test_google_auth.py và test_privacy.py với PostgreSQL riêng, [13 đạt, 2 cảnh báo thư viện](../.run/google204-final.log). Ruff, ESLint Auth.tsx và npm run typecheck đạt. node .run/verify-google204.cjs đạt trên Edge 390 px mô phỏng Capacitor iOS, nhập mã có số 0 đầu rồi mở MFA. Chưa deploy. Sau phát hành cần thử app iPhone và Safari với tài khoản Google thật.
+
+### 24/12 · Khôi phục mật khẩu trên điện thoại
+[ERR-204](../docs/operations/ERROR-PLAYBOOK.md) · node .run/fp-flow.mjs (scripts/verify-password-email-reset.mjs đổi cổng 53427) đạt Edge 320, 390, 1440. node .run/fp.mjs kiểm tra cả hai bước Chrome và WebKit mô phỏng 320–1440, [ảnh](../.run/fp-webkitconfirm.png). API giả lập, không phát email. Tiếp theo đối chiếu VPS.
