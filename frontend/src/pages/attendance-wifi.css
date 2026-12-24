@@ -386,10 +386,10 @@
     margin: 0 !important;
     width: 100%;
   }
-  .owner-dashboard {
+  .owner-dashboard:has(> .owner-mobile-home) {
     padding: 0 !important;
   }
-  .owner-dashboard > :not(.owner-mobile-home) {
+  .owner-dashboard:has(> .owner-mobile-home) > :not(.owner-mobile-home) {
     display: none !important;
   }
   .owner-mobile-home,

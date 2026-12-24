@@ -56,8 +56,43 @@ const AccountSecurityPage = lazy(() =>
 import { BrandPage } from "./pages/BrandPage";
 import { EmployeeAccountMenu, LogoutControl } from "./AccountMenu";
 import { HeaderTools } from "./HeaderTools";
+function DashboardLoadFailure() {
+  useEffect(() => {
+    // A WebView left open across releases can request a retired JS chunk.
+    // Reload the document once, then let the user decide when to retry.
+    if (!navigator.onLine) return;
+    try {
+      const key = "khub-dashboard-reload";
+      const now = Date.now();
+      if (now - Number(sessionStorage.getItem(key)) < 60_000) return;
+      sessionStorage.setItem(key, String(now));
+    } catch {
+      // Without session storage we cannot guard against a reload loop.
+      return;
+    }
+    window.location.reload();
+  }, []);
+
+  return (
+    <section className="khub-access-error" role="alert">
+      <div className="khub-access-error-card">
+        <h1>Chưa tải được trang Tổng quan</h1>
+        <p>Kiểm tra kết nối mạng rồi tải lại để mở phiên bản mới nhất.</p>
+        <div className="khub-access-error-actions">
+          <button type="button" onClick={() => window.location.reload()}>
+            Tải lại
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 const Dashboard = lazy(() =>
-  import("./pages/Dashboard").then((m) => ({ default: m.Dashboard })),
+  import("./pages/Dashboard").then(
+    (m) => ({ default: m.Dashboard }),
+    () => ({ default: DashboardLoadFailure }),
+  ),
 );
 import {
   useApprovalSummary,
