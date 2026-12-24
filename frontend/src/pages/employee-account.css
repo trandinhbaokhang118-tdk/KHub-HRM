@@ -761,7 +761,7 @@ html[data-hrm-appearance="black"] :is(.ma-profile small, .ma-muted) {
     display: none;
   }
   .app-shell.employee-shell .main-content:has(.mobile-account) {
-    padding-top: max(18px, env(safe-area-inset-top));
+    padding-top: 18px;
   }
   .mobile-account .ma-row {
     color: #202124;

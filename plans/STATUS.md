@@ -1,3 +1,6 @@
+## Vùng an toàn phía trên màn hình nhân viên
+Bổ sung khoảng đệm chung cho mobile, giữ đệm riêng cho các tiêu đề toàn chiều rộng và bỏ đệm trùng ở tài khoản. Chạy bản kiểm tra scripts/verify-employee-mobile-headers.mjs với Edge, Vite local, API giả lập, lưu bằng chứng riêng trong .run. Đạt 25 đường dẫn ở mỗi cấu hình 360×800 (0 px), 375×812 (47 px), 390×844 (59 px) và kiểm tra tiêu đề desktop 1440 px. Bài kiểm tra đo phần tử điều hướng hoặc tiêu đề đầu tiên, gồm cả đường dẫn chuyển hướng. Cần đối chiếu trên iPhone thật sau triển khai.
+
 ## Giao việc tự động mục 2–4 ngày 20/12/2026
 
 [Plan 18](18-TASKS-AND-CHECKLISTS.md) · [ERR-193, ERR-013, ERR-017](../docs/operations/ERROR-PLAYBOOK.md). .venv/Scripts/python.exe .run/tre-final.py chạy PostgreSQL riêng cho task_rules, staff_tasks và action_permissions, 29 đạt, 2 cảnh báo deprecation. Ruff check, npm run typecheck, ESLint đạt. node scripts/verify-automatic-task-editor.mjs với KHUB_TEST_ORIGIN=http://127.0.0.1:5187 đạt 1440/390 px dùng API giả lập, [kết quả](../.run/automatic-task-editor/results.json). [Ảnh chọn bộ phận](../.run/automatic-task-editor/department-390.png). Chưa phát hành phần ứng dụng của lượt này. Migration 0086 đã được đưa vào commit 49b4871 của thay đổi ảnh đồng thời. Khi triển khai cần đồng bộ web, API và worker.

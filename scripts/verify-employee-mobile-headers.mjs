@@ -10,6 +10,8 @@ const routes = [
   "/employee",
   "/employee/messages",
   "/employee/requests",
+  "/employee/request-center",
+  "/account/profile",
   "/employee/history",
   "/employee/pay",
   "/employee/work",
@@ -78,9 +80,19 @@ try {
     await route.fulfill({ status, json: data });
   });
 
+  const session = await page.context().newCDPSession(page);
+  const topInset = Number(process.env.KHUB_TEST_SAFE_TOP ?? 59);
+  await session.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: topInset } });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   for (const route of routes) {
     await page.goto(`${base}${route}`, { waitUntil: "domcontentloaded" });
     await page.locator(".app-shell.employee-shell").waitFor({ timeout: 20000 });
+    const firstControl = page.locator(
+      ".main-content :is(button, a, h1, h2):visible",
+    ).first();
+    await firstControl.waitFor();
+    const top = await firstControl.evaluate((el) => el.getBoundingClientRect().top);
+    expect(top, route + " must clear the camera").toBeGreaterThanOrEqual(topInset);
     const state = await page.evaluate(() => {
       const shell = document.querySelector(".app-shell.employee-shell");
       const element = shell?.querySelector(":scope > .employee-app-header");
@@ -97,13 +109,14 @@ try {
     expect(state.header, `${route} should mount the shared employee header`).toBe(true);
     expect(state.display, `${route} mobile header should be hidden`).toBe("none");
     expect(state.height, `${route} mobile header should not occupy space`).toBe(0);
-    results.push({ route, display: state.display, height: state.height, result: "hidden" });
+    results.push({ route, top, topInset, display: state.display, height: state.height, result: "hidden" });
     if (route === "/employee") {
       await fs.mkdir(evidence, { recursive: true });
       await page.screenshot({ path: fileURLToPath(new URL("employee-home-390.png", evidence)), fullPage: true });
     }
   }
 
+  await session.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0 } });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${base}/employee`, { waitUntil: "domcontentloaded" });
   const desktop = page.locator(".app-shell.employee-shell > .employee-app-header");
