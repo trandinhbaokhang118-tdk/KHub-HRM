@@ -639,6 +639,8 @@ def employees(
         )
     if active is not None:
         stmt = stmt.where(m.Employee.active == active)
+    if directory and has_account is None:
+        has_account = True
     if has_account is not None:
         stmt = stmt.where(
             m.Employee.user_id.is_not(None)

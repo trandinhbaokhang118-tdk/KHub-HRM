@@ -314,14 +314,17 @@ def create_with_invitation(data: Record, user=Depends(owner), db=Depends(get_db)
 
 
 @router.get("/export")
-def export(user=Depends(owner), db=Depends(get_db)):
+def export(has_account: bool | None = None, user=Depends(owner), db=Depends(get_db)):
     branch = db.get(m.Branch, user.branch_id)
     output, probation = [], []
-    for e in db.scalars(
-        select(m.Employee)
-        .where(m.Employee.branch_id == branch.id)
-        .order_by(m.Employee.code)
-    ):
+    stmt = select(m.Employee).where(m.Employee.branch_id == branch.id)
+    if has_account is not None:
+        stmt = stmt.where(
+            m.Employee.user_id.is_not(None)
+            if has_account
+            else m.Employee.user_id.is_(None)
+        )
+    for e in db.scalars(stmt.order_by(m.Employee.code)):
         p = e.profile_data or {}
         department = db.get(m.Department, e.department_id) if e.department_id else None
         level = db.get(m.CatalogEntry, e.level_id) if e.level_id else None

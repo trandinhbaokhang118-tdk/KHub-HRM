@@ -2,7 +2,7 @@ import { EmployeeTerminationDialog } from "./EmployeeTerminationDialog";
 import { DateInput } from "../DateInput";
 import { PersonalProfilePage } from "./PersonalProfile";
 import { PageNavigation } from "../PageNavigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
@@ -99,9 +99,12 @@ export function EmployeeDirectory({
       page,
       size,
     ],
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    refetchInterval: 15000,
     queryFn: () =>
       api<{ items: Employee[]; total: number }>(
-        `/employees?directory=${!invitationsOnly}&page=${page}&page_size=${size}&q=${encodeURIComponent(filters.q)}${filters.department ? `&department_id=${filters.department}` : ""}${invitationsOnly ? "&has_account=false&purpose=employees.invite" : ""}${filters.active ? `&active=${filters.active}` : ""}${filters.status ? `&employment_status=${filters.status}` : ""}${filters.position ? `&position_id=${encodeURIComponent(filters.position)}` : ""}${filters.level ? `&level_id=${encodeURIComponent(filters.level)}` : ""}${filters.workForm ? `&work_form=${filters.workForm}` : ""}${filters.birthDate ? `&birth_date=${filters.birthDate}` : ""}`,
+        `/employees?directory=${!invitationsOnly}&page=${page}&page_size=${size}&q=${encodeURIComponent(filters.q)}${filters.department ? `&department_id=${filters.department}` : ""}${invitationsOnly ? "&has_account=false&purpose=employees.invite" : "&has_account=true"}${filters.active ? `&active=${filters.active}` : ""}${filters.status ? `&employment_status=${filters.status}` : ""}${filters.position ? `&position_id=${encodeURIComponent(filters.position)}` : ""}${filters.level ? `&level_id=${encodeURIComponent(filters.level)}` : ""}${filters.workForm ? `&work_form=${filters.workForm}` : ""}${filters.birthDate ? `&birth_date=${filters.birthDate}` : ""}`,
       ),
   });
   async function refresh() {
@@ -111,6 +114,9 @@ export function EmployeeDirectory({
   }
   const total = query.data?.total || 0;
   const pages = Math.max(1, Math.ceil(total / size));
+  useEffect(() => {
+    if (query.data && page > pages) setPage(pages);
+  }, [query.data, page, pages]);
   if (ownerProfileOpen)
     return (
       <PersonalProfilePage
@@ -299,11 +305,13 @@ export function EmployeeDirectory({
         </form>
         <div className="employee-directory-tools">
           <Button
-            title="Xuất toàn bộ nhân viên trong chi nhánh hiện tại"
+            title={invitationsOnly ? "Xuất hồ sơ chưa gia nhập" : "Xuất nhân viên đã gia nhập"}
             onClick={async () => {
               setError(null);
               try {
-                await downloadEmployeeFile("/employee-records/export");
+                await downloadEmployeeFile(
+                  `/employee-records/export?has_account=${!invitationsOnly}`,
+                );
               } catch (e) {
                 setError(e);
               }
@@ -413,7 +421,7 @@ export function EmployeeDirectory({
                           </small>
                           {e.active && e.has_account === false && (
                             <small className="employee-unlinked">
-                              Chưa liên kết tài khoản
+                              Chưa xác nhận gia nhập
                             </small>
                           )}
                         </div>

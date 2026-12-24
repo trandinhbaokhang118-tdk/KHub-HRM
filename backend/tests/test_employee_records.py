@@ -147,6 +147,10 @@ def test_employee_excel_atomic_rates_upsert_and_scope(paid_employee_capacity):
     assert exported.status_code == 200
     _, tables = read_tables(exported.json()["file_base64"])
     assert len(tables[0]["rows"]) == 5
+    for linked, count in (("true", 3), ("false", 2)):
+        subset = owner.get(f"/api/v1/employee-records/export?has_account={linked}")
+        _, sheets = read_tables(subset.json()["file_base64"])
+        assert len(sheets[0]["rows"]) == count
     revised[0][12] = "30000"
     conflict = post(
         owner, "/employee-records/import-preview", upload(revised, "upsert")

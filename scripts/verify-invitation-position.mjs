@@ -58,8 +58,10 @@ try {
         };
       else if (p === "/branches") body = [branch];
       else if (p === "/employees") {
-        expect(u.searchParams.get("has_account")).toBe("false");
-        body = { items: rows, total: rows.length };
+        const joined = u.searchParams.get("directory") === "true";
+        expect(u.searchParams.get("has_account")).toBe(String(joined));
+        const items = rows.filter((row) => row.has_account === joined);
+        body = { items, total: items.length };
       } else if (p === "/departments")
         body = [{ id: "dep", name: "Bộ phận Nhân viên", active: true }];
       else if (p === "/catalog") {
@@ -101,17 +103,23 @@ try {
       }
       return route.fulfill({ json: body });
     });
-    await page.goto(
-      new URL(
-        "/employees/invitations",
-        process.env.BASE_URL || "http://localhost:5173",
-      ).href,
-    );
+    const base = process.env.BASE_URL || "http://localhost:5173";
+    const empty = page.locator(".employee-directory-empty");
+    await page.goto(new URL("/employees", base).href);
+    await expect(empty).toBeVisible();
+    rows[0].has_account = true;
+    await expect(page.getByText(rows[0].email, { exact: true })).toBeVisible({
+      timeout: 22000,
+    });
+    await page.goto(new URL("/employees/invitations", base).href);
+    await expect(empty).toBeVisible();
+    rows[0].has_account = false;
+    await page.reload();
     await expect(
       page.locator(".employee-directory-table tbody tr"),
     ).toHaveCount(1);
     await expect(
-      page.getByText("Chưa liên kết tài khoản", { exact: true }),
+      page.getByText("Chưa xác nhận gia nhập", { exact: true }),
     ).toBeVisible();
     await page
       .getByRole("button", { name: "Thêm mới nhân viên", exact: true })

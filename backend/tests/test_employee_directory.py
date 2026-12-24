@@ -156,3 +156,25 @@ def test_employee_advanced_filters_intersect_before_pagination(fixture):
     assert (
         fixture["clients"]["alice"].get(f"/api/v1/employees?{query}").status_code == 403
     )
+
+
+def test_only_claimed_invitations_enter_directory(paid_employee_capacity):
+    owner = paid_employee_capacity["clients"]["manager"]
+    eid, token = invite(paid_employee_capacity)
+    base = "/api/v1/employees?page_size=1&q=Invited"
+
+    def check(joined):
+        for params, visible in (
+            ("directory=true", joined),
+            ("directory=true&has_account=true", joined),
+            ("has_account=false&purpose=employees.invite", not joined),
+        ):
+            result = owner.get(f"{base}&{params}").json()
+            assert result["total"] == int(visible)
+            assert [e["id"] for e in result["items"]] == ([eid] if visible else [])
+
+    check(False)
+    with TestClient(app, headers=ORIGIN) as client:
+        response = client.post("/api/v1/auth/register", json=body(token))
+        assert response.status_code == 201, response.text
+    check(True)
