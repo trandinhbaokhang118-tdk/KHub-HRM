@@ -3196,3 +3196,9 @@ ERR-193 và ERR-013 ngày 20/12. Tính mốc theo chiều cao vùng cuộn, nh�
 
 ## ERR-203 Mã tại quầy lặp Cài đặt máy
 24/12 · /attendance-qr dùng chung nhánh khi máy chưa kích hoạt. Tách màn hình mã theo trạng thái, chuyển thiết lập về Cài đặt chấm công, đồng bộ khóa truy vấn theo cơ sở. Nút Hôm nay lệch do căn giữa nhãn và ô ngày, sửa bằng grid căn đáy. Kiểm thử node .run/checkqr.mjs với API giả lập gồm tắt, chưa ghép, hiển thị, 403 và GPS. Đo lại ngày, bộ lọc khi đổi kích thước.
+
+## ERR-205 Google trả JSON 403 trên Safari
+24/12 · Ảnh khub.io.vn báo phiên Google không hợp lệ hoặc hết hạn. Kiểm tra POST /auth/google/start có cookie HttpOnly 300 giây. Capacitor mở Google ở trình duyệt ngoài, callback ở đó thiếu cookie WebView. Test hai client tái hiện mất liên kết phiên. Chưa xác nhận thao tác trên thiết bị trong ảnh.
+Web trả về /login?google=expired khi callback sai hoặc cũ, giữ cookie của lần mới. Với app, /auth/google/start?mobile=true tạo state riêng. Sau PKCE và nonce, trình duyệt chỉ hiển thị mã 8 số. POST /auth/google/mobile/complete từ app cần cookie gốc và mã dùng một lần trong 5 phút tính từ lúc bắt đầu. Giữ giới hạn tần suất, khóa dòng, MFA và lựa chọn công ty. Không ghi mã vào log. Giữ test hai client khi sửa OAuth.
+ERR-017 · Kiểm tra header bằng PowerShell -replace dư đối số. Đã dùng regex 2 đối số ẩn giá trị cookie trước khi in, xác nhận HTTP 200.
+ERR-074 · .run/edit-google.py đọc UTF-8 bằng cp1252 gây UnicodeDecodeError. Chạy lại với -X utf8 và raw string cho regex thành công.

@@ -1,6 +1,7 @@
 from datetime import timedelta
 from types import SimpleNamespace
 from urllib.parse import urlsplit, parse_qs
+import re
 import base64
 from hashlib import sha256
 import jwt
@@ -26,10 +27,13 @@ def begin(
     subject="google-alice",
     email="alice@example.test",
     nonce_wrong=False,
+    mobile=False,
 ):
     response = post(
         client,
-        "/auth/google/link/start" if link else "/auth/google/start",
+        "/auth/google/link/start"
+        if link
+        else "/auth/google/start" + ("?mobile=true" if mobile else ""),
         {"password": PASSWORD} if link else {},
     )
     assert response.status_code == 200, response.text
@@ -62,6 +66,18 @@ def callback(client, state):
         params={"state": state, "code": "fixture-code"},
         follow_redirects=False,
     )
+
+
+def complete_login(client, state, mobile):
+    if not mobile:
+        return callback(client, state).headers["location"]
+    with TestClient(app) as safari:
+        page = callback(safari, state)
+        pin = re.search(r">(\d{8})</strong>", page.text)[1]
+    assert post(client, "/auth/google/company", {}).status_code == 403
+    result = post(client, "/auth/google/mobile/complete", {"pin": pin})
+    assert "khub_refresh" not in client.cookies
+    return result.json()["next"]
 
 
 def test_explicit_link_login_unlink_without_role_escalation(fixture, monkeypatch):
@@ -123,10 +139,20 @@ def test_browser_binding_nonce_replay_and_verified_email_signin(fixture, monkeyp
         TestClient(app) as other,
     ):
         state = begin(public, monkeypatch)
-        assert callback(other, state).status_code == 403
-        assert callback(public, "wrong-state").status_code == 403
+        assert (
+            callback(other, state).headers["location"].endswith("/login?google=expired")
+        )
+        assert (
+            callback(public, "wrong-state")
+            .headers["location"]
+            .endswith("/login?google=expired")
+        )
         assert callback(public, state).headers["location"].endswith("/app")
-        assert callback(public, state).status_code == 403
+        assert (
+            callback(public, state)
+            .headers["location"]
+            .endswith("/login?google=expired")
+        )
         state = begin(public, monkeypatch, nonce_wrong=True)
         assert callback(public, state).headers["location"].endswith("google=failed")
     with SessionLocal() as db:
@@ -134,7 +160,8 @@ def test_browser_binding_nonce_replay_and_verified_email_signin(fixture, monkeyp
         assert db.scalar(select(func.count()).select_from(m.GoogleIdentity)) == 1
 
 
-def test_google_login_preserves_mfa_and_one_use_ticket(fixture, monkeypatch):
+@pytest.mark.parametrize("mobile", [False, True])
+def test_google_login_preserves_mfa_and_one_use_ticket(fixture, monkeypatch, mobile):
     configured(monkeypatch)
     _, codes = enroll_mfa(fixture["clients"]["manager"])
     with SessionLocal.begin() as db:
@@ -153,10 +180,13 @@ def test_google_login_preserves_mfa_and_one_use_ticket(fixture, monkeypatch):
         },
     ) as public:
         state = begin(
-            public, monkeypatch, subject="owner-sub", email="owner@example.test"
+            public,
+            monkeypatch,
+            subject="owner-sub",
+            email="owner@example.test",
+            mobile=mobile,
         )
-        result = callback(public, state)
-        assert result.headers["location"].endswith("google=mfa")
+        assert complete_login(public, state, mobile).endswith("google=mfa")
         assert public.get("/api/v1/me").status_code == 401
         assert (
             post(
@@ -191,7 +221,11 @@ def test_link_rechecks_revoked_session_and_expired_flow(fixture, monkeypatch):
             db.get(m.GoogleFlow, sha256(state.encode()).hexdigest()).expires_at = (
                 m.now() - timedelta(seconds=1)
             )
-        assert callback(public, state).status_code == 403
+        assert (
+            callback(public, state)
+            .headers["location"]
+            .endswith("/login?google=expired")
+        )
 
 
 def test_missing_provider_is_not_fake_success(fixture, monkeypatch):
@@ -239,7 +273,8 @@ def test_google_jwt_signature_audience_issuer_expiry_verified_email(monkeypatch)
             )
 
 
-def test_new_google_account_waits_for_company_choice(fixture, monkeypatch):
+@pytest.mark.parametrize("mobile", [False, True])
+def test_new_google_account_waits_for_company_choice(fixture, monkeypatch, mobile):
     configured(monkeypatch)
     email = "new-company@example.test"
     with TestClient(
@@ -249,9 +284,12 @@ def test_new_google_account_waits_for_company_choice(fixture, monkeypatch):
             "X-Privacy-Acknowledgement": "2026-12-05.1",
         },
     ) as client:
-        state = begin(client, monkeypatch, subject="new-company", email=email)
-        result = callback(client, state)
-        assert result.headers["location"].endswith("/select-account-type?google=1")
+        state = begin(
+            client, monkeypatch, subject="new-company", email=email, mobile=mobile
+        )
+        assert complete_login(client, state, mobile).endswith(
+            "/select-account-type?google=1"
+        )
         with SessionLocal() as db:
             assert db.scalar(select(m.User).where(m.User.login == email)) is None
         assert post(client, "/auth/google/company", {}).status_code == 200
@@ -260,3 +298,31 @@ def test_new_google_account_waits_for_company_choice(fixture, monkeypatch):
             assert (
                 db.scalar(select(m.User).where(m.User.login == email)).role == "owner"
             )
+
+
+def test_mobile_google_requires_app_cookie_and_single_use_pin(fixture, monkeypatch):
+    configured(monkeypatch)
+    with SessionLocal.begin() as db:
+        db.get(m.User, fixture["users"][1]).login = "alice@example.test"
+    headers = {"Origin": "http://localhost:5173"}
+    with (
+        TestClient(app, headers=headers) as native,
+        TestClient(app, headers=headers) as safari,
+    ):
+        state = begin(native, monkeypatch, mobile=True)
+        page = callback(safari, state)
+        assert page.status_code == 200 and "no-store" in page.headers["cache-control"]
+        assert "khub_refresh" not in safari.cookies
+        pin = re.search(r">(\d{8})</strong>", page.text)[1]
+        path = "/auth/google/mobile/complete"
+        assert post(safari, path, {"pin": pin}).status_code == 403
+        assert callback(safari, state).headers["location"].endswith("google=expired")
+        wrong = f"{(int(pin) + 1) % 100000000:08d}"
+        assert post(native, path, {"pin": wrong}).status_code == 403
+        assert "khub_refresh" not in native.cookies
+        cookie = native.cookies.get(google.COOKIE)
+        response = post(native, path, {"pin": pin})
+        assert response.json()["next"].endswith("/app")
+        assert response.cookies.get("khub_refresh")
+        native.cookies.set(google.COOKIE, cookie, path=google.COOKIE_PATH)
+        assert post(native, path, {"pin": pin}).status_code == 403

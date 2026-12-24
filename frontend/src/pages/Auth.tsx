@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import "./password-reset.css";
 import { PRIVACY_VERSION } from "../privacy";
 import { PrivacyCheckbox } from "../PrivacyConsent";
@@ -288,6 +289,15 @@ export function AuthPage({
     useState<EmailVerification | null>(null);
   const [registeredEmail, setRegisteredEmail] = useState("");
   const [registrationEmail, setRegistrationEmail] = useState("");
+  const [showTransfer, setShowTransfer] = useState(
+    () =>
+      Capacitor.isNativePlatform() &&
+      Number(sessionStorage.getItem("google-transfer-until")) > Date.now(),
+  );
+  function closeTransfer() {
+    sessionStorage.removeItem("google-transfer-until");
+    setShowTransfer(false);
+  }
   const [googleNotice, setGoogleNotice] = useState(false);
   const [policyAccepted, setPolicyAccepted] = useState(false);
   useEffect(() => setPolicyAccepted(false), [mode, employeeRegistration]);
@@ -704,8 +714,11 @@ export function AuthPage({
                   inFlight.current = true;
                   setGoogleError("");
                   try {
+                    const native = Capacitor.isNativePlatform();
                     const result = await api<{ authorization_url: string }>(
-                      "/auth/google/start",
+                      native
+                        ? "/auth/google/start?mobile=true"
+                        : "/auth/google/start",
                       "POST",
                       {},
                       true,
@@ -713,6 +726,13 @@ export function AuthPage({
                       undefined,
                       PRIVACY_VERSION,
                     );
+                    if (native) {
+                      sessionStorage.setItem(
+                        "google-transfer-until",
+                        String(Date.now() + 300_000),
+                      );
+                      setShowTransfer(true);
+                    }
                     window.location.assign(result.authorization_url);
                   } catch (error) {
                     setGoogleError(
@@ -766,13 +786,61 @@ export function AuthPage({
               </p>
             </div>
           )}
+          {showTransfer && (
+            <Modal
+              open
+              onClose={closeTransfer}
+              title={
+                locale === "vi"
+                  ? "Hoàn tất đăng nhập Google"
+                  : "Finish Google sign-in"
+              }
+              description={
+                locale === "vi"
+                  ? "Nhập mã 8 chữ số hiển thị trong trình duyệt sau khi chọn tài khoản Google. Phiên đăng nhập có hiệu lực 5 phút."
+                  : "Enter the 8-digit code shown in your browser after choosing a Google account. Sign-in expires after 5 minutes."
+              }
+            >
+              <Form
+                label={locale === "vi" ? "Tiếp tục" : "Continue"}
+                onSubmit={async (form) => {
+                  const result = await api<{ next: string }>(
+                    "/auth/google/mobile/complete",
+                    "POST",
+                    { pin: form.get("pin") },
+                  );
+                  closeTransfer();
+                  window.location.assign(result.next);
+                }}
+              >
+                <Field
+                  label={
+                    locale === "vi" ? "Mã đăng nhập KHub" : "KHub sign-in code"
+                  }
+                >
+                  <input
+                    name="pin"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{8}"
+                    maxLength={8}
+                    required
+                  />
+                </Field>
+              </Form>
+            </Modal>
+          )}
           {googleResult &&
             googleResult !== "mfa" &&
             googleResult !== "unlinked" && (
               <p className="portal-google-status" role="status">
                 {googleResult === "cancelled"
                   ? "Đã hủy xác thực Google. Bạn có thể bắt đầu lại."
-                  : "Không thể hoàn tất xác thực Google. Hãy bắt đầu lại và kiểm tra cấu hình."}
+                  : googleResult === "expired"
+                    ? locale === "vi"
+                      ? "Phiên Google đã hết hạn hoặc được mở ở trình duyệt khác. Hãy chọn Tiếp tục với Google để thử lại trong cùng trình duyệt."
+                      : "Google sign-in expired or opened in another browser. Choose Continue with Google to try again in this browser."
+                    : "Không thể hoàn tất xác thực Google. Hãy bắt đầu lại và kiểm tra cấu hình."}
               </p>
             )}
           {mode === "activate" && (

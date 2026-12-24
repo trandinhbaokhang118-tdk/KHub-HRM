@@ -12,7 +12,7 @@ import httpx
 import jwt
 from cryptography.fernet import Fernet
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import Field
 from sqlalchemy import select, delete
 from . import models as m, services as svc
@@ -58,13 +58,13 @@ def status():
     return {"configured": bool(client_id and secret), "redirect_uri": redirect_uri}
 
 
-def start_flow(db, response, purpose, user=None):
+def start_flow(db, response, purpose, user=None, *, mobile=False):
     client_id, secret, redirect_uri = configuration()
     if not client_id or not secret:
         raise HTTPException(
             503, "Google chưa được cấu hình; xem file hướng dẫn thủ công mụcGoogle."
         )
-    state = secrets.token_urlsafe(40)
+    state = ("mobile:" if mobile else "") + secrets.token_urlsafe(40)
     cookie = secrets.token_urlsafe(40)
     nonce = secrets.token_urlsafe(40)
     verifier = secrets.token_urlsafe(48)
@@ -109,10 +109,12 @@ def start_flow(db, response, purpose, user=None):
 
 
 @router.post("/start")
-def start(request: Request, response: Response, db=Depends(get_db)):
+def start(
+    request: Request, response: Response, mobile: bool = False, db=Depends(get_db)
+):
     origin_check(request)
     auth_limit(request, "google-start", "login")
-    return start_flow(db, response, "login")
+    return start_flow(db, response, "login", mobile=mobile)
 
 
 @router.get("/identity")
@@ -212,9 +214,13 @@ def exchange_claims(code, verifier):
 def bound_flow(db, request, state=None):
     raw = request.cookies.get(COOKIE, "")
     if len(raw) > 300 or "." not in raw:
-        raise HTTPException(403, "PhiênGoogle không hợp lệ hoặc hết hạn; bắt đầu lại.")
+        raise HTTPException(403, "Phiên Google không hợp lệ hoặc hết hạn; bắt đầu lại.")
     cookie_state, cookie = raw.split(".", 1)
-    if state is not None and not hmac.compare_digest(cookie_state, state):
+    if state is not None and (
+        not state.isascii()
+        or not cookie_state.isascii()
+        or not hmac.compare_digest(cookie_state, state)
+    ):
         raise HTTPException(403, "OAuth state không khớp trình duyệt.")
     row = db.scalar(
         select(m.GoogleFlow)
@@ -226,7 +232,7 @@ def bound_flow(db, request, state=None):
         or row.expires_at <= m.now()
         or not hmac.compare_digest(row.cookie_hash, hash_token(cookie))
     ):
-        raise HTTPException(403, "PhiênGoogle không hợp lệ hoặc hết hạn; bắt đầu lại.")
+        raise HTTPException(403, "Phiên Google không hợp lệ hoặc hết hạn; bắt đầu lại.")
     return row
 
 
@@ -245,12 +251,39 @@ def callback(
     db=Depends(get_db),
 ):
     auth_limit(request, "google-callback", state)
-    flow = bound_flow(db, request, state)
-    if flow.stage != "started":
-        raise HTTPException(403, "PhiênGoogle đã được dùng.")
+    mobile = state.startswith("mobile:")
+    # The system browser cannot read the app WebView's HttpOnly cookie.
+    # A mobile callback may only prepare a transfer, never issue a session.
+    if mobile:
+        flow = db.scalar(
+            select(m.GoogleFlow)
+            .where(
+                m.GoogleFlow.state_hash == hash_token(state),
+                m.GoogleFlow.purpose == "login",
+            )
+            .with_for_update()
+        )
+    else:
+        try:
+            flow = bound_flow(db, request, state)
+        except HTTPException as exc:
+            if exc.status_code != 403:
+                raise
+            flow = None
+    if not flow or flow.expires_at <= m.now() or flow.stage != "started":
+        # A stale tab must not clear a newer flow's cookie.
+        return RedirectResponse(ORIGIN + "/login?google=expired", status_code=303)
     flow.stage = "complete"
+
+    def callback_error(reason):
+        target = "/login?google=" + reason
+        if mobile:
+            # Safari may have an unrelated browser flow in progress.
+            return RedirectResponse(ORIGIN + target, status_code=303)
+        return redirect_result(target)
+
     if error or not code:
-        return redirect_result("/login?google=cancelled")
+        return callback_error("cancelled")
     try:
         claims = exchange_claims(
             code, verifier_cipher().decrypt(flow.encrypted_verifier).decode()
@@ -258,7 +291,58 @@ def callback(
         if not hmac.compare_digest(flow.nonce_hash, hash_token(claims["nonce"])):
             raise ValueError("Nonce mismatch")
     except Exception:
-        return redirect_result("/login?google=failed")
+        return callback_error("failed")
+    if mobile:
+        pin = f"{secrets.randbelow(100_000_000):08d}"
+        payload = {
+            "pin_hash": hash_token(pin),
+            "claims": {key: claims[key] for key in ("sub", "email", "email_verified")},
+        }
+        flow.encrypted_verifier = verifier_cipher().encrypt(
+            json.dumps(payload).encode()
+        )
+        return HTMLResponse(
+            '<!doctype html><html lang="vi"><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            "<title>Đăng nhập KHub</title>"
+            '<main style="font:18px/1.5 system-ui;max-width:26rem;margin:10vh auto;padding:1rem">'
+            "<h1>Đăng nhập KHub</h1>Quay lại ứng dụng KHub và nhập mã này để tiếp tục."
+            f'<p><strong style="font-size:2rem;letter-spacing:.15em">{pin}</strong></p>'
+            "Không chia sẻ mã với bất kỳ ai. Nếu bạn không tự bắt đầu đăng nhập trong ứng dụng, hãy đóng trang này.</main></html>",
+            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+        )
+    return finish_google(db, flow, claims, request)
+
+
+class MobileTransfer(Schema):
+    pin: str = Field(pattern=r"^[0-9]{8}$")
+
+
+@router.post("/mobile/complete")
+def complete_mobile(data: MobileTransfer, request: Request, db=Depends(get_db)):
+    origin_check(request)
+    flow = bound_flow(db, request)
+    auth_limit(request, "google-mobile", flow.state_hash)
+    if (
+        flow.purpose != "login"
+        or flow.stage != "complete"
+        or flow.subject_verified
+        or not flow.encrypted_verifier
+        or not request.cookies[COOKIE].startswith("mobile:")
+    ):
+        raise HTTPException(403, "Hãy bắt đầu lại đăng nhập Google trong ứng dụng.")
+    payload = json.loads(verifier_cipher().decrypt(flow.encrypted_verifier))
+    if not hmac.compare_digest(payload["pin_hash"], hash_token(data.pin)):
+        raise HTTPException(403, "Mã không đúng. Hãy kiểm tra mã trong trình duyệt.")
+    result = finish_google(db, flow, payload["claims"], request)
+    response = JSONResponse({"next": result.headers["location"]})
+    response.raw_headers.extend(
+        (k, v) for k, v in result.raw_headers if k == b"set-cookie"
+    )
+    return response
+
+
+def finish_google(db, flow, claims, request):
     flow.encrypted_verifier = b""
     identity = db.get(m.GoogleIdentity, claims["sub"])
     if flow.purpose == "link":
