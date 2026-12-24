@@ -1,4 +1,5 @@
 import { CalendarField } from "../CalendarField";
+import { clock12 } from "./shift-time";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -94,10 +95,10 @@ export function AttendanceApprovalFields({ item }: { item: Approval }) {
       )}
       <div className="aaf-grid">
         <Field label="Giờ bắt đầu *">
-          <input type="time" readOnly value={clock(item.start_at)} />
+          <input readOnly value={clock12(localInput(item.start_at).slice(11))} />
         </Field>
         <Field label="Giờ kết thúc *">
-          <input type="time" readOnly value={clock(item.end_at)} />
+          <input readOnly value={clock12(localInput(item.end_at).slice(11))} />
         </Field>
       </div>
       {dayKey(item.start_at) !== dayKey(item.end_at) && (

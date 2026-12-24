@@ -4,6 +4,7 @@ import {
 } from "./RegistrationPolicyForm";
 import "./registration-review.css";
 import { BranchFilter } from "../BranchFilter";
+import { CalendarField } from "../CalendarField";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -425,7 +426,7 @@ export function RegistrationReview() {
                 </p>
                 <label>
                   Hạn đăng ký bổ sung (giờ Việt Nam)
-                  <input
+                  <CalendarField
                     type="datetime-local"
                     name="deadline"
                     required

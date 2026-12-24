@@ -1,8 +1,9 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { ArrowDown, ArrowUp, CalendarDays, Clock3 } from "lucide-react";
 import { weekLabel } from "./schedule-week";
 import { dayKey } from "./time";
+import { clock12, clock24 } from "./pages/shift-time";
 import "./calendar-field.css";
 
 const DAY = 86400000;
@@ -11,6 +12,8 @@ const pad = (value: number) => String(value).padStart(2, "0");
 const keyOf = (value: Date) => value.toISOString().slice(0, 10);
 const today = () => dayKey(new Date().toISOString());
 const dateOf = (value: string) => new Date(value + "T00:00:00Z");
+const hours = Array.from({ length: 12 }, (_, i) => pad(i + 1));
+const minutes = Array.from({ length: 60 }, (_, i) => pad(i));
 
 export function CalendarPicker({
   label,
@@ -52,6 +55,8 @@ export function CalendarPicker({
   const picked = useRef(false);
   const [time, setTime] = useState("00:00");
   const [hour, minute] = time.split(":");
+  const [displayTime, period] = clock12(time).split(" ");
+  const displayHour = displayTime.slice(0, 2);
   const inRange = (next: string) =>
     (!min || next >= min) && (!max || next <= max);
 
@@ -288,17 +293,25 @@ export function CalendarPicker({
             {[
               {
                 label: "Giờ",
-                value: hour,
-                size: 24,
-                choose: (next: string) => setTime(next + ":" + minute),
+                value: displayHour,
+                options: hours,
+                choose: (next: string) =>
+                  setTime(clock24(next + ":" + minute + " " + period)),
               },
               {
                 label: "Phút",
                 value: minute,
-                size: 60,
+                options: minutes,
                 choose: (next: string) => setTime(hour + ":" + next),
               },
-            ].map(({ label, value, size, choose }) => (
+              {
+                label: "AM/PM",
+                value: period,
+                options: ["AM", "PM"],
+                choose: (next: string) =>
+                  setTime(clock24(displayTime + " " + next)),
+              },
+            ].map(({ label, value, options, choose }) => (
               <fieldset key={label}>
                 <legend>{label}</legend>
                 <div
@@ -315,8 +328,7 @@ export function CalendarPicker({
                     }
                   }}
                 >
-                  {Array.from({ length: size }, (_, index) => {
-                    const option = pad(index);
+                  {options.map((option) => {
                     return (
                       <label key={option} data-selected={option === value}>
                         <input
@@ -391,6 +403,20 @@ export function CalendarField({ type, ...props }: FieldProps) {
     String(props.defaultValue ?? ""),
   );
   const value = String(props.value ?? uncontrolled);
+  const timed = type === "time" || type === "datetime-local";
+  const [day, time] = type === "time" ? ["", value] : value.split("T");
+  const formatted =
+    timed && time
+      ? (day ? day.split("-").reverse().join("/") + " · " : "") + clock12(time)
+      : "";
+  useEffect(() => {
+    const form = input.current?.form;
+    if (!timed || !form || props.value !== undefined) return;
+    const reset = () =>
+      queueMicrotask(() => setUncontrolled(input.current?.value ?? ""));
+    form.addEventListener("reset", reset);
+    return () => form.removeEventListener("reset", reset);
+  }, [timed, props.value]);
   const label =
     type === "time"
       ? "Chọn giờ"
@@ -400,7 +426,7 @@ export function CalendarField({ type, ...props }: FieldProps) {
           ? "Chọn ngày"
           : "Chọn ngày và giờ";
   const Icon = type === "time" ? Clock3 : CalendarDays;
-  if (props.readOnly) return <input type={type} {...props} />;
+  if (props.readOnly && !timed) return <input type={type} {...props} />;
   return (
     <CalendarPicker
       label={label}
@@ -422,8 +448,43 @@ export function CalendarField({ type, ...props }: FieldProps) {
       }}
       trigger={(open, id, expanded) => (
         <>
+          {timed && (
+            <button
+              type="button"
+              id={props.id}
+              className="calendar-clock-trigger"
+              aria-label={props["aria-label"]}
+              aria-haspopup="dialog"
+              aria-controls={id}
+              aria-expanded={expanded}
+              aria-describedby={props["aria-describedby"]}
+              disabled={props.disabled || props.readOnly}
+              onClick={() => open(input.current?.value)}
+            >
+              <span>
+                {formatted ||
+                  (type === "time" ? "hh:mm AM/PM" : "Chọn ngày và giờ AM/PM")}
+              </span>
+              <Icon size={16} aria-hidden="true" />
+            </button>
+          )}
           <input
             {...props}
+            {...(timed && {
+              id: undefined,
+              className: "calendar-clock-value",
+              tabIndex: -1,
+              "aria-hidden": true,
+              onInvalid: (event) => {
+                event.preventDefault();
+                const field = event.currentTarget;
+                const first = field.form?.querySelector(
+                  "input:invalid, select:invalid, textarea:invalid",
+                );
+                if (first && first !== field) return;
+                if (!expanded) open(field.value);
+              },
+            })}
             ref={input}
             type={type}
             lang="vi"
@@ -432,22 +493,26 @@ export function CalendarField({ type, ...props }: FieldProps) {
               props.onChange?.(event);
             }}
           />
-          <button
-            type="button"
-            className="calendar-field-icon"
-            aria-label={
-              props["aria-label"] ? label + " — " + props["aria-label"] : label
-            }
-            aria-expanded={expanded}
-            aria-controls={id}
-            aria-haspopup="dialog"
-            disabled={props.disabled}
-            onClick={() => {
-              open(input.current?.value);
-            }}
-          >
-            <Icon size={16} />
-          </button>
+          {!timed && (
+            <button
+              type="button"
+              className="calendar-field-icon"
+              aria-label={
+                props["aria-label"]
+                  ? label + " — " + props["aria-label"]
+                  : label
+              }
+              aria-expanded={expanded}
+              aria-controls={id}
+              aria-haspopup="dialog"
+              disabled={props.disabled}
+              onClick={() => {
+                open(input.current?.value);
+              }}
+            >
+              <Icon size={16} />
+            </button>
+          )}
         </>
       )}
     />

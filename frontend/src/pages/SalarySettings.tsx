@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CalendarField } from "../CalendarField";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
 import { useWorkspace } from "../workspace";
@@ -54,7 +55,7 @@ export function SalarySettings({ draft: d, update, toggle, busy }: Props) {
       {day(key + "_day", "Ngày " + label)}
       <label>
         Giờ {label}
-        <input
+        <CalendarField
           type="time"
           required
           value={String(d[key + "_time"])}

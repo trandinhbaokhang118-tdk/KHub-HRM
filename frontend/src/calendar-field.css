@@ -20,6 +20,43 @@
 .calendar-field > input::-webkit-calendar-picker-indicator {
   display: none;
 }
+.calendar-field > input.calendar-clock-value:not([type="hidden"]) {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.calendar-field > button.calendar-clock-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  color: #273748;
+  background: white;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  white-space: normal;
+}
+.calendar-clock-trigger > svg {
+  flex: none;
+  color: #0869af;
+}
+.calendar-field > button.calendar-clock-trigger:disabled {
+  background: #f1f5f9;
+  opacity: 1;
+}
 .calendar-field > button.calendar-field-icon {
   position: absolute;
   inset: 0 0 0 auto;
