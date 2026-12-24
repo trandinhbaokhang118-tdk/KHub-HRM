@@ -10,9 +10,12 @@ const page=await browser.newPage({viewport:{width,height:950},reducedMotion:'red
 await page.route('**/api/**',r=>r.fulfill({status:200,json:new URL(r.request().url()).pathname.endsWith('/site-settings')?{homepage:{title:'',subtitle:'',accent:'teal'}}:{}}));
 await page.goto('http://localhost:5173/quan-ly-nhan-su-khub');
 await expect(page.locator('.wf-story-rail > li')).toHaveCount(6);await expect(page.locator('h1')).toHaveCount(1);
-await expect(page.locator('.hrm-feature .wf-art')).toHaveCount(6);
+await expect(page.locator('.hrm-feature .hrm-example')).toHaveCount(6);
+const photos=await page.locator('img.wf-art').evaluateAll(images=>images.map(image=>image.src));
+expect(photos).toHaveLength(8);
+expect(new Set(photos).size).toBe(photos.length);
 await page.getByRole('button',{name:'Bước tiếp theo',exact:true}).click();
-await expect(page.getByRole('button',{name:'Bước 2: Lắng nghe giờ rảnh',exact:true})).toHaveAttribute('aria-current','step');
+await expect(page.getByRole('button',{name:'Bước 2: Đăng ký thời gian rảnh',exact:true})).toHaveAttribute('aria-current','step');
 const rail=page.locator('.wf-story-rail');await rail.focus();await page.keyboard.press('End');
 await expect(page.getByRole('button',{name:'Bước tiếp theo',exact:true})).toBeDisabled();await page.keyboard.press('Home');
 await expect(page.getByRole('button',{name:'Bước trước',exact:true})).toBeDisabled();

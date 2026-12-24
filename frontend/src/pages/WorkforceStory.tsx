@@ -7,7 +7,7 @@ const chapters = [
     actor: "01 · THIẾT LẬP",
     text: "Một quán mới bắt đầu từ những con người phù hợp. Tập hợp hồ sơ, kỹ năng và quyền quản lý theo từng cơ sở.",
     result: "Đội ngũ có vị trí và trách nhiệm rõ ràng",
-    kind: "team",
+    kind: "onboarding",
   },
   {
     title: "Đăng ký thời gian rảnh",
@@ -48,13 +48,18 @@ const chapters = [
 
 /** AI-generated editorial photographs; illustrative scenes, never customer evidence. */
 export function WorkforceArt({ kind, label }: { kind: string; label: string }) {
-  const scene = kind === "strategy" ? "team" : kind;
+  const illustration =
+    kind === "strategy"
+      ? "/dashboard/cafe-schedule-empty.webp"
+      : kind === "onboarding"
+        ? "/dashboard/cafe-shift-summary.webp"
+        : undefined;
   const eager = kind === "team";
   return (
     <img
       className={`wf-art wf-art-${kind}`}
-      src={`/media/workforce/${scene}-photo-v1-1280.webp`}
-      srcSet={`/media/workforce/${scene}-photo-v1-640.webp 640w, /media/workforce/${scene}-photo-v1-1280.webp 1280w`}
+      src={illustration ?? `/media/workforce/${kind}-photo-v1-1280.webp`}
+      srcSet={illustration ? undefined : `/media/workforce/${kind}-photo-v1-640.webp 640w, /media/workforce/${kind}-photo-v1-1280.webp 1280w`}
       sizes="(max-width: 600px) 90vw, (max-width: 900px) 75vw, 740px"
       width={1280}
       height={853}

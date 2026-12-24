@@ -35,6 +35,7 @@ import {
 const features = [
   {
     icon: Building2,
+    example: ["Quầy pha chế", "Pha chế, phụ ca"],
     tag: "ĐỘI NGŨ & CƠ SỞ",
     title: "Một nơi cho cả đội ngũ",
     text: "Quản lý nhân viên theo từng cơ sở, từ quán nhỏ đến nhiều điểm kinh doanh.",
@@ -46,6 +47,7 @@ const features = [
   },
   {
     icon: CalendarDays,
+    example: ["Ca sáng", "08:00 – 12:00"],
     tag: "LỊCH LÀM VIỆC",
     title: "Đúng người, đúng ca",
     text: "Xếp ca theo thời gian rảnh, kỹ năng và nhu cầu của từng cơ sở.",
@@ -57,6 +59,7 @@ const features = [
   },
   {
     icon: Clock3,
+    example: ["Giờ vào ca", "08:00"],
     tag: "CÔNG THỰC TẾ",
     title: "Rõ ràng từng giờ làm",
     text: "Kiểm tra và duyệt thời gian làm thực tế trước khi tính lương.",
@@ -68,6 +71,7 @@ const features = [
   },
   {
     icon: ClipboardCheck,
+    example: ["Kiểm tra quầy", "Đã hoàn tất"],
     tag: "GIAO VIỆC",
     title: "Rõ việc trong từng ca",
     text: "Phân công rõ người, rõ việc từ lúc mở quán đến khi kết ca.",
@@ -79,6 +83,7 @@ const features = [
   },
   {
     icon: WalletCards,
+    example: ["Phiếu lương", "Đã chốt kỳ"],
     tag: "LƯƠNG CƠ BẢN",
     title: "Tính lương từ công đã duyệt",
     text: "Tính lương theo công đã duyệt và mức lương áp dụng cho từng nhân viên.",
@@ -90,6 +95,7 @@ const features = [
   },
   {
     icon: UsersRound,
+    example: ["Đổi ca", "Chờ duyệt"],
     tag: "NGHỈ PHÉP & ĐỔI CA",
     title: "Duyệt nghỉ phép và đổi ca",
     text: "Tiếp nhận yêu cầu nghỉ, đổi ca và cập nhật lịch sau khi được duyệt.",
@@ -184,7 +190,7 @@ export function LandingProduct({
               <>
                 Nhân sự gọn.
                 <br />
-                Ca làm rõ ràng.
+                <span>Ca làm rõ ràng.</span>
               </>
             ) : (
               home.title
@@ -279,7 +285,7 @@ export function LandingProduct({
         <figure>
           <WorkforceArt
             kind="strategy"
-            label="Minh họa người quản lý trao đổi kế hoạch và nhu cầu nhân sự cùng đội ngũ"
+            label="Sổ kế hoạch mở trên quầy cà phê trước giờ đón khách"
           />
           <figcaption>
             Chiến lược nhân sự bắt đầu từ nhu cầu thực tế của quán.
@@ -329,25 +335,16 @@ export function LandingProduct({
           </p>
         </div>
         <div className="hrm-feature-grid">
-          {features.map(({ icon: Icon, tag, title, text, items }) => (
+          {features.map(({ icon: Icon, example, tag, title, text, items }) => (
             <article className="hrm-feature" key={tag}>
-              <WorkforceArt
-                kind={
-                  {
-                    "ĐỘI NGŨ & CƠ SỞ": "team",
-                    "LỊCH LÀM VIỆC": "schedule",
-                    "CÔNG THỰC TẾ": "attendance",
-                    "GIAO VIỆC": "tasks",
-                    "LƯƠNG CƠ BẢN": "payroll",
-                    "NGHỈ PHÉP & ĐỔI CA": "availability",
-                  }[tag] || "team"
-                }
-                label={`Minh họa ${title.toLowerCase()}`}
-              />
+              <div className="wf-art hrm-example" aria-hidden="true">
+                <div>
+                  <Icon size={22} />
+                  <strong>{example[0]}</strong>
+                  <span>{example[1]}</span>
+                </div>
+              </div>
               <div className="hrm-feature-label">
-                <span>
-                  <Icon size={23} aria-hidden="true" />
-                </span>
                 <p>{tag}</p>
               </div>
               <h3>{title}</h3>
