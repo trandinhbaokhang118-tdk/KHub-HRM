@@ -2,7 +2,7 @@ import { presenceLabels, type Presence } from "./presence";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { QrCode, RefreshCw, Monitor, Search } from "lucide-react";
+import { ArrowLeft, QrCode, RefreshCw, Monitor, Search } from "lucide-react";
 import { api } from "./api";
 import { useWorkspace } from "./workspace";
 import { Loading, ErrorBox } from "./components";
@@ -52,6 +52,9 @@ export function OwnerClock() {
           <h2>Chấm công QR</h2>
           <p>{me.branch.name}</p>
         </div>
+        <Link className="cd-home" to="/app">
+          <ArrowLeft size={17} aria-hidden="true" /> Về tổng quan
+        </Link>
       </header>
       <nav className="rc-tabs">
         {["Mã tại quầy", "Điểm danh nhân viên"].map((label, i) => (

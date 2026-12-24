@@ -42,7 +42,7 @@ import {
   AttendanceDeviceSetup,
   type AttendanceDeviceStatus,
 } from "../AttendanceDevice";
-import { api, selectBranch } from "../api";
+import { api, selectBranch, sendEmployeeRequest } from "../api";
 import { useWorkspace } from "../workspace";
 import { date } from "../time";
 import { localText } from "../locale-labels";
@@ -1613,7 +1613,7 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
                   label={t("Gửi", "Submit")}
                   onSubmit={async (f) => {
                     clientKey.current ??= feedbackRequestKey();
-                    await api("/mobile/requests", "POST", {
+                    await sendEmployeeRequest(me.branch.id, {
                       kind: "feedback",
                       reason: `${tab === "bug" ? "[Báo lỗi]" : "[Góp ý]"} ${String(f.get("description"))}`,
                       amount_vnd: null,

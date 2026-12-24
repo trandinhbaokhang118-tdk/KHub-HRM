@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from hashlib import sha256
 
 from PIL import Image, UnidentifiedImageError
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import Field
 from sqlalchemy import select, cast, DateTime
 from . import models as m, services as svc
@@ -770,7 +770,16 @@ class ServiceRequest(Schema):
 
 
 @router.post("/requests", status_code=201)
-def create_request(data: ServiceRequest, user=Depends(actor), db=Depends(get_db)):
+def create_request(
+    data: ServiceRequest,
+    user=Depends(actor),
+    db=Depends(get_db),
+    x_branch_id: str = Header(default=""),
+):
+    from .workplaces import linked
+
+    if not x_branch_id and linked(db, user):
+        raise HTTPException(409, "Hãy chọn lại cơ sở trước khi gửi yêu cầu.")
     svc.lock_branch(db, user)
     eligible(db, user)
     if user.role != "employee":

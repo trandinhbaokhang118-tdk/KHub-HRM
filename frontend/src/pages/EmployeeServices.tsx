@@ -39,7 +39,7 @@ import {
   History,
   Home,
 } from "lucide-react";
-import { api } from "../api";
+import { api, sendEmployeeRequest } from "../api";
 import { useWorkspace } from "../workspace";
 import {
   Badge,
@@ -452,7 +452,7 @@ export function EmployeeMessages() {
               label="Gửi"
               onSubmit={async (form) => {
                 feedbackKey.current ??= crypto.randomUUID();
-                await api("/mobile/requests", "POST", {
+                await sendEmployeeRequest(me.branch.id, {
                   kind: "feedback",
                   reason: `${feedbackKind === "bug" ? "[Báo lỗi]" : "[Góp ý]"} ${String(form.get("description")).trim()}`,
                   client_key: feedbackKey.current,
@@ -1060,13 +1060,14 @@ export function EmployeeServiceRequests() {
       <Modal
         open={!!kind}
         title={kind ? requestKinds[kind] : "Yêu cầu"}
+        description={"Gửi đến " + me.branch.name}
         onClose={() => setKind(null)}
       >
         {kind && (
           <Form
             label="Gửi yêu cầu"
             onSubmit={async (f) => {
-              await api("/mobile/requests", "POST", {
+              await sendEmployeeRequest(me.branch.id, {
                 kind,
                 amount_vnd: f.get("amount") ? Number(f.get("amount")) : null,
                 reason: f.get("reason"),

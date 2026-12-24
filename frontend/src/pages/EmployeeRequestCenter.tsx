@@ -23,7 +23,7 @@ import {
   UserRoundPen,
   WalletCards,
 } from "lucide-react";
-import { api } from "../api";
+import { api, sendEmployeeRequest } from "../api";
 import { useWorkspace } from "../workspace";
 import type { OwnShift } from "../types";
 import {
@@ -488,7 +488,7 @@ export function EmployeeRequestCenter() {
         <Modal
           open
           title={selected.title}
-          description={serviceDescription(selected.serviceKind)}
+          description={me.branch.name + " · " + serviceDescription(selected.serviceKind)}
           onClose={() => setSelected(null)}
         >
           <Form
@@ -511,7 +511,7 @@ export function EmployeeRequestCenter() {
                 const colleague = String(form.get("colleague") || "").trim();
                 if (colleague) details.colleague = colleague;
               }
-              await api("/mobile/requests", "POST", {
+              await sendEmployeeRequest(me.branch.id, {
                 kind: selected.serviceKind,
                 reason: form.get("reason"),
                 details,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BrandLogo } from "./Brand";
 import {
+  ArrowLeft,
   RefreshCw,
   ShieldCheck,
   Clock3,
@@ -174,6 +175,9 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
       <header>
         <BrandLogo />
         <span>Chấm công tại quầy</span>
+        <a className="cd-home" href="/app">
+          <ArrowLeft size={17} aria-hidden="true" /> Về tổng quan
+        </a>
       </header>
       {screen && now ? (
         <section>

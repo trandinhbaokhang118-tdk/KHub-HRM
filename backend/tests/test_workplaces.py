@@ -299,3 +299,30 @@ def test_same_organization_and_recovery_boundary(fixture):
         alice.get("/api/v1/me", headers={"X-Branch-ID": bid}).json()["employee_id"]
         == eid
     )
+
+
+def test_mobile_request_stays_at_selected_workplace(fixture):
+    client = fixture["clients"]["alice"]
+    invitation_data, bid, _ = invitation("alice")
+    assert client.post("/api/v1/workplaces/join", json=invitation_data).status_code == 201
+    headers = {"X-Branch-ID": bid}
+    path = "/api/v1/mobile/requests"
+    data = dict(kind="feedback", reason="Please check this request", client_key="second-branch")
+    assert client.post(path, json=data).status_code == 409
+    response = client.post(path, headers=headers, json=data)
+    assert response.status_code == 201, response.text
+    rid = response.json()["id"]
+    assert client.get("/api/v1/me", headers=headers).json()["branch"]["id"] == bid
+    assert client.get(path, headers=headers).json()[0]["id"] == rid
+    assert client.get(path).json() == []
+    assert fixture["clients"]["manager"].get(path).json() == []
+    with SessionLocal() as db:
+        assert db.get(m.StaffServiceRequest, rid).branch_id == bid
+        recipients = db.scalars(
+            select(m.Notification.user_id).where(
+                m.Notification.event_key.like(f"employee-request:{rid}:%")
+            )
+        ).all()
+        assert recipients == [
+            db.scalar(select(m.BranchOwnership.user_id).where(m.BranchOwnership.branch_id == bid))
+        ]

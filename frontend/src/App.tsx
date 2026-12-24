@@ -140,6 +140,7 @@ import {
   api,
   ApiError,
   refreshSession,
+  loadWorkspace,
   setToken,
   setActiveBranch,
 } from "./api";
@@ -2269,7 +2270,7 @@ export default function App() {
   }, [client]);
   const me = useQuery({
     queryKey: ["me"],
-    queryFn: () => api<Me>("/me"),
+    queryFn: () => loadWorkspace<Me>(),
     enabled: authenticated,
     refetchInterval: 30000,
     refetchIntervalInBackground: false,

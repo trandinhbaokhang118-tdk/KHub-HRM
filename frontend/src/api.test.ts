@@ -5,6 +5,8 @@ import {
   setToken,
   setActiveBranch,
   refreshSession,
+  loadWorkspace,
+  sendEmployeeRequest,
 } from "./api";
 afterEach(() => {
   vi.useRealTimers();
@@ -12,6 +14,26 @@ afterEach(() => {
   setToken("");
   setActiveBranch("");
 });
+it("pins the displayed employee workplace and rejects a silent switch", async () => {
+  const profile = (id: string) =>
+    Response.json({ role: "employee", branch: { id } });
+  const fetcher = vi.fn()
+    .mockResolvedValueOnce(profile("fb"))
+    .mockResolvedValueOnce(new Response("{}", { status: 401 }))
+    .mockResolvedValueOnce(Response.json({ access_token: "renewed" }))
+    .mockResolvedValueOnce(Response.json({}))
+    .mockResolvedValueOnce(profile("coffee"));
+  vi.stubGlobal("fetch", fetcher);
+  await loadWorkspace();
+  await sendEmployeeRequest("fb", { kind: "feedback" });
+  await expect(loadWorkspace()).rejects.toMatchObject({ status: 403 });
+  for (const i of [1, 3, 4])
+    expect(fetcher.mock.calls[i][1].headers["X-Branch-ID"]).toBe("fb");
+  setActiveBranch("coffee");
+  expect(() => sendEmployeeRequest("fb", {})).toThrow("Cơ sở đã thay đổi");
+  expect(fetcher).toHaveBeenCalledTimes(5);
+});
+
 it("tab restore respects Retry-After once outside the browser lock", async () => {
   vi.useFakeTimers();
   const request = vi.fn((_name, _options, callback) => callback());

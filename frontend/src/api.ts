@@ -248,6 +248,27 @@ export async function api<T>(
   return data;
 }
 
+// Keep the workplace resolved at login stable across refetches in this tab.
+export async function loadWorkspace<T extends { role: string; branch: { id: string } }>() {
+  const version = sessionVersion;
+  const selected = activeBranch;
+  const me = await api<T>("/me");
+  if (version !== sessionVersion || selected !== activeBranch)
+    throw new ApiError("Phiên làm việc đã thay đổi. Vui lòng tải lại.", 409);
+  if (me.role !== "admin") {
+    if (selected && selected !== me.branch.id)
+      throw new ApiError("Cơ sở đã thay đổi. Vui lòng chọn lại cơ sở.", 403);
+    if (!selected && me.role === "employee") setActiveBranch(me.branch.id);
+  }
+  return me;
+}
+
+export function sendEmployeeRequest(branchId: string, data: unknown) {
+  if (!branchId || branchId !== activeBranch)
+    throw new ApiError("Cơ sở đã thay đổi. Vui lòng mở lại yêu cầu.", 409);
+  return api("/mobile/requests", "POST", data, true, undefined, branchId);
+}
+
 export function selectBranch(id: string, role: "owner" | "employee" = "owner") {
   setActiveBranch(id);
   window.location.assign(role === "employee" ? "/employee" : "/app");

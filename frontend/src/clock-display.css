@@ -40,6 +40,52 @@
   padding-left: 18px;
   border-left: 1px solid var(--cd-line);
 }
+.rc-owner > header:has(.cd-home) {
+  flex-wrap: wrap;
+}
+.rc-owner > header:has(.cd-home) > div {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:is(.clock-display, .rc-owner) .cd-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-left: auto;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid #c7dbef;
+  border-radius: 10px;
+  background: #fff;
+  color: #075693;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+:is(.clock-display, .rc-owner) .cd-home:hover {
+  background: #edf6ff;
+}
+.cd-home:focus-visible {
+  outline: 2px solid var(--cd-blue);
+  outline-offset: 3px;
+}
+@media (max-width: 540px) {
+  .clock-display > header > span + span {
+    display: none;
+  }
+  .rc-owner > header:has(.cd-home) > span {
+    display: none;
+  }
+  .rc-owner > header:has(.cd-home) > div {
+    flex-basis: 136px;
+  }
+  .rc-owner > header .cd-home {
+    padding-inline: 10px;
+  }
+}
 .clock-display > section {
   width: min(1000px, 93%);
   margin: clamp(20px, 5vh, 56px) auto 0;
