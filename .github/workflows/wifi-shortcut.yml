@@ -1,0 +1,27 @@
+name: Sign KHub WiFi Shortcut
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/khub_wifi_shortcut.py', '.github/workflows/wifi-shortcut.yml']
+permissions:
+  contents: read
+jobs:
+  shortcut:
+    runs-on: macos-15-intel
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 scripts/khub_wifi_shortcut.py
+          plutil -lint "KHub WiFi.shortcut"
+          mkdir signed
+          shortcuts sign --mode anyone --input "KHub WiFi.shortcut" --output "signed/KHub WiFi.shortcut"
+          test -s "signed/KHub WiFi.shortcut"
+          shasum -a 256 signed/*.shortcut
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KHub-WiFi-Shortcut
+          path: signed/*.shortcut
