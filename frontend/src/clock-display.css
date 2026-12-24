@@ -784,3 +784,69 @@
     padding: 8px;
   }
 }
+
+.rc-owner {
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rc-inactive {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+}
+.rc-inactive p {
+  max-width: 54ch;
+}
+.rc-inactive a,
+.rc-screen .cd-empty a {
+  color: var(--cd-blue);
+  font-weight: 600;
+}
+.rc-roster .rc-date {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) auto;
+  justify-content: start;
+  align-items: end;
+}
+.rc-roster .rc-date label {
+  display: grid;
+  min-width: 0;
+}
+.rc-roster .rc-date input,
+.rc-roster .rc-date button,
+.rc-roster .cq-filters label,
+.rc-roster .cq-filters select {
+  height: 44px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.rc-roster .rc-date input {
+  width: 100%;
+  max-width: 100%;
+}
+.rc-roster .cq-filters {
+  margin-bottom: 16px;
+}
+.rc-roster .cq-filters label input {
+  min-height: 0;
+  height: 100%;
+}
+.rc-roster .cq-filters select {
+  padding-right: 36px;
+}
+.rc-roster .rc-person {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .rc-owner .rc-tabs {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+  .rc-owner .rc-tabs button {
+    min-height: 44px;
+  }
+  .rc-owner .rc-stats div {
+    padding: 10px;
+  }
+}

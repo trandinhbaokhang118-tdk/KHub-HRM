@@ -1889,7 +1889,13 @@ function BranchPolicyForm({
 }
 
 export function AttendanceDeviceSettings() {
+  const { me } = useWorkspace();
   const client = useQueryClient();
+  useEffect(() => {
+    if (window.location.hash === "#os-device-settings") {
+      document.getElementById("os-device-settings")?.scrollIntoView({ block: "start" });
+    }
+  }, []);
   const [devicePage, setDevicePage] = useState(1),
     [revoking, setRevoking] = useState<{
       id: string;
@@ -1910,7 +1916,7 @@ export function AttendanceDeviceSettings() {
     [error, setError] = useState<unknown>(null),
     [page, setPage] = useState(1);
   const policy = useQuery({
-    queryKey: ["attendance-device-policy"],
+    queryKey: ["attendance-device-policy", me.branch.id],
     queryFn: () =>
       api<{
         version: number;

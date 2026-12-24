@@ -2554,3 +2554,6 @@ Ruff check và format --check đạt, .run/guide-real.ps1 chạy migration và p
 - Còn ERR-201 và ERR-202. Cần đồng bộ phiên bản hai biểu mẫu Nghiệp vụ và kiểm tra bộ phận theo tổ chức trước khi thử lại. Chưa sửa ứng dụng hay triển khai.
 ### 24/12/2026 · Sửa Cài đặt owner
 - ERR-201 và ERR-202 đã sửa. .venv/Scripts/python .run/owner-real.py đạt 40 kiểm thử PostgreSQL. Ruff, ESLint Reports.tsx, npm run build đạt. node .run/owner-real.mjs với fixdepartment.js và fixrevision.js chạy Chrome bằng owner thử, [kết quả sau sửa](../docs/operations/OWNER-SETTINGS-CHECK-20261224.md). Tiếp theo kiểm tra phát hành VPS.
+
+### 24/12 · Điểm danh chủ cơ sở
+[ERR-203](../docs/operations/ERROR-PLAYBOOK.md) · ESLint, npm run typecheck và node .run/checkqr.mjs đạt trên Edge 1280, 1366, 1440 và WebKit 390 với API mô phỏng. [Desktop](../.run/aligned1366.png) · [Mobile](../.run/aligned390.png). Tiếp theo kiểm tra VPS và ghép trình duyệt tại quầy bằng tài khoản chủ.

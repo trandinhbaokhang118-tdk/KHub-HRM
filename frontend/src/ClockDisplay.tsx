@@ -26,7 +26,7 @@ type Screen = {
 export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
   const [screen, setScreen] = useState<Screen | null>(null);
   const [remaining, setRemaining] = useState(0);
-  const [message, setMessage] = useState("Đang tải mã tại quầy…");
+  const [message, setMessage] = useState("");
   useEffect(() => {
     let active = true,
       deadline = 0,
@@ -49,9 +49,24 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
           cache: "no-store",
           signal: controller.signal,
         });
+        if (response.status === 403 || response.status === 409) {
+          if (!active) return;
+          setMessage(
+            response.status === 403
+              ? "Trình duyệt này chưa được kích hoạt hoặc đã bị thu hồi."
+              : "Cơ sở chưa bật chấm công bằng QR.",
+          );
+          deadline = performance.now() + 10000;
+          return;
+        }
         if (!response.ok) throw new Error();
         const data: Screen = await response.json();
-        if (branchId && branchId !== data.branch_id) throw new Error();
+        if (branchId && branchId !== data.branch_id) {
+          if (!active) return;
+          setMessage("Trình duyệt này đang hiển thị mã cho cơ sở khác.");
+          deadline = performance.now() + 10000;
+          return;
+        }
         if (!active || document.hidden) return;
         deadline = now + data.remaining_ms;
         if (deadline > performance.now()) {
@@ -175,7 +190,12 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
         </section>
       ) : (
         <section className="cd-empty">
-          <h1>{message}</h1>
+          <h1>{message || "Đang tải mã tại quầy…"}</h1>
+          {branchId && message && (
+            <a href="/settings?section=attendance#os-device-settings">
+              Mở Cài đặt chấm công
+            </a>
+          )}
           <Button onClick={() => window.location.reload()}>Tải lại</Button>
         </section>
       )}

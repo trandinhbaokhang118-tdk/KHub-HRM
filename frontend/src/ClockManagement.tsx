@@ -2,19 +2,11 @@ import { presenceLabels, type Presence } from "./presence";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import {
-  QrCode,
-  ShieldCheck,
-  RefreshCw,
-  Monitor,
-  ScanLine,
-  Timer,
-  Search,
-} from "lucide-react";
+import { QrCode, RefreshCw, Monitor, Search } from "lucide-react";
 import { api } from "./api";
 import { useWorkspace } from "./workspace";
 import { Loading, ErrorBox } from "./components";
-import { ClockDisplay, DisplaySettings } from "./ClockDisplay";
+import { ClockDisplay } from "./ClockDisplay";
 import { PresenceQueue } from "./AttendanceDevice";
 
 export function OwnerClock() {
@@ -22,6 +14,8 @@ export function OwnerClock() {
   const [view, change] = useState(0);
   const policy = useQuery({
     queryKey: ["attendance-device-policy", me.branch.id],
+    refetchOnMount: "always",
+    refetchInterval: 30000,
     queryFn: () =>
       api<{
         display_until: string | null;
@@ -34,19 +28,22 @@ export function OwnerClock() {
   const enabled = policy.data?.config?.active;
   if (enabled && policy.data?.config?.location_only)
     return (
-      <div className="cq-page">
+      <div className="cq-page rc-owner">
         <header>
           <div>
             <h2>Điểm danh nhân viên</h2>
             <p>{me.branch.name} · Chỉ dùng vị trí</p>
           </div>
-          <Link to="/settings?section=attendance">Cấu hình chấm công</Link>
+          <Link to="/settings?section=attendance#os-device-settings">
+            Cấu hình chấm công
+          </Link>
         </header>
         <Roster />
       </div>
     );
+  const until = policy.data?.display_until;
   return (
-    <div className="cq-page">
+    <div className="cq-page rc-owner">
       <header>
         <span>
           <QrCode />
@@ -57,24 +54,27 @@ export function OwnerClock() {
         </div>
       </header>
       <nav className="rc-tabs">
-        {["Mã tại quầy", "Điểm danh nhân viên", "Cài đặt máy"].map(
-          (label, i) => (
-            <button
-              key={label}
-              aria-pressed={view === i}
-              onClick={() => change(i)}
-            >
-              {label}
-            </button>
-          ),
-        )}
+        {["Mã tại quầy", "Điểm danh nhân viên"].map((label, i) => (
+          <button
+            key={label}
+            aria-pressed={view === i}
+            onClick={() => change(i)}
+          >
+            {label}
+          </button>
+        ))}
       </nav>
       {view === 1 ? (
-        <Roster />
-      ) : view === 0 &&
-        enabled &&
-        policy.data?.display_until &&
-        Date.parse(policy.data.display_until) > Date.now() ? (
+        <>
+          <Roster />
+          {enabled && (
+            <article>
+              <h3>Đối chiếu trực tiếp</h3>
+              <PresenceQueue />
+            </article>
+          )}
+        </>
+      ) : enabled && until && Date.parse(until) > Date.now() ? (
         <div className="rc-screen">
           <a href="/clock-display" target="_blank" rel="noopener noreferrer">
             Mở màn hình tại quầy ↗
@@ -82,60 +82,24 @@ export function OwnerClock() {
           <ClockDisplay key={me.branch.id} branchId={me.branch.id} />
         </div>
       ) : (
-        <>
-          <div className="cq-columns">
-            <article>
-              {!enabled && (
-                <p>
-                  Hãy bật chấm công thiết bị trong{" "}
-                  <Link to="/settings?section=attendance">
-                    Cài đặt chấm công
-                  </Link>
-                  .
-                </p>
-              )}
-              {(enabled || policy.data?.display_until) && (
-                <DisplaySettings
-                  until={policy.data?.display_until}
-                  refresh={() => {
-                    void policy.refetch();
-                  }}
-                />
-              )}
-            </article>
-            <article className="cq-guide">
-              <h3>Nhân viên tự chấm công</h3>
-              <div>
-                <ScanLine />
-                <div>
-                  <b>Quét QR hoặc nhập 4 số</b>
-                  <p>Hai cách dùng chung mã tại quầy.</p>
-                </div>
-              </div>
-              <div>
-                <Timer />
-                <div>
-                  <b>Đổi mã mỗi phút</b>
-                  <p>Thời gian tính theo máy chủ KHub.</p>
-                </div>
-              </div>
-              <div>
-                <ShieldCheck />
-                <div>
-                  <b>Xác minh trên thiết bị cá nhân</b>
-                  <p>Vị trí, passkey và camera theo cấu hình.</p>
-                </div>
-              </div>
-            </article>
-          </div>
-          {enabled && (
-            <article>
-              <h3>Đối chiếu trực tiếp</h3>
-              <p>Dùng khi nhân viên chọn cách xác nhận với chủ cơ sở.</p>
-              <PresenceQueue />
-            </article>
-          )}
-        </>
+        <article className="rc-inactive">
+          <QrCode size={36} aria-hidden="true" />
+          <h3>
+            {!enabled
+              ? "Chấm công thiết bị đang tắt"
+              : until
+                ? "Máy tại quầy đã hết hạn"
+                : "Chưa kích hoạt máy tại quầy"}
+          </h3>
+          <p>
+            {!enabled
+              ? "Trong Cài đặt, bật chấm công thiết bị, chọn phương thức QR và lưu. Sau đó kích hoạt trình duyệt tại quầy."
+              : "Mở Cài đặt trên máy tại quầy và chọn Kích hoạt máy này để hiển thị QR và mã 4 số."}
+          </p>
+          <Link to="/settings?section=attendance#os-device-settings">
+            Mở Cài đặt chấm công
+          </Link>
+        </article>
       )}
     </div>
   );
@@ -242,7 +206,7 @@ function Roster() {
   const counts = totals([]);
   for (const row of rows) counts[row.status || "waiting"]++;
   return (
-    <article>
+    <article className="rc-roster">
       <DateFilter day={day} set={set} />
       {data.error ? (
         <ErrorBox error={data.error} retry={() => data.refetch()} />

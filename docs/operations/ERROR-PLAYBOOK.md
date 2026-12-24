@@ -3193,3 +3193,6 @@ ERR-193 và ERR-013 ngày 20/12. Tính mốc theo chiều cao vùng cuộn, nh�
 
 ## ERR-202 Lưu điều kiện bộ phận trong Chấm công
 24/12 · node .run/owner-real.mjs ownerextra.js tạo bộ phận 201, lưu trả 500. svc.scoped báo Scoped model not implemented do Department thuộc tổ chức. Đổi sang đối chiếu organization_id của cơ sở, từ chối mã sai kiểu, không tồn tại, khác tổ chức, trùng và ngừng hoạt động. test_attendance_limits_scoped_to_organization đạt trên PostgreSQL. Chrome fixdepartment.js thêm, tải lại và xóa điều kiện đều thành công.
+
+## ERR-203 Mã tại quầy lặp Cài đặt máy
+24/12 · /attendance-qr dùng chung nhánh khi máy chưa kích hoạt. Tách màn hình mã theo trạng thái, chuyển thiết lập về Cài đặt chấm công, đồng bộ khóa truy vấn theo cơ sở. Nút Hôm nay lệch do căn giữa nhãn và ô ngày, sửa bằng grid căn đáy. Kiểm thử node .run/checkqr.mjs với API giả lập gồm tắt, chưa ghép, hiển thị, 403 và GPS. Đo lại ngày, bộ lọc khi đổi kích thước.
