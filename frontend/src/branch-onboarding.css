@@ -24,11 +24,7 @@
 .store-graphic > span { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); color: #fff; background: #147568; font-size: 18px; font-weight: 700; padding: 1px 12px; border-radius: 4px; }
 .store-ground { width: 92%; height: 7px; border-radius: 5px; background: #d8e4d7; }
 .onboarding-caption { text-align: center; color: #65716a; font-size: 13px; line-height: 1.8; margin: 20px 0 0; }
-.onboarding-banner { display: flex; align-items: center; gap: 16px; background: #f3f0e6; border: 1px solid #e7ddc9; border-radius: 15px; padding: 20px; color: #146b60; margin-bottom: 30px; }
-.onboarding-banner > svg { flex-shrink: 0; }
-.onboarding-banner > div { flex: 1; }
-.onboarding-banner strong { font-size: 14px; line-height: 1.7; }
-.onboarding-banner p, .onboarding-section-title p { color: var(--setup-muted); font-size: 13px; line-height: 1.8; margin: 6px 0 0; }
+.onboarding-section-title p { color: var(--setup-muted); font-size: 13px; line-height: 1.8; margin: 6px 0 0; }
 .branch-onboarding .button, .branch-onboarding a.button { min-height: 44px; white-space: normal; font-size: 13px; }
 .branch-onboarding .button:not(.secondary) { color: #fff; background: var(--setup-accent); border-color: var(--setup-accent); }
 .branch-onboarding .button:not(.secondary):hover:not(:disabled) { background: #0e594f; }
@@ -36,7 +32,7 @@
 .branch-onboarding .button.secondary:hover:not(:disabled) { background: #edf4ef; border-color: #9bbbad; }
 .onboarding-section-title { display: flex; gap: 16px; align-items: center; margin-bottom: 28px; }
 .onboarding-section-title > span { width: 56px; height: 56px; background: #edf4ef; color: #147568; display: grid; place-items: center; flex-shrink: 0; border-radius: 16px; }
-.onboarding-section-title h2 { font-size: 22px; line-height: 1.5; margin: 0; letter-spacing: -.5px; }
+.onboarding-section-title :is(h1, h2) { font-size: 22px; line-height: 1.5; margin: 0; letter-spacing: -.5px; }
 .onboarding-section-title p { overflow-wrap: anywhere; }
 .onboarding-address-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .branch-onboarding input,
@@ -71,12 +67,30 @@
 .setup-feedback, .setup-check .setup-check-result { padding: 14px; background: #edf9f1; color: #23683b; border: 1px solid #c6e6cf; border-radius: 10px; font-size: 13px; line-height: 1.8; }
 .setup-feedback { display: flex; align-items: center; gap: 8px; }
 .onboarding-footer { border-top: 1px solid #e4e6dd; margin-top: 20px; padding-top: 22px; display: flex; justify-content: flex-end; }
-@media (max-width: 1250px) { .onboarding-layout { grid-template-columns: 240px minmax(0, 1fr); gap: 18px; }.onboarding-content, .onboarding-progress { padding: 22px; }.onboarding-banner { flex-wrap: wrap; }.onboarding-banner > div { flex-basis: 70%; } }
+@media (max-width: 1250px) { .onboarding-layout { grid-template-columns: 240px minmax(0, 1fr); gap: 18px; }.onboarding-content, .onboarding-progress { padding: 22px; } }
 @media (max-width: 1120px) { .onboarding-setup-grid { grid-template-columns: minmax(0, 1fr); }.setup-qr { margin: 0 auto 28px; max-width: 300px; } }
 @media (max-width: 850px) { .onboarding-layout { grid-template-columns: minmax(0, 1fr); }.onboarding-store, .onboarding-caption { display: none; }.onboarding-steps { display: flex; gap: 20px; margin-bottom: 0; }.onboarding-steps li { flex: 1; padding-bottom: 0; }.onboarding-steps li:first-child::after { display: none; } }
 @media (max-width: 850px) { .onboarding-progress { position: static; min-height: 0; } }
-@media (max-width: 520px) { .onboarding-content, .onboarding-progress { padding: 18px; border-radius: 15px; }.onboarding-steps { flex-direction: column; gap: 18px; margin-top: 20px; }.onboarding-steps li { gap: 12px; }.onboarding-banner { padding: 16px; }.onboarding-section-title { gap: 12px; }.onboarding-section-title h2 { font-size: 19px; }.onboarding-address-grid { grid-template-columns: 1fr; gap: 18px; }.setup-step { gap: 10px; }.step-marker { width: 32px; height: 32px; font-size: 16px; }.onboarding-content > .form > .button, .onboarding-footer > .button { width: 100%; }.setup-step .button { width: 100%; }.setup-copy .button { width: auto; flex-shrink: 0; } }
+@media (max-width: 520px) { .onboarding-content, .onboarding-progress { padding: 18px; border-radius: 15px; }.onboarding-steps { flex-direction: column; gap: 18px; margin-top: 20px; }.onboarding-steps li { gap: 12px; }.onboarding-section-title { gap: 12px; }.onboarding-section-title :is(h1, h2) { font-size: 19px; }.onboarding-address-grid { grid-template-columns: 1fr; gap: 18px; }.setup-step { gap: 10px; }.step-marker { width: 32px; height: 32px; font-size: 16px; }.onboarding-content > .form > .button, .onboarding-footer > .button { width: 100%; }.setup-step .button { width: 100%; }.setup-copy .button { width: auto; flex-shrink: 0; } }
 @media (max-width: 520px) { .setup-step:not(.setup-check)::before { left: 15px; top: 40px; } }
 .branch-onboarding :is(button, a):focus-visible { outline-color: var(--setup-accent); }
 .branch-onboarding input:focus,
 .branch-onboarding select:focus { border-color: var(--setup-accent); box-shadow: 0 0 0 2px #1475681f; }
+
+.onboarding-create-title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+@media (max-width: 850px) {
+  .onboarding-create .onboarding-progress {
+    padding-block: 14px;
+  }
+  .onboarding-create .onboarding-progress-label {
+    margin-bottom: 0;
+  }
+  .onboarding-create .onboarding-tip,
+  .onboarding-create .onboarding-steps {
+    display: none;
+  }
+}

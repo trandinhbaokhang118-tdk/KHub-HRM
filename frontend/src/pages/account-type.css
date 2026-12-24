@@ -1,44 +1,115 @@
 .kh-account-type {
   min-height: 100dvh;
-}
-.kh-account-type fieldset {
   display: grid;
+  grid-template-columns: minmax(0, 560px);
+  place-content: center;
+  padding: 28px 20px;
+  background: #f8f9fb;
+  color: #182f45;
+  font-family: var(--font-sans);
+}
+.kh-account-type > .kh-company-hero {
+  padding: 30px 16px 42px;
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(115deg, #123e70, #106781);
+}
+.kh-account-type .kh-company-hero strong {
+  margin: 0;
+  font-size: 28px;
+}
+.kh-account-type .kh-company-hero p {
+  margin: 5px 0 0;
+  font-size: 15px;
+}
+.kh-account-type > .kh-company-body {
+  min-width: 0;
+  padding: 14px clamp(18px, 4vw, 36px) 32px;
+  gap: 12px;
+  border-radius: 20px;
+  box-shadow: 0 16px 42px #17385910, 0 1px 4px #1738590a;
+}
+.kh-account-type .public-text-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  color: #185d90;
+  font-size: 14px;
+}
+.kh-account-type h1 {
+  font-size: 24px;
+  font-weight: 700;
+}
+.kh-account-type .form fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 12px;
   padding: 0;
   border: 0;
+  margin: 0;
 }
-.kh-account-type legend {
-  margin-bottom: 18px;
+.kh-account-type .form legend {
+  margin: 0 auto 20px;
+  padding: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 400;
+  color: #485e71;
 }
 .kh-account-type fieldset label {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   padding: 18px;
   border-radius: 14px;
-  border: 1px solid #dce3e9;
+  border: 1px solid #cedae5;
   cursor: pointer;
+}
+.kh-account-type fieldset svg {
+  color: #185d90;
+}
+.kh-account-type fieldset input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: #115f99;
 }
 .kh-account-type fieldset label:has(:checked) {
   border-color: #1765ad;
   background: #edf5ff;
 }
+.kh-account-type fieldset label:has(:focus-visible) {
+  outline: 2px solid #1765ad;
+  outline-offset: 2px;
+}
 .kh-account-type fieldset small {
   display: block;
   margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
   color: #465767;
 }
-@media (min-width: 900px) {
+@media (max-width: 520px) {
   .kh-account-type {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    padding: 0;
+    background: white;
   }
-  .kh-account-type > .kh-company-hero,
+  .kh-account-type > .kh-company-hero {
+    border-radius: 0;
+    padding-top: max(24px, env(safe-area-inset-top));
+  }
   .kh-account-type > .kh-company-body {
-    display: grid;
-    align-content: center;
-    margin: 0;
-    padding: 48px;
+    box-shadow: none;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  .kh-account-type fieldset label {
+    gap: 10px;
+    padding: 14px 12px;
   }
 }

@@ -87,18 +87,24 @@ export function BranchOnboarding({
         if (!created) setHasChanges(true);
       }}
     >
-      <Button variant="secondary" onClick={close}>
-        <ArrowLeft size={17} />
-        Danh sách cơ sở
-      </Button>
-      <PageHeading
-        eyebrow="BẮT ĐẦU VỚI KHUB"
-        title={
-          created ? "Sẵn sàng cho đội ngũ của bạn." : "Thêm một điểm đến mới."
+      {(created || !branch?.onboarding_pending) && (
+        <Button variant="secondary" onClick={close}>
+          <ArrowLeft size={17} />
+          Danh sách cơ sở
+        </Button>
+      )}
+      {created && (
+        <PageHeading
+          eyebrow="BẮT ĐẦU VỚI KHUB"
+          title="Sẵn sàng cho đội ngũ của bạn."
+          description="Thiết lập từng bước, quản lý riêng cho từng chi nhánh."
+        />
+      )}
+      <div
+        className={
+          created ? "onboarding-layout" : "onboarding-layout onboarding-create"
         }
-        description="Thiết lập từng bước, quản lý riêng cho từng chi nhánh."
-      />
-      <div className="onboarding-layout">
+      >
         <aside className="onboarding-progress">
           <div className="onboarding-progress-label">
             KHỞI TẠO CHI NHÁNH<span>{created ? "02" : "01"} / 02</span>
@@ -155,15 +161,8 @@ export function BranchOnboarding({
         >
           {!created ? (
             <>
-              <div className="onboarding-banner">
-                <Store size={24} />
-                <div>
-                  <strong>Mỗi chi nhánh, một không gian vận hành.</strong>
-                  <p>
-                    Dữ liệu nhân viên, lịch làm và báo cáo được quản lý theo cơ
-                    sở.
-                  </p>
-                </div>
+              <div className="onboarding-section-title onboarding-create-title">
+                <h1>Tạo chi nhánh</h1>
                 <Button
                   variant="secondary"
                   aria-expanded={guide}
@@ -182,18 +181,6 @@ export function BranchOnboarding({
                   </p>
                 </div>
               )}
-              <div className="onboarding-section-title">
-                <span>
-                  <Store size={25} />
-                </span>
-                <div>
-                  <h2>Tạo chi nhánh</h2>
-                  <p>
-                    Hoàn thiện thông tin để tiếp tục. Các trường có * là bắt
-                    buộc.
-                  </p>
-                </div>
-              </div>
               <Form
                 label="Tạo chi nhánh và tiếp tục →"
                 onSubmit={async (form) => {
@@ -312,9 +299,11 @@ export function BranchOnboarding({
                   Chọn địa danh hiện tại của chi nhánh. Bạn là chủ cơ sở mới và
                   có thể chỉnh sửa thông tin sau.
                 </p>
-                <Button type="button" variant="secondary" onClick={close}>
-                  Bỏ qua, về danh sách
-                </Button>
+                {!branch?.onboarding_pending && (
+                  <Button type="button" variant="secondary" onClick={close}>
+                    Bỏ qua, về danh sách
+                  </Button>
+                )}
               </Form>
             </>
           ) : (

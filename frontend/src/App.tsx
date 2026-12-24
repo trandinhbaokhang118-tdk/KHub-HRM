@@ -11,6 +11,7 @@ import { OwnerWifiSetupGate } from "./pages/AttendanceWifi";
 import { MessageUnreadBadge } from "./MessageUnreadBadge";
 import {
   ArrowLeft,
+  Building2,
   Home,
   LayoutGrid,
   MessageCircle,
@@ -1999,14 +2000,14 @@ function AccountType({
   const navigate = useNavigate();
   const { hash } = useLocation();
   return (
-    <main className="kh-company kh-account-type">
+    <main className="kh-account-type">
       <header className="kh-company-hero">
         <strong>KHub HRM</strong>
         <p>Quản lý đội ngũ và lịch làm việc của bạn</p>
       </header>
       <div className="kh-company-body">
         <Link className="public-text-link" to={{ pathname: "/login", hash }}>
-          Quay lại đăng nhập
+          <ArrowLeft size={16} aria-hidden="true" /> Quay lại đăng nhập
         </Link>
         <h1>Bắt đầu với KHub</h1>
         <Form
@@ -2033,6 +2034,7 @@ function AccountType({
           <fieldset>
             <legend>Bạn muốn bắt đầu theo cách nào?</legend>
             <label>
+              <Building2 size={22} aria-hidden="true" />
               <span>
                 <strong>Tạo công ty mới</strong>
                 <small>Thiết lập công ty để bắt đầu quản lý đội ngũ.</small>
@@ -2045,6 +2047,7 @@ function AccountType({
               />
             </label>
             <label>
+              <Users size={22} aria-hidden="true" />
               <span>
                 <strong>Gia nhập công ty</strong>
                 <small>
