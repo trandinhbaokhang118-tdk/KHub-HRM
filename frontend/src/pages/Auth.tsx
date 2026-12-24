@@ -242,23 +242,26 @@ export function AuthPage({
   onLogin,
   mode = "login",
   employeeRegistration = false,
+  signedIn = false,
 }: {
   onLogin: () => void;
   mode?: AuthMode;
   employeeRegistration?: boolean;
+  signedIn?: boolean;
 }) {
   const navigate = useNavigate();
   const companyDraft = useLocation().state;
   const suggestedEmail =
     typeof companyDraft?.authEmail === "string" ? companyDraft.authEmail : "";
   const { locale, setLocale, t } = useAccountLanguage();
+  const employeeTitle = localText(locale, "Đăng ký nhân viên", "Employee registration");
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = `${localText(locale, copy[mode].title, authEnglish[copy[mode].title as AuthMessage])} | KHub`;
+    document.title = `${employeeRegistration ? employeeTitle : localText(locale, copy[mode].title, authEnglish[copy[mode].title as AuthMessage])} | KHub`;
     return () => {
       document.title = previousTitle;
     };
-  }, [locale, mode]);
+  }, [locale, mode, employeeRegistration, employeeTitle]);
   const languageMenu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     function dismiss(event: PointerEvent) {
@@ -492,12 +495,24 @@ export function AuthPage({
                     ? resetChallenge
                       ? "Nhập mật khẩu mới"
                       : "Đặt lại mật khẩu"
-                    : t(content.title as AuthMessage)}
+                    : employeeRegistration ? employeeTitle : t(content.title as AuthMessage)}
             </h1>
             {mode !== "login" && mode !== "register" && mode !== "forgot" && (
               <p>{t(content.description as AuthMessage)}</p>
             )}
           </div>
+          {employeeRegistration && signedIn && !companyDraft?.companyFlow && (
+            <div className="portal-info">
+              <ShieldCheck size={18} />
+              <p>
+                {localText(locale,
+                  "Bạn đang đăng nhập KHub. Hãy gửi đường dẫn này để nhân viên tự đăng ký trên thiết bị của họ.",
+                  "You are signed in to KHub. Share this link so the employee can register on their own device."
+                )}{" "}
+                <Link to="/app">{localText(locale, "Về tài khoản hiện tại", "Back to your account")}</Link>
+              </p>
+            </div>
+          )}
           {context && (
             <div className="portal-info">
               <ShieldCheck size={18} />

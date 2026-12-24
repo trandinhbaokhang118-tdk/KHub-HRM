@@ -42,7 +42,7 @@ try {
       active: true,
       demo: true,
     };
-    await page.route("**/api/**", (route) => {
+    await page.context().route("**/api/**", (route) => {
       const req = route.request(),
         u = new URL(req.url()),
         p = u.pathname.replace("/api/v1", "");
@@ -95,7 +95,7 @@ try {
         body = {
           employee: rows.at(-1),
           invitation: "fixture-code-only-not-real",
-          expires_at: "2026-12-06T00:00:00Z",
+          expires_at: new Date(Date.now() + 600000).toISOString(),
           email_delivery: { status: width === 1440 ? "queued" : "blocked" },
         };
       }
@@ -158,6 +158,32 @@ try {
     await expect(dialog.locator("input[name=phone]")).toHaveValue("0900000099");
     await send.click();
     await expect(page.locator(".invitation-result")).toBeVisible();
+    const url = new URL("/register-employee", page.url()).href;
+    const link = dialog.getByRole("link", { name: "Mở trang đăng ký" });
+    await expect(link).toHaveAttribute("href", url);
+    if (process.env.INVITE_SHOTS)
+      await dialog.screenshot({ path: ".run/issued-" + width + ".png" });
+    const popup = page.waitForEvent("popup");
+    await link.click();
+    const signedIn = await popup;
+    await expect(signedIn.locator("input[name=invitation]")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(signedIn).toHaveURL(url);
+    await expect(signedIn.getByText("Về tài khoản hiện tại")).toBeVisible();
+    await signedIn.close();
+    await expect(dialog).toBeVisible();
+    const guest = await browser.newPage({ viewport: { width, height: 900 } });
+    await guest.route("**/api/**", (route) =>
+      route.fulfill({ status: 401, json: { detail: "Unauthorized" } }),
+    );
+    await guest.goto(url);
+    await expect(guest.locator("input[name=invitation]")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(guest).toHaveURL(url);
+    await expect(guest.getByText("Về tài khoản hiện tại")).toHaveCount(0);
+    await guest.close();
     expect(creates).toBe(1);
     expect(errors).toEqual([]);
     console.log(width, "OK");

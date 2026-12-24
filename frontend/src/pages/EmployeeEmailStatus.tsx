@@ -18,9 +18,9 @@ export function EmployeeEmailStatus({ delivery }: { delivery: EmailDelivery }) {
     delivery.status;
   const labels: Record<string, string> = {
     queued:
-      "Email đang chờ gửi. Worker sẽ gửi hướng dẫn đăng ký khi xử lý hàng đợi.",
+      "Email đang chờ gửi. Trạng thái sẽ tự cập nhật.",
     blocked: "Email chưa gửi: cần hoàn tất cấu hình SMTP/mật khẩu ứng dụng.",
-    sent: "Đã gửi email tới máy chủ thư. Nhân viên kiểm tra Hộp thư đến và thư rác.",
+    sent: "Máy chủ thư đã nhận email. Nếu chưa thấy, hãy kiểm tra thư rác.",
     failed:
       "Gửi email thất bại sau các lần thử. Có thể cấp lại mã mời để gửi lại.",
     cancelled: "Lời mời đã hết hiệu lực hoặc được thay bằng mã mới.",

@@ -1,4 +1,5 @@
 import "./invitation-countdown.css";
+import { Check, Copy, ExternalLink, Timer } from "lucide-react";
 import { DateInput } from "../DateInput";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -26,11 +27,6 @@ export function InvitationResult({
 }) {
   return (
     <div className="invitation-result">
-      <p role="status">
-        Hãy nhắc nhân viên kiểm tra Hộp thư đến và Thư rác/Spam để nhận mã mời,
-        mở đường dẫn đăng ký trong email và tự đặt tài khoản. Xem trạng thái gửi
-        bên dưới; mã sao chép là phương án dự phòng.
-      </p>
       {invitations.map((item, index) => (
         <InvitationCard
           key={`${item.employee_id || index}:${item.invitation}`}
@@ -45,7 +41,9 @@ function InvitationCard({ initial }: { initial: IssuedInvitation }) {
     [now, setNow] = useState(Date.now()),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
-    [copied, setCopied] = useState(false);
+    [copied, setCopied] = useState(false),
+    [linkCopied, setLinkCopied] = useState(false),
+    [linkError, setLinkError] = useState(false);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     const sync = () => setNow(Date.now());
@@ -59,8 +57,6 @@ function InvitationCard({ initial }: { initial: IssuedInvitation }) {
     0,
     Math.ceil((Date.parse(item.expires_at) - now) / 1000),
   );
-  const ratio = Math.min(1, seconds / 600),
-    color = `hsl(${Math.round(ratio * 120)} 72% 38%)`;
   const expired = seconds === 0;
   const url =
     item.registration_url ||
@@ -73,37 +69,58 @@ function InvitationCard({ initial }: { initial: IssuedInvitation }) {
           <small>{item.email}</small>
         </div>
         <div
-          className="invitation-clock"
+          className={expired ? "invitation-clock expired" : "invitation-clock"}
           role="timer"
           aria-label={`Mã mời còn ${Math.floor(seconds / 60)} phút ${seconds % 60} giây`}
         >
-          <svg viewBox="0 0 100 100" aria-hidden="true">
-            <circle cx="50" cy="50" r="43" className="invitation-clock-track" />
-            <circle
-              cx="50"
-              cy="50"
-              r="43"
-              fill="none"
-              stroke={color}
-              strokeWidth="7"
-              pathLength="100"
-              strokeDasharray={`${ratio * 100} 100`}
-              transform="rotate(-90 50 50)"
-            />
-          </svg>
-          <b style={{ color }}>
+          <Timer size={17} aria-hidden="true" />
+          {expired ? "Hết hạn" : "Còn"}
+          <b>
             {String(Math.floor(seconds / 60)).padStart(2, "0")}:
             {String(seconds % 60).padStart(2, "0")}
           </b>
         </div>
       </header>
-      <p>
-        {expired
-          ? "Mã mời đã hết hạn. Tạo lại để nhận mã có hiệu lực 10 phút."
-          : "Mã mời sẽ hết hiệu lực sau thời gian còn lại. Mỗi mã mới có hiệu lực 10 phút."}
-      </p>
       {item.email_delivery && (
         <EmployeeEmailStatus delivery={item.email_delivery} />
+      )}
+      {expired ? (
+        <p>Mã đã hết hạn. Tạo mã mới để nhân viên đăng ký.</p>
+      ) : (
+        <div className="invitation-share">
+          <p>
+            Nhân viên cần nhập mã mời trên trang đăng ký trong vòng 10 phút. Nếu
+            chưa nhận được email, hãy gửi riêng link và mã dự phòng cho nhân
+            viên.
+          </p>
+          <div className="invitation-links">
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              Mở trang đăng ký <ExternalLink size={16} aria-hidden="true" />
+            </a>
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(url);
+                  setLinkCopied(true);
+                  setLinkError(false);
+                } catch {
+                  setLinkCopied(false);
+                  setLinkError(true);
+                }
+              }}
+            >
+              {linkCopied ? <Check size={16} /> : <Copy size={16} />}
+              {linkCopied ? "Đã sao chép link" : "Sao chép link"}
+            </Button>
+          </div>
+          {linkError && (
+            <p role="alert">
+              Sao chép thủ công đường dẫn này <br />
+              {url}
+            </p>
+          )}
+        </div>
       )}
       {expired ? (
         <Button
@@ -117,6 +134,8 @@ function InvitationCard({ initial }: { initial: IssuedInvitation }) {
               >(`/employees/${item.employee_id}/account-invitation`, "POST");
               setItem({ ...item, ...result });
               setCopied(false);
+              setLinkCopied(false);
+              setLinkError(false);
               setNow(Date.now());
             } catch (e) {
               setError(e);
@@ -155,12 +174,6 @@ function InvitationCard({ initial }: { initial: IssuedInvitation }) {
       {expired && !item.employee_id && (
         <p>Cấp lại mã từ danh sách nhân viên đang mời.</p>
       )}
-      <p className="invitation-registration-link">
-        Trang đăng ký nhân viên:{" "}
-        <a href={url} target="_blank" rel="noopener noreferrer">
-          {url}
-        </a>
-      </p>
     </section>
   );
 }
@@ -179,6 +192,7 @@ export function EmployeeInvitationForm({
   const [result, setResult] = useState<{
     employee: { id: string; name: string; email: string };
     invitation: string;
+    registration_url?: string;
     expires_at: string;
     email_delivery?: EmailDelivery;
   } | null>(null);
@@ -205,8 +219,12 @@ export function EmployeeInvitationForm({
     <Modal
       open
       wide
-      className="employee-invitation-modal"
-      title={result ? "Lời mời đã tạo" : "Thêm mới lời mời"}
+      className={
+        result
+          ? "employee-invitation-modal invitation-success"
+          : "employee-invitation-modal"
+      }
+      title={result ? "Đã tạo lời mời" : "Thêm mới lời mời"}
       onClose={() => {
         if (!busy) onClose();
       }}
@@ -221,6 +239,7 @@ export function EmployeeInvitationForm({
                   name: result.employee.name,
                   email: result.employee.email,
                   invitation: result.invitation,
+                  registration_url: result.registration_url,
                   expires_at: result.expires_at,
                   email_delivery: result.email_delivery,
                 },
@@ -377,7 +396,9 @@ export function EmployeeInvitationForm({
                     onChange={(e) => setPositionId(e.target.value)}
                   >
                     <option value="">
-                      {positions.length ? "Chọn chức vụ" : "Chưa có chức vụ đang hoạt động"}
+                      {positions.length
+                        ? "Chọn chức vụ"
+                        : "Chưa có chức vụ đang hoạt động"}
                     </option>
                     {positions.map((d) => (
                       <option key={d.id} value={d.id}>

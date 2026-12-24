@@ -2081,9 +2081,9 @@ function PublicGateway({
   children: ReactNode;
 }) {
   const { pathname, hash, search, state } = useLocation();
-  const companyRegistration =
-    state?.companyFlow === true &&
-    (pathname === "/register" || pathname === "/register-employee");
+  const allowRegistration =
+    pathname === "/register-employee" ||
+    (pathname === "/register" && state?.companyFlow === true);
   const pages: Record<string, "landing" | "contact" | "about" | "help"> = {
     "/": "landing",
     "/quan-ly-nhan-su-khub": "landing",
@@ -2105,6 +2105,7 @@ function PublicGateway({
       "/quan-ly-nhan-su-khub": "Phần mềm quản lý nhân sự Khub",
       "/login": "Đăng nhập",
       "/register": "Đăng ký chủ cơ sở",
+      "/register-employee": "Đăng ký nhân viên",
       "/forgot-password": "Khôi phục mật khẩu",
       "/activate-owner": "Kích hoạt chủ doanh nghiệp",
       "/contact": "Liên hệ",
@@ -2165,7 +2166,7 @@ function PublicGateway({
         onLogin={onLogin}
       />
     );
-  if (modes[pathname] && authenticated && !companyRegistration) {
+  if (modes[pathname] && authenticated && !allowRegistration) {
     const link = registrationLink(
       `${window.location.origin}/availability${hash}`,
     );
@@ -2185,12 +2186,13 @@ function PublicGateway({
       />
     );
   }
-  if (!authenticated || companyRegistration)
+  if (!authenticated || allowRegistration)
     return (
       <Suspense fallback={<CoffeeLoading full />}>
         <AuthPage
           key={pathname}
           employeeRegistration={pathname === "/register-employee"}
+          signedIn={authenticated}
           mode={modes[pathname] || "login"}
           onLogin={onLogin}
         />
