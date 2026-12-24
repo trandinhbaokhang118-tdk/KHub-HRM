@@ -4,7 +4,14 @@ import { MessageUnreadBadge } from "../MessageUnreadBadge";
 import { useAppUpdate } from "../pwa";
 import { localText } from "../locale-labels";
 import { useEffect, useState, type ComponentType } from "react";
-import { Link, NavLink, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  NavLink,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -17,7 +24,6 @@ import {
   Clock3,
   Coffee,
   FileText,
-  QrCode,
   Fingerprint,
   Grid2X2,
   Home,
@@ -39,6 +45,7 @@ import { Avatar, Badge, ErrorBox, Loading, Modal } from "../components";
 import { MobileAccount } from "./MobileAccount";
 import {
   AttendanceCapture,
+  AttendanceSessionHistory,
   type AttendanceDeviceStatus,
 } from "../AttendanceDevice";
 import { AttendanceCalendar } from "./AttendanceCalendar";
@@ -279,6 +286,10 @@ export function MobileEmployeeHome() {
   const branchGreeting = useBranchGreeting(me.branch.id);
   const now = useLocalClock();
   const [clockSheet, setClockSheet] = useState(false);
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const clockMode = params.get("clock");
+  const fromLink = clockMode === "open" || clockMode === "qr";
   const month = dayKey(now.toISOString()).slice(0, 7);
   const [yearPart, monthPart] = month.split("-");
   const monthEnd = new Date(
@@ -366,9 +377,12 @@ export function MobileEmployeeHome() {
   return (
     <div className="hrm-page hrm-home">
       <AttendanceCapture
-        compact
-        homeSheetOpen={clockSheet}
-        onHomeSheetClose={() => setClockSheet(false)}
+        directQR={clockMode === "qr"}
+        homeSheetOpen={clockSheet || fromLink}
+        onHomeSheetClose={() => {
+          setClockSheet(false);
+          if (fromLink) navigate("/employee", { replace: true });
+        }}
       />
       <div className="phone-home">
         <header className="phone-home-hero" data-phase={phase}>
@@ -554,7 +568,7 @@ export function MobileEmployeeHome() {
             </>
           )}
         </div>
-        <Link className="hrm-clock-action" to="/attendance">
+        <Link className="hrm-clock-action" to="/employee?clock=open">
           <Fingerprint size={24} />
           <span>
             {open ? "Chấm công ra ca" : "Chấm công vào ca"}
@@ -739,13 +753,7 @@ const utilityGroups: { title: string; items: Utility[] }[] = [
     title: "Chấm công",
     items: [
       {
-        to: "/attendance?tab=qr",
-        label: "Điểm danh",
-        detail: "Theo phương thức của cơ sở",
-        icon: QrCode,
-      },
-      {
-        to: "/attendance",
+        to: "/employee?clock=open",
         label: "Chấm công",
         detail: "Vào và ra ca",
         icon: Fingerprint,
@@ -956,17 +964,30 @@ export function EmployeeMobileAttendance() {
   const requested = params.get("tab");
   const tab =
     requested === "calendar" || requested === "requests" ? requested : "clock";
-  const { me } = useWorkspace();
+  const { hash } = useLocation();
+  if (tab === "clock")
+    return (
+      <Navigate
+        replace
+        to={{
+          pathname: "/employee",
+          search:
+            requested === "qr" || hash.includes("clock=")
+              ? "?clock=qr"
+              : "?clock=open",
+          hash,
+        }}
+      />
+    );
   return (
     <div className="hrm-page hrm-attendance">
       <header className="hrm-page-title">
-        <p>KHUB HRM · {me.branch.name}</p>
-        <h1>Chấm công</h1>
-        <span>Ghi nhận ca làm, kiểm tra công của bạn.</span>
+        <h1>
+          {tab === "calendar" ? "Bảng chấm công" : "Yêu cầu bổ sung công"}
+        </h1>
       </header>
       <nav className="hrm-segmented" aria-label="Chế độ chấm công">
         {[
-          ["clock", "Điểm danh"],
           ["calendar", "Bảng công"],
           ["requests", "Yêu cầu"],
         ].map(([value, label]) => (
@@ -974,23 +995,19 @@ export function EmployeeMobileAttendance() {
             type="button"
             key={value}
             aria-pressed={tab === value}
-            onClick={() => setParams(value === "clock" ? {} : { tab: value })}
+            onClick={() => setParams({ tab: value })}
           >
             {label}
           </button>
         ))}
       </nav>
-      {tab === "clock" ? (
-        <AttendanceCapture
-          compact
-          key={requested}
-          directQR={requested === "qr"}
-        />
-      ) : tab === "calendar" ? (
-        <AttendanceCalendar />
+      {tab === "calendar" ? (
+        <>
+          <AttendanceCalendar />
+          <AttendanceSessionHistory />
+        </>
       ) : (
         <AttendancePage
-          hideCapture
           autoCreate={params.get("create") === "1"}
           onCreated={
             params.get("center") === "1"
@@ -1003,15 +1020,6 @@ export function EmployeeMobileAttendance() {
               : undefined
           }
         />
-      )}
-      {tab === "clock" && (
-        <Link className="hrm-exception-link" to="/attendance?tab=requests">
-          <FileText size={20} />
-          <span>
-            Quên chấm công?<small>Gửi bổ sung để quản lý kiểm tra</small>
-          </span>
-          <ChevronRight size={18} />
-        </Link>
       )}
     </div>
   );

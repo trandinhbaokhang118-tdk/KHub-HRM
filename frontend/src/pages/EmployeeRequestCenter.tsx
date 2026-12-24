@@ -196,7 +196,7 @@ const categories: Category[] = [
     icon: Smartphone,
     group: "Thu nhập & hồ sơ",
     tone: "neutral",
-    href: "/attendance?tab=clock",
+    href: "/employee/account?view=permissions",
   },
 ];
 

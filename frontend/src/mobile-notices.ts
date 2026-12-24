@@ -27,7 +27,7 @@ export function presentNotice(row: NoticeRow): LiveNotice {
             (text.includes("điều chỉnh") ||
               text.includes("chấm công") ||
               text.includes("bổ sung"))
-          ? ["Yêu cầu chấm công cập nhật", "/attendance"]
+          ? ["Yêu cầu chấm công cập nhật", "/attendance?tab=requests"]
           : text.includes("lịch làm việc")
             ? ["Lịch làm việc thay đổi", "/my-schedule"]
             : text.includes("công việc") || text.includes("việc mới")

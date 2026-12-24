@@ -38,7 +38,10 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
-import type { AttendanceDeviceStatus } from "../AttendanceDevice";
+import {
+  AttendanceDeviceSetup,
+  type AttendanceDeviceStatus,
+} from "../AttendanceDevice";
 import { api, selectBranch } from "../api";
 import { useWorkspace } from "../workspace";
 import { date } from "../time";
@@ -203,7 +206,11 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
   const clientKey = useRef<string | null>(null);
   const t = (vi: string, english: string) => localText(locale, vi, english);
   const panel =
-    accountParams.get("view") === "switch-company" ? "branch" : activePanel;
+    accountParams.get("view") === "switch-company"
+      ? "branch"
+      : accountParams.get("view") === "permissions" && me.role === "employee"
+        ? "permissions"
+        : activePanel;
   const branches = useQuery({
     queryKey: ["branches"],
     queryFn: () => api<{ id: string; name: string }[]>("/branches"),
@@ -955,7 +962,10 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
         onClose={() => {
           setProfileAction(null);
           setPanel(null);
-          if (accountParams.get("view") === "switch-company")
+          if (
+            accountParams.get("view") === "switch-company" ||
+            accountParams.get("view") === "permissions"
+          )
             setAccountParams({}, { replace: true });
         }}
         wide={panel === "feedback"}
@@ -973,7 +983,10 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
       >
         <div className={`ma-detail ma-detail-${panel}`}>
           {panel === "permissions" && me.role === "employee" && (
-            <DevicePermissions t={t} />
+            <>
+              <AttendanceDeviceSetup />
+              <DevicePermissions t={t} />
+            </>
           )}
           {panel === "profile" && (
             <>
@@ -1244,7 +1257,9 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
                     <section className="ma-info-card">
                       <div className="ma-profile-card-heading">
                         <h3>Chấm công</h3>
-                        <Link to="/attendance">Thiết lập</Link>
+                        <Link to="/employee/account?view=permissions">
+                          Thiết lập
+                        </Link>
                       </div>
                       <dl className="ma-profile-fields">
                         <div>

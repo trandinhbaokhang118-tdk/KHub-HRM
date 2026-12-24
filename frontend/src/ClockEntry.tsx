@@ -138,12 +138,12 @@ export function ClockEntry({
     navigate = useNavigate();
   useEffect(() => {
     if (
-      location.pathname !== "/attendance" ||
+      location.pathname !== "/employee" ||
       !location.hash.includes("clock=")
     )
       return;
     const data = clockLink(
-      window.location.origin + location.pathname + location.hash,
+      window.location.origin + "/attendance" + location.hash,
       window.location.origin,
       branch,
     );

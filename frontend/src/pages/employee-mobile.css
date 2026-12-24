@@ -403,65 +403,6 @@
   box-shadow: 0 2px 5px #3342380d;
   font-weight: 600;
 }
-.hrm-exception-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 18px;
-  background: #f0e8dc;
-  border-radius: 13px;
-  margin-top: 16px;
-  color: #79513a;
-}
-.hrm-exception-link > span {
-  flex: 1;
-}
-.hrm-exception-link small {
-  display: block;
-  font-size: 11px;
-  margin-top: 5px;
-}
-.hrm-capture > h2 {
-  font-size: 19px;
-}
-.hrm-capture > p {
-  font-size: 12px;
-  line-height: 1.7;
-  color: #72796c;
-}
-.hrm-capture h3 {
-  font-size: 15px;
-  margin: 20px 0 12px;
-}
-.hrm-capture .button {
-  min-height: 44px;
-}
-.hrm-capture .row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  align-items: center;
-}
-.hrm-device-settings {
-  margin: 18px 0;
-  padding: 13px;
-  background: #f4f5ef;
-  border: 1px solid #e3e6da;
-  border-radius: 11px;
-}
-.hrm-device-settings > summary {
-  cursor: pointer;
-  min-height: 44px;
-  padding: 10px 0;
-  font-weight: 600;
-  font-size: 13px;
-}
-.hrm-capture > details {
-  overflow-wrap: anywhere;
-}
-.hrm-capture label {
-  font-size: 13px;
-}
 .hrm-attendance input[type="checkbox"] {
   width: 18px;
   height: 18px;
@@ -664,10 +605,10 @@
   .hrm-attendance .weekly-attendance {
     min-width: 0;
   }
-  .hrm-attendance .hrm-capture .row-actions {
+  .hrm-attendance .khub-session-history .row-actions {
     font-size: 12px;
   }
-  .hrm-attendance .hrm-capture .row-actions .button {
+  .hrm-attendance .khub-session-history .row-actions .button {
     padding: 9px 10px;
     font-size: 12px;
   }
@@ -3492,3 +3433,19 @@ html[data-hrm-appearance="black"] .employee-shell .hrm-bottom-nav {
 }
 .hrm-clock-sheet .khub-shortcut p { margin: 0; line-height: 1.5; }
 .hrm-clock-sheet .hrm-wifi-preview dd { overflow-wrap: anywhere; }
+
+.khub-device-setup {
+  margin-bottom: 16px;
+  background: #f8f9fb;
+  border-radius: 14px;
+  padding: 14px;
+}
+.khub-device-setup h3, .khub-session-history h3 {
+  margin: 0;
+  font: inherit;
+  font-weight: 650;
+}
+.khub-session-history { margin-top: 16px; }
+.khub-session-history .row-actions { flex-wrap: wrap; }
+.hrm-clock-sheet details > summary { cursor: pointer; padding: 6px 0; }
+.hrm-clock-sheet a.hrm-sheet-notice { color: #145d98; font-weight: 600; }

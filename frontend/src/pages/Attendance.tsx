@@ -1,5 +1,5 @@
+import { AttendanceSessionHistory } from "../AttendanceDevice";
 import { CalendarField } from "../CalendarField";
-import { AttendanceCapture } from "../AttendanceDevice";
 import { WorkflowBadge, type WorkflowProgress } from "../ApprovalWorkflows";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -72,12 +72,10 @@ function csvCell(value: string | number) {
 }
 
 export function AttendancePage({
-  hideCapture = false,
   autoCreate = false,
   onCreated,
   onCancel,
 }: {
-  hideCapture?: boolean;
   autoCreate?: boolean;
   onCreated?: () => void;
   onCancel?: () => void;
@@ -172,7 +170,9 @@ export function AttendancePage({
           ) : undefined
         }
       />
-      {!hideCapture && <AttendanceCapture />}
+      {(me.role !== "employee" || me.can_manage_branch) && (
+        <AttendanceSessionHistory />
+      )}
       <section className="panel padded">
         <Badge tone="amber">Công ngoại lệ và công thiết bị đều cần duyệt</Badge>
         <p>

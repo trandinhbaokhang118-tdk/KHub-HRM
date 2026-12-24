@@ -212,13 +212,102 @@ function location(): Promise<{
   });
 }
 
+export function AttendanceDeviceSetup() {
+  return <AttendanceCapture setup />;
+}
+export function AttendanceSessionHistory() {
+  const [page, setPage] = useState(1);
+  const sessions = useQuery({
+    queryKey: ["attendance-device-sessions", page],
+    queryFn: () =>
+      api<{ items: Session[]; total: number }>(
+        `/attendance-device/sessions?page=${page}`,
+      ),
+  });
+  return (
+    <section className="panel padded khub-session-history">
+      <h3>Lịch sử phiên thiết bị</h3>
+      {sessions.isLoading ? (
+        <Loading />
+      ) : sessions.error ? (
+        <ErrorBox error={sessions.error} retry={() => sessions.refetch()} />
+      ) : !sessions.data?.items.length ? (
+        <Empty
+          title="Chưa có phiên thiết bị"
+          description="Phiên được ghi bằng giờ server sẽ xuất hiện tại đây."
+        />
+      ) : (
+        sessions.data.items.map((item) => (
+          <details className="panel padded" key={item.id}>
+            <summary>
+              {item.name} · {date(item.start_at)} {clock(item.start_at)} →{" "}
+              {item.end_at
+                ? `${date(item.end_at)} ${clock(item.end_at)}`
+                : "Đang mở"}{" "}
+              · {labels[item.status]}
+            </summary>
+            {item.events.map((e, i) => (
+              <p key={i}>
+                {e.kind === "in"
+                  ? "Vào"
+                  : e.kind === "out"
+                    ? "Ra"
+                    : "Kết thúc ngoại lệ"}{" "}
+                · {date(e.server_time)} {clock(e.server_time)} ·{" "}
+                {e.proof.presence === "location_only"
+                  ? "Vị trí trong phạm vi cơ sở"
+                  : e.proof.face === "provider_matched"
+                    ? "Camera đã khớp mẫu"
+                    : e.kind === "abandon"
+                      ? "Chưa có checkout xác minh"
+                      : e.proof.presence === "branch_display"
+                        ? "Mã tại quầy / GPS"
+                        : "Passkey / GPS"}
+              </p>
+            ))}
+            {item.correction_id && (
+              <p>
+                Mở yêu cầu công để xem tiến trình duyệt. Phiên này không tự tạo
+                công trả lương.
+              </p>
+            )}
+          </details>
+        ))
+      )}
+      <div className="row-actions">
+        <Button
+          variant="secondary"
+          disabled={page <= 1}
+          onClick={() => setPage(page - 1)}
+        >
+          Phiên trước
+        </Button>
+        <span>Trang {page}</span>
+        <Button
+          variant="secondary"
+          disabled={page * 30 >= (sessions.data?.total || 0)}
+          onClick={() => setPage(page + 1)}
+        >
+          Phiên sau
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={sessions.isFetching}
+          onClick={() => void sessions.refetch()}
+        >
+          Tải lại chấm công thiết bị
+        </Button>
+      </div>
+    </section>
+  );
+}
 export function AttendanceCapture({
-  compact = false,
+  setup = false,
   directQR = false,
   homeSheetOpen,
   onHomeSheetClose,
 }: {
-  compact?: boolean;
+  setup?: boolean;
   directQR?: boolean;
   homeSheetOpen?: boolean;
   onHomeSheetClose?: () => void;
@@ -235,13 +324,13 @@ export function AttendanceCapture({
   const gpsOnly = !!status.data?.policy?.location_only;
   const route = useLocation();
   const qrLink =
-    route.pathname === "/attendance" && route.hash.includes("clock=");
+    route.pathname === "/employee" && route.hash.includes("clock=");
   const [selectedMethod, setMethod] = useState<"qr" | "legacy" | null>(
     directQR || qrLink ? "qr" : null,
   );
   useEffect(() => {
-    if (qrLink) setMethod("qr");
-  }, [qrLink]);
+    if (homeSheetOpen && (directQR || qrLink)) setMethod("qr");
+  }, [homeSheetOpen, directQR, qrLink]);
   const method = gpsOnly ? "location" : selectedMethod;
   const [selectedShift, setChosenShift] = useState("");
   const shifts = status.data?.shifts ?? [];
@@ -355,15 +444,7 @@ export function AttendanceCapture({
       credential?: Record<string, unknown>;
       enroll?: boolean;
       consent?: string;
-    } | null>(null),
-    [page, setPage] = useState(1);
-  const sessions = useQuery({
-    queryKey: ["attendance-device-sessions", page],
-    queryFn: () =>
-      api<{ items: Session[]; total: number }>(
-        `/attendance-device/sessions?page=${page}`,
-      ),
-  });
+    } | null>(null);
   const [displayCode, setDisplayCode] = useState("");
   const displayMode = method === "qr";
   const rangeNote = (
@@ -541,6 +622,9 @@ export function AttendanceCapture({
         : "Check-in thành công.",
     );
     setCamera(null);
+    setBreakStart("");
+    setBreakEnd("");
+    setConsentedVersion(null);
     setReceipt(saved);
     setMethod(null);
     resetPreview();
@@ -628,11 +712,9 @@ export function AttendanceCapture({
     }
   }
   return (
-    <section
-      className={`panel padded completed-feature ${compact ? "hrm-capture" : ""} ${homeSheetOpen !== undefined ? "hrm-home-capture-host" : ""}`}
-    >
+    <section className={setup ? "khub-setup-host" : "hrm-home-capture-host"}>
       <Modal
-        open={!!homeSheetOpen && !pending}
+        open={!!homeSheetOpen && !pending && !action && !camera}
         className="hrm-clock-modal"
         focusContainerOnOpen
         title={
@@ -643,6 +725,9 @@ export function AttendanceCapture({
         onClose={() => {
           if (!busy) {
             setMethod(null);
+            setConsentedVersion(null);
+            setBreakStart("");
+            setBreakEnd("");
             resetPreview();
             onHomeSheetClose?.();
           }
@@ -663,6 +748,45 @@ export function AttendanceCapture({
           ) : (
             <>
               {back}
+              {checkingOut && (
+                <details className="hrm-sheet-notice">
+                  <summary>Giờ nghỉ và kết thúc ngoại lệ</summary>
+                  <p className="muted">
+                    Nếu có nghỉ không hưởng lương, khai đủ hai mốc. Mốc nghỉ do
+                    bạn khai cần được quản lý đối chiếu.
+                  </p>
+                  <Field label="Bắt đầu nghỉ không hưởng lương">
+                    <CalendarField
+                      type="datetime-local"
+                      value={breakStart}
+                      onChange={(e) => setBreakStart(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Kết thúc nghỉ không hưởng lương">
+                    <CalendarField
+                      type="datetime-local"
+                      value={breakEnd}
+                      onChange={(e) => setBreakEnd(e.target.value)}
+                    />
+                  </Field>
+
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => setAction({ type: "abandon" })}
+                  >
+                    Kết thúc ngoại lệ phiên mở
+                  </Button>
+                </details>
+              )}
+              {!checkingOut && !shifts.length && (
+                <p role="status">
+                  Chưa có ca phù hợp.{" "}
+                  <Link to="/attendance?tab=requests">
+                    Gửi yêu cầu bổ sung công
+                  </Link>
+                </p>
+              )}
               <div className="hrm-shift-picker">
                 <div className="hrm-shift-picker-frame">
                   <button
@@ -801,6 +925,19 @@ export function AttendanceCapture({
                   </div>
                 </dl>
               </div>
+              {!gpsOnly &&
+                ((!displayMode && !status.data?.devices.length) ||
+                  (status.data?.policy?.require_face && !status.data.face)) && (
+                  <Link
+                    className="hrm-sheet-notice"
+                    to="/employee/account?view=permissions"
+                  >
+                    {!displayMode && !status.data?.devices.length
+                      ? "Đăng ký passkey"
+                      : "Thiết lập xác minh khuôn mặt"}{" "}
+                    trong Quyền thiết bị →
+                  </Link>
+                )}
               {iosWifi && (
                 <div className="hrm-sheet-notice khub-shortcut">
                   <p role="status">
@@ -869,7 +1006,7 @@ export function AttendanceCapture({
                   {presenceConsent}
                 </>
               ) : (
-                status.data?.policy && (
+                status.data?.policy?.require_face && (
                   <label className="hrm-sheet-consent">
                     <input
                       type="checkbox"
@@ -881,8 +1018,8 @@ export function AttendanceCapture({
                       }
                     />
                     <span>
-                      {status.data.policy.notice ||
-                        "Tôi đồng ý xác minh chấm công theo chính sách cơ sở."}
+                      Tôi đồng ý xác minh khuôn mặt cho lần chấm công này.{" "}
+                      {status.data.policy.notice}
                     </span>
                   </label>
                 )
@@ -946,171 +1083,66 @@ export function AttendanceCapture({
           }}
         />
       )}
-      {homeSheetOpen === undefined && (
-        <>
-          <h2>{compact ? "Ghi nhận ca làm" : "Chấm công thiết bị"}</h2>
-          {gpsOnly ? (
-            rangeNote
-          ) : (
-            <p>
-              Quét QR hoặc nhập mã 4 số tại quầy và cho phép truy cập vị trí.
-              Wi-Fi và đối chiếu trực tiếp cần passkey. GPS là tín hiệu có thể
-              sai/giả; công chỉ được tính sau khi duyệt độc lập. Không ghi nhận
-              offline bằng giờ tự nhập.
-            </p>
-          )}
+      {setup && (
+        <section className="dp-checks khub-device-setup">
           {message && <p role="status">{message}</p>}
-          {!!error && <ErrorBox error={error} />}{" "}
+          {!!error && <ErrorBox error={error} />}
           {!me.employee_id ? (
-            <p>Tài khoản chưa gắn hồ sơ nhân viên để tự chấm công.</p>
+            <p>Tài khoản chưa gắn hồ sơ nhân viên.</p>
           ) : status.isLoading ? (
-            <Loading label="Đang tải chấm công thiết bị…" />
+            <Loading />
           ) : status.error ? (
             <ErrorBox error={status.error} retry={() => status.refetch()} />
           ) : (
-            status.data && (
+            status.data &&
+            !gpsOnly && (
               <>
-                {!method ? choose : back}
-                {gpsOnly || !method ? null : displayMode ? (
-                  <>
-                    {!checkingOut && shifts.length > 1 && (
-                      <Field label="Chọn ca làm việc">
-                        <select
-                          value={chosenShift}
-                          disabled={busy}
-                          onChange={(e) => setChosenShift(e.target.value)}
-                        >
-                          <option value="">Chọn ca làm việc</option>
-                          {shifts.map((shift) => (
-                            <option
-                              key={shift.assignment_id}
-                              value={shift.assignment_id}
-                            >
-                              {date(shift.start_at)} · {clock(shift.start_at)} –{" "}
-                              {clock(shift.end_at)}
-                            </option>
-                          ))}
-                        </select>
-                      </Field>
-                    )}
-                    {codeInput}
-                  </>
-                ) : onSite ? (
-                  <p>
-                    Trên trình duyệt, hãy tạo mã và đưa trực tiếp cho chủ cơ sở.
-                    Sau khi được xác nhận, bạn cần xác minh passkey và vị trí.
-                  </p>
-                ) : iosWifi ? (
-                  <div className="hrm-sheet-notice">
-                    <p role="status">
-                      {wifiUnavailable ||
-                        (readingShortcut
-                          ? "Đang đọc KHub WiFi…"
-                          : shortcutPreview
-                            ? shortcutPreview.ssid +
-                              " · " +
-                              shortcutPreview.bssid
-                            : "Đang chờ Wi-Fi…")}
-                    </p>
-                    {!readingShortcut && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => retryPreview((n) => n + 1)}
-                      >
-                        Kiểm tra lại
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  status.data.wifi_required && (
+                <h3>Passkey của tôi</h3>
+                {status.data.devices.map((device) => (
+                  <div className="panel padded" key={device.id}>
                     <p>
-                      Chấm công bằng ứng dụng KHub trên điện thoại đang kết nối
-                      WiFi công ty. Ứng dụng sẽ đọc và kiểm tra lại mạng khi vào
-                      hoặc ra ca.
+                      {device.label} ·{" "}
+                      {device.backed_up
+                        ? "Có thể đồng bộ qua tài khoản thiết bị"
+                        : "Không báo sao lưu"}{" "}
+                      · {date(device.created_at)}
                     </p>
-                  )
-                )}
-                <p>
-                  {status.data.policy?.active
-                    ? "Chấm công thiết bị đã bật"
-                    : "Cơ sở chưa bật chấm công thiết bị. Bạn vẫn có thể gửi yêu cầu công ngoại lệ bên dưới."}
-                </p>
-                {status.data.policy && (
-                  <>
-                    <p>{status.data.policy.notice}</p>
-                    {presenceConsent}
-                    {!gpsOnly && status.data.policy && (
-                      <>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={consent}
-                            onChange={(e) =>
-                              setConsentedVersion(
-                                e.target.checked
-                                  ? status.data!.policy_version
-                                  : null,
-                              )
-                            }
-                          />{" "}
-                          Tôi đồng ý thông báo xử lý khuôn mặt cho lần xác minh
-                          này
-                        </label>
-                        {status.data.policy.require_face &&
-                          !status.data.face_provider_configured && (
-                            <p role="status">
-                              Camera chưa được cấu hình; không thể bỏ qua xác
-                              minh khi cơ sở yêu cầu.
-                            </p>
-                          )}
-                      </>
-                    )}
-                  </>
-                )}
-                {!supported && gpsOnly && (
-                  <p role="status">
-                    Cần trình duyệt hỗ trợ định vị và kết nối HTTPS.
-                  </p>
-                )}
-                {!supported && !gpsOnly && !displayMode && (
-                  <p role="status">
-                    Passkey cần trình duyệt hỗ trợ và HTTPS (localhost được dùng
-                    khi phát triển).
-                  </p>
-                )}
-                {!gpsOnly && (
-                  <details
-                    className="hrm-device-settings"
-                    open={compact || displayMode ? undefined : true}
-                  >
-                    <summary>Thiết lập thiết bị và xác minh</summary>
-                    <h3>Passkey của tôi</h3>
-                    {status.data.devices.map((device) => (
-                      <div className="panel padded" key={device.id}>
-                        <p>
-                          {device.label} ·{" "}
-                          {device.backed_up
-                            ? "Có thể đồng bộ qua tài khoản thiết bị"
-                            : "Không báo sao lưu"}{" "}
-                          · {date(device.created_at)}
-                        </p>
-                        <Button
-                          variant="secondary"
-                          disabled={busy}
-                          onClick={() => setAction({ type: "revoke", device })}
-                        >
-                          Thu hồi {device.label}
-                        </Button>
-                      </div>
-                    ))}
                     <Button
                       variant="secondary"
-                      disabled={!supported || busy}
-                      onClick={() => setAction({ type: "register" })}
+                      disabled={busy}
+                      onClick={() => setAction({ type: "revoke", device })}
                     >
-                      Đăng ký passkey chấm công
+                      Thu hồi {device.label}
                     </Button>
+                  </div>
+                ))}
+                <Button
+                  variant="secondary"
+                  disabled={!supported || busy}
+                  onClick={() => setAction({ type: "register" })}
+                >
+                  Đăng ký passkey chấm công
+                </Button>
+
+                {!supported && (
+                  <p>Thiết bị cần hỗ trợ passkey và kết nối HTTPS.</p>
+                )}
+                {status.data.policy?.require_face && (
+                  <>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) =>
+                          setConsentedVersion(
+                            e.target.checked
+                              ? status.data!.policy_version
+                              : null,
+                          )
+                        }
+                      />{" "}
+                      Tôi đồng ý xử lý khuôn mặt để đăng ký mẫu.
+                    </label>
                     <h3>Hồ sơ camera của tôi</h3>
                     {status.data.face ? (
                       <>
@@ -1139,98 +1171,12 @@ export function AttendanceCapture({
                         Đăng ký mẫu qua camera liveness
                       </Button>
                     )}
-                  </details>
-                )}
-                <h3>Vào / ra ca</h3>
-                {status.data.open_session ? (
-                  <>
-                    <p>
-                      Phiên đang mở: {date(status.data.open_session.start_at)}{" "}
-                      {clock(status.data.open_session.start_at)}
-                    </p>
-                    <p className="muted">
-                      Nếu có nghỉ không hưởng lương, khai đủ hai mốc. Mốc nghỉ
-                      do bạn khai cần được quản lý đối chiếu.
-                    </p>
-                    <Field label="Bắt đầu nghỉ không hưởng lương">
-                      <CalendarField
-                        type="datetime-local"
-                        value={breakStart}
-                        onChange={(e) => setBreakStart(e.target.value)}
-                      />
-                    </Field>
-                    <Field label="Kết thúc nghỉ không hưởng lương">
-                      <CalendarField
-                        type="datetime-local"
-                        value={breakEnd}
-                        onChange={(e) => setBreakEnd(e.target.value)}
-                      />
-                    </Field>
-                    {!displayMode && (
-                      <Button
-                        disabled={
-                          busy ||
-                          !supported ||
-                          (iosWifi && (!shortcutPreview || wrongWifi)) ||
-                          (!!status.data.policy?.require_face && !consent)
-                        }
-                        hidden={!method}
-                        onClick={() => start("out")}
-                      >
-                        {gpsOnly
-                          ? "Ra ca"
-                          : onSite
-                            ? "Tạo mã ra ca"
-                            : "Xác minh và ra ca"}
-                      </Button>
-                    )}
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() => setAction({ type: "abandon" })}
-                    >
-                      Kết thúc ngoại lệ phiên mở
-                    </Button>
                   </>
-                ) : !status.data.shifts.length ? (
-                  <p>
-                    Không có ca phát hành sắp bắt đầu hoặc đang diễn ra. Gửi
-                    ngoại lệ nếu có công cần đối chiếu.
-                  </p>
-                ) : (
-                  status.data.shifts.map((shift) => (
-                    <div className="panel padded" key={shift.assignment_id}>
-                      <p>
-                        {date(shift.start_at)} {clock(shift.start_at)} →{" "}
-                        {date(shift.end_at)} {clock(shift.end_at)}
-                      </p>
-                      {!displayMode && (
-                        <Button
-                          disabled={
-                            busy ||
-                            !supported ||
-                            (askPresence && !consent) ||
-                            (iosWifi && (!shortcutPreview || wrongWifi)) ||
-                            !status.data.policy?.active ||
-                            (!!status.data.policy.require_face && !consent)
-                          }
-                          hidden={!method}
-                          onClick={() => start("in", shift.assignment_id)}
-                        >
-                          {gpsOnly
-                            ? "Vào ca"
-                            : onSite
-                              ? "Tạo mã vào ca"
-                              : "Xác minh và vào ca"}
-                        </Button>
-                      )}
-                    </div>
-                  ))
                 )}
               </>
             )
           )}
-        </>
+        </section>
       )}
       <Modal
         open={!!receipt}
@@ -1397,74 +1343,6 @@ export function AttendanceCapture({
           </div>
         )}
       </Modal>
-      <h3>Lịch sử phiên thiết bị</h3>
-      {sessions.isLoading ? (
-        <Loading />
-      ) : sessions.error ? (
-        <ErrorBox error={sessions.error} retry={() => sessions.refetch()} />
-      ) : !sessions.data?.items.length ? (
-        <Empty
-          title="Chưa có phiên thiết bị"
-          description="Phiên được ghi bằng giờ server sẽ xuất hiện tại đây."
-        />
-      ) : (
-        sessions.data.items.map((item) => (
-          <details className="panel padded" key={item.id}>
-            <summary>
-              {item.name} · {date(item.start_at)} {clock(item.start_at)} →{" "}
-              {item.end_at
-                ? `${date(item.end_at)} ${clock(item.end_at)}`
-                : "Đang mở"}{" "}
-              · {labels[item.status]}
-            </summary>
-            {item.events.map((e, i) => (
-              <p key={i}>
-                {e.kind === "in"
-                  ? "Vào"
-                  : e.kind === "out"
-                    ? "Ra"
-                    : "Kết thúc ngoại lệ"}{" "}
-                · {date(e.server_time)} {clock(e.server_time)} ·{" "}
-                {e.proof.presence === "location_only"
-                  ? "Vị trí trong phạm vi cơ sở"
-                  : e.proof.face === "provider_matched"
-                    ? "Camera đã khớp mẫu"
-                    : e.kind === "abandon"
-                      ? "Chưa có checkout xác minh"
-                      : e.proof.presence === "branch_display"
-                        ? "Mã tại quầy / GPS"
-                        : "Passkey / GPS, không yêu cầu camera"}
-              </p>
-            ))}
-            {item.correction_id && (
-              <p>
-                Mở yêu cầu công bên dưới để xem tiến trình duyệt. Phiên này
-                không tự tạo công trả lương.
-              </p>
-            )}
-          </details>
-        ))
-      )}
-      <div className="row-actions">
-        <Button
-          variant="secondary"
-          disabled={page <= 1}
-          onClick={() => setPage(page - 1)}
-        >
-          Phiên trước
-        </Button>
-        <span>Trang {page}</span>
-        <Button
-          variant="secondary"
-          disabled={page * 30 >= (sessions.data?.total || 0)}
-          onClick={() => setPage(page + 1)}
-        >
-          Phiên sau
-        </Button>
-        <Button variant="secondary" disabled={busy} onClick={refresh}>
-          Tải lại chấm công thiết bị
-        </Button>
-      </div>
       <Modal
         open={!!action}
         onClose={() => {
@@ -1539,6 +1417,14 @@ export function AttendanceCapture({
                     consent,
                   });
                 }
+                if (action.type === "abandon") {
+                  setMethod(null);
+                  resetPreview();
+                  onHomeSheetClose?.();
+                }
+                if (action.type === "register")
+                  setMessage("Đã đăng ký passkey chấm công.");
+                if (action.type === "revoke") setMessage("Đã thu hồi passkey.");
                 setAction(null);
                 await refresh();
               } finally {
