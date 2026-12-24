@@ -34,8 +34,10 @@ class Correction(Schema):
                 if value.microsecond:
                     raise ValueError("Thời gian ghi nhận dùng giây nguyên.")
                 setattr(self, field, value.astimezone(timezone.utc))
-        if not timedelta(0) < self.end_at - self.start_at <= timedelta(hours=24):
-            raise ValueError("Khoảng công phải dương và không quá24giờ.")
+        if self.end_at <= self.start_at:
+            raise ValueError("Giờ kết thúc phải sau giờ bắt đầu. Kiểm tra ngày và AM/PM.")
+        if self.end_at - self.start_at > timedelta(hours=24):
+            raise ValueError("Khoảng công vượt 24 giờ. Kiểm tra ngày kết thúc và AM/PM.")
         if self.end_at > m.now():
             raise ValueError("Chỉ đề nghị công đã xảy ra, không ghi công tương lai.")
         if bool(self.break_start) != bool(self.break_end):

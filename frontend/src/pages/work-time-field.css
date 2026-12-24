@@ -1,0 +1,38 @@
+.work-clock-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 8px;
+}
+.work-clock-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px;
+  gap: 6px;
+}
+.work-clock .work-clock-input :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 10px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.work-clock .work-clock-input select {
+  color: #07558b;
+  background-color: #eef7ff;
+}
+.work-span {
+  display: block;
+  color: #174766;
+  font-size: 14px;
+  font-weight: 600;
+}
+.form .work-rest {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.form .work-rest input {
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+}

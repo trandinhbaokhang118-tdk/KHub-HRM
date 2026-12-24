@@ -7,6 +7,22 @@ from test_attendance import payload
 from backend.app.registration_settings import Settings, window, run_registration_reviews
 
 
+def test_morning_correction_is_eighteen_minutes_on_both_forms(fixture):
+    for client, path, extra in (
+        ("manager", "/attendance-calendar", {"employee_id": fixture["employees"][1], "week": "2025-01-27"}),
+        ("alice", "/attendance/corrections", {}),
+    ):
+        actor = fixture["clients"][client]
+        body = {**payload("2025-01-31T05:31:00+07:00", "2025-01-31T05:49:00+07:00"), **extra}
+        for invalid in ("2025-01-31T05:30:00+07:00", "2025-02-01T05:49:00+07:00"):
+            assert post(actor, path, {**body, "end_at": invalid}).status_code == 422
+        response = post(actor, path, body)
+        assert response.status_code == 201, response.text
+        record = response.json()
+        assert record["status"] == "pending"
+        assert datetime.fromisoformat(record["end_at"]) - datetime.fromisoformat(record["start_at"]) == timedelta(minutes=18)
+
+
 def test_weekly_calendar_target_pending_split_and_scope(fixture):
     owner = fixture["clients"]["manager"]
     alice = fixture["clients"]["alice"]

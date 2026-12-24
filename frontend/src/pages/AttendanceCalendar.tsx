@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { hasPermission } from "../access";
-import { CalendarField } from "../CalendarField";
+import { WorkTimeField } from "./WorkTimeField";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -21,8 +21,8 @@ import { AttendancePage } from "./Attendance";
 import { WeeklyPicker } from "./WeeklyPicker";
 import { monday, addDay } from "./weekly-dates";
 import { downloadEmployeeFile, readBase64 } from "./employee-record-utils";
-import { workTimes } from "./shift-time";
-import { dayKey, clock } from "../time";
+import { clock12, clock24, workSpan, workTimes } from "./shift-time";
+import { dayKey, clock, localInput } from "../time";
 import type { BranchOption } from "./Branches";
 import type { Shift } from "../types";
 import "./weekly-operations.css";
@@ -756,8 +756,8 @@ function WorkAddition({
   onSaved: () => Promise<void>;
 }) {
   const [chosen, setChosen] = useState([person]);
-  const [start, setStart] = useState(editing ? clock(editing.start_at) : ""),
-    [end, setEnd] = useState(editing ? clock(editing.end_at) : ""),
+  const [start, setStart] = useState(editing ? clock12(localInput(editing.start_at).slice(11)) : " AM"),
+    [end, setEnd] = useState(editing ? clock12(localInput(editing.end_at).slice(11)) : " AM"),
     [next, setNext] = useState(
       !!editing && dayKey(editing.start_at) !== dayKey(editing.end_at),
     ),
@@ -826,7 +826,7 @@ function WorkAddition({
                     overtime_requested: f.has("overtime"),
                     week,
                     shift_id: shift || null,
-                    ...workTimes(day, start, end, next),
+                    ...workTimes(day, clock24(start), clock24(end), next),
                     reason: String(f.get("reason") ?? "").trim(),
                     forgot_in: f.get("forgot_in") === "on",
                     forgot_out: f.get("forgot_out") === "on",
@@ -852,9 +852,11 @@ function WorkAddition({
                     (x) => x.id === e.target.value,
                   );
                   if (item) {
-                    setStart(clock(item.start_at));
-                    setEnd(clock(item.end_at));
+                    setStart(clock12(localInput(item.start_at).slice(11)));
+                    setEnd(clock12(localInput(item.end_at).slice(11)));
                     setNext(dayKey(item.end_at) > dayKey(item.start_at));
+                  } else {
+                    setNext(false);
                   }
                 }}
               >
@@ -869,7 +871,7 @@ function WorkAddition({
                   ?.filter((x) => dayKey(x.start_at) === day)
                   .map((x) => (
                     <option key={x.id} value={x.id}>
-                      {x.label} · {clock(x.start_at)}–{clock(x.end_at)}
+                      {x.label} · {clock12(localInput(x.start_at).slice(11))}–{clock12(localInput(x.end_at).slice(11))}
                     </option>
                   ))}
               </select>
@@ -886,22 +888,8 @@ function WorkAddition({
               </label>
             )}
             <div className="work-time-grid">
-              <Field label="Giờ bắt đầu *">
-                <CalendarField
-                  type="time"
-                  required
-                  value={start}
-                  onChange={(e) => setStart(e.target.value)}
-                />
-              </Field>
-              <Field label="Giờ kết thúc *">
-                <CalendarField
-                  type="time"
-                  required
-                  value={end}
-                  onChange={(e) => setEnd(e.target.value)}
-                />
-              </Field>
+              <WorkTimeField label="Giờ bắt đầu *" value={start} onChange={setStart} />
+              <WorkTimeField label="Giờ kết thúc *" value={end} onChange={setEnd} />
             </div>
             <label className="work-toggle">
               <input
@@ -911,6 +899,11 @@ function WorkAddition({
               />{" "}
               Kết thúc vào ngày hôm sau
             </label>
+            {clock24(start) && clock24(end) && (
+              <output className="work-span">
+                {workSpan(day + "T" + clock24(start), (next ? addDay(day, 1) : day) + "T" + clock24(end))}
+              </output>
+            )}
             {editing && (
               <div className="work-note">
                 <TriangleAlert size={18} />

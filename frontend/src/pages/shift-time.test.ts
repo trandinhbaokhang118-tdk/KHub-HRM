@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import {
   correctionRequest,
+  clock12,
+  clock24,
+  workSpan,
   workTimes,
   shiftTimes,
   templateDate,
@@ -8,6 +11,29 @@ import {
 } from "./shift-time";
 const day = "2026-12-25",
   now = Date.parse(day + "T04:27:00+07:00");
+it("round trips all minutes in a day and separates AM from PM", () => {
+  for (let i = 0; i < 1440; i++) {
+    const time = new Date(i * 60000).toISOString().slice(11, 16);
+    expect(clock24(clock12(time))).toBe(time);
+  }
+  expect(clock24("12:00 AM")).toBe("00:00");
+  expect(clock24("12:00 PM")).toBe("12:00");
+  expect(clock24("05:31 PM")).toBe("17:31");
+  for (const invalid of ["00:30 AM", "13:00 PM", "05:60 AM", "05:31"])
+    expect(clock24(invalid)).toBe("");
+});
+it("accepts 05:31–05:49 AM after the Vietnam end minute only", () => {
+  const finish = Date.parse(day + "T05:49:00+07:00");
+  const send = (at: number) =>
+    workTimes(day, clock24("05:31 AM"), clock24("05:49 AM"), false, at);
+  expect(() => send(finish - 1)).toThrow("05:49 AM");
+  expect(send(finish).start_at).toBe(day + "T05:31:00+07:00");
+  expect(workSpan(day + "T05:31", day + "T05:49")).toContain("18 phút");
+  expect(workSpan(day + "T11:59", day + "T12:01")).toContain("2 phút");
+  expect(workTimes("2026-12-24", "05:49", "05:49", true, finish).end_at).toBe(
+    day + "T05:49:00+07:00",
+  );
+});
 function request() {
   const f = new FormData();
   f.set("start_at", day + "T04:25");

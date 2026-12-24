@@ -20,6 +20,7 @@ import {
 } from "../components";
 import { clock, date, hours, localInput } from "../time";
 import { correctionRequest } from "./shift-time";
+import { CorrectionTimes } from "./WorkTimeField";
 
 type Correction = {
   source?: string;
@@ -460,31 +461,7 @@ export function AttendancePage({
               onCreated?.();
             }}
           >
-            <Field label="Bắt đầu làm thực tế">
-              <CalendarField
-                name="start_at"
-                type="datetime-local"
-                required
-              />
-            </Field>
-            <Field label="Kết thúc làm thực tế">
-              <CalendarField
-                name="end_at"
-                type="datetime-local"
-                required
-              />
-            </Field>
-            <p className="muted">
-              Giờ Việt Nam. Công phải kết thúc trước khi gửi và không dài quá 24 giờ.
-              Nếu làm qua đêm, chọn ngày hôm sau cho giờ kết thúc.
-              Nếu không nghỉ, để trống cả hai ô giờ nghỉ.
-            </p>
-            <Field label="Bắt đầu nghỉ không hưởng lương">
-              <CalendarField name="break_start" type="datetime-local" />
-            </Field>
-            <Field label="Kết thúc nghỉ không hưởng lương">
-              <CalendarField name="break_end" type="datetime-local" />
-            </Field>
+            <CorrectionTimes />
             <Field label="Lý do và căn cứ kiểm tra (ít nhất 10 ký tự)">
               <textarea
                 name="reason"

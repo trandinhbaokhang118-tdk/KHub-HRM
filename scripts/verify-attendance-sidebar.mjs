@@ -36,8 +36,11 @@ try {
     const dialog = page.getByRole('dialog');
     await page.goto('http://localhost:5173/attendance');
     await page.getByRole('button', { name: 'Đề nghị bổ sung công', exact: true }).click();
-    await dialog.getByLabel('Bắt đầu làm thực tế', { exact: true }).fill('2025-01-31T23:00');
-    await dialog.getByLabel('Kết thúc làm thực tế', { exact: true }).fill('2025-02-01T02:00');
+    await dialog.getByLabel('Ngày · Bắt đầu làm thực tế', { exact: true }).fill('2025-01-31');
+    await dialog.getByLabel('Bắt đầu làm thực tế', { exact: true }).fill('11:00');
+    await dialog.getByLabel('AM/PM · Bắt đầu làm thực tế').selectOption('PM');
+    await dialog.getByLabel('Ngày · Kết thúc làm thực tế').fill('2025-02-01');
+    await dialog.getByLabel('Kết thúc làm thực tế', { exact: true }).fill('02:00');
     await dialog.getByLabel('Lý do và căn cứ kiểm tra').fill('Ca làm qua đêm đã có người chứng kiến');
     await dialog.getByRole('button', { name: 'Gửi yêu cầu kiểm tra', exact: true }).click();
     await expect(dialog).toHaveCount(0);
