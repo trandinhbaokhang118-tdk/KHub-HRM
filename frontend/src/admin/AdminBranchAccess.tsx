@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api } from "../api";
-import { Button, ErrorBox, Field, Form, Loading } from "../components";
+import { Button, ErrorBox, Field, Form, Loading, Modal } from "../components";
 import { AdminPagination } from "./AdminPagination";
 import { ShieldCheck } from "lucide-react";
 
@@ -58,6 +58,7 @@ export function AdminBranchAccess({
   const [person, setPerson] = useState<Candidate | null>(null),
     [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [decision, setDecision] = useState<Grant | null>(null);
+  const [savingDecision, setSavingDecision] = useState(false);
   const [notice, setNotice] = useState("");
   const roles = useQuery({
     refetchInterval: live ? false : 15000,
@@ -504,7 +505,12 @@ export function AdminBranchAccess({
                     <button
                       className={`ac-button ${g.active ? "aca-danger" : "aca-success"}`}
                       disabled={!active && !g.active}
-                      onClick={() => setDecision(g)}
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        setNotice("");
+                        setDecision(g);
+                      }}
                     >
                       {g.active ? "Thu hồi quyền" : "Cấp lại quyền"}
                     </button>
@@ -517,32 +523,56 @@ export function AdminBranchAccess({
       </div>
       {!grants.data?.items.length && <p>Chưa có quyền được cấp.</p>}
       {decision && (
-        <section className="aca-access-editor">
-          <h3>
-            {decision.active ? "Thu hồi" : "Cấp lại"} · {decision.name} ·{" "}
-            {decision.role_name}
-          </h3>
+        <Modal
+          open
+          title={decision.active ? "Thu hồi quyền" : "Cấp lại quyền"}
+          description={decision.active
+            ? "Chỉ thu hồi vai trò này tại cơ sở đang chọn. Các vai trò khác vẫn được giữ."
+            : "Nhân viên sẽ được cấp lại vai trò này tại cơ sở đang chọn."}
+          dismissible={!savingDecision}
+          onClose={() => setDecision(null)}
+        >
+          <p>
+            <strong>{decision.name}</strong>
+            {decision.employee_code && ` · ${decision.employee_code}`}
+            {" — "}{decision.role_name}
+          </p>
           <Form
-            label="Xác nhận thay đổi quyền"
+            label={decision.active ? "Xác nhận thu hồi quyền" : "Xác nhận cấp lại quyền"}
+            footer={
+              <Button
+                variant="secondary"
+                disabled={savingDecision}
+                onClick={() => setDecision(null)}
+              >
+                Hủy
+              </Button>
+            }
             onSubmit={async (f) => {
-              await api(`/admin/branches/${bid}/grants`, "PUT", {
-                user_id: decision.user_id,
-                role_id: decision.role_id,
-                version: decision.version,
-                active: !decision.active,
-                reason: f.get("reason"),
-              });
-              await refresh("Đã thay đổi quyền và thu hồi phiên cũ.");
+              const reason = String(f.get("reason") ?? "").trim();
+              if (reason.length < 5) throw new Error("Nhập lý do ít nhất 5 ký tự.");
+              setSavingDecision(true);
+              try {
+                await api(`/admin/branches/${bid}/grants`, "PUT", {
+                  user_id: decision.user_id,
+                  role_id: decision.role_id,
+                  version: decision.version,
+                  active: !decision.active,
+                  reason,
+                });
+                await refresh(
+                  `Đã ${decision.active ? "thu hồi" : "cấp lại"} vai trò ${decision.role_name} cho ${decision.name}.`,
+                );
+              } finally {
+                setSavingDecision(false);
+              }
             }}
           >
-            <Field label="Lý do thu hồi hoặc cấp lại">
-              <textarea name="reason" required minLength={5} maxLength={50} />
+            <Field label="Lý do thay đổi quyền (5–50 ký tự)">
+              <textarea name="reason" rows={3} required minLength={5} maxLength={50} />
             </Field>
-            <Button variant="secondary" onClick={() => setDecision(null)}>
-              Hủy thay đổi quyền
-            </Button>
           </Form>
-        </section>
+        </Modal>
       )}
     </div>
   );

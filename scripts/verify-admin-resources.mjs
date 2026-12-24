@@ -24,6 +24,9 @@ try {
       else if (p === "/me") body = {id:"admin", name:"Quản trị kiểm thử", role:"admin", mfa_enabled:true, mfa_verified:true, can_manage_branch:false, branch:{id:"b0",name:"KHub",revision:1}};
       else if (p === "/branches") body = branches;
       else if (p === "/organizations") body = {items:[{id:"org",name:"Doanh nghiệp thử",owner_name:"Chủ cơ sở",owner_active:true,active:true,branch_count:21}],total:1};
+      else if (p === "/admin/analytics") { status = 503; body = {message: "Không có dữ liệu phân tích trong bài kiểm tra phân quyền."}; }
+      else if (p === "/admin/operations") body = {database:{status:"ok"},generated_at:new Date().toISOString()};
+      else if (p === "/admin/backups") body = {provider:{configured:true},items:[]};
       else if (p === "/admin/overview") body = {accounts:[{role:"employee",total:61,active:61,inactive:0}],generated_at:new Date().toISOString()};
       else if (p === "/admin/revenue") body = {month:"2026-12",net_vnd:0,gross_vnd:0,reversed_vnd:0,total:0,items:[],page_size:30};
       else if (p === "/admin/accounts" && req.method() === "GET") {
@@ -46,15 +49,19 @@ try {
       await route.fulfill({status,json:body});
     });
     await page.goto("http://localhost:5173/app");
-    await expect(page.getByRole("heading",{name:"Toàn cảnh nền tảng"})).toBeVisible();
-    async function nav(name) {if(width<800)await page.getByRole("button",{name:"Mở điều hướng",exact:true}).click();await page.getByRole("navigation",{name:"Quản trị nền tảng"}).getByRole("button",{name,exact:true}).click();}
+    async function nav(name) {
+      if (width < 800) await page.getByRole("button", { name: "Mở điều hướng", exact: true }).click();
+      const group = name === "Cơ sở" ? "Thương hiệu & cơ sở" : "Tài khoản & bảo mật";
+      await page.getByRole("button", { name: group, exact: true }).click();
+      await page.getByRole("button", { name, exact: true }).click();
+    }
     await nav("Tài khoản & người dùng");
-    const pager=page.getByRole("navigation",{name:"Phân trang tài khoản",exact:true});
-    await pager.getByRole("button",{name:"Trang 3",exact:true}).click();
-    await expect(page.getByText("61–61 / 61 tài khoản · Trang 3/3",{exact:true})).toBeVisible();
+    const pager=page.locator(".admin-shared-pagination").filter({has:page.getByLabel("Số tài khoản mỗi trang")});
+    await pager.getByRole("button",{name:"Trang cuối",exact:true}).click();
+    await expect(page.getByText("3 / 3",{exact:true})).toBeVisible();
     await expect(pager.getByRole("button",{name:"Trang sau",exact:true})).toBeDisabled();
     await page.getByLabel("Tìm tài khoản",{exact:true}).fill("Nhân viên 00");
-    await expect(page.getByText("1–1 / 1 tài khoản · Trang 1/1",{exact:true})).toBeVisible();
+    await expect(page.getByText("1 / 1",{exact:true})).toBeVisible();
     await page.getByRole("button",{name:"Sửa",exact:true}).click();
     await page.getByLabel("Tên hiển thị tài khoản",{exact:true}).fill("Tên đã cập nhật");
     await page.getByLabel("Lý do cập nhật tài khoản",{exact:true}).fill("Sửa tên tài khoản kiểm thử");
@@ -71,8 +78,8 @@ try {
     await page.getByRole("button",{name:"Xác nhận khóa tài khoản",exact:true}).click();
     await expect(page.getByRole("button",{name:"Mở tài khoản",exact:true})).toHaveCSS("color","rgb(22, 101, 52)");
     await page.getByRole("button",{name:"Lịch sử trạng thái Tên đã cập nhật",exact:true}).click();
-    await page.getByRole("navigation",{name:"Phân trang thay đổi",exact:true}).getByRole("button",{name:"Trang 2",exact:true}).click();
-    await expect(page.getByRole("dialog")).toContainText("Trang 2/2");await page.keyboard.press("Escape");
+    await page.locator(".admin-shared-pagination").filter({has:page.getByLabel("Số thay đổi mỗi trang")}).getByRole("button",{name:"Trang sau",exact:true}).click();
+    await expect(page.getByRole("dialog")).toContainText("2 / 2");await page.keyboard.press("Escape");
     await page.getByRole("button",{name:"Thêm tài khoản nhân viên",exact:true}).click();
     await page.getByLabel("Tên hiển thị tài khoản",{exact:true}).fill("Tài khoản mới");
     await page.getByLabel("Cơ sở của nhân viên",{exact:true}).selectOption("b0");
@@ -82,14 +89,28 @@ try {
     await page.getByRole("button",{name:"Tạo tài khoản",exact:true}).click();await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.screenshot({path:`${dir}/accounts-${width}.png`,fullPage:true});
     await nav("Cơ sở");
-    const branchPager=page.getByRole("navigation",{name:"Phân trang cơ sở",exact:true});
-    await branchPager.getByRole("button",{name:"Trang 2",exact:true}).click();await expect(page.getByText("21–21 / 21 cơ sở · Trang 2/2",{exact:true})).toBeVisible();
-    await branchPager.getByRole("button",{name:"Trang 1",exact:true}).click();
+    const branchPager=page.locator(".admin-shared-pagination").filter({has:page.getByLabel("Số cơ sở mỗi trang")});
+    await branchPager.getByRole("button",{name:"Trang sau",exact:true}).click();await expect(page.getByText("2 / 2",{exact:true})).toBeVisible();
+    await branchPager.getByRole("button",{name:"Trang đầu",exact:true}).click();
     const first=page.locator(".ac-table tbody tr").first();
     await first.getByRole("button",{name:"Sửa",exact:true}).click();await page.getByLabel("Tên cơ sở",{exact:true}).fill("Cơ sở đã sửa");await page.getByLabel("Lý do lưu cơ sở",{exact:true}).fill("Sửa danh mục cơ sở thử");await page.getByRole("button",{name:"Lưu cập nhật cơ sở",exact:true}).click();await expect(page.getByRole("dialog")).toHaveCount(0);
     await first.getByRole("button",{name:"Phân quyền",exact:true}).click();
     await page.getByLabel("Nhân viên được cấp quyền",{exact:true}).selectOption("e0");await page.getByLabel("Vai trò sẽ cấp",{exact:true}).selectOption("r1");await page.getByLabel("Lý do cấp quyền",{exact:true}).fill("Cấp quyền quản lý thử");await page.getByRole("button",{name:"Xác nhận cấp quyền",exact:true}).click();await expect(page.getByRole("button",{name:"Thu hồi quyền",exact:true})).toBeVisible();
-    await page.getByRole("button",{name:"Thu hồi quyền",exact:true}).click();await page.getByLabel("Lý do thu hồi hoặc cấp lại",{exact:true}).fill("Thu hồi quyền kiểm thử");await page.getByRole("button",{name:"Xác nhận thay đổi quyền",exact:true}).click();await expect(page.getByRole("button",{name:"Cấp lại quyền",exact:true})).toBeVisible();
+    const revoke = page.getByRole("button", { name: "Thu hồi quyền", exact: true });
+    await revoke.click();
+    const confirmation = page.getByRole("dialog", { name: "Thu hồi quyền", exact: true });
+    await expect(confirmation).toContainText(accounts[0].name);
+    await expect(confirmation).toContainText(role.name);
+    const reason = confirmation.getByLabel(/Lý do thay đổi quyền/);
+    await expect(reason).toBeInViewport();
+    const beforeCancel = writes;
+    await confirmation.getByRole("button", { name: "Hủy", exact: true }).click();
+    expect(writes).toBe(beforeCancel);
+    await revoke.click();
+    await reason.fill("Thu hồi quyền kiểm thử");
+    await confirmation.getByRole("button", { name: "Xác nhận thu hồi quyền" }).click();
+    await expect(page.getByRole("button", { name: "Cấp lại quyền", exact: true })).toBeVisible();
+    expect(writes).toBe(beforeCancel + 1);
     await page.screenshot({path:`${dir}/permissions-${width}.png`,fullPage:true});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await page.keyboard.press("Escape");
