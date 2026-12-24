@@ -55,6 +55,14 @@ def workplaces(db, account):
 
 def select_profile(db, account, selected):
     if not linked(db, account):
+        if not selected and account.role == "owner" and db.get(m.Branch, account.branch_id).deleted_at:
+            selected = db.scalar(
+                select(m.Branch.id)
+                .join(m.BranchOwnership, m.BranchOwnership.branch_id == m.Branch.id)
+                .where(m.BranchOwnership.user_id == account.id, m.Branch.active.is_(True))
+                .order_by(m.Branch.name, m.Branch.id)
+                .limit(1)
+            )
         return account, selected or account.branch_id
     bid = selected or account.branch_id
     # Resolve the common path without enumerating grants at every other workplace.

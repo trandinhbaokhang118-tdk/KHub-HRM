@@ -344,6 +344,8 @@ def list_workplaces(user=Depends(actor), db=Depends(get_db)):
     result = []
     for bid, profile in wp.workplaces(db, account).items():
         branch = db.get(m.Branch, bid)
+        if branch.deleted_at is not None:
+            continue
         org = db.get(m.Organization, branch.organization_id) if branch.organization_id else None
         result.append(dict(id=bid, name=branch.name, role=profile.role, active=branch.active,
                            company=org.name if org else None))

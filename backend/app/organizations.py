@@ -46,7 +46,7 @@ def metadata(db, item):
         branch_count=db.scalar(
             select(func.count())
             .select_from(m.Branch)
-            .where(m.Branch.organization_id == item.id)
+            .where(m.Branch.organization_id == item.id, m.Branch.deleted_at.is_(None))
         ),
     )
 

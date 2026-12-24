@@ -101,3 +101,6 @@ Mỗi hồ sơ nhân viên thuộc một chi nhánh. Theo quyết định ngày 
 - Hồ sơ mới chưa có tài khoản liên kết không cấp quyền. Email đã có tài khoản phải đăng nhập và xác nhận mã qua Gia nhập công ty. Giữ nguyên hồ sơ cũ, chặn liên kết trùng tại cùng chi nhánh. Không tự động chuyển hồ sơ, lịch, lương hay quyền giữa các nơi làm việc.
 - Khi phát hành mã, lưu email nhận tại thời điểm cấp. So khớp email này với hồ sơ hiện hành và email đăng ký, bỏ khoảng trắng ngoài và không phân biệt hoa thường. Thay đổi email yêu cầu cấp mã mới. Mã không bị tiêu thụ khi nhập sai email.
 - Hồ sơ cũ không có email dùng luồng mã thủ công. Luồng nhận mã qua email luôn yêu cầu đúng người nhận. Mã có hiệu lực 10 phút, một lần.
+
+## Xóa cơ sở ngừng hoạt động
+[ADR-036](ADR-036-BRANCH-DELETION.md) thay quy tắc đồng nhất khóa với xóa cơ sở. Chỉ admin qua kiểm tra phiên và MFA theo cấu hình được xóa cơ sở đã khóa. Không xóa hồ sơ, lịch, dữ liệu công hoặc lương.

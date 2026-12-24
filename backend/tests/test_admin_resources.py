@@ -193,6 +193,44 @@ def test_branch_crud_permissions_versions_and_live_revocation(fixture):
         ).status_code in (401, 403)
 
 
+def test_delete_inactive_branch_only_and_keep_history(fixture):
+    bid = fixture["branch"]
+    admin, aid = admin_client(bid)
+    unverified, _ = admin_client(bid, verified=False)
+    owner = fixture["clients"]["manager"]
+    path = f"/api/v1/admin/branches/{bid}"
+    status = f"/api/v1/branches/{bid}/status"
+    data = {"version": 1, "reason": "Retire branch"}
+    with SessionLocal() as db:
+        org = db.get(m.Branch, bid).organization_id
+        staff = db.scalar(select(func.count()).select_from(m.Employee).where(m.Employee.branch_id == bid))
+    for actor in (owner, fixture["clients"]["alice"], unverified):
+        assert actor.request("DELETE", path, json=data).status_code == 403
+    assert admin.request("DELETE", path, json=data).status_code == 409
+    assert admin.patch(status, json={**data, "active": False}).status_code == 200
+    assert admin.request("DELETE", path, json=data).status_code == 409
+    data["version"] = 2
+    assert admin.request("DELETE", path, json={**data, "reason": "     "}).status_code == 422
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        codes = list(pool.map(lambda _: admin.request("DELETE", path, json=data).status_code, range(2)))
+    assert sorted(codes) == [200, 404]
+    assert admin.patch(status, json={**data, "version": 3, "active": True}).status_code == 404
+    assert admin.get(path + "/access").status_code == 404
+    for actor in (admin, owner):
+        assert all(b["id"] != bid for b in actor.get("/api/v1/branches").json())
+    assert all(b["id"] != bid for b in owner.get("/api/v1/workplaces").json())
+    orgs = admin.get("/api/v1/organizations").json()["items"]
+    assert next(o for o in orgs if o["id"] == org)["branch_count"] == 0
+    with SessionLocal() as db:
+        branch = db.get(m.Branch, bid)
+        assert branch.deleted_at and not branch.active and branch.revision == 3
+        assert db.scalar(select(func.count()).select_from(m.Employee).where(m.Employee.branch_id == bid)) == staff > 0
+        assert db.scalar(select(func.count()).select_from(m.Audit).where(
+            m.Audit.actor_id == aid, m.Audit.resource_id == bid,
+            m.Audit.action == "admin.branch.delete:Retire branch",
+        )) == 1
+
+
 def test_admin_account_update_race_and_audit(fixture):
     client, _ = admin_client(fixture["branch"])
     uid = fixture["users"][1]

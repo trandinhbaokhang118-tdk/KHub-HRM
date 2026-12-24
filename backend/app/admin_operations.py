@@ -78,7 +78,7 @@ def owned_branches(uid: str, user=Depends(platform_admin), db=Depends(get_db)):
     rows = db.execute(
         select(m.Branch.id, m.Branch.name, m.Branch.active)
         .join(m.BranchOwnership, m.BranchOwnership.branch_id == m.Branch.id)
-        .where(m.BranchOwnership.user_id == uid)
+        .where(m.BranchOwnership.user_id == uid, m.Branch.deleted_at.is_(None))
         .order_by(m.Branch.name, m.Branch.id)
     )
     return [dict(row._mapping) for row in rows]
@@ -345,6 +345,7 @@ def clock_displays(user=Depends(platform_admin), db=Depends(get_db)):
     )
     rows = db.execute(
         select(m.Branch.id, m.Branch.name, m.Branch.active, m.Branch.clock_display_until, enabled)
+        .where(m.Branch.deleted_at.is_(None))
         .order_by(m.Branch.name, m.Branch.id)
     )
     now = m.now()
@@ -383,7 +384,9 @@ def overview(user=Depends(platform_admin), db=Depends(get_db)):
             "organizations": db.scalar(
                 select(func.count()).select_from(m.Organization)
             ),
-            "branches": db.scalar(select(func.count()).select_from(m.Branch)),
+            "branches": db.scalar(
+                select(func.count()).select_from(m.Branch).where(m.Branch.deleted_at.is_(None))
+            ),
         },
         "generated_at": m.now(),
     }
@@ -424,7 +427,7 @@ def operations(user=Depends(platform_admin), db=Depends(get_db)):
 def branch_operations(branch_id: str, user=Depends(platform_admin), db=Depends(get_db)):
     """Return operational aggregates for one explicitly selected branch."""
     branch = db.get(m.Branch, branch_id)
-    if not branch:
+    if not branch or branch.deleted_at is not None:
         raise HTTPException(404, "Không tìm thấy cơ sở.")
 
     def counts(model, column):
@@ -489,6 +492,7 @@ def attention(
     branch_query = select(m.Branch.id, m.Branch.name, m.Organization.name).outerjoin(
         m.Organization, m.Organization.id == m.Branch.organization_id
     )
+    branch_query = branch_query.where(m.Branch.deleted_at.is_(None))
     if not contracts_only:
         branch_query = branch_query.where(m.Branch.active.is_(True))
     branches = db.execute(branch_query).all()

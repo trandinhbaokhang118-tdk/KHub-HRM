@@ -74,7 +74,7 @@ class AttendanceSetup(Schema):
 
 def visible(db, user, bid):
     branch = db.get(m.Branch, bid)
-    if not branch or (
+    if not branch or branch.deleted_at is not None or (
         user.role != "admin"
         and (
             user.role != "owner"
@@ -95,7 +95,7 @@ def branches(user=Depends(actor), db=Depends(get_db)):
     from .authorization import resolve_access
 
     home_id = db.scalar(select(m.User.branch_id).where(m.User.id == user.id))
-    stmt = select(m.Branch).order_by(m.Branch.name, m.Branch.id)
+    stmt = select(m.Branch).where(m.Branch.deleted_at.is_(None)).order_by(m.Branch.name, m.Branch.id)
     if user.role == "owner":
         stmt = stmt.join(m.BranchOwnership).where(m.BranchOwnership.user_id == user.id)
     elif user.role == "employee":
@@ -324,7 +324,12 @@ def check_attendance_setup(bid: str, user=Depends(owner), db=Depends(get_db)):
 def status(bid: str, data: BranchStatus, user=Depends(platform_admin), db=Depends(get_db)):
     if user.role != "admin":
         raise HTTPException(403, "Chỉ quản trị viên được khóa hoặc mở lại cơ sở.")
-    branch = db.scalar(select(m.Branch).where(m.Branch.id == bid).with_for_update())
+    branch = db.scalar(
+        select(m.Branch)
+        .where(m.Branch.id == bid, m.Branch.deleted_at.is_(None))
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     account = db.scalar(
         select(m.User)
         .where(m.User.id == user.id)

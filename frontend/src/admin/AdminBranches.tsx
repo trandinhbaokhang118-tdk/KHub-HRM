@@ -62,9 +62,16 @@ export function AdminBranches({
   async function saved() {
     setEditing(undefined);
     setChanging(null);
-    setNotice("Đã cập nhật cơ sở và ghi nhật ký quản trị.");
+    setNotice(
+      changing?.remove
+        ? `Đã xóa ${changing.branch.name} khỏi danh sách cơ sở. Lịch sử được giữ lại.`
+        : "Đã cập nhật cơ sở và ghi nhật ký quản trị.",
+    );
     await client.invalidateQueries({ queryKey: ["branches"] });
     await client.invalidateQueries({ queryKey: ["organizations"] });
+    if (changing?.remove) {
+      await client.invalidateQueries({ queryKey: ["admin-accounts"] });
+    }
   }
   return (
     <section className="ac-panel">
@@ -172,7 +179,7 @@ export function AdminBranches({
                             )}
                             {b.active ? "Khóa" : "Mở lại"}
                           </button>
-                          {b.active && (
+                          {!b.active && (
                             <button
                               className="ac-button aca-danger"
                               onClick={() =>
@@ -180,7 +187,7 @@ export function AdminBranches({
                               }
                             >
                               <Trash2 size={16} />
-                              Xóa / ngừng hoạt động
+                              Xóa cơ sở
                             </button>
                           )}
                         </div>
@@ -215,32 +222,45 @@ export function AdminBranches({
           open
           title={
             changing.remove
-              ? "Xóa / ngừng hoạt động cơ sở"
+              ? "Xóa cơ sở"
               : changing.branch.active
                 ? "Khóa cơ sở"
                 : "Mở lại cơ sở"
           }
           onClose={() => setChanging(null)}
-          className={`aca-status-modal ${changing.branch.active ? "aca-lock-modal" : "aca-unlock-modal"}`}
+          className={`aca-status-modal ${changing.branch.active || changing.remove ? "aca-lock-modal" : "aca-unlock-modal"}`}
         >
           <p>
-            {changing.branch.name}.{" "}
-            {changing.branch.active
-              ? "Cơ sở sẽ ngừng truy cập nghiệp vụ. Dữ liệu và lịch sử được giữ, không xóa lịch, công hoặc lương đã có."
-              : "Cho phép truy cập lại theo các quyền hiện có."}
+            <strong>{changing.branch.name}</strong> · {changing.branch.owner_name}
+            {changing.branch.address && ` · ${changing.branch.address}`}
+          </p>
+          <p>
+            {changing.remove
+              ? "Cơ sở sẽ bị xóa khỏi danh sách và không thể mở lại tại đây. Hệ thống vẫn giữ hồ sơ nhân viên, lịch làm việc, chấm công và bảng lương."
+              : changing.branch.active
+                ? "Cơ sở sẽ ngừng hoạt động. Bạn có thể mở lại hoặc xóa cơ sở sau khi khóa."
+                : "Cho phép truy cập lại theo các quyền hiện có."}
           </p>
           <Form
-            label="Xác nhận trạng thái cơ sở"
+            label={changing.remove ? "Xác nhận xóa cơ sở" : "Xác nhận trạng thái cơ sở"}
             onSubmit={async (f) => {
-              await api(`/branches/${changing.branch.id}/status`, "PATCH", {
-                active: !changing.branch.active,
+              const data = {
                 version: changing.branch.version,
-                reason: f.get("reason"),
-              });
+                reason: String(f.get("reason") || "").trim(),
+              };
+              if (data.reason.length < 5) throw new Error("Nhập lý do ít nhất 5 ký tự.");
+              if (changing.remove) {
+                await api(`/admin/branches/${changing.branch.id}`, "DELETE", data);
+              } else {
+                await api(`/branches/${changing.branch.id}/status`, "PATCH", {
+                  ...data,
+                  active: !changing.branch.active,
+                });
+              }
               await saved();
             }}
           >
-            <Field label="Lý do thay đổi cơ sở">
+            <Field label={changing.remove ? "Lý do xóa cơ sở" : "Lý do thay đổi cơ sở"}>
               <textarea name="reason" required minLength={5} maxLength={50} />
             </Field>
           </Form>

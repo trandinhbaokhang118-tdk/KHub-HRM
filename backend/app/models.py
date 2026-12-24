@@ -276,6 +276,9 @@ class CandidateEvent(Identity, Base):
 
 
 class Branch(Identity, Base):
+    __table_args__ = (
+        CheckConstraint("deleted_at IS NULL OR NOT active", name="ck_branch_deleted_inactive"),
+    )
     referral_code: Mapped[str | None] = mapped_column(String(12),unique=True)
     __tablename__ = "branches"
     name: Mapped[str] = mapped_column(String(120))
@@ -291,6 +294,7 @@ class Branch(Identity, Base):
     wifi_ssid: Mapped[str] = mapped_column(String(32), default="", server_default="")
     clock_display_hash: Mapped[str | None] = mapped_column(String(64))
     clock_display_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     wifi_bssid: Mapped[str] = mapped_column(String(17), default="", server_default="")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     revision: Mapped[int] = mapped_column(Integer, default=1)

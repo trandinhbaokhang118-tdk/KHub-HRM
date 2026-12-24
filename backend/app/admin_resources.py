@@ -40,6 +40,11 @@ class BranchCreate(Reason):
     address: str = Field(default="", max_length=240)
 
 
+class BranchDelete(Reason):
+    version: int = Field(strict=True, ge=1)
+    reason: str = Field(min_length=5, max_length=50, pattern=r"\S")
+
+
 class BranchEdit(Reason):
     name: str = Field(min_length=2, max_length=120)
     address: str = Field(default="", max_length=240)
@@ -83,7 +88,7 @@ def lock_operator(db, user, target_id=None):
 def lock_branch(db, bid):
     branch = db.scalar(
         select(m.Branch)
-        .where(m.Branch.id == bid)
+        .where(m.Branch.id == bid, m.Branch.deleted_at.is_(None))
         .with_for_update()
         .execution_options(populate_existing=True)
     )
@@ -252,6 +257,21 @@ def create_branch(data: BranchCreate, user=Depends(platform_admin), db=Depends(g
     return {"id": row.id}
 
 
+@router.delete("/branches/{bid}")
+def delete_branch(
+    bid: str, data: BranchDelete, user=Depends(platform_admin), db=Depends(get_db)
+):
+    row = lock_branch(db, bid)
+    lock_operator(db, user)
+    svc.expected(row.revision, data.version)
+    if row.active:
+        raise HTTPException(409, "Hãy khóa cơ sở trước khi xóa.")
+    row.deleted_at = m.now()
+    row.revision += 1
+    audit(db, user, bid, "admin.branch.delete", bid, data.reason.strip())
+    return {"ok": True, "version": row.revision}
+
+
 @router.put("/branches/{bid}")
 def edit_branch(
     bid: str, data: BranchEdit, user=Depends(platform_admin), db=Depends(get_db)
@@ -282,7 +302,7 @@ def access(
     db=Depends(get_db),
 ):
     branch = db.get(m.Branch, bid)
-    if not branch:
+    if not branch or branch.deleted_at is not None:
         raise HTTPException(404, "Không tìm thấy cơ sở.")
     if kind == "candidates":
         ownership = db.get(m.BranchOwnership, bid)
