@@ -73,6 +73,34 @@ def test_employee_owner_and_join(fixture):
     oid = next(r.json()["id"] for r in rs if r.status_code == 201)
     oh = {"X-Branch-ID": oid}
     assert c.get("/api/v1/me", headers=oh).json()["role"] == "owner"
+    second_company = c.post(
+        "/api/v1/workplaces/company",
+        headers=oh,
+        json={**company, "company_name": "Maple"},
+    )
+    assert second_company.status_code == 201
+    other_id = second_company.json()["id"]
+    other = {"X-Branch-ID": other_id}
+    assert c.get("/api/v1/me", headers=other).json()["role"] == "owner"
+    assert (
+        c.post(
+            "/api/v1/workplaces/company",
+            headers=other,
+            json={**company, "company_name": "LOTUS"},
+        ).status_code
+        == 409
+    )
+    child = c.post("/api/v1/branches", headers=other, json={"name": "Maple West"})
+    assert child.status_code == 201
+    child_id = child.json()["id"]
+    assert {row["id"] for row in c.get("/api/v1/branches", headers=oh).json()} == {oid}
+    assert {row["id"] for row in c.get("/api/v1/branches", headers=other).json()} == {
+        other_id,
+        child_id,
+    }
+    assert (
+        c.get("/api/v1/me", headers={"X-Branch-ID": child_id}).json()["role"] == "owner"
+    )
     assert (
         c.post("/api/v1/skills", headers=oh, json={"name": "Chef"}).status_code == 201
     )
@@ -82,6 +110,8 @@ def test_employee_owner_and_join(fixture):
         start["branch"]["id"],
         bid,
         oid,
+        other_id,
+        child_id,
     }
     assert fixture["clients"]["bob"].get("/api/v1/me", headers=oh).status_code == 403
     with SessionLocal.begin() as db:
@@ -95,6 +125,11 @@ def test_employee_owner_and_join(fixture):
 
 def test_owner_can_work_elsewhere(fixture):
     c = fixture["clients"]["manager"]
+    extra = c.post(
+        "/api/v1/workplaces/company",
+        json={"company_name": "Bamboo", "owner_name": "Manager"},
+    )
+    assert extra.status_code == 201
     req, bid, eid = invitation("manager")
     assert c.post("/api/v1/workplaces/join", json=req).status_code == 201
     h = {"X-Branch-ID": bid}

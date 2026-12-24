@@ -27,7 +27,7 @@ Ngày 06/10/2026. Ba vai trò theo yêu cầu người dùng: `employee`, `owner
 ## Bất biến
 
 - Deny by default; đăng ký công khai/mã mời không nhận role, quyền sở hữu, trạng thái thanh toán hay branch do người dùng tự chỉ định.
-- Theo [ADR-035](ADR-035-WORK-PROFILES.md), mỗi hồ sơ nhân viên thuộc một chi nhánh. Một tài khoản có thể làm nhân viên ở nhiều nơi và đồng thời sở hữu công ty riêng. Owner sở hữu nhiều cơ sở qua branch_ownerships; chọn cơ sở trên UI không thay quyền hoặc hồ sơ tài khoản. Admin không có quyền nghiệp vụ mặc định.
+- Theo [ADR-035](ADR-035-WORK-PROFILES.md), mỗi hồ sơ nhân viên thuộc một chi nhánh. Một tài khoản có thể làm nhân viên ở nhiều nơi và đồng thời sở hữu nhiều công ty. Quyền chủ chỉ áp dụng trong công ty được chọn. Owner sở hữu nhiều cơ sở qua branch_ownerships; chọn cơ sở trên UI không thay quyền hoặc hồ sơ tài khoản. Admin không có quyền nghiệp vụ mặc định.
 - Mọi request kiểm tra session, active account, active branch, ownership/membership và object scope. X-Branch-ID là yêu cầu chọn context, không là bằng chứng quyền.
 - Owner A không xem/sửa nhân viên, lịch, lương, sự cố của owner B. Employee chỉ dữ liệu cá nhân; không xem draft lịch, lương hoặc sự cố người khác.
 - Không dùng số cấp hay màu sắc để suy quyền. Không có role manager độc lập trong mô hình mới.

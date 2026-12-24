@@ -381,8 +381,14 @@ class CreateWorkplace(s.Schema):
 def create_company(data: CreateWorkplace, request: Request, user=Depends(actor), db=Depends(get_db)):
     origin_check(request)
     account = wp.lock_identity(db, user)
-    if any(u.role == "owner" for u in wp.profiles(db, account)):
-        raise HTTPException(409, "Bạn đã có công ty. Hãy mở công ty đó để thêm chi nhánh.")
+    # The identity lock serializes retries, including requests from different profiles.
+    names = db.scalars(
+        select(m.Organization.name)
+        .join(m.User, m.Organization.owner_id == m.User.id)
+        .where((m.User.id == account.id) | (m.User.account_id == account.id))
+    )
+    if any(name.casefold() == data.company_name.casefold() for name in names):
+        raise HTTPException(409, "Bạn đã có công ty tên này. Hãy chọn tên khác hoặc thêm chi nhánh vào công ty hiện có.")
     branch = m.Branch(name=data.company_name, onboarding_pending=True, demo=False)
     db.add(branch)
     db.flush()

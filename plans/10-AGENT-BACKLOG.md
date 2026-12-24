@@ -80,3 +80,7 @@ Yêu cầu trực tiếp: plan52, trang/checkbox web+mobile+native, gate authent
 ### 25/12/2026 · Liên kết hồ sơ bằng mã mời
 
 Theo yêu cầu mới, giữ tài khoản hiện tại và cho phép thêm nơi làm việc bằng mã mời. Tiêu chí gồm phân biệt hồ sơ chưa liên kết, từ chối mã sai hoặc hết hạn, xác nhận bằng tài khoản nhận mã, vào chi nhánh mới và chuyển về chi nhánh cũ. Không chuyển hay sao chép dữ liệu nhân viên.
+
+### 25/12/2026 · Nhiều công ty cùng chủ
+
+Mở rộng T15 theo ADR-035. Một đăng nhập có thể giữ hai việc làm, tạo hai công ty và thêm chi nhánh cho công ty thứ hai. Danh mục của công ty thứ nhất không được chứa chi nhánh công ty thứ hai. Gửi đồng thời hai lần cùng tên chỉ tạo một công ty. Áp dụng cả với tài khoản ban đầu là chủ hoặc nhân viên.

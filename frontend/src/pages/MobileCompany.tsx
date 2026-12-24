@@ -202,8 +202,8 @@ export function MobileCompany({ step }: { step: string }) {
           </label>
           <p className="kh-company-hint">
             {t(
-              "Bạn là chủ tại công ty mới và vẫn là nhân viên ở nơi đang làm. Mỗi nơi có lịch và dữ liệu riêng.",
-              "You will own the new company and keep your current employment. Each workplace has separate shifts and data.",
+              "Chọn tên khác với các công ty bạn đã sở hữu. Mỗi công ty có chi nhánh, nhân viên và lịch làm việc riêng.",
+              "Choose a name different from your other companies. Each company has its own branches, staff and shifts.",
             )}
           </p>
           {error && <p role="alert">{error}</p>}
@@ -247,8 +247,8 @@ export function MobileCompany({ step }: { step: string }) {
               "create",
               t("Tạo công ty mới", "Create a company"),
               t(
-                "Thiết lập công ty của bạn để bắt đầu quản lý.",
-                "Set up your company to start managing your workplace.",
+                "Bạn có thể sở hữu nhiều công ty và vẫn làm nhân viên ở nơi khác.",
+                "You can own multiple companies and keep working elsewhere.",
               ),
             ],
             [

@@ -323,8 +323,6 @@ class User(Identity, Base):
         CheckConstraint("role in ('owner','admin','employee')"),
         UniqueConstraint("account_id", "branch_id", name="uq_workplace_profile"),
         CheckConstraint("account_id IS NULL OR (account_id <> id AND role <> 'admin')", name="ck_workplace_profile"),
-        Index("uq_workplace_owner", "account_id", unique=True,
-              postgresql_where=text("account_id IS NOT NULL AND role = 'owner'")),
     )
 
 

@@ -4,9 +4,11 @@ Ngày 25/12/2026. Chấp nhận theo yêu cầu nhân viên được làm thêm 
 
 ## Quyết định
 
-Một lần đăng nhập có thể gắn với nhiều hồ sơ nhân viên và tối đa một hồ sơ chủ công ty. Công ty có thể có nhiều chi nhánh. Mỗi chi nhánh có một ngữ cảnh làm việc cho tài khoản. Không tự liên kết theo email, không cấp admin qua luồng này.
+Một lần đăng nhập có thể gắn với nhiều hồ sơ nhân viên và nhiều hồ sơ chủ công ty. Mỗi công ty có hồ sơ chủ riêng, kể cả khi cùng một người sở hữu. Công ty có thể có nhiều chi nhánh. Mỗi chi nhánh có một ngữ cảnh làm việc cho tài khoản. Không tự liên kết theo email, không cấp admin qua luồng này.
 
 Migration 0096 thêm khóa ngoại users.account_id. Dòng gốc giữ đăng nhập, mật khẩu, MFA và phiên hiện có. Các dòng liên kết dùng định danh nội bộ, không đăng nhập trực tiếp. Mỗi hồ sơ giữ quan hệ nhân viên hoặc sở hữu, quyền, dữ liệu nghiệp vụ và audit riêng. Dữ liệu cũ giữ nguyên. Downgrade dừng khi còn hồ sơ liên kết.
+
+Migration 0097 bỏ chỉ mục uq_workplace_owner. Mỗi lần tạo khóa tài khoản đăng nhập và kiểm tra tên trong danh sách công ty người đó sở hữu, không phân biệt hoa thường. Trùng tên trả 409, tên của công ty do người khác sở hữu không chặn thao tác. Downgrade dừng nếu nhiều hồ sơ chủ liên kết cùng tài khoản.
 
 ## Giao diện và API
 
