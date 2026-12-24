@@ -413,6 +413,9 @@ export function MySchedulePage() {
             ))}
         </div>
       </Modal>
+      {view === "personal" && attendance.data?.open_session?.planned_end && (
+        <p role="status">Ca đang làm · Được về lúc {clock(attendance.data.open_session.planned_end)} ngày {date(attendance.data.open_session.planned_end)}. Lịch bên dưới giữ giờ đã công bố.</p>
+      )}
       {query.isLoading || (view === "shared" && shared.isLoading) ? (
         <Loading variant="cards" label="Đang tải lịch cá nhân…" />
       ) : query.error || (view === "shared" && shared.error) ? (

@@ -1,0 +1,50 @@
+.checkout-plans {
+  margin-bottom: 12px;
+  background: white;
+  border: 1px solid #d7e4de;
+  border-radius: 12px;
+  color: #243a33;
+  font-size: 14px;
+}
+.checkout-plans summary,
+.checkout-plan-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 16px;
+}
+.checkout-plans summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.checkout-plans summary::after {
+  content: "＋";
+  margin-left: auto;
+}
+.checkout-plans[open] summary::after {
+  content: "−";
+}
+.checkout-plans summary span {
+  color: #11604a;
+  background: #e5f6ef;
+  border-radius: 16px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.checkout-plan-row {
+  flex-wrap: wrap;
+  border-top: 1px solid #e4ede8;
+}
+.checkout-plan-row div {
+  flex: 1 1 180px;
+  overflow-wrap: anywhere;
+}
+.checkout-plan-row small {
+  display: block;
+  color: #51635f;
+  margin-top: 4px;
+}
+.checkout-plans p {
+  margin: 0;
+  padding: 0 16px 14px;
+}

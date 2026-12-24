@@ -56,6 +56,11 @@ def scheduled_cells(db, branch_id, employee_ids, start, end, records, actual):
         .order_by(m.AttendanceSession.start_at.desc(), m.AttendanceSession.id)
     ):
         sessions[session.employee_id, shift_id].append(session)
+    planned = dict(db.execute(
+        select(m.CheckoutPlan.session_id, m.CheckoutPlan.end_at)
+        .where(m.CheckoutPlan.session_id.in_([s.id for rows in sessions.values() for s in rows]))
+        .order_by(m.CheckoutPlan.version)
+    ).all()) if sessions else {}
     approved_leave = defaultdict(list)
     for leave in db.scalars(
         select(m.LeaveRequest).where(
@@ -77,6 +82,7 @@ def scheduled_cells(db, branch_id, employee_ids, start, end, records, actual):
     for assignment, shift_id in assignments:
         key = (assignment.employee_id, shift_id)
         session = next(iter(sessions[key]), None)
+        expected_end = planned.get(session.id, assignment.end_at) if session else assignment.end_at
         session_fix = corrections.get(session.correction_id) if session else None
         fixes = [*manual[key]]
         if session_fix and session_fix.status in ("pending", "approved"):
@@ -93,7 +99,7 @@ def scheduled_cells(db, branch_id, employee_ids, start, end, records, actual):
             status = (
                 "off-time"
                 if span.start_at > assignment.start_at
-                or span.end_at < assignment.end_at
+                or span.end_at < expected_end
                 else "on-time"
             )
         elif session and session.status == "abandoned":
@@ -102,7 +108,7 @@ def scheduled_cells(db, branch_id, employee_ids, start, end, records, actual):
             status = (
                 "off-time"
                 if session.start_at > assignment.start_at
-                or (session.end_at and session.end_at < assignment.end_at)
+                or (session.end_at and session.end_at < expected_end)
                 else "checked-in"
             )
         elif any(
@@ -118,7 +124,7 @@ def scheduled_cells(db, branch_id, employee_ids, start, end, records, actual):
             {
                 "id": assignment.assignment_id,
                 "start_at": assignment.start_at,
-                "end_at": assignment.end_at,
+                "end_at": expected_end,
                 "status": status,
                 "record_id": fix.id if fix else None,
             }

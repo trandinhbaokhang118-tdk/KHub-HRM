@@ -43,6 +43,7 @@ type Device = {
   created_at: string;
 };
 type Session = {
+  planned_end?: string | null;
   id: string;
   name: string;
   start_at: string;
@@ -780,6 +781,9 @@ export function AttendanceCapture({
                     Kết thúc ngoại lệ phiên mở
                   </Button>
                 </details>
+              )}
+              {status.data?.open_session?.planned_end && (
+                <p role="status">Giờ tan ca đã chỉnh · {clock(status.data.open_session.planned_end)} ngày {date(status.data.open_session.planned_end)}. Bạn vẫn cần chấm công ra.</p>
               )}
               {!checkingOut && !shifts.length && (
                 <p role="status">

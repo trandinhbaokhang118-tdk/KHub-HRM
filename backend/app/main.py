@@ -50,6 +50,7 @@ from .incidents import router as incidents_router
 from .approvals import router as approvals_router
 from .recruitment import router as recruitment_router
 from .contracts import router as contracts_router
+from .checkout_plans import router as checkout_plans_router
 from .attendance_calendar import router as attendance_calendar_router
 from .registration_settings import router as registration_settings_router
 from .contract_records import router as contract_records_router
@@ -140,6 +141,7 @@ app.include_router(approvals_router)
 app.include_router(recruitment_router)
 app.include_router(contracts_router)
 app.include_router(attendance_calendar_router)
+app.include_router(checkout_plans_router)
 app.include_router(registration_settings_router)
 app.include_router(contract_records_router)
 app.include_router(contract_documents_router)

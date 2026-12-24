@@ -1597,6 +1597,18 @@ class AttendanceSession(Identity, Base):
     )
 
 
+class CheckoutPlan(Identity, Base):
+    """Append-only permission to leave early, never a clock event."""
+    __tablename__ = "checkout_plans"
+    session_id: Mapped[str] = mapped_column(ForeignKey("attendance_sessions.id"))
+    actor_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    version: Mapped[int] = mapped_column(Integer)
+    end_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("session_id", "version"),)
+
+
 class AttendanceEvent(Identity, Base):
     __tablename__ = "attendance_events"
     session_id: Mapped[str] = mapped_column(

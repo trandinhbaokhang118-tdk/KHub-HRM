@@ -122,6 +122,11 @@ export function useSwapUpdates(me: Me) {
               access = true;
               schedule();
             }
+            if (["checkout", "all", "ready"].includes(topic)) {
+              for (const key of ["checkout-plans", "open-shifts", "attendance-device-status", "attendance-calendar", "notifications"]) {
+                void client.invalidateQueries({ queryKey: [key] });
+              }
+            }
             if (topic === "draft") {
               draft = true;
               schedule();

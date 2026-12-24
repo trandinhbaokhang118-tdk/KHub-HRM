@@ -1050,6 +1050,8 @@ def record_attendance(db, user, emp, row, now, data, evidence, action,
 
 
 def session_dto(db, row):
+    from .checkout_plans import latest_end
+
     correction = (
         db.get(m.WorkCorrection, row.correction_id) if row.correction_id else None
     )
@@ -1058,6 +1060,7 @@ def session_dto(db, row):
         "name": db.get(m.Employee, row.employee_id).name,
         "employee_id": row.employee_id,
         "assignment_id": row.assignment_id,
+        "planned_end": latest_end(db, row.id) if row.status == "open" else None,
         "start_at": row.start_at,
         "end_at": row.end_at,
         "version": row.version,

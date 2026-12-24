@@ -1,3 +1,4 @@
+import { CheckoutPlans } from "./CheckoutPlans";
 import { addDay, monday } from "./weekly-dates";
 import { moveEnd, shiftTimes, templateDate } from "./shift-time";
 import { CalendarField } from "../CalendarField";
@@ -1570,6 +1571,7 @@ function ScheduleContent({
           {scheduleFeedback}
         </details>
       )}
+      {manual && me.role === "owner" && <CheckoutPlans period={period.id} />}
       <ScheduleViews
         key={`${me.branch.id}:${period.id}`}
         toolbarActions={manual ? scheduleActions : undefined}

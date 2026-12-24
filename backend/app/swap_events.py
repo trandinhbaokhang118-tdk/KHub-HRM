@@ -17,6 +17,8 @@ class SwapFeed(AnalyticsFeed):
 
     def decode(self, payload):
         parts = payload.split(":")
+        if len(parts) == 3 and parts[0] == "checkout" and all(parts):
+            return "checkout", {("access-owner", parts[1]), ("access-user", parts[2])}
         if len(parts) == 3 and parts[0] == "access" and parts[1]:
             recipients = {("access-owner", parts[1])}
             if parts[2]:
@@ -31,6 +33,13 @@ class SwapFeed(AnalyticsFeed):
 
 
 feed = SwapFeed()
+
+
+@event.listens_for(m.AttendanceSession, "after_insert")
+@event.listens_for(m.AttendanceSession, "after_update")
+def notify_open_session(mapper, connection, item):
+    payload = f"checkout:{item.branch_id}:{item.user_id}"
+    connection.execute(select(func.pg_notify(feed.channel, payload)))
 
 
 @event.listens_for(m.BranchManagement, "after_update")

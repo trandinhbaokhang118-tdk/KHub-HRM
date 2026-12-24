@@ -818,6 +818,12 @@ def test_clock_display_pair_rotate_checkout_and_revoke(fixture, monkeypatch):
         rr = list(pool.map(lambda _: post(staff, endpoint, payload), range(2)))
     assert sorted(r.status_code for r in rr) == [201,409], [r.text for r in rr]
     sid = next(r.json()["id"] for r in rr if r.status_code == 201)
+    planned = (clock[0] + timedelta(minutes=55)).replace(second=0, microsecond=0)
+    changed = owner.put(
+        "/api/v1/checkout-plans/" + sid,
+        json={"end_at": planned.isoformat(), "version": 0, "reason": "Leave early"},
+    )
+    assert changed.status_code == 200, changed.text
     clock[0] += timedelta(hours=1)
     day = (clock[0] + timedelta(hours=7)).date()
     roster = f"/api/v1/attendance-device/roll-call?day={day}"
@@ -834,6 +840,7 @@ def test_clock_display_pair_rotate_checkout_and_revoke(fixture, monkeypatch):
     del payload["wifi"]
     result = post(staff,endpoint,payload)
     assert result.status_code == 201 and result.json()["status"] == "pending", result.text
+    assert datetime.fromisoformat(result.json()["end_at"]) == clock[0] != planned
     assert any(row["status"] == "pending_review" for row in owner.get(roster).json())
     assert post(owner,path,{**pair,"enable":False}).status_code == 409
     pair["version"] = owner.get("/api/v1/attendance-device/policy").json()["display_until"]

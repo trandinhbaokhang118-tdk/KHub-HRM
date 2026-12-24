@@ -424,7 +424,7 @@ export function MobileEmployeeHome() {
                 : status.error
                   ? "Chưa tải được trạng thái · mở để thử lại"
                   : open
-                    ? `Vào lúc ${clock(open.start_at)}`
+                    ? open.planned_end ? `Vào ${clock(open.start_at)} · Tan ca ${clock(open.planned_end)}` : `Vào lúc ${clock(open.start_at)}`
                     : "Sẵn sàng bắt đầu ca làm!"}
             </small>
           </span>
@@ -497,7 +497,10 @@ export function MobileEmployeeHome() {
                       ` → ${date(shift.end_at)}`}
                   </small>
                   {open && inShift(item) && (
-                    <b className="phone-shift-active">Đang trong ca · Vào lúc {clock(open.start_at)}</b>
+                    <b className="phone-shift-active">
+                      Đang trong ca · Vào lúc {clock(open.start_at)}
+                      {open.planned_end && ` · Được về ${clock(open.planned_end)} ngày ${date(open.planned_end)}`}
+                    </b>
                   )}
                 </Link>
                 );
@@ -568,6 +571,7 @@ export function MobileEmployeeHome() {
             <>
               <i />
               Đã vào ca lúc {clock(open.start_at)}
+              {open.planned_end && <strong> · Tan ca {clock(open.planned_end)} ngày {date(open.planned_end)}</strong>}
             </>
           ) : (
             <>

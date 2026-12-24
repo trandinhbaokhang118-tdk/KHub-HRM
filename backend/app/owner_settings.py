@@ -333,7 +333,9 @@ def capture_notice(db, user, record, purpose):
     )
     shift = db.get(m.Shift, assignment.shift_id) if assignment else None
     late = purpose == "in" and shift and record.start_at > shift.start_at
-    early = purpose == "out" and shift and record.end_at < shift.end_at
+    from .checkout_plans import latest_end
+
+    early = purpose == "out" and shift and record.end_at < (latest_end(db, record.id) or shift.end_at)
     enabled = (
         config["notify_in" if purpose == "in" else "notify_out"]
         or late
