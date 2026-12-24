@@ -23,11 +23,13 @@ import "./account-menu.css";
 export function LogoutControl({
   onLogout,
   admin = false,
+  owner = false,
   addAccount = false,
   children,
 }: {
   onLogout: () => void;
   admin?: boolean;
+  owner?: boolean;
   addAccount?: boolean;
   children?: ReactNode;
 }) {
@@ -109,7 +111,7 @@ export function LogoutControl({
               ? "Bạn có muốn đăng xuất khỏi trang quản trị KHub?"
               : "Bạn có muốn đăng xuất khỏi KHub?"
           }
-          className="account-logout-dialog"
+          className={owner ? "account-logout-dialog owner-logout-dialog" : "account-logout-dialog"}
           initialFocusRef={cancel}
           dismissible={!pending}
           onClose={dismiss}
@@ -125,7 +127,11 @@ export function LogoutControl({
             >
               Hủy
             </button>
-            <Button variant="danger" disabled={pending} onClick={submitLogout}>
+            <Button
+              variant={owner ? "" : "danger"}
+              disabled={pending}
+              onClick={submitLogout}
+            >
               {pending ? "Đang đăng xuất…" : "Đăng xuất"}
             </Button>
           </div>
@@ -270,7 +276,7 @@ export function EmployeeAccountMenu({
             <Download size={18} /> Tải ứng dụng{" "}
             <small className="account-app-badge">Web</small>
           </button>
-          <LogoutControl onLogout={onLogout} />
+          <LogoutControl onLogout={onLogout} owner={me.role === "owner"} />
         </div>
       )}
       {details && (

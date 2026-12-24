@@ -930,7 +930,7 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
         </button>
       </div>
       <section className="ma-group ma-logout">
-        <LogoutControl onLogout={onLogout} />
+        <LogoutControl onLogout={onLogout} owner={me.role === "owner"} />
       </section>
       <Modal
         open={!!panel}
