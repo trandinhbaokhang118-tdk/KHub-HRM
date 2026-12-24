@@ -15,7 +15,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-        SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
+        let others = URLContexts.filter { !KHubWifiPlugin.receive($0.url) }
+        if !others.isEmpty { SceneDelegateProxy.shared.scene(scene, openURLContexts: Set(others)) }
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {

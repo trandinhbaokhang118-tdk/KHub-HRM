@@ -10,7 +10,12 @@
         <string>Khub HRM</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
-	<key>CFBundleIdentifier</key>
+	<key>CFBundleURLTypes</key>
+    <array><dict>
+        <key>CFBundleURLName</key><string>vn.khub.employee.wifi</string>
+        <key>CFBundleURLSchemes</key><array><string>khub-wifi</string></array>
+    </dict></array>
+    <key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>

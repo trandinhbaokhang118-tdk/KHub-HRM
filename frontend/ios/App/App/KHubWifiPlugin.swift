@@ -1,12 +1,66 @@
 import Capacitor
 import CoreLocation
 import NetworkExtension
+import UIKit
+import WebKit
 
 @objc(KHubWifiPlugin)
 public class KHubWifiPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate {
     public let identifier = "KHubWifiPlugin"
     public let jsName = "KHubWifi"
-    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "current", returnType: CAPPluginReturnPromise)]
+    public let pluginMethods: [CAPPluginMethod] = ["current", "shortcut"].map {
+        CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)
+    }
+
+    // Keep callback data local, one-shot and separate from native attendance proof.
+    private static weak var receiver: KHubWifiPlugin?
+    private var request: (id: String, call: CAPPluginCall, started: TimeInterval)?
+    private var isKHub: Bool {
+        guard let url = webView?.url else { return false }
+        return url.scheme == "https" && url.host == "khub.io.vn" && (url.port ?? 443) == 443
+    }
+    private func finish(_ id: String, result: String? = nil, error: String = "Phím tắt chưa trả dữ liệu. Hãy thử lại.") {
+        guard let item = request, item.id == id else { return }
+        request = nil
+        if let text = result, isKHub, ProcessInfo.processInfo.systemUptime - item.started < 90 {
+            item.call.resolve(["text": text])
+        } else {
+            item.call.reject(error)
+        }
+    }
+    static func receive(_ url: URL) -> Bool {
+        guard url.scheme == "khub-wifi" else { return false }
+        guard let owner = receiver, let item = owner.request,
+              url.path == "/" + item.id, url.absoluteString.utf8.count < 2048 else { return true }
+        if url.host == "success" {
+            let values = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.filter { $0.name == "result" }
+            owner.finish(item.id, result: values?.count == 1 ? values?.first?.value : nil)
+        } else if url.host == "cancel" || url.host == "error" {
+            owner.finish(item.id, error: "Đã hủy hoặc chưa cài đúng phím tắt KHub WiFi.")
+        }
+        return true
+    }
+    @objc func shortcut(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard self.isKHub, UIApplication.shared.applicationState == .active else {
+                call.reject("Hãy mở KHub để lấy Wi-Fi."); return
+            }
+            if let old = self.request { self.finish(old.id) }
+            let id = UUID().uuidString
+            var link = URLComponents(string: "shortcuts://x-callback-url/run-shortcut")!
+            link.queryItems = [URLQueryItem(name: "name", value: "KHub WiFi")] +
+                ["success", "cancel", "error"].map {
+                    URLQueryItem(name: "x-" + $0, value: "khub-wifi://" + $0 + "/" + id)
+                }
+            guard let url = link.url else { call.reject("Không thể mở Phím tắt."); return }
+            Self.receiver = self
+            self.request = (id, call, ProcessInfo.processInfo.systemUptime)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 90) { [weak self] in self?.finish(id) }
+            UIApplication.shared.open(url, options: [:]) { ok in
+                if !ok { self.finish(id, error: "Hãy cài ứng dụng Phím tắt của Apple.") }
+            }
+        }
+    }
     private var manager: CLLocationManager?
     private var pending: CAPPluginCall?
     private var timeout: DispatchWorkItem?
