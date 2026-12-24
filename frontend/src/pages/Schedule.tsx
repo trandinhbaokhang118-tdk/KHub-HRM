@@ -1,3 +1,5 @@
+import { addDay, monday } from "./weekly-dates";
+import { moveEnd, shiftTimes, templateDate } from "./shift-time";
 import { CalendarField } from "../CalendarField";
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -50,8 +52,64 @@ import "../schedule-optimizer.css";
 import "./fixed-shift.css";
 import "./shift-staffing.css";
 
+function ShiftTimeFields({
+  week,
+  initialStart,
+  initialEnd,
+}: {
+  week: string;
+  initialStart: string;
+  initialEnd: string;
+}) {
+  const lastStart = useRef(initialStart);
+  const [end, setEnd] = useState(initialEnd);
+  return (
+    <div className="form-grid">
+      <Field label="Bắt đầu (giờ Việt Nam)">
+        <CalendarField
+          name="start"
+          type="datetime-local"
+          required
+          defaultValue={initialStart}
+          min={week + "T00:00"}
+          max={addDay(week, 6) + "T23:59"}
+          onChange={(event) => {
+            const start = event.target.value;
+            if (!start) return;
+            setEnd(moveEnd(lastStart.current, start, end));
+            lastStart.current = start;
+          }}
+        />
+      </Field>
+      <Field label="Kết thúc (chọn đúng ngày nếu qua đêm)">
+        <CalendarField
+          name="end"
+          type="datetime-local"
+          value={end}
+          onChange={(event) => setEnd(event.target.value)}
+          required
+        />
+      </Field>
+    </div>
+  );
+}
+
 export function ShiftsPage() {
-  const { period, me, refresh } = useWorkspace();
+  const { period } = useWorkspace();
+  // Keep the first week's template open, reset all editors on later week changes.
+  const [firstWeek, setFirstWeek] = useState(period?.id);
+  if (!firstWeek && period) setFirstWeek(period.id);
+  return (
+    <WeekShifts
+      key={
+        period && firstWeek && period.id !== firstWeek ? period.id : "initial"
+      }
+    />
+  );
+}
+
+function WeekShifts() {
+  const { period, me, refresh, selectPeriod } = useWorkspace();
   const [add, setAdd] = useState(false),
     [chosenTemplate, setChosenTemplate] = useState<ShiftTemplate | null>(null),
     [savingTemplate, setSavingTemplate] = useState<ShiftTemplate | null>(null),
@@ -315,15 +373,23 @@ export function ShiftsPage() {
     const [h, m] = value.split(":").map(Number);
     return h * 60 + m;
   };
-  const templateDay = period ? dayKey(period.start_at) : "";
+  const weekStart = period ? dayKey(period.start_at) : "";
+  const templateDay = weekStart ? templateDate(weekStart) : "";
+  const overnight =
+    chosenTemplate && chosenTemplate.end_minute <= chosenTemplate.start_minute;
   const templateEndDay =
-    chosenTemplate && chosenTemplate.end_minute <= chosenTemplate.start_minute
-      ? dayKey(
-          new Date(
-            new Date(period!.start_at).getTime() + 86400000,
-          ).toISOString(),
-        )
-      : templateDay;
+    overnight && templateDay ? addDay(templateDay, 1) : templateDay;
+  function beginShift(template: ShiftTemplate | null) {
+    setEditingShift(null);
+    setChosenTemplate(template);
+    setReqs(
+      template
+        ? template.requirements.map((row, key) => ({ ...row, key }))
+        : [{ key: 0, label: "Phục vụ", headcount: 1, skills: {} }],
+    );
+    if (period) setAdd(true);
+    else setNewPeriod(true);
+  }
   return (
     <>
       <PageHeading
@@ -332,20 +398,16 @@ export function ShiftsPage() {
         description="Xác định thời gian, vị trí và kỹ năng cần cho mỗi ca."
         action={
           <>
-            <Button variant="secondary" onClick={() => setNewPeriod(true)}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setChosenTemplate(null);
+                setNewPeriod(true);
+              }}
+            >
               <CalendarDays size={17} /> Tạo tuần
             </Button>
-            <Button
-              onClick={() => {
-                setEditingShift(null);
-                setChosenTemplate(null);
-                setReqs([
-                  { key: 0, label: "Phục vụ", headcount: 1, skills: {} },
-                ]);
-                setAdd(true);
-              }}
-              disabled={!period}
-            >
+            <Button onClick={() => beginShift(null)} disabled={!period}>
               <Plus size={17} /> Tạo ca
             </Button>
           </>
@@ -399,7 +461,8 @@ export function ShiftsPage() {
                   openTemplate({
                     name: "",
                     start_minute: 420,
-                    end_minute: 960,
+                    end_minute:
+                      420 + Math.min(me.branch.daily_minutes || 480, 480),
                     requirements: [
                       { label: "Nhân viên", headcount: 1, skills: {} },
                     ],
@@ -410,6 +473,11 @@ export function ShiftsPage() {
               </Button>
             )}
           </div>
+          <p className="muted">
+            {period
+              ? "Dùng mẫu để tạo ca trong tuần đã chọn. Nhân viên thấy lịch sau khi phân ca và công bố."
+              : "Chưa có tuần làm việc. Chọn mẫu để tạo tuần trước, sau đó đặt ngày và giờ cho ca."}
+          </p>
           {templates.isLoading ? (
             <Loading />
           ) : (
@@ -432,15 +500,10 @@ export function ShiftsPage() {
                 <div className="row-actions">
                   <Button
                     variant="secondary"
-                    disabled={!period || t.settings?.active === false}
-                    onClick={() => {
-                      setEditingShift(null);
-                      setChosenTemplate(t);
-                      setReqs(t.requirements.map((r, key) => ({ ...r, key })));
-                      setAdd(true);
-                    }}
+                    disabled={t.settings?.active === false}
+                    onClick={() => beginShift(t)}
                   >
-                    Dùng mẫu
+                    {period ? "Dùng mẫu" : "Tạo tuần và dùng mẫu"}
                   </Button>
                   <button
                     className="icon-button"
@@ -857,13 +920,26 @@ export function ShiftsPage() {
         open={newPeriod}
         onClose={() => setNewPeriod(false)}
         title="Tạo tuần làm việc"
-        description="Bắt đầu thứ Hai. Nhân viên đăng ký trước deadline."
+        description={
+          chosenTemplate
+            ? "Sau khi tạo tuần, bạn sẽ chọn ngày làm cho mẫu " +
+              chosenTemplate.name +
+              "."
+            : "Tuần bắt đầu vào thứ Hai. Nhân viên đăng ký trước hạn."
+        }
       >
         <Form
           label="Tạo tuần"
           onSubmit={async (f) => {
-            const start = toISO(String(f.get("start")) + "T00:00");
-            await api("/periods", "POST", {
+            const day = String(f.get("start"));
+            if (day !== monday(day))
+              throw new Error(
+                "Tuần cần bắt đầu vào thứ Hai " +
+                  monday(day).split("-").reverse().join("/") +
+                  ".",
+              );
+            const start = toISO(day + "T00:00");
+            const created = await api<{ id: string }>("/periods", "POST", {
               start_at: start,
               end_at: new Date(
                 new Date(start).getTime() + 7 * 86400000,
@@ -871,11 +947,20 @@ export function ShiftsPage() {
               deadline: toISO(String(f.get("deadline"))),
             });
             await refresh();
+            selectPeriod?.(created.id);
             setNewPeriod(false);
+            if (chosenTemplate) setAdd(true);
           }}
         >
           <Field label="Ngày bắt đầu (thứ Hai)">
-            <CalendarField type="date" name="start" required />
+            <CalendarField
+              type="date"
+              name="start"
+              required
+              defaultValue={
+                !period ? monday(dayKey(new Date().toISOString())) : undefined
+              }
+            />
           </Field>
           <Field label="Hạn đăng ký (giờ Việt Nam)">
             <CalendarField type="datetime-local" name="deadline" required />
@@ -883,7 +968,7 @@ export function ShiftsPage() {
         </Form>
       </Modal>
       <Modal
-        open={add}
+        open={add && !!period}
         onClose={() => setAdd(false)}
         title={editingShift ? "Cập nhật ca làm" : "Thiết lập ca mới"}
         description="Mỗi nhân viên chỉ được phân vào một vị trí trong ca."
@@ -900,8 +985,11 @@ export function ShiftsPage() {
               {
                 ...(editingShift ? { version: editingShift.version } : {}),
                 label: f.get("label"),
-                start_at: toISO(String(f.get("start"))),
-                end_at: toISO(String(f.get("end"))),
+                ...shiftTimes(
+                  String(f.get("start")),
+                  String(f.get("end")),
+                  weekStart,
+                ),
                 requirements: staffingRows,
               },
             );
@@ -918,41 +1006,29 @@ export function ShiftsPage() {
               maxLength={80}
             />
           </Field>
-          <div className="form-grid">
-            <Field label="Bắt đầu (giờ Việt Nam)">
-              <CalendarField
-                name="start"
-                defaultValue={
-                  editingShift
-                    ? localInput(editingShift.start_at)
-                    : chosenTemplate
-                      ? templateDay +
-                        "T" +
-                        templateTime(chosenTemplate.start_minute)
-                      : undefined
-                }
-                type="datetime-local"
-                required
-                min={period ? dayKey(period.start_at) + "T00:00" : undefined}
-              />
-            </Field>
-            <Field label="Kết thúc (chọn đúng ngày nếu qua đêm)">
-              <CalendarField
-                name="end"
-                type="datetime-local"
-                defaultValue={
-                  editingShift
-                    ? localInput(editingShift.end_at)
-                    : chosenTemplate
-                      ? templateEndDay +
-                        "T" +
-                        templateTime(chosenTemplate.end_minute)
-                      : undefined
-                }
-                required
-              />
-            </Field>
-          </div>
+          {add && period && (
+            <ShiftTimeFields
+              week={weekStart}
+              initialStart={
+                editingShift
+                  ? localInput(editingShift.start_at)
+                  : chosenTemplate
+                    ? templateDay +
+                      "T" +
+                      templateTime(chosenTemplate.start_minute)
+                    : ""
+              }
+              initialEnd={
+                editingShift
+                  ? localInput(editingShift.end_at)
+                  : chosenTemplate
+                    ? templateEndDay +
+                      "T" +
+                      templateTime(chosenTemplate.end_minute)
+                    : ""
+              }
+            />
+          )}
           {staffing}
         </Form>
       </Modal>

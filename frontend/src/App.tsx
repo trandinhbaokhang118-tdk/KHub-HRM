@@ -1514,7 +1514,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                         path="/shifts"
                         element={
                           me.can_manage_branch ? (
-                            <ShiftsPage key={period?.id || "no-period"} />
+                            <ShiftsPage key={me.branch.id} />
                           ) : (
                             <Navigate to="/app" />
                           )
@@ -1823,7 +1823,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                         path="/catalog/shifts"
                         element={
                           me.can_manage_branch ? (
-                            <ShiftsPage key={period?.id || "no-period"} />
+                            <ShiftsPage key={me.branch.id} />
                           ) : (
                             <Navigate to="/app" replace />
                           )

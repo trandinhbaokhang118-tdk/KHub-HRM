@@ -21,6 +21,7 @@ import { AttendancePage } from "./Attendance";
 import { WeeklyPicker } from "./WeeklyPicker";
 import { monday, addDay } from "./weekly-dates";
 import { downloadEmployeeFile, readBase64 } from "./employee-record-utils";
+import { workTimes } from "./shift-time";
 import { dayKey, clock } from "../time";
 import type { BranchOption } from "./Branches";
 import type { Shift } from "../types";
@@ -825,8 +826,7 @@ function WorkAddition({
                     overtime_requested: f.has("overtime"),
                     week,
                     shift_id: shift || null,
-                    start_at: `${day}T${start}:00+07:00`,
-                    end_at: `${next ? addDay(day, 1) : day}T${end}:00+07:00`,
+                    ...workTimes(day, start, end, next),
                     reason: String(f.get("reason") ?? "").trim(),
                     forgot_in: f.get("forgot_in") === "on",
                     forgot_out: f.get("forgot_out") === "on",
@@ -841,6 +841,7 @@ function WorkAddition({
             }}
           >
             {!!error && <ErrorBox error={error} />}
+            <small>Chỉ bổ sung thời gian đã làm. Để lên lịch sắp tới, vào Ca làm việc.</small>
             <Field label="Ca áp dụng *">
               <select
                 disabled={!!editing}

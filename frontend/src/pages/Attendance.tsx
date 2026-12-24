@@ -18,7 +18,8 @@ import {
   Modal,
   PageHeading,
 } from "../components";
-import { clock, date, hours, localInput, toISO } from "../time";
+import { clock, date, hours, localInput } from "../time";
+import { correctionRequest } from "./shift-time";
 
 type Correction = {
   source?: string;
@@ -446,18 +447,10 @@ export function AttendancePage({
           <Form
             label="Gửi yêu cầu kiểm tra"
             onSubmit={async (f) => {
-              const breakStart = String(f.get("break_start") || ""),
-                breakEnd = String(f.get("break_end") || "");
               const result = await api<Correction>(
                 "/attendance/corrections",
                 "POST",
-                {
-                  start_at: toISO(String(f.get("start_at"))),
-                  end_at: toISO(String(f.get("end_at"))),
-                  break_start: breakStart ? toISO(breakStart) : null,
-                  break_end: breakEnd ? toISO(breakEnd) : null,
-                  reason: f.get("reason"),
-                },
+                correctionRequest(f),
               );
               setMonth(localInput(result.start_at).slice(0, 7));
               setPage(1);
@@ -471,7 +464,6 @@ export function AttendancePage({
               <CalendarField
                 name="start_at"
                 type="datetime-local"
-                max={localInput(new Date().toISOString())}
                 required
               />
             </Field>
@@ -479,13 +471,13 @@ export function AttendancePage({
               <CalendarField
                 name="end_at"
                 type="datetime-local"
-                max={localInput(new Date().toISOString())}
                 required
               />
             </Field>
             <p className="muted">
-              Giờ Việt Nam. Khoảng công không quá24giờ; nghỉ không hưởng lương
-              là tùy chọn, cần điền đủ hai giờ nếu có.
+              Giờ Việt Nam. Công phải kết thúc trước khi gửi và không dài quá 24 giờ.
+              Nếu làm qua đêm, chọn ngày hôm sau cho giờ kết thúc.
+              Nếu không nghỉ, để trống cả hai ô giờ nghỉ.
             </p>
             <Field label="Bắt đầu nghỉ không hưởng lương">
               <CalendarField name="break_start" type="datetime-local" />
@@ -493,7 +485,7 @@ export function AttendancePage({
             <Field label="Kết thúc nghỉ không hưởng lương">
               <CalendarField name="break_end" type="datetime-local" />
             </Field>
-            <Field label="Lý do và căn cứ kiểm tra">
+            <Field label="Lý do và căn cứ kiểm tra (ít nhất 10 ký tự)">
               <textarea
                 name="reason"
                 required
