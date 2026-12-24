@@ -305,6 +305,7 @@ class Branch(Identity, Base):
 
 class User(Identity, Base):
     __tablename__ = "users"
+    account_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     previous_role: Mapped[str | None] = mapped_column(String(20))
     admin_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"), index=True)
@@ -318,7 +319,13 @@ class User(Identity, Base):
     mfa_pending_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     mfa_counter: Mapped[int] = mapped_column(Integer, default=-1)
     mfa_recovery_hashes: Mapped[list] = mapped_column(JSONB, default=list)
-    __table_args__ = (CheckConstraint("role in ('owner','admin','employee')"),)
+    __table_args__ = (
+        CheckConstraint("role in ('owner','admin','employee')"),
+        UniqueConstraint("account_id", "branch_id", name="uq_workplace_profile"),
+        CheckConstraint("account_id IS NULL OR (account_id <> id AND role <> 'admin')", name="ck_workplace_profile"),
+        Index("uq_workplace_owner", "account_id", unique=True,
+              postgresql_where=text("account_id IS NOT NULL AND role = 'owner'")),
+    )
 
 
 class BranchOwnership(Base):

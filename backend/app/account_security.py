@@ -5,6 +5,7 @@ from datetime import timedelta
 import io
 import secrets
 from urllib.parse import quote
+from .workplaces import linked
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import Field
 from sqlalchemy import select, update
@@ -128,7 +129,7 @@ def grant(uid: str, data: Grant, user=Depends(actor), db=Depends(get_db)):
     lock_account(db, user)
     db.refresh(target, with_for_update=True)
     if (
-        not target.active
+        linked(db, target) or not target.active
         or (
             user.role == "owner"
             and (target.role != "employee" or not manages_branch(db, user, bid))
@@ -136,7 +137,7 @@ def grant(uid: str, data: Grant, user=Depends(actor), db=Depends(get_db)):
         or (user.role == "admin" and target.role != "owner")
     ):
         raise HTTPException(403, "Quyền hỗ trợ hoặc tài khoản đã thay đổi.")
-    if not verify_password(user.password_hash, data.password):
+    if not verify_password(getattr(user, "_identity", user).password_hash, data.password):
         raise HTTPException(401, "Mật khẩu xác nhận không đúng.")
     raw = secrets.token_urlsafe(32)
     db.execute(
@@ -205,6 +206,7 @@ def reset(data: Reset, request: Request, db=Depends(get_db)):
         item.consumed_at
         or item.expires_at <= m.now()
         or not target.active
+        or linked(db, target)
         or not allowed
     ):
         raise HTTPException(422, invalid)

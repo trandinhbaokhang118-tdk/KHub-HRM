@@ -97,7 +97,7 @@ def require_live_session(db, user):
     )
     if (
         not session
-        or session.user_id != user.id
+        or session.user_id != (user.account_id or user.id)
         or session.revoked
         or session.expires_at <= now()
         or getattr(user, "_token_exp", 0) <= now().timestamp()
@@ -130,6 +130,7 @@ def actor(
         session = db.get(AuthSession, payload["sid"])
         if (
             not user
+            or user.account_id
             or not user.active
             or not session
             or session.user_id != user.id
@@ -163,11 +164,20 @@ def actor(
                     403, "Quản trị viên không có quyền thao tác nghiệp vụ cơ sở."
                 )
             return user
-        selected = x_branch_id or user.branch_id
+        from .workplaces import select_profile
+
+        account = user
+        if request.url.path.startswith("/api/v1/auth/") and not request.url.path.startswith("/api/v1/auth/recovery-grants/"):
+            selected = account.branch_id
+        else:
+            user, selected = select_profile(db, account, x_branch_id)
+        user._session_id = session.id
+        user._token_exp = payload["exp"]
+        user._identity = account
         user._mfa_verified = session.mfa_verified
         if (
             mfa_login_required(user.role)
-            and user.mfa_secret
+            and account.mfa_secret
             and not session.mfa_verified
             and request.url.path != "/api/v1/me"
             and not request.url.path.startswith("/api/v1/auth/")
@@ -181,7 +191,7 @@ def actor(
         allowed = user._can_manage_branch or (
             user.role == "employee" and selected == user.branch_id
         )
-        catalog = request.url.path in {"/api/v1/me", "/api/v1/branches"}
+        catalog = request.url.path in {"/api/v1/me", "/api/v1/branches", "/api/v1/workplaces"} or request.url.path.startswith("/api/v1/auth/")
         if not branch or (not branch.active and not catalog) or not allowed:
             raise HTTPException(
                 403,

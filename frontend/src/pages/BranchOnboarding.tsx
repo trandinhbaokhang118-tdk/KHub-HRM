@@ -14,6 +14,8 @@ import {
   Store,
   Wifi,
 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useWorkspace } from "../workspace";
 import { api, selectBranch } from "../api";
 import {
   Button,
@@ -61,6 +63,7 @@ export function BranchOnboarding({
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
+  const { me } = useWorkspace();
   const [created, setCreated] = useState(
     branch?.onboarding_pending ? null : branch,
   );
@@ -87,6 +90,14 @@ export function BranchOnboarding({
         if (!created) setHasChanges(true);
       }}
     >
+      {me.has_work_profiles && (
+        <Link to="/employee/account?view=switch-company"
+          onClick={(event) => {
+            if (hasChanges && !window.confirm("Bỏ thay đổi chưa lưu và đổi nơi làm việc?")) event.preventDefault();
+          }}>
+          Đổi nơi làm việc
+        </Link>
+      )}
       {(created || !branch?.onboarding_pending) && (
         <Button variant="secondary" onClick={close}>
           <ArrowLeft size={17} />

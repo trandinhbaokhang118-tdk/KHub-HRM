@@ -174,6 +174,9 @@ def change_role(
     if not target or target.branch_id != home.id:
         raise HTTPException(404, "Tài khoản không thuộc cơ sở gốc đã chọn.")
     svc.expected(target.admin_version, data.version)
+    from .workplaces import linked
+    if linked(db, target):
+        raise HTTPException(409, "Không chuyển vai trò toàn hệ thống qua một hồ sơ đa cơ sở.")
     old = target.role
     if not target.active:
         raise HTTPException(409, "Tài khoản đang bị khóa hoặc chưa kích hoạt.")

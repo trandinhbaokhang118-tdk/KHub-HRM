@@ -212,8 +212,8 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
         ? "permissions"
         : activePanel;
   const branches = useQuery({
-    queryKey: ["branches"],
-    queryFn: () => api<{ id: string; name: string }[]>("/branches"),
+    queryKey: ["workplaces", me.id],
+    queryFn: () => api<{ id: string; name: string; active: boolean; company: string | null; role: "owner" | "employee" }[]>("/workplaces"),
     enabled: panel === "branch",
   });
   const [profileAction, setProfileAction] = useState<"tasks" | "resign" | null>(
@@ -1434,24 +1434,25 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
                   retry={() => branches.refetch()}
                 />
               )}
-              {(branches.data ?? [me.branch]).map((branch) => {
+              {(branches.data ?? []).map((branch) => {
                 const current = branch.id === me.branch.id;
                 return (
                   <button
                     type="button"
                     className="ma-company-card"
                     key={branch.id}
-                    disabled={current}
-                    onClick={() => selectBranch(branch.id)}
+                    disabled={current || !branch.active}
+                    onClick={() => selectBranch(branch.id, branch.role)}
                   >
                     <span className="ma-company-icon">
                       <Building2 size={24} aria-hidden="true" />
                     </span>
                     <span>
-                      <strong>{branch.name}</strong>
+                      <strong>{branch.company && branch.company !== branch.name ? branch.company + " · " : ""}{branch.name}</strong>
+                      <small>{branch.role === "owner" ? t("Chủ cơ sở", "Owner") : t("Nhân viên", "Employee")}{!branch.active && t(" · Tạm khóa", " · Inactive")}</small>
                       {current && (
                         <small>
-                          {t("Công ty hiện tại", "Current company")}
+                          {t("Đang sử dụng", "Current workplace")}
                         </small>
                       )}
                     </span>

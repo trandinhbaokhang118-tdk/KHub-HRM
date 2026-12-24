@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { api, setActiveBranch } from "../api";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
@@ -18,12 +19,44 @@ export function MobileCompany({ step }: { step: string }) {
   const navigate = useNavigate();
   const [choice, setChoice] = useState("");
   const [languageOpen, setLanguageOpen] = useState(false);
-  const [sector, setSector] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [agreed, setAgreed] = useState(false);
   const root = "/employee/account";
   const start = root + "?view=company";
   const join = step === "company-join";
   const create = step === "company-create";
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || (create && !agreed)) return;
+    const data = new FormData(event.currentTarget);
+    const value = (key: string) => String(data.get(key) ?? "").trim();
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api<{ id: string; role: "owner" | "employee" }>(
+        join ? "/workplaces/join" : "/workplaces/company",
+        "POST",
+        join
+          ? { invitation: value("invitation") }
+          : {
+              company_name: value("companyName"),
+              owner_name: value("ownerName"),
+            },
+      );
+      setActiveBranch(result.id);
+      window.location.assign(
+        result.role === "owner" ? "/branches" : "/employee",
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : t("Vui lòng thử lại.", "Please try again."),
+      );
+      setBusy(false);
+    }
+  }
   return (
     <div className="kh-company" lang={locale}>
       <header className={join ? "kh-company-plain" : "kh-company-hero"}>
@@ -101,42 +134,46 @@ export function MobileCompany({ step }: { step: string }) {
         )}
       </header>
       {join ? (
-        <section className="kh-company-body kh-company-join">
+        <form className="kh-company-body kh-company-join" onSubmit={submit}>
           <div className="kh-company-envelope">
             <MailOpen size={64} strokeWidth={1.5} aria-hidden="true" />
           </div>
-          <h2>{t("Tài khoản đã có công ty", "Account already linked")}</h2>
+          <h2>{t("Gia nhập chi nhánh", "Join a branch")}</h2>
           <p>
-            {t("Bạn đang sử dụng KHub tại ", "You are using KHub at ")}
-            <strong>{me.branch.name}</strong>.
+            {t("Dùng mã mời cấp cho ", "Use the invitation sent to ")}
+            <strong>{me.login}</strong>.
           </p>
-          <p>
+          <label className="kh-company-field">
+            {t("Mã mời nhân viên", "Employee invitation code")}
+            <input
+              name="invitation"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              minLength={32}
+              maxLength={128}
+              placeholder={t(
+                "Dán mã mời của chi nhánh",
+                "Paste the branch invitation code",
+              )}
+            />
+          </label>
+          <p className="kh-company-hint">
             {t(
-              "Mỗi tài khoản nhân viên chỉ được gia nhập một công ty. Nếu bạn chuyển nơi làm việc, hãy liên hệ quản lý để kiểm tra hồ sơ trước khi nhận lời mời mới.",
-              "An employee account can only join one company. If you are changing workplaces, contact your manager to review your profile before requesting a new invitation.",
+              "Bạn vẫn giữ hồ sơ, lịch làm việc và quyền tại nơi cũ.",
+              "Your current profile, shifts and permissions are preserved.",
             )}
           </p>
-          <button type="button" onClick={() => navigate(root)}>
-            {t("Về tài khoản", "Back to account")}
+          {error && <p role="alert">{error}</p>}
+          <button type="submit" disabled={busy}>
+            {busy
+              ? t("Đang xử lý…", "Joining…")
+              : t("Gia nhập chi nhánh", "Join branch")}
           </button>
-        </section>
+        </form>
       ) : create ? (
-        <form
-          className="kh-company-body"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!agreed) return;
-            const data = new FormData(event.currentTarget);
-            navigate("/register", {
-              state: {
-                companyFlow: true,
-                referralCode: String(data.get("referralCode") || "").trim(),
-                companyName: String(data.get("companyName")).trim(),
-                ownerName: String(data.get("ownerName")).trim(),
-              },
-            });
-          }}
-        >
+        <form className="kh-company-body" onSubmit={submit}>
           <h1>
             {t("Hoàn thiện thông tin công ty", "Complete company details")}
           </h1>
@@ -157,74 +194,19 @@ export function MobileCompany({ step }: { step: string }) {
               maxLength={120}
             />
           </label>
-          <input
-            type="tel"
-            aria-label={t("Số điện thoại", "Phone number")}
-            placeholder={t("Số điện thoại", "Phone number")}
-            disabled
-          />
-          <input
-            name="companyName"
-            aria-label={t("Tên công ty / thương hiệu", "Company or brand name")}
-            placeholder={t(
-              "Tên công ty / thương hiệu *",
-              "Company or brand name *",
-            )}
-            required
-            maxLength={120}
-          />
-          <select
-            aria-label={t("Lĩnh vực", "Industry")}
-            value={sector}
-            onChange={(event) => setSector(event.target.value)}
-          >
-            <option value="">
-              {t("Chọn lĩnh vực *", "Select an industry *")}
-            </option>
-            <option value="fb">
-              {t("Ẩm thực và đồ uống", "Food and beverage")}
-            </option>
-            <option value="retail">{t("Bán lẻ", "Retail")}</option>
-            <option value="services">{t("Dịch vụ", "Services")}</option>
-            <option value="other">{t("Khác", "Other")}</option>
-          </select>
-          <select
-            key={sector}
-            aria-label={t("Mô hình kinh doanh", "Business model")}
-            disabled={!sector}
-            defaultValue=""
-          >
-            <option value="">
-              {t("Chọn mô hình kinh doanh *", "Select a business model *")}
-            </option>
-            <option value="single">{t("Một cơ sở", "Single location")}</option>
-            <option value="chain">
-              {t("Chuỗi cơ sở", "Multiple locations")}
-            </option>
-          </select>
-          <input
-            aria-label={t("Mã công ty", "Company code")}
-            placeholder={t("Mã công ty (nếu có)", "Company code (optional)")}
-            disabled
-          />
+          <label className="kh-company-field">
+            <span>
+              {t("Tên công ty", "Company name")} <i aria-hidden="true">*</i>
+            </span>
+            <input name="companyName" required maxLength={120} />
+          </label>
           <p className="kh-company-hint">
             {t(
-              "KHub hiện lưu tên người đăng ký và tên công ty. Các trường bổ sung và đồng bộ theo mã chưa được hỗ trợ.",
-              "KHub currently saves the owner and company names. Additional fields and code-based syncing are unavailable.",
+              "Bạn là chủ tại công ty mới và vẫn là nhân viên ở nơi đang làm. Mỗi nơi có lịch và dữ liệu riêng.",
+              "You will own the new company and keep your current employment. Each workplace has separate shifts and data.",
             )}
           </p>
-          <input
-            aria-label={t("Mã giới thiệu", "Referral code")}
-            placeholder={t("Mã giới thiệu", "Referral code")}
-            name="referralCode"
-            maxLength={12}
-          />
-          <p className="kh-company-field-help">
-            {t(
-              "Nhập mã của người giới thiệu nếu có.",
-              "Enter a referral code if you have one.",
-            )}
-          </p>
+          {error && <p role="alert">{error}</p>}
           <label className="kh-company-consent">
             <input
               type="checkbox"
@@ -234,13 +216,15 @@ export function MobileCompany({ step }: { step: string }) {
             />
             <span>
               {t(
-                "Tôi đồng ý tiếp tục đăng ký tài khoản chủ cơ sở.",
-                "I agree to continue registering a company owner account.",
+                "Tôi xác nhận tạo công ty bằng tài khoản hiện tại.",
+                "Create this company with my current account.",
               )}
             </span>
           </label>
-          <button type="submit" disabled={!agreed}>
-            {t("Tiếp tục", "Continue")}
+          <button type="submit" disabled={!agreed || busy}>
+            {busy
+              ? t("Đang tạo…", "Creating…")
+              : t("Tạo công ty", "Create company")}
           </button>
         </form>
       ) : (
@@ -271,8 +255,8 @@ export function MobileCompany({ step }: { step: string }) {
               "join",
               t("Gia nhập công ty", "Join a company"),
               t(
-                "Tài khoản này đã có công ty. Xem thông tin và hướng dẫn.",
-                "This account is linked to a company. View details and guidance.",
+                "Nhập mã mời để làm việc thêm tại một chi nhánh.",
+                "Enter an invitation code to join another branch.",
               ),
             ],
           ].map(([value, label, detail]) => (

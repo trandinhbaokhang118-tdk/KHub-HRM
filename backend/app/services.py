@@ -62,6 +62,12 @@ def lock_branch(db, user):
     db.refresh(user, with_for_update=True)
     if not user.active:
         raise HTTPException(401, "Tài khoản đã bị khóa.")
+    if user.role == "employee":
+        from .workplaces import linked
+        if linked(db, user) and not db.scalar(select(Employee.id).where(
+            Employee.user_id == user.id, Employee.active.is_(True)
+        )):
+            raise HTTPException(403, "Hồ sơ tại nơi làm việc này đã ngừng hoạt động.")
     if user.role != request_role:
         raise HTTPException(
             403, "Quyền tài khoản đã thay đổi. Hãy tải lại trước khi thao tác."
@@ -189,6 +195,35 @@ def shift_dict(db, shift):
     }
 
 
+def shared_accounts(db, branch_id):
+    # Map each login to its local employee, never export another branch's IDs.
+    return dict(db.execute(
+        select(func.coalesce(User.account_id, User.id), Employee.id)
+        .join(Employee, Employee.user_id == User.id)
+        .where(Employee.branch_id == branch_id, Employee.active.is_(True))
+    ).all())
+
+
+def outside_shifts(db, period, branch_id):
+    local = shared_accounts(db, branch_id)
+    if not local:
+        return []
+    identity = func.coalesce(User.account_id, User.id)
+    rows = db.execute(
+        select(identity, ActiveAssignment.start_at, ActiveAssignment.end_at)
+        .select_from(ActiveAssignment)
+        .join(Employee, Employee.id == ActiveAssignment.employee_id)
+        .join(User, User.id == Employee.user_id)
+        .where(
+            identity.in_(local.keys()), ActiveAssignment.branch_id != branch_id,
+            ActiveAssignment.end_at > period.start_at - timedelta(days=8),
+            ActiveAssignment.start_at < period.end_at + timedelta(days=8),
+        )
+    )
+    return [dict(employee_id=local[uid], start_at=start.isoformat(), end_at=end.isoformat())
+            for uid, start, end in rows]
+
+
 def snapshot(db, period, branch, schedule=None):
     employees = db.scalars(
         select(Employee).where(Employee.branch_id == branch.id).order_by(Employee.id)
@@ -285,7 +320,7 @@ def snapshot(db, period, branch, schedule=None):
                 "end_at": a.end_at.isoformat(),
             }
             for a in base
-        ],
+        ] + outside_shifts(db, period, branch.id),
     }
 
 
@@ -374,6 +409,11 @@ def publish(db, schedule, branch, user):
     schedule_window(db, branch.id, db.get(Period, schedule.period_id).start_at)
     if schedule.state != "draft":
         raise HTTPException(409, "Chỉ công bố được bản nháp.")
+    # Serialize publications in different branches for the same identities.
+    identities = shared_accounts(db, branch.id)
+    if identities:
+        db.scalars(select(User.id).where(User.id.in_(identities.keys()))
+                   .order_by(User.id).with_for_update()).all()
     demand_valid(check_rules(db, schedule, branch, True))
     schedule.publication_snapshot = snapshot(
         db, db.get(Period, schedule.period_id), branch, schedule

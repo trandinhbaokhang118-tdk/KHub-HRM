@@ -249,9 +249,14 @@ export function EmployeeAccountMenu({
               </button>
             </>
           )}
+          {me.role !== "admin" && (
+            <NavLink to="/employee/account?view=switch-company" onClick={() => setOpen(false)}>
+              <Building2 size={18} /> Đổi nơi làm việc
+            </NavLink>
+          )}
           {me.role === "owner" && (
             <NavLink to="/catalog/branches" onClick={() => setOpen(false)}>
-              <Building2 size={18} /> Đổi công ty / chi nhánh
+              <Building2 size={18} /> Quản lý chi nhánh
             </NavLink>
           )}
           <button

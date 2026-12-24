@@ -247,7 +247,7 @@ def attendance_setup(bid: str, user=Depends(owner), db=Depends(get_db)):
         "version": branch.revision,
         "wifi_ssid": branch.wifi_ssid,
         "wifi_bssid": branch.wifi_bssid,
-        "login": user.login,
+        "login": getattr(user, "_identity", user).login,
         "url": url,
         "image": "data:image/svg+xml;base64," + base64.b64encode(svg).decode(),
         "automatic_checkin_enabled": False,

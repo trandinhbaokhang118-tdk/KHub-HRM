@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -114,6 +114,9 @@ export function WifiAttendanceAction({
 // Keep setup above every owner route, including direct links and desktop login.
 export function OwnerWifiSetupGate() {
   const { me } = useWorkspace();
+  const location = useLocation();
+  const switching = location.pathname === "/employee/account" &&
+    ["switch-company", "company", "company-create", "company-join"].includes(new URLSearchParams(location.search).get("view") ?? "");
   const [configuring, setConfiguring] = useState(false);
   const branches = useQuery({
     queryKey: ["branches"],
@@ -124,6 +127,7 @@ export function OwnerWifiSetupGate() {
   const required =
     me.role === "owner" &&
     !me.branch.onboarding_pending &&
+    !(me.has_work_profiles && switching) &&
     branches.data?.find((branch) => branch.id === me.branch.id)
       ?.wifi_configured === false;
   return (
@@ -157,6 +161,7 @@ export function OwnerWifiSetupGate() {
             </div>
           </div>
           <div className="wifi-setup-footer">
+            {me.has_work_profiles && <Link to="/employee/account?view=switch-company">Đổi nơi làm việc</Link>}
             <Button onClick={() => setConfiguring(true)}>
               Cấu hình WiFi <ChevronRight size={17} aria-hidden="true" />
             </Button>

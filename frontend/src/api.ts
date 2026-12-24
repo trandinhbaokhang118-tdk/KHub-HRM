@@ -179,7 +179,8 @@ export async function api<T>(
   if (privacyVersion) headers["X-Privacy-Acknowledgement"] = privacyVersion;
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (branchId && !path.startsWith("/auth/")) headers["X-Branch-ID"] = branchId;
+  if (branchId && (!path.startsWith("/auth/") || path.startsWith("/auth/recovery-grants/")))
+    headers["X-Branch-ID"] = branchId;
   if (
     !idempotencyKey &&
     method === "POST" &&
@@ -247,9 +248,9 @@ export async function api<T>(
   return data;
 }
 
-export function selectBranch(id: string) {
+export function selectBranch(id: string, role: "owner" | "employee" = "owner") {
   setActiveBranch(id);
-  window.location.assign("/app");
+  window.location.assign(role === "employee" ? "/employee" : "/app");
 }
 
 export async function guideEvents<T>(

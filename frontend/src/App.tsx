@@ -1376,7 +1376,9 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
               >
                 {me.role === "owner" &&
                   me.branch.onboarding_pending &&
-                  location.pathname !== "/branches" && (
+                  location.pathname !== "/branches" &&
+                  !(me.has_work_profiles && location.pathname === "/employee/account" &&
+                    ["switch-company", "company", "company-create", "company-join"].includes(new URLSearchParams(location.search).get("view") ?? "")) && (
                     <Navigate to="/branches" replace />
                   )}
                 <Suspense fallback={<Loading label="Đang mở nội dung…" />}>

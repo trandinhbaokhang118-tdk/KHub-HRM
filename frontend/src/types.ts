@@ -25,6 +25,7 @@ export type Employee = {
   skills: { skill_id: string; level: number }[];
 };
 export type Me = {
+  has_work_profiles?: boolean;
   login?: string;
   permissions?: string[];
   permission_scopes?: Record<string, string[] | null>;

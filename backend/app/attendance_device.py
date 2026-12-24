@@ -168,7 +168,7 @@ def policy(db, bid):
 
 
 def proof_password(user, password):
-    if not verify_password(user.password_hash, password):
+    if not verify_password(getattr(user, "_identity", user).password_hash, password):
         raise HTTPException(403, "Mật khẩu xác nhận không đúng.")
 
 
@@ -512,7 +512,7 @@ def registration_options(data: Password, user=Depends(actor), db=Depends(get_db)
     options = generate_registration_options(
         rp_id=RP_ID,
         rp_name="KHub",
-        user_name=user.login,
+        user_name=getattr(user, "_identity", user).login,
         user_id=user.id.encode(),
         challenge=item.nonce,
         timeout=180000,
@@ -661,13 +661,7 @@ def auth_options(data: ChallengeInput, user=Depends(actor), db=Depends(get_db)):
         raise HTTPException(
             422, "Cần đồng ý thông báo xử lý camera hiện tại trước khi bắt đầu."
         )
-    open_session = db.scalar(
-        select(m.AttendanceSession)
-        .where(
-            m.AttendanceSession.user_id == user.id, m.AttendanceSession.status == "open"
-        )
-        .with_for_update()
-    )
+    open_session = open_for_account(db, user)
     if data.action == "in":
         if open_session:
             raise HTTPException(409, "Đang có phiên mở; kết thúc phiên đó trước.")
@@ -921,15 +915,22 @@ def capture_location(data: LocationCapture, user=Depends(actor), db=Depends(get_
                              data.assignment_id, data.session_id)
 
 
-def record_attendance(db, user, emp, row, now, data, evidence, action,
-                      assignment_id, attendance_session_id, challenge_id=None, credential_id=None):
-    open_session = db.scalar(
+def open_for_account(db, user):
+    identity = user.account_id or user.id
+    db.scalar(select(m.User.id).where(m.User.id == identity).with_for_update())
+    ids = select(m.User.id).where((m.User.id == identity) | (m.User.account_id == identity))
+    return db.scalar(
         select(m.AttendanceSession)
         .where(
-            m.AttendanceSession.user_id == user.id, m.AttendanceSession.status == "open"
+            m.AttendanceSession.user_id.in_(ids), m.AttendanceSession.status == "open"
         )
         .with_for_update()
     )
+
+
+def record_attendance(db, user, emp, row, now, data, evidence, action,
+                      assignment_id, attendance_session_id, challenge_id=None, credential_id=None):
+    open_session = open_for_account(db, user)
     if action == "in":
         assigned(db, user, assignment_id, now, row.config["early_minutes"])
         if open_session:
@@ -952,6 +953,7 @@ def record_attendance(db, user, emp, row, now, data, evidence, action,
         record = open_session
         if (
             not record
+            or record.user_id != user.id
             or record.id != attendance_session_id
             or record.branch_id != user.branch_id
         ):
@@ -1383,7 +1385,7 @@ def ios_ticket(
         {
             "iss": "khub",
             "aud": "khub-ios-presence",
-            "sub": user.id,
+            "sub": user.account_id or user.id,
             "sid": session_id(user),
             "shift": data.session_id,
             "branch": user.branch_id,

@@ -1,10 +1,12 @@
 from .config import ORIGIN
+from . import workplaces as wp
 from datetime import date, timedelta
 from zoneinfo import ZoneInfo
 from hashlib import sha256
 import json
 import secrets
 from typing import Literal
+from pydantic import Field
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Header, Query
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select, delete, func, case
@@ -104,7 +106,7 @@ def login(data: s.Login, request: Request, response: Response, db=Depends(get_db
         select(m.User).where(m.User.login == data.login.lower()).with_for_update()
     )
     ok = verify_password(user.password_hash if user else dummy_hash, data.password)
-    if not user or not ok or not user.active:
+    if not user or user.account_id or not ok or not user.active:
         raise HTTPException(401, "Tài khoản hoặc mật khẩu không đúng.")
     verified = False
     if user.mfa_secret and mfa_login_required(user.role):
@@ -143,7 +145,7 @@ def refresh(request: Request, response: Response, db=Depends(get_db)):
     if not session or session.revoked or session.expires_at <= m.now():
         raise HTTPException(401, "Phiên đăng nhập đã hết hạn.")
     user = db.get(m.User, session.user_id)
-    if not user.active:
+    if not user.active or user.account_id:
         raise HTTPException(401, "Tài khoản đã bị khóa.")
     # Concurrent tab restores can reuse the same short-lived access token.
     # Only the current cookie matches the locked row. Legacy cookies rotate once.
@@ -170,18 +172,7 @@ def check_invitation_login(db, login, branch_id):
     existing = db.scalar(select(m.User).where(func.lower(m.User.login) == login))
     if not existing:
         return
-    if existing.role == "employee" and existing.branch_id != branch_id:
-        organization = db.get(m.Branch, branch_id).organization_id
-        if organization and db.get(m.Branch, existing.branch_id).organization_id == organization:
-            raise HTTPException(
-                409, "Tài khoản đã thuộc chi nhánh khác trong cùng công ty. Hãy liên hệ quản lý để kiểm tra hồ sơ."
-            )
-        raise HTTPException(
-            409, "Tài khoản này đã gia nhập công ty khác. Mỗi tài khoản nhân viên chỉ được tham gia một công ty."
-        )
-    if existing.role == "employee":
-        raise HTTPException(409, "Tài khoản đã thuộc công ty này. Vui lòng đăng nhập.")
-    raise HTTPException(409, "Email này đã có tài khoản KHub. Không thể dùng để đăng ký thêm tài khoản nhân viên.")
+    wp.check_new_branch(db, existing, branch_id)
 
 
 @router.post("/employees/{eid}/account-invitation", status_code=201)
@@ -282,11 +273,26 @@ def provision_owner(db, login, password_hash, owner_name=None, company_name=None
 def account_register(
     data: s.AccountRegister, request: Request, response: Response, db=Depends(get_db)
 ):
-    from .authorization import permits_employee
-
     origin_check(request)
     auth_limit(request, "register-token", data.invitation)
-    digest = hash_token(data.invitation)
+    login = data.login.lower()
+    invite, emp = valid_invitation(db, data.invitation, login)
+    if db.scalar(select(m.User.id).where(func.lower(m.User.login) == login)):
+        raise HTTPException(409, "Email đã có tài khoản. Đăng nhập, chọn Đổi công ty rồi nhập mã mời.")
+    user = m.User(
+        branch_id=invite.branch_id, login=login, password_hash=hash_password(data.password),
+        role="employee", name=emp.name,
+    )
+    db.add(user)
+    db.flush()
+    bind_invitation(db, user, invite, emp)
+    return tokens(db, user, response, request=request)
+
+
+def valid_invitation(db, raw, login):
+    from .authorization import permits_employee
+
+    digest = hash_token(raw)
     invite = db.scalar(
         select(m.AccountInvitation).where(m.AccountInvitation.token_hash == digest)
     )
@@ -298,7 +304,6 @@ def account_register(
     # Match Google and owner registration: serialize by email before branch locks.
     from .owner_email_verification import lock_email
 
-    login = data.login.lower()
     lock_email(db, login)
     db.scalar(select(m.Branch).where(m.Branch.id == invite.branch_id).with_for_update())
     db.refresh(invite, with_for_update=True)
@@ -322,21 +327,73 @@ def account_register(
         raise HTTPException(422, "Email hồ sơ đã thay đổi. Hãy yêu cầu quản lý cấp lại mã mời.")
     if current and login != current:
         raise HTTPException(422, "Email không khớp với lời mời. Hãy nhập đúng email đã nhận mã.")
-    check_invitation_login(db, login, invite.branch_id)
-    user = m.User(
-        branch_id=invite.branch_id,
-        login=login,
-        password_hash=hash_password(data.password),
-        role="employee",
-        name=emp.name,
-    )
-    db.add(user)
-    db.flush()
+    return invite, emp
+
+
+def bind_invitation(db, user, invite, emp):
     emp.user_id = user.id
     emp.version += 1
     invite.consumed_at = m.now()
-    svc.audit(db, user, "auth.register", emp.id)
-    return tokens(db, user, response, request=request)
+    if not user.account_id:
+        svc.audit(db, user, "auth.register", emp.id)
+
+
+@router.get("/workplaces")
+def list_workplaces(user=Depends(actor), db=Depends(get_db)):
+    account = user._identity
+    result = []
+    for bid, profile in wp.workplaces(db, account).items():
+        branch = db.get(m.Branch, bid)
+        org = db.get(m.Organization, branch.organization_id) if branch.organization_id else None
+        result.append(dict(id=bid, name=branch.name, role=profile.role, active=branch.active,
+                           company=org.name if org else None))
+    return result
+
+
+class JoinWorkplace(s.Schema):
+    invitation: str = Field(min_length=32, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+
+
+@router.post("/workplaces/join", status_code=201)
+def join_workplace(data: JoinWorkplace, request: Request, user=Depends(actor), db=Depends(get_db)):
+    origin_check(request)
+    auth_limit(request, "register-token", data.invitation)
+    invite, emp = valid_invitation(db, data.invitation, user._identity.login.lower())
+    account = wp.lock_identity(db, user)
+    wp.check_new_branch(db, account, invite.branch_id)
+    profile = wp.add_profile(db, account, invite.branch_id, "employee", emp.name)
+    bind_invitation(db, profile, invite, emp)
+    db.flush()
+    # Joining can connect two profiles with schedules that were already published.
+    branch = db.get(m.Branch, invite.branch_id)
+    svc.preserve_published(db, branch)
+    branch.revision += 1
+    svc.audit(db, profile, "workplace.join", emp.id)
+    return {"id": invite.branch_id, "role": profile.role}
+
+
+class CreateWorkplace(s.Schema):
+    company_name: s.Name
+    owner_name: s.Name
+
+
+@router.post("/workplaces/company", status_code=201)
+def create_company(data: CreateWorkplace, request: Request, user=Depends(actor), db=Depends(get_db)):
+    origin_check(request)
+    account = wp.lock_identity(db, user)
+    if any(u.role == "owner" for u in wp.profiles(db, account)):
+        raise HTTPException(409, "Bạn đã có công ty. Hãy mở công ty đó để thêm chi nhánh.")
+    branch = m.Branch(name=data.company_name, onboarding_pending=True, demo=False)
+    db.add(branch)
+    db.flush()
+    profile = wp.add_profile(db, account, branch.id, "owner", data.owner_name)
+    company = m.Organization(owner_id=profile.id, name=data.company_name)
+    db.add(company)
+    db.flush()
+    branch.organization_id = company.id
+    db.add(m.BranchOwnership(branch_id=branch.id, user_id=profile.id))
+    svc.audit(db, profile, "workplace.company.create", company.id)
+    return {"id": branch.id, "role": profile.role}
 
 
 @router.post("/auth/logout")
@@ -457,16 +514,17 @@ def me(user=Depends(actor), db=Depends(get_db)):
     return {
         "id": user.id,
         "name": user.name,
-        "login": user.login,
+        "login": getattr(user, "_identity", user).login,
         "role": user.role,
         "can_manage_branch": is_manager(user),
+        "has_work_profiles": wp.linked(db, user),
         "permissions": sorted(getattr(user, "_access_permissions", {})),
         "permission_scopes": {
             key: None if value is None else sorted(value)
             for key, value in getattr(user, "_access_permissions", {}).items()
         },
         "legacy_management": bool(getattr(user, "_legacy_management", False)),
-        "mfa_enabled": bool(user.mfa_secret),
+        "mfa_enabled": bool(getattr(user, "_identity", user).mfa_secret),
         "mfa_required": mfa_login_required(user.role),
         "mfa_verified": bool(getattr(user, "_mfa_verified", False)),
         "employee_id": emp.id if emp else None,
@@ -719,8 +777,8 @@ def employee_write(db, data, user, emp=None):
         emp.active = data.active
         emp.version += 1
         if emp.user_id:
-            account = db.get(m.User, emp.user_id)
-            account.name, account.active = emp.name, emp.active
+            account = wp.set_employment_active(db, emp)
+            account.name = emp.name
     db.flush()
     db.execute(delete(m.EmployeeSkill).where(m.EmployeeSkill.employee_id == emp.id))
     for level in data.skills:
@@ -794,7 +852,7 @@ def employee_archive(
     emp.version += 1
     record_profile(db, user, emp, before, "Ngừng hoạt động hồ sơ")
     if emp.user_id:
-        db.get(m.User, emp.user_id).active = False
+        wp.set_employment_active(db, emp)
     svc.preserve_published(db, branch)
     branch.revision += 1
     svc.audit(db, user, "employee.archive", emp.id)

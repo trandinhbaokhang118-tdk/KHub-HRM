@@ -150,6 +150,8 @@ class Policy:
 def route_policy(method, path):
     p = path.removeprefix("/api/v1")
     write = method not in {"GET", "HEAD", "OPTIONS"}
+    if p in {"/workplaces", "/workplaces/join", "/workplaces/company"}:
+        return Policy(personal=True)
     if p.startswith("/mobile/"):
         return Policy(personal=True)
     if p.startswith("/owner-settings"):

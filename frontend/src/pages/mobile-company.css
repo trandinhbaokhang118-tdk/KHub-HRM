@@ -117,6 +117,12 @@
 .kh-company-body button:disabled {
   background: #647583;
 }
+.kh-company-body [role="alert"] {
+  color: #9f241f;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.kh-company-body { overflow-wrap: anywhere; }
 .kh-company-join {
   min-height: 64dvh;
   align-content: start;

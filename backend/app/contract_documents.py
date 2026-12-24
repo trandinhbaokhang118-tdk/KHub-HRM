@@ -64,7 +64,7 @@ def cert_metadata(row):
 
 
 def prove_password(user, value):
-    if not verify_password(user.password_hash, value):
+    if not verify_password(getattr(user, "_identity", user).password_hash, value):
         raise HTTPException(401, "Mật khẩu xác nhận không đúng.")
 
 

@@ -254,8 +254,8 @@ def test_employee_invitation_binds_email_and_rejects_existing_account(paid_emplo
             db.flush()
             db.add(m.User(branch_id=other.id, name="Existing", role="employee",
                           login="invitee@example.test", password_hash="unused"))
-        for conflict in (register("INVITEE@example.test"), manager.post(url)):
-            assert conflict.status_code == 409 and "công ty khác" in conflict.text
+        conflict = register("INVITEE@example.test")
+        assert conflict.status_code == 409 and "Đăng nhập" in conflict.text
         with SessionLocal.begin() as db:
             row = db.scalar(select(m.AccountInvitation).where(
                 m.AccountInvitation.token_hash == hash_token(token)))
@@ -278,7 +278,7 @@ def test_invitation_matching_email_is_case_insensitive(paid_employee_capacity):
         assert db.get(m.User, emp.user_id).login == "invitee@example.test"
 
 
-def test_existing_account_in_same_company_is_not_a_foreign_company(paid_employee_capacity):
+def test_existing_account_in_same_company_can_be_invited(paid_employee_capacity):
     f = paid_employee_capacity
     eid, _ = invite(f)
     url = f"/api/v1/employees/{eid}/account-invitation"
@@ -292,4 +292,4 @@ def test_existing_account_in_same_company_is_not_a_foreign_company(paid_employee
         db.add(m.User(branch_id=other.id, name="Other", role="employee",
                       login="second@example.test", password_hash="unused"))
     response = f["clients"]["manager"].post(url)
-    assert response.status_code == 409 and "chi nhánh khác trong cùng công ty" in response.text
+    assert response.status_code == 201, response.text
