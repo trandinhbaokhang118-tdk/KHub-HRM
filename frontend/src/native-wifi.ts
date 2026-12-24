@@ -5,7 +5,10 @@ export type NativeWifi = {
   bssid: string;
   platform: "android" | "ios";
 };
-const Wifi = registerPlugin<{ current(): Promise<NativeWifi> }>("KHubWifi");
+const Wifi = registerPlugin<{
+  current(): Promise<NativeWifi>;
+  shortcut(): Promise<{ text: string }>;
+}>("KHubWifi");
 export async function readCompanyWifi(): Promise<NativeWifi> {
   if (!Capacitor.isNativePlatform())
     throw new Error(
@@ -22,4 +25,43 @@ export async function readCompanyWifi(): Promise<NativeWifi> {
     );
   }
   return { ...result, bssid: result.bssid.toUpperCase() };
+}
+
+// Shortcut output is editable by the employee. Never submit this as NativeWifi.
+export function parseShortcutPreview(text: string) {
+  const [ssid, mac, ...more] = text
+    .replace(/\r\n/g, "\n")
+    .replace(/\n$/, "")
+    .split("\n");
+  const bssid = (mac || "")
+    .trim()
+    .replaceAll("-", ":")
+    .toUpperCase()
+    .split(":")
+    .map((part) => (part.length === 1 ? "0" + part : part))
+    .join(":");
+  if (
+    more.length ||
+    !ssid.trim() ||
+    new TextEncoder().encode(ssid).length > 32 ||
+    Array.from(ssid).some((c) => c.charCodeAt(0) < 32) ||
+    !/^(?:[A-F0-9]{2}:){5}[A-F0-9]{2}$/.test(bssid) ||
+    ["00:00:00:00:00:00", "02:00:00:00:00:00", "FF:FF:FF:FF:FF:FF"].includes(
+      bssid,
+    )
+  )
+    throw new Error(
+      "Phím tắt cần trả tên Wi-Fi ở dòng đầu và BSSID ở dòng thứ hai. Kiểm tra kết nối và quyền vị trí.",
+    );
+  return { ssid, bssid };
+}
+export async function readShortcutPreview() {
+  try {
+    const result = await Wifi.shortcut();
+    return parseShortcutPreview(result.text);
+  } catch (error) {
+    if ((error as { code?: string })?.code === "UNIMPLEMENTED")
+      throw new Error("Cài đè bản KHub iPhone hỗ trợ Phím tắt rồi thử lại.");
+    throw error;
+  }
 }
