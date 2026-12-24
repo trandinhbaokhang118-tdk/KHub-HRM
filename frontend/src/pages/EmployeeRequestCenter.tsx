@@ -154,6 +154,15 @@ const categories: Category[] = [
     leaveMode: "maternity",
   },
   {
+    id: "position_review",
+    title: "Đề nghị thay đổi chức vụ",
+    detail: "Gửi chức vụ mong muốn và lý do",
+    icon: UserRoundPen,
+    group: "Thu nhập & hồ sơ",
+    tone: "green",
+    href: "/employee/requests?create=position_review&center=1",
+  },
+  {
     id: "salary_review",
     title: "Đề nghị điều chỉnh lương",
     detail: "Gửi đề xuất để chủ cơ sở xem xét",

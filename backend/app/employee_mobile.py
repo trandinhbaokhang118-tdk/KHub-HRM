@@ -90,6 +90,7 @@ def operations(user=Depends(actor), db=Depends(get_db)):
     labels = {
         "advance": "Tạm ứng lương",
         "salary_review": "Đề nghị điều chỉnh lương",
+        "position_review": "Đề nghị thay đổi chức vụ",
         "feedback": "Góp ý / báo lỗi",
         "late_arrival": "Xin đi muộn",
         "early_departure": "Xin về sớm",
@@ -692,6 +693,7 @@ def my_requests(
     service_labels = {
         "advance": "Tạm ứng lương",
         "salary_review": "Đề nghị điều chỉnh lương",
+        "position_review": "Đề nghị thay đổi chức vụ",
         "feedback": "Góp ý / báo lỗi",
         "late_arrival": "Xin đi muộn",
         "early_departure": "Xin về sớm",
@@ -756,6 +758,7 @@ class ServiceRequest(Schema):
     kind: Literal[
         "advance",
         "salary_review",
+        "position_review",
         "feedback",
         "late_arrival",
         "early_departure",
@@ -792,6 +795,7 @@ def create_request(
         "leave_workplace": {"day", "start_time", "end_time"},
         "shift_cover": {"day", "shift", "colleague"},
         "shift_rotation": {"day", "shift"},
+        "position_review": {"position"},
     }
     required_detail_keys = {
         "late_arrival": {"day", "time"},
@@ -799,6 +803,7 @@ def create_request(
         "leave_workplace": {"day", "start_time", "end_time"},
         "shift_cover": {"day", "shift"},
         "shift_rotation": {"day", "shift"},
+        "position_review": {"position"},
     }
     if data.kind in detail_keys:
         allowed = detail_keys[data.kind]
@@ -813,7 +818,8 @@ def create_request(
         try:
             from datetime import date, time
 
-            date.fromisoformat(data.details["day"])
+            if "day" in data.details:
+                date.fromisoformat(data.details["day"])
             if "time" in data.details:
                 time.fromisoformat(data.details["time"])
             if "start_time" in data.details:

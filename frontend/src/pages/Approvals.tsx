@@ -33,6 +33,11 @@ import { clock, date, toISO } from "../time";
 import { useWorkspace } from "../workspace";
 
 const paths: Record<Approval["kind"], string> = {
+  outside: "/mobile/requests",
+  rotate: "/mobile/requests",
+  advance: "/mobile/requests",
+  salary: "/mobile/requests",
+  position: "/mobile/requests",
   late: "/mobile/requests",
   cover: "/mobile/requests",
   early: "/mobile/requests",
@@ -43,6 +48,11 @@ const paths: Record<Approval["kind"], string> = {
   task: "/staff-tasks",
 };
 const requestSources: Record<Approval["kind"], string> = {
+  outside: "Đơn xin ra ngoài trong ca",
+  rotate: "Đơn xoay ca",
+  advance: "Đơn ứng lương",
+  salary: "Đơn điều chỉnh lương",
+  position: "Đơn thay đổi chức vụ",
   late: "Đơn xin đi muộn",
   cover: "Đơn nhờ làm thay",
   early: "Đơn xin về sớm",
@@ -73,6 +83,7 @@ export function ApprovalsPage() {
       : categories.find((c) => "kind" in c && c.id !== "early")?.id ||
         categories[0]?.id ||
         "none";
+  const profileRequest = ["advance", "salary", "position"].includes(category);
   const selectedCategory = categories.find((c) => c.id === category);
   const available = selectedCategory && "kind" in selectedCategory;
   const summary = useApprovalSummary();
@@ -404,14 +415,14 @@ export function ApprovalsPage() {
                         ? "Loại ngày nghỉ"
                         : category === "swap"
                           ? "Ca hiện tại · nhân viên yêu cầu"
-                          : "Ngày làm việc & ca"}
+                          : profileRequest ? "Nội dung đề nghị" : "Ngày làm việc & ca"}
                     </th>
                     <th>
                       {category === "leave_day"
                         ? "Thời gian nghỉ"
                         : category === "swap"
                           ? "Ca hiện tại · nhân viên được đổi"
-                          : category === "cover" ? "Ngày làm thay" : "Thời gian xin"}
+                          : profileRequest ? "Thời gian gửi" : category === "rotate" ? "Ngày xoay ca" : category === "cover" ? "Ngày làm thay" : "Thời gian xin"}
                     </th>
                     {category === "swap" && (
                       <>
@@ -490,7 +501,7 @@ export function ApprovalsPage() {
                         <span className="approval-cell-text" title={item.label}>
                           {item.label}
                         </span>
-                        {category !== "leave_day" && category !== "cover" && (
+                        {category !== "leave_day" && category !== "cover" && category !== "rotate" && !profileRequest && (
                           <small className="approval-date">
                             {date(item.start_at, {
                               day: "2-digit",
@@ -515,7 +526,9 @@ export function ApprovalsPage() {
                           ) : (
                             "Thiếu ca được đổi"
                           )
-                        ) : item.kind === "cover" ? (
+                        ) : profileRequest ? (
+                          <>{date(item.created_at, { dateStyle: "short" })} · {clock(item.created_at)}</>
+                        ) : item.kind === "cover" || item.kind === "rotate" ? (
                           date(item.start_at)
                         ) : item.kind === "early" || item.kind === "late" ? (
                           clock(item.start_at)

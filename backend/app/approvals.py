@@ -211,28 +211,55 @@ def approval_rows(db, user):
     # Match the owner-only authority of mobile/requests/{rid}/decision.
     if user.role == "owner":
         request = m.StaffServiceRequest
-        cover = request.kind == "shift_cover"
-        requested_time = case((cover, "00:00"), else_=request.details["time"].astext)
-        requested_at = func.timezone(
-            "Asia/Ho_Chi_Minh",
-            cast(
-                request.details["day"].astext + " " + requested_time,
-                DateTime(timezone=False),
-            ),
-        )
+        categories = {
+            "early_departure": "early",
+            "late_arrival": "late",
+            "shift_cover": "cover",
+            "shift_rotation": "rotate",
+            "leave_workplace": "outside",
+            "advance": "advance",
+            "salary_review": "salary",
+            "position_review": "position",
+        }
+        outside = request.kind == "leave_workplace"
+        shift = request.kind.in_(["shift_cover", "shift_rotation"])
+        profile_change = request.kind.in_(["advance", "salary_review", "position_review"])
+
+        def requested_at(key):
+            requested_time = case(
+                (shift, "00:00"),
+                (outside, request.details[key].astext),
+                else_=request.details["time"].astext,
+            )
+            return case(
+                (profile_change, request.created_at),
+                else_=func.timezone(
+                    "Asia/Ho_Chi_Minh",
+                    cast(
+                        request.details["day"].astext + " " + requested_time,
+                        DateTime(timezone=False),
+                    ),
+                ),
+            )
+
+        amount = func.replace(func.to_char(request.amount_vnd, "FM9,999,999,999"), ",", ".") + " đ"
         queries.append(
             select(
                 request.id,
-                case((cover, "cover"), (request.kind == "late_arrival", "late"), else_="early"),
+                case(categories, value=request.kind),
                 m.User.name,
                 request.details["colleague"].astext,
                 case(
-                    (cover, request.details["shift"].astext),
+                    (shift, request.details["shift"].astext),
+                    (outside, "Xin ra ngoài trong ca"),
+                    (request.kind == "advance", amount),
+                    (request.kind == "salary_review", func.coalesce(amount, "Điều chỉnh lương")),
+                    (request.kind == "position_review", request.details["position"].astext),
                     (request.kind == "late_arrival", "Xin đi muộn"),
                     else_="Xin về sớm",
                 ),
-                requested_at,
-                requested_at,
+                requested_at("start_time"),
+                requested_at("end_time"),
                 empty_text,
                 empty_date,
                 empty_date,
@@ -245,7 +272,7 @@ def approval_rows(db, user):
             .where(
                 request.branch_id == user.branch_id,
                 request.user_id != user.id,
-                request.kind.in_(["early_departure", "late_arrival", "shift_cover"]),
+                request.kind.in_(list(categories)),
             )
         )
     return union_all(*queries).subquery()
@@ -253,13 +280,18 @@ def approval_rows(db, user):
 
 @router.get("/approvals")
 def inbox(
-    kind: Literal["all", "early", "late", "cover", "leave", "attendance", "swap", "profile", "task"] = "all",
+    kind: Literal["all", "early", "late", "cover", "rotate", "outside", "advance", "salary", "position", "leave", "attendance", "swap", "profile", "task"] = "all",
     page: int = Query(1, ge=1),
     category: Literal[
         "all",
         "early",
         "late",
         "cover",
+        "rotate",
+        "outside",
+        "advance",
+        "salary",
+        "position",
         "leave_day",
         "leave_shift",
         "maternity",

@@ -328,3 +328,36 @@ def test_owner_mobile_requests_inbox(fixture):
     assert post(owner, path, decision).status_code == 200
     assert post(owner, path, decision).status_code == 409
     assert owner.get(url).json()["total"] == 3
+
+
+def test_owner_service_categories_and_decisions(fixture):
+    owner, alice, bob = [fixture["clients"][k] for k in ("manager", "alice", "bob")]
+    url = "/api/v1/approvals"
+    day = "2030-03-04"
+    for category, kind, details, amount, label in [
+        ("outside", "leave_workplace", {"day": day, "start_time": "13:15", "end_time": "14:20"}, None, "Xin ra ngoài trong ca"),
+        ("rotate", "shift_rotation", {"day": day, "shift": "Ca tối"}, None, "Ca tối"),
+        ("advance", "advance", {}, 250000, "250.000 đ"),
+        ("salary", "salary_review", {}, None, "Điều chỉnh lương"),
+        ("salary", "salary_review", {}, 15000000, "15.000.000 đ"),
+        ("position", "position_review", {"position": "Trưởng ca"}, None, "Trưởng ca"),
+    ]:
+        req = dict(kind=kind, details=details, amount_vnd=amount,
+                   reason="Nội dung đề nghị kiểm thử", client_key=f"review-{kind}-{amount}")
+        created = post(alice, "/mobile/requests", req)
+        assert created.status_code == 201, created.text
+        rid = created.json()["id"]
+        result = owner.get(url, params={"category": category}).json()
+        assert result["total"] == result["category_counts"][category] == 1
+        item, = result["items"]
+        assert item["id"] == rid and item["kind"] == category and item["label"] == label
+        if category == "outside":
+            assert datetime.fromisoformat(item["end_at"]) - datetime.fromisoformat(item["start_at"]) == timedelta(minutes=65)
+        path = f"/mobile/requests/{rid}/decision"
+        data = dict(action="approve" if amount is None else "reject", version=item["version"], reason="Đã xem xét đề nghị")
+        assert post(bob, path, data).status_code == 403
+        assert post(owner, path, data).status_code == 200
+        assert post(owner, path, data).status_code == 409
+        history = alice.get("/api/v1/mobile/my-requests").json()
+        assert next(r["status"] for r in history if r["id"] == "service:" + rid) == ("approved" if amount is None else "rejected")
+        assert owner.get(url, params={"category": category}).json()["total"] == 0

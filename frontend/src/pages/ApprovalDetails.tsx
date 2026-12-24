@@ -16,6 +16,30 @@ export function ApprovalDetails({ item }: { item: Approval }) {
     >
       <dl>
         {pair("Nhân viên yêu cầu", item.name)}
+        {item.kind === "outside" && (
+          <>
+            {pair("Thời gian ra ngoài", intervalText(item.start_at, item.end_at))}
+            {pair("Lý do", item.reason)}
+            {pair("Chấm công", "Duyệt đơn không tự sửa giờ công.")}
+          </>
+        )}
+        {item.kind === "rotate" && (
+          <>
+            {pair("Ngày xoay ca", date(item.start_at, { dateStyle: "short" }))}
+            {pair("Ca đề nghị", item.label)}
+            {pair("Lý do", item.reason)}
+            {pair("Lịch làm việc", "Duyệt đơn không tự sửa lịch đã công bố.")}
+          </>
+        )}
+        {["advance", "salary", "position"].includes(item.kind) && (
+          <>
+            {pair(item.kind === "position" ? "Chức vụ đề nghị" : item.kind === "advance" ? "Số tiền xin ứng" : "Đề nghị về lương", item.label)}
+            {pair("Lý do", item.reason)}
+            {pair("Sau khi duyệt", item.kind === "position"
+              ? "Chủ cơ sở cập nhật chức vụ riêng trong hồ sơ. Quyền truy cập giữ nguyên."
+              : "Chủ cơ sở ghi nhận khoản ứng hoặc cập nhật lương riêng.")}
+          </>
+        )}
         {item.kind === "cover" && (
           <>
             {pair("Ngày làm thay", date(item.start_at))}

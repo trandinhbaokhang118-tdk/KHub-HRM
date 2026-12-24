@@ -1716,7 +1716,7 @@ class StaffServiceRequest(Identity, Base):
     __table_args__ = (
         UniqueConstraint("user_id", "client_key"),
         CheckConstraint(
-            "kind in ('advance','salary_review','feedback','late_arrival','early_departure','leave_workplace','shift_cover','shift_rotation')",
+            "kind in ('advance','salary_review','position_review','feedback','late_arrival','early_departure','leave_workplace','shift_cover','shift_rotation')",
             name="ck_staff_service_requests_kind",
         ),
         CheckConstraint("status in ('pending','approved','rejected','cancelled')"),

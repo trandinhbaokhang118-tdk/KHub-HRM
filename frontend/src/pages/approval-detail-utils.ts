@@ -1,6 +1,11 @@
 import type { Approval } from "../types";
 import { date, clock } from "../time";
 const names = {
+  outside: "đơn xin ra ngoài trong ca",
+  rotate: "đơn xoay ca",
+  advance: "đơn ứng lương",
+  salary: "đơn điều chỉnh lương",
+  position: "đơn thay đổi chức vụ",
   late: "đơn xin đi muộn",
   cover: "đơn nhờ làm thay",
   early: "đơn xin về sớm",
@@ -23,7 +28,7 @@ export function intervalText(start: string, end: string) {
   return `${date(start, { day: "2-digit", month: "2-digit", year: "numeric" })} ${clock(start)} → ${date(end, { day: "2-digit", month: "2-digit", year: "numeric" })} ${clock(end)}`;
 }
 export function isServiceRequest(item: Approval) {
-  return item.kind === "early" || item.kind === "late" || item.kind === "cover";
+  return ["early", "late", "cover", "outside", "rotate", "advance", "salary", "position"].includes(item.kind);
 }
 export function completeApproval(item: Approval) {
   return (

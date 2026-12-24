@@ -898,6 +898,7 @@ type ServiceRequest = {
   name: string;
   kind:
     | "advance"
+    | "position_review"
     | "salary_review"
     | "feedback"
     | "late_arrival"
@@ -916,6 +917,7 @@ type ServiceRequest = {
 const requestKinds = {
   advance: "Tạm ứng lương",
   salary_review: "Đề nghị điều chỉnh lương",
+  position_review: "Đề nghị thay đổi chức vụ",
   feedback: "Góp ý / báo lỗi",
   late_arrival: "Xin đi muộn",
   early_departure: "Xin về sớm",
@@ -926,6 +928,7 @@ const requestKinds = {
 const createKinds: ServiceRequest["kind"][] = [
   "advance",
   "salary_review",
+  "position_review",
   "feedback",
 ];
 const requestStates: Record<string, string> = {
@@ -1069,6 +1072,9 @@ export function EmployeeServiceRequests() {
             onSubmit={async (f) => {
               await sendEmployeeRequest(me.branch.id, {
                 kind,
+                details: kind === "position_review"
+                  ? { position: String(f.get("position")).trim() }
+                  : {},
                 amount_vnd: f.get("amount") ? Number(f.get("amount")) : null,
                 reason: f.get("reason"),
                 client_key: clientKey.current,
@@ -1084,7 +1090,12 @@ export function EmployeeServiceRequests() {
               await query.refetch();
             }}
           >
-            {kind !== "feedback" && (
+            {kind === "position_review" && (
+              <Field label="Chức vụ đề nghị">
+                <input name="position" required maxLength={120} pattern=".*[^ ].*" />
+              </Field>
+            )}
+            {(kind === "advance" || kind === "salary_review") && (
               <Field
                 label={
                   kind === "advance"

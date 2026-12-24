@@ -27,11 +27,11 @@ export const approvalCategories = [
   { id: "swap", label: "Đổi ca", kind: "swap", permission: "swaps.review" },
   { id: "late", label: "Xin đi muộn", kind: "late", permission: "owner" },
   { id: "cover", label: "Nhờ làm thay", kind: "cover", permission: "owner" },
-  { id: "rotate", label: "Xoay ca", permission: "swaps.review" },
+  { id: "rotate", label: "Xoay ca", kind: "rotate", permission: "owner" },
   {
     id: "outside",
     label: "Xin ra ngoài trong ca",
-    permission: "attendance.review",
+    kind: "outside", permission: "owner",
   },
   {
     id: "attendance",
@@ -51,14 +51,14 @@ export const approvalCategories = [
     label: "Thiết bị chấm công",
     permission: "attendance.review",
   },
-  { id: "advance", label: "Ứng lương", permission: "owner" },
+  { id: "advance", label: "Ứng lương", kind: "advance", permission: "owner" },
   { id: "wifi", label: "Cấu hình WiFi", permission: "owner" },
   {
     id: "salary",
     label: "Thay đổi lương, loại nhân viên",
-    permission: "owner",
+    kind: "salary", permission: "owner",
   },
-  { id: "position", label: "Thay đổi chức vụ", permission: "employees.write" },
+  { id: "position", label: "Thay đổi chức vụ", kind: "position", permission: "owner" },
   {
     id: "task",
     label: "Hoàn thành công việc",
