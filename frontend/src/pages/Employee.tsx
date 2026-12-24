@@ -1,6 +1,7 @@
 import { notifySwapChange } from "../useSwapUpdates";
 import { EmployeeBackButton } from "../EmployeeBackButton";
 import type { AttendanceDeviceStatus } from "../AttendanceDevice";
+import { addDay, monday } from "./weekly-dates";
 import { ShiftWeekCalendar } from "../ShiftWeekCalendar";
 import { LeaveRequestForm } from "../LeaveRequestForm";
 import { WorkflowBadge } from "../ApprovalWorkflows";
@@ -9,6 +10,8 @@ import { useQuery } from "@tanstack/react-query";
 import {
   CalendarDays,
   CalendarRange,
+  ChevronLeft,
+  ChevronRight,
   CircleHelp,
   Lightbulb,
   Bug,
@@ -232,7 +235,10 @@ const employeeGuideTopics = [
 ];
 
 export function MySchedulePage() {
-  const { period, me } = useWorkspace();
+  const { periods, me } = useWorkspace();
+  const [selectedDay, setSelectedDay] = useState(() => dayKey(new Date().toISOString()));
+  const weekStart = monday(selectedDay);
+  const period = periods?.find((p) => dayKey(p.start_at) === weekStart);
   const [person, setPerson] = useState<{
     shift: OwnShift;
     employee_id: string;
@@ -267,9 +273,12 @@ export function MySchedulePage() {
   }, [period?.id]);
   const [source, setSource] = useState<OwnShift | null>(null);
   const query = useQuery({
-    queryKey: ["my-schedule", period?.id],
+    queryKey: ["my-schedule", me.branch.id, period?.id],
+    enabled: !!period && view === "personal",
+    refetchOnWindowFocus: "always",
+    refetchInterval: 15000,
     queryFn: () =>
-      api<OwnShift[]>("/me/schedule" + (period ? "?pid=" + period.id : "")),
+      api<OwnShift[]>("/me/schedule?pid=" + period!.id),
   });
   const attendance = useQuery({
     queryKey: ["attendance-device-status", me.branch.id],
@@ -285,12 +294,15 @@ export function MySchedulePage() {
     enabled: !!period && !!source,
   });
   const shared = useQuery({
-    queryKey: ["my-schedule-shared", period?.id],
+    queryKey: ["my-schedule-shared", me.branch.id, period?.id],
+    refetchOnWindowFocus: "always",
+    refetchInterval: 15000,
     queryFn: async () => {
       return api<SharedShift[]>("/me/schedule/shared?pid=" + period!.id);
     },
     enabled: !!period && view === "shared",
   });
+  const calendar = view === "shared" ? shared : query;
   return (
     <>
       <PageHeading
@@ -416,13 +428,31 @@ export function MySchedulePage() {
       {view === "personal" && attendance.data?.open_session?.planned_end && (
         <p role="status">Ca đang làm · Được về lúc {clock(attendance.data.open_session.planned_end)} ngày {date(attendance.data.open_session.planned_end)}. Lịch bên dưới giữ giờ đã công bố.</p>
       )}
-      {query.isLoading || (view === "shared" && shared.isLoading) ? (
-        <Loading variant="cards" label="Đang tải lịch cá nhân…" />
-      ) : query.error || (view === "shared" && shared.error) ? (
-        <ErrorBox
-          error={query.error || shared.error}
-          retry={() => (view === "shared" ? shared.refetch() : query.refetch())}
+      <nav className="personal-date-nav" aria-label="Chọn ngày xem lịch">
+        <button type="button" aria-label="Tuần trước" onClick={() => setSelectedDay(addDay(selectedDay, -7))}>
+          <ChevronLeft size={18} />
+        </button>
+        <input
+          type="date"
+          aria-label="Ngày xem lịch"
+          value={selectedDay}
+          min="1900-01-01"
+          max="2100-12-31"
+          onChange={(event) => {
+            if (event.target.value && event.target.validity.valid) setSelectedDay(event.target.value);
+          }}
         />
+        <button type="button" aria-label="Tuần sau" onClick={() => setSelectedDay(addDay(selectedDay, 7))}>
+          <ChevronRight size={18} />
+        </button>
+        <button type="button" onClick={() => setSelectedDay(dayKey(new Date().toISOString()))}>
+          Hôm nay
+        </button>
+      </nav>
+      {calendar.isLoading ? (
+        <Loading variant="cards" label="Đang tải lịch…" />
+      ) : calendar.error ? (
+        <ErrorBox error={calendar.error} retry={() => calendar.refetch()} />
       ) : (
         <ShiftWeekCalendar
           activeAssignmentId={
@@ -433,7 +463,8 @@ export function MySchedulePage() {
               : null
           }
           shifts={(view === "shared" ? shared.data : query.data) || []}
-          startAt={period?.start_at}
+          selectedDay={selectedDay}
+          onSelectDay={setSelectedDay}
           title={
             view === "personal"
               ? "Lịch làm việc cá nhân"

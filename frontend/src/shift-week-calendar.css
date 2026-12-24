@@ -905,3 +905,42 @@
   font-size: 12px;
   font-weight: 700;
 }
+
+.personal-date-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 0 0 12px;
+}
+.personal-date-nav :is(input, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 14px;
+  color: #14537f;
+  background: white;
+  border: 1px solid #cbd8e7;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.personal-date-nav button:hover {
+  background: #edf6ff;
+}
+@media (min-width: 701px) {
+  .shift-calendar-day.is-selected-date > header {
+    background: #e8f4ff;
+    color: #006abe;
+    box-shadow: inset 0 -3px #0076c9;
+  }
+}
+@media (max-width: 700px) {
+  .personal-date-nav {
+    display: none;
+  }
+}

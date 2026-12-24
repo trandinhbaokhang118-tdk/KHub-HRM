@@ -139,10 +139,15 @@ def test_manual_publish_idempotency_and_immutable_history(fixture):
             ).status_code
             == 200
         )
+    personal = f"/api/v1/me/schedule?pid={fixture['period']}"
+    assert alice.get(personal).json() == []
     revision = c.get("/api/v1/me").json()["branch"]["revision"]
     data = {"version": 3, "input_revision": revision}
     first = post(c, f"/schedules/{fixture['schedule']}/publish", data, "same-publish")
     assert first.status_code == 200, first.text
+    (published_shift,) = alice.get(personal).json()
+    assert published_shift["shift"]["id"] == fixture["shifts"][0]
+    assert published_shift["requirement_id"] == fixture["requirements"][0]
     assert (
         post(
             c, f"/schedules/{fixture['schedule']}/publish", data, "same-publish"

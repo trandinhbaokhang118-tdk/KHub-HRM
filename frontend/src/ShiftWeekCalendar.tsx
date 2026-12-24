@@ -8,7 +8,7 @@ import {
   ChevronRight,
   Filter,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TouchEvent } from "react";
 import type { OwnShift, SharedShift } from "./types";
 import { Button } from "./components";
@@ -19,7 +19,8 @@ import "./shift-week-calendar.css";
 export function ShiftWeekCalendar({
   activeAssignmentId,
   shifts,
-  startAt,
+  selectedDay,
+  onSelectDay,
   onSwap,
   onPerson,
   sharedPerson,
@@ -33,7 +34,8 @@ export function ShiftWeekCalendar({
 }: {
   activeAssignmentId?: string | null;
   shifts: OwnShift[];
-  startAt?: string;
+  selectedDay: string;
+  onSelectDay: (day: string) => void;
   onSwap: (shift: OwnShift) => void;
   onPerson: (
     shift: OwnShift,
@@ -48,16 +50,22 @@ export function ShiftWeekCalendar({
   onOpenFilters?: () => void;
   filtersActive?: boolean;
 }) {
-  const [selectedOffset, setSelectedOffset] = useState(0);
-  const [visibleWeek, setVisibleWeek] = useState(0);
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = scroll.current;
+    const selected = container?.querySelector<HTMLElement>(".is-selected-date");
+    if (!container || !selected || container.scrollWidth <= container.clientWidth) return;
+    const offset = selected.getBoundingClientRect().left - container.getBoundingClientRect().left;
+    container.scrollLeft += offset - (container.clientWidth - selected.clientWidth) / 2;
+  }, [selectedDay, shared]);
   const [zoom, setZoom] = useState(1);
   const [pinchDistance, setPinchDistance] = useState<number | null>(null);
   const now = Date.now();
-  const startDay = dayKey(
-    startAt || shifts[0]?.shift.start_at || new Date().toISOString(),
-  );
+  const startDay = selectedDay;
+  const move = (days: number) => onSelectDay(dayKey(new Date(startAtMidnight + days * 86400000).toISOString()));
   const startAtMidnight = new Date(startDay + "T00:00:00+07:00").getTime();
   const startWeekday = (new Date(startDay + "T00:00:00Z").getUTCDay() + 6) % 7;
+  const selectedOffset = startWeekday;
   const first = startAtMidnight - startWeekday * 86400000;
   const todayStart = new Date(
     dayKey(new Date(now).toISOString()) + "T00:00:00+07:00",
@@ -65,7 +73,7 @@ export function ShiftWeekCalendar({
   const currentWeekOffset = Math.floor((todayStart - first) / (7 * 86400000));
   const days = Array.from(
     { length: 7 },
-    (_, i) => first + (i + visibleWeek * 7) * 86400000,
+    (_, i) => first + i * 86400000,
   );
   const calendarShifts: OwnShift[] = shared
     ? [...new Map(sharedShifts.map((x) => [x.shift.id, x])).values()].map(
@@ -98,15 +106,7 @@ export function ShiftWeekCalendar({
     const dx = e.changedTouches[0].clientX - touchStart.x;
     const dy = e.changedTouches[0].clientY - touchStart.y;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-      if (shared) {
-        if (dx < 0 && selectedOffset === 6) {
-          setVisibleWeek((n) => n + 1);
-          setSelectedOffset(0);
-        } else if (dx > 0 && selectedOffset === 0) {
-          setVisibleWeek((n) => n - 1);
-          setSelectedOffset(6);
-        } else setSelectedOffset((n) => n + (dx < 0 ? 1 : -1));
-      } else setVisibleWeek((n) => n + (dx < 0 ? 1 : -1));
+      move((dx < 0 ? 1 : -1) * (shared ? 1 : 7));
     }
     setTouchStart(null);
   };
@@ -161,25 +161,26 @@ export function ShiftWeekCalendar({
         </>
       )}
       <p className="shift-calendar-hint">
-        Chọn tuần ở header để đổi lịch. Giờ Việt Nam · Ca qua đêm hiển thị cả
-        phần tiếp tục ngày hôm sau.
+        {calendarShifts.length
+          ? "Giờ Việt Nam · Ca qua đêm hiển thị cả phần tiếp tục ngày hôm sau."
+          : "Tuần này chưa có ca đã công bố trong lịch bạn đang xem."}
       </p>
       {!shared && (
         <div className="mobile-week-controls">
           <button
             aria-label="Tuần trước"
-            onClick={() => setVisibleWeek((n) => n - 1)}
+            onClick={() => move(-7)}
           >
             <ChevronLeft />
           </button>
           {[-1, 0, 1].map((offset) => {
-            const week = visibleWeek + offset;
+            const week = offset;
             const weekStart = first + week * 7 * 86400000;
             return (
               <button
                 key={offset}
                 className={`week-card ${offset === 0 ? "current" : ""}`}
-                onClick={() => setVisibleWeek(week)}
+                onClick={() => move(week * 7)}
               >
                 <strong>
                   {week === currentWeekOffset
@@ -202,13 +203,14 @@ export function ShiftWeekCalendar({
           })}
           <button
             aria-label="Tuần sau"
-            onClick={() => setVisibleWeek((n) => n + 1)}
+            onClick={() => move(7)}
           >
             <ChevronRight />
           </button>
         </div>
       )}
       <div
+        ref={scroll}
         className="shift-calendar-scroll"
         role="region"
         aria-label="Lịch tuần cuộn ngang"
@@ -223,7 +225,7 @@ export function ShiftWeekCalendar({
                   <button
                     key={i}
                     className={selectedOffset === i ? "selected" : ""}
-                    onClick={() => setSelectedOffset(i)}
+                    onClick={() => move(i - selectedOffset)}
                   >
                     <b>
                       {date(new Date(t).toISOString(), { weekday: "short" })}
@@ -308,7 +310,7 @@ export function ShiftWeekCalendar({
               );
             return (
               <section
-                className={`shift-calendar-day ${today ? "is-today" : ""}`}
+                className={`shift-calendar-day ${day === startAtMidnight ? "is-selected-date" : ""} ${today ? "is-today" : ""}`}
                 key={day}
                 aria-label={date(iso, {
                   weekday: "long",

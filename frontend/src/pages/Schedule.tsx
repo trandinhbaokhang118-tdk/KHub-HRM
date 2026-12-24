@@ -1091,9 +1091,11 @@ function ScheduleContent({
   const [showSteps, setShowSteps] = useState(false);
   const [clearing, setClearing] = useState<Schedule | null>(null);
   const [checking, setChecking] = useState(false);
+  const employeeSelect = useRef<HTMLSelectElement>(null);
   const [selection, setSelection] = useState<{
       shift: Shift;
       req: Requirement;
+      employeeId?: string;
     } | null>(null),
     [error, setError] = useState<unknown>(null),
     [pending, setPending] = useState(false),
@@ -1218,6 +1220,9 @@ function ScheduleContent({
       }
       throw err;
     }
+    setSelection((active) =>
+      active?.req.id === selection.req.id ? { ...active, employeeId: "" } : active,
+    );
     setRec(null);
   }
   function choose(shift: Shift, req: Requirement) {
@@ -1728,27 +1733,32 @@ function ScheduleContent({
                       </Badge>
                     </div>
                     {rec.candidates.map((c) => (
-                      <div className="candidate-row" key={c.candidate_id}>
+                      <button
+                        type="button"
+                        className="candidate-row candidate-choice"
+                        key={c.candidate_id}
+                        aria-label={`Chọn ${c.name}`}
+                        aria-pressed={selection.employeeId === c.candidate_id}
+                        disabled={pending}
+                        onClick={() => {
+                          setSelection({ ...selection, employeeId: c.candidate_id });
+                          employeeSelect.current?.focus({ preventScroll: true });
+                          employeeSelect.current?.scrollIntoView({ block: "center" });
+                        }}
+                      >
                         <Avatar name={c.name} />
-                        <div>
+                        <span className="candidate-info">
                           <strong>{c.name}</strong>
                           <small>{c.explanation}</small>
                           <span className="candidate-score">
                             {hours(c.allocated_minutes)} giờ ở bản nháp · Điểm
                             quy tắc {c.rule_score}
                           </span>
-                        </div>
-                        <Button
-                          disabled={pending}
-                          onClick={() =>
-                            run(async () => {
-                              await assignEmployee(c.candidate_id, false);
-                            })
-                          }
-                        >
-                          Phân công
-                        </Button>
-                      </div>
+                        </span>
+                        <span className="candidate-action">
+                          {selection.employeeId === c.candidate_id ? "Đã chọn" : "Chọn"}
+                        </span>
+                      </button>
                     ))}
                     {!rec.candidates.length && (
                       <Empty
@@ -1765,8 +1775,17 @@ function ScheduleContent({
                     await refresh();
                   }}
                 >
-                  <Field label="Chọn nhân viên (backend sẽ kiểm tra điều kiện)">
-                    <select key={snapshot} name="employee" required>
+                  <div className="field">
+                    <select
+                      ref={employeeSelect}
+                      aria-label="Chọn nhân viên"
+                      name="employee"
+                      required
+                      value={selection.employeeId ?? ""}
+                      onChange={(event) =>
+                        setSelection({ ...selection, employeeId: event.target.value })
+                      }
+                    >
                       <option value="">Chọn nhân viên</option>
                       {employees.data?.items
                         .filter((e) => e.active)
@@ -1776,7 +1795,7 @@ function ScheduleContent({
                           </option>
                         ))}
                     </select>
-                  </Field>
+                  </div>
                   <label className="checkbox">
                     <input type="checkbox" name="locked" /> Giữ phân công cố
                     định khi tối ưu

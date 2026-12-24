@@ -789,6 +789,7 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const periods = useQuery({
     queryKey: ["periods"],
     queryFn: () => api<Period[]>("/periods"),
+    refetchInterval: location.pathname === "/my-schedule" ? 15000 : false,
   });
   const period =
     periods.data?.find((p) => p.id === selected) || periods.data?.[0];

@@ -1206,6 +1206,30 @@ td strong {
   border-bottom: 1px solid var(--border);
   padding: 15px 0;
 }
+.candidate-choice {
+  width: 100%;
+  background: white;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.candidate-choice:hover,
+.candidate-choice[aria-pressed="true"] {
+  background: #edf6ff;
+}
+.candidate-choice .candidate-info {
+  flex: 1;
+  min-width: 0;
+}
+.candidate-choice .candidate-action {
+  padding: 8px 12px;
+  color: #0068b4;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .candidate-row > div {
   flex: 1;
   min-width: 0;
