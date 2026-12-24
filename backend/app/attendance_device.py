@@ -105,7 +105,7 @@ class GPS(Schema):
 
 class Proof(Schema):
     challenge_id: str
-    credential: dict
+    credential: dict | None = None
     location: GPS
     wifi: "WifiProof | None" = None
     break_start: datetime | None = None
@@ -646,7 +646,7 @@ def auth_options(data: ChallengeInput, user=Depends(actor), db=Depends(get_db)):
     if row.config.get("location_only"):
         raise HTTPException(409, "Cơ sở dùng vị trí. Tải lại trang để chấm công.")
     current = credentials(db, user)
-    if not current:
+    if data.display_code is None and not current:
         raise HTTPException(409, "Đăng ký passkey trước khi chấm công.")
     if row.config["require_face"] and (
         not face.configured() or not face_profile(db, user)
@@ -822,36 +822,11 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
         }
     else:
         wifi_evidence = company_wifi(db, user, data.wifi)
-    cid = data.credential.get("id", "")
-    device = db.scalar(
-        select(m.AttendanceCredential)
-        .where(
-            m.AttendanceCredential.id == cid,
-            m.AttendanceCredential.user_id == user.id,
-            m.AttendanceCredential.branch_id == user.branch_id,
-            m.AttendanceCredential.revoked_at.is_(None),
-        )
-        .with_for_update()
-    )
-    if not device:
-        raise HTTPException(403, "Passkey không thuộc tài khoản/cơ sở hoặc đã thu hồi.")
-    try:
-        result = verify_authentication_response(
-            credential=data.credential,
-            expected_challenge=item.nonce,
-            expected_rp_id=RP_ID,
-            expected_origin=PASSKEY_ORIGINS,
-            credential_public_key=device.public_key,
-            credential_current_sign_count=device.sign_count,
-            require_user_verification=True,
-        )
-    except Exception:
-        raise HTTPException(
-            422,
-            "Chữ ký passkey không hợp lệ, không có xác minh người dùng hoặc bị phát lại.",
-        ) from None
-    if encode(result.credential_id) != device.id:
-        raise HTTPException(403, "Passkey không khớp.")
+    device = None
+    if data.credential is not None:
+        device, result = verify_device(db, user, item, data.credential)
+    elif not item.display_binding:
+        raise HTTPException(403, "Cần passkey cho phương thức chấm công này.")
     if row.config["require_face"]:
         profile = face_profile(db, user)
         if not item.face_session_id or not profile:
@@ -866,12 +841,50 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
     if item.expires_at <= now:
         raise HTTPException(409, "Lượt xác minh đã hết hạn; bắt đầu lại.")
     evidence = position(data.location, row.config, now)
-    device.sign_count = result.new_sign_count
-    device.backed_up = result.credential_backed_up
+    evidence.update(wifi_evidence, user_verified=device is not None)
+    if device is not None:
+        device.sign_count = result.new_sign_count
+        device.backed_up = result.credential_backed_up
+        evidence["backed_up"] = result.credential_backed_up
     item.consumed_at = now
-    evidence.update(wifi_evidence, user_verified=True, backed_up=result.credential_backed_up)
+    db.flush()
     return record_attendance(db, user, emp, row, now, data, evidence, item.purpose,
-                             item.assignment_id, item.attendance_session_id, item.id, device.id)
+                             item.assignment_id, item.attendance_session_id, item.id,
+                             device.id if device else None)
+
+
+def verify_device(db, user, item, credential):
+    cid = credential.get("id", "")
+    device = db.scalar(
+        select(m.AttendanceCredential)
+        .where(
+            m.AttendanceCredential.id == cid,
+            m.AttendanceCredential.user_id == user.id,
+            m.AttendanceCredential.branch_id == user.branch_id,
+            m.AttendanceCredential.revoked_at.is_(None),
+        )
+        .with_for_update()
+    )
+    if not device:
+        raise HTTPException(403, "Passkey không thuộc tài khoản/cơ sở hoặc đã thu hồi.")
+    try:
+        result = verify_authentication_response(
+            credential=credential,
+            expected_challenge=item.nonce,
+            expected_rp_id=RP_ID,
+            expected_origin=PASSKEY_ORIGINS,
+            credential_public_key=device.public_key,
+            credential_current_sign_count=device.sign_count,
+            require_user_verification=True,
+        )
+    except Exception:
+        raise HTTPException(
+            422,
+            "Chữ ký passkey không hợp lệ, không có xác minh người dùng hoặc bị phát lại.",
+        ) from None
+    if encode(result.credential_id) != device.id:
+        raise HTTPException(403, "Passkey không khớp.")
+    return device, result
 
 
 class LocationCapture(Schema):
@@ -960,7 +973,11 @@ def record_attendance(db, user, emp, row, now, data, evidence, action,
                 end_at=now.replace(microsecond=0),
                 break_start=data.break_start,
                 break_end=data.break_end,
-                reason=("Chấm công bằng vị trí" if row.config.get("location_only") else "Phiên thiết bị với passkey/vị trí")
+                reason=(
+                    "Chấm công bằng vị trí" if row.config.get("location_only")
+                    else "Mã tại quầy và vị trí" if evidence.get("presence") == "branch_display"
+                    else "Phiên thiết bị với passkey/vị trí"
+                )
                 + ("/camera" if row.config["require_face"] else "")
                 + "; cần đối chiếu công thực độc lập.",
             ),

@@ -107,3 +107,7 @@ Nhân viên tự chấm công web bằng mã tại quầy. [Thiết lập và đ
 ### Hiện diện theo yêu cầu bổ sung
 
 Chủ chọn tâm và bán kính trên bản đồ. Theo dõi tùy chọn trong thời gian ca trên trình duyệt đang mở, có xác nhận của nhân viên. Không coi mất tín hiệu là ra ngoài. Miễn kiểm tra khi đơn ra ngoài đã duyệt có hiệu lực. Mỗi đợt ra ngoài đủ thời lượng có một cảnh báo chủ, không thay đổi dữ liệu công hoặc lương. [Vận hành](../docs/operations/MOBILE-WIFI-ATTENDANCE.md).
+
+### Chấm công tại quầy từ 24/12/2026
+
+Theo yêu cầu chủ dự án, QR và mã 4 số tự gửi cho cả vào và ra ca. Riêng phương thức này không yêu cầu passkey. Máy chủ kiểm tra mã của máy đã ghép tại cơ sở, phiên đăng nhập, ca, vị trí và camera theo chính sách. Lượt không dùng passkey lưu user_verified=false và không tự duyệt giờ công. Wi-Fi và đối chiếu trực tiếp giữ passkey.

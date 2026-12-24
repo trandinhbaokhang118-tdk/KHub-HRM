@@ -453,7 +453,7 @@ function SectionEditor({
             <>
               {row(
                 "Phương thức xác định vị trí",
-                "Chấm công xác thực hiện kết hợp passkey, GPS và WiFi công ty. Thay đổi tọa độ/bán kính/khuôn mặt cần xác nhận mật khẩu.",
+                "QR và mã 4 số tại quầy dùng GPS, không cần passkey. Thay đổi tọa độ/bán kính/khuôn mặt cần xác nhận mật khẩu.",
                 <button
                   type="button"
                   className="os-link"
@@ -480,8 +480,8 @@ function SectionEditor({
                 true,
               )}
               {fixed(
-                "Chỉ được phép chấm công bằng thiết bị đã đăng ký",
-                "Passkey đã đăng ký, xác minh người dùng và chống phát lại luôn bắt buộc.",
+                "Passkey cho Wi-Fi và đối chiếu trực tiếp",
+                "Quét QR hoặc nhập mã tại quầy không cần đăng ký passkey.",
                 true,
               )}
               {fixed(

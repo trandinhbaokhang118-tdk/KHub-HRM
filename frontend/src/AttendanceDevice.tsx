@@ -478,35 +478,16 @@ export function AttendanceCapture({
   const qrBlock =
     !status.data?.policy?.active || !status.data.display_active
       ? "Cơ sở chưa bật mã tại quầy."
-      : !supported
-        ? "Thiết bị chưa hỗ trợ passkey."
-        : !status.data.devices.length
-          ? "Đăng ký passkey chấm công trước khi quét mã."
-          : !checkingOut && !chosenShift
-            ? shifts.length
-              ? "Chọn ca làm việc trước khi chấm công."
-              : "Chưa có ca làm việc phù hợp."
-            : (status.data.policy.require_face || askPresence) && !consent
-              ? "Vui lòng đồng ý xác minh theo chính sách cơ sở."
-              : "";
-  const needsPasskey =
-    supported && status.data?.display_active && !status.data.devices.length;
-  const codeInput = needsPasskey ? (
-    <div className="clock-entry">
-      <strong>Đăng ký thiết bị trước khi chấm công</strong>
-      <p>
-        Đăng ký passkey một lần trên điện thoại này, sau đó quét QR hoặc nhập mã
-        4 số.
-      </p>
-      <Button
-        type="button"
-        disabled={busy}
-        onClick={() => setAction({ type: "register" })}
-      >
-        Đăng ký passkey ngay
-      </Button>
-    </div>
-  ) : (
+      : !window.isSecureContext || !navigator.geolocation
+        ? "Cần bật vị trí và dùng HTTPS để chấm công."
+        : !checkingOut && !chosenShift
+          ? shifts.length
+            ? "Chọn ca làm việc trước khi chấm công."
+            : "Chưa có ca làm việc phù hợp."
+          : (status.data.policy.require_face || askPresence) && !consent
+            ? "Vui lòng đồng ý xác minh theo chính sách cơ sở."
+            : "";
+  const codeInput = (
     <ClockEntry
       branch={me.branch.id}
       code={displayCode}
@@ -525,7 +506,7 @@ export function AttendanceCapture({
   async function refresh() {
     await client.invalidateQueries();
   }
-  async function complete(cid: string, credential: Record<string, unknown>) {
+  async function complete(cid: string, credential?: Record<string, unknown>) {
     const gps = await location();
     const wifi =
       !onSite && status.data?.wifi_required
@@ -632,7 +613,7 @@ export function AttendanceCapture({
     setBusy(true);
     setError(null);
     try {
-      const credential = await passkey(data);
+      const credential = displayMode ? undefined : await passkey(data);
       if (data.requires_face) {
         const session = await api<FaceSession>(
           `/attendance-device/face/start/${data.challenge_id}`,
@@ -972,9 +953,10 @@ export function AttendanceCapture({
             rangeNote
           ) : (
             <p>
-              Passkey xác minh người dùng theo thiết bị (PIN, vân tay hoặc mặt).
-              GPS là tín hiệu có thể sai/giả; công chỉ được tính sau khi duyệt
-              độc lập. Không ghi nhận offline bằng giờ tự nhập.
+              Quét QR hoặc nhập mã 4 số tại quầy và cho phép truy cập vị trí.
+              Wi-Fi và đối chiếu trực tiếp cần passkey. GPS là tín hiệu có thể
+              sai/giả; công chỉ được tính sau khi duyệt độc lập. Không ghi nhận
+              offline bằng giờ tự nhập.
             </p>
           )}
           {message && <p role="status">{message}</p>}
@@ -1091,7 +1073,7 @@ export function AttendanceCapture({
                     Cần trình duyệt hỗ trợ định vị và kết nối HTTPS.
                   </p>
                 )}
-                {!supported && !gpsOnly && (
+                {!supported && !gpsOnly && !displayMode && (
                   <p role="status">
                     Passkey cần trình duyệt hỗ trợ và HTTPS (localhost được dùng
                     khi phát triển).
@@ -1100,7 +1082,7 @@ export function AttendanceCapture({
                 {!gpsOnly && (
                   <details
                     className="hrm-device-settings"
-                    open={compact ? undefined : true}
+                    open={compact || displayMode ? undefined : true}
                   >
                     <summary>Thiết lập thiết bị và xác minh</summary>
                     <h3>Passkey của tôi</h3>
@@ -1449,7 +1431,9 @@ export function AttendanceCapture({
                     ? "Camera đã khớp mẫu"
                     : e.kind === "abandon"
                       ? "Chưa có checkout xác minh"
-                      : "Passkey / GPS, không yêu cầu camera"}
+                      : e.proof.presence === "branch_display"
+                        ? "Mã tại quầy / GPS"
+                        : "Passkey / GPS, không yêu cầu camera"}
               </p>
             ))}
             {item.correction_id && (
@@ -1638,7 +1622,7 @@ export function AttendanceCapture({
                       setCamera(null);
                       await refresh();
                     } else
-                      await complete(camera.challenge_id, camera.credential!);
+                      await complete(camera.challenge_id, camera.credential);
                   } catch (e) {
                     setCamera(null);
                     setError(e);
@@ -1939,7 +1923,7 @@ function BranchPolicyForm({
         >
           <option value="location">Chỉ dùng vị trí</option>
           <option value="verified">
-            QR, Wi-Fi hoặc đối chiếu trực tiếp và passkey
+            QR hoặc mã 4 số tại quầy, Wi-Fi hoặc đối chiếu trực tiếp
           </option>
         </select>
       </Field>

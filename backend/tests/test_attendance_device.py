@@ -137,7 +137,7 @@ def register(f, auth=None):
     return auth
 
 
-def setup(f, monkeypatch, face=False):
+def setup(f, monkeypatch, face=False, with_passkey=True):
     with SessionLocal.begin() as db:
         branch = db.get(m.Branch, f["branch"])
         branch.wifi_ssid = "Company Staff"
@@ -155,7 +155,7 @@ def setup(f, monkeypatch, face=False):
     clock = [start + timedelta(minutes=1)]
     monkeypatch.setattr(m, "now", lambda: clock[0])
     configure(f, face)
-    auth = register(f)
+    auth = register(f) if with_passkey else None
     return assignment["id"], clock, auth
 
 
@@ -963,3 +963,52 @@ def test_shift_monitoring(fixture, monkeypatch):
     assert sample(gps()).status_code == 409
     assert c.post(native,headers=headers,json={"session_id":sid}).status_code == 409
     assert c.get("/api/v1" + path).json() is None
+
+
+def test_counter_without_passkey(fixture, monkeypatch):
+    f = fixture
+    aid, clock, _ = setup(f, monkeypatch, with_passkey=False)
+    staff, owner = f["clients"]["alice"], f["clients"]["manager"]
+    path = "/attendance-device/display"
+    assert post(owner, path, {"password": PASSWORD, "enable": True}).status_code == 200
+    endpoint = "/attendance-device/challenge"
+    assert post(staff, endpoint, {"action": "in", "assignment_id": aid}).status_code == 409
+
+    def counter(sid=None):
+        code = owner.get("/api/v1" + path).json()["code"]
+        r = post(staff, endpoint, {
+            "action": "out" if sid else "in", "assignment_id": None if sid else aid,
+            "session_id": sid, "display_code": code,
+        })
+        assert r.status_code == 200, r.text
+        return {
+            "challenge_id": r.json()["challenge_id"],
+            "location": {"latitude": 10.0, "longitude": 106.0, "accuracy": 5,
+                         "timestamp": clock[0].isoformat()},
+        }
+
+    payload = counter()
+    url = "/attendance-device/proof"
+    bad = {**payload, "location": {**payload["location"], "latitude": 11.0}}
+    assert post(staff, url, bad).status_code == 422
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: post(staff, url, payload), range(2)))
+    assert sorted(r.status_code for r in results) == [201, 409], [r.text for r in results]
+    sid = next(r.json()["id"] for r in results if r.status_code == 201)
+    assert staff.get("/api/v1/attendance-device/status").json()["open_session"]["id"] == sid
+    clock[0] += timedelta(hours=1)
+    r = post(staff, url, counter(sid))
+    assert r.status_code == 201 and r.json()["status"] == "pending", r.text
+    with SessionLocal() as db:
+        events = db.scalars(select(m.AttendanceEvent).where(m.AttendanceEvent.session_id == sid)).all()
+        assert len(events) == 2
+        assert all(e.credential_id is None and e.proof["user_verified"] is False
+                   and e.proof["presence"] == "branch_display" for e in events)
+        assert db.scalar(select(func.count()).select_from(m.ApprovedWork)) == 0
+
+
+def test_wifi_still_requires_passkey(fixture, monkeypatch):
+    aid, clock, auth = setup(fixture, monkeypatch)
+    payload = proof(fixture, options(fixture, aid), auth, clock)
+    del payload["credential"]
+    assert post(fixture["clients"]["alice"], "/attendance-device/proof", payload).status_code == 403

@@ -84,7 +84,7 @@ Nhân viên hoàn tất passkey, camera nếu bắt buộc và vị trí. Giờ 
 
 Sau khi áp dụng migration 0091, bật chấm công thiết bị và cài đúng tọa độ, bán kính, độ chính xác. Trên trình duyệt riêng ở máy cố định tại quầy, chủ cơ sở vào Cài đặt → Chấm công → Máy hiển thị mã tại quầy, xác nhận mật khẩu. Không lưu mật khẩu trên máy dùng chung. Lưu đường dẫn /clock-display, đăng xuất và kiểm tra tài khoản chủ không còn truy cập được. Mở lại đường dẫn bằng chính trình duyệt đã ghép. Không chiếu mã ra ngoài cơ sở. Không dùng trình duyệt riêng tư tự xóa cookie. Mỗi cơ sở chỉ có một máy hiển thị đang hoạt động, tối đa 90 ngày. Khi đổi hoặc mất máy, chọn Thu hồi máy hoặc Thay máy hiển thị.
 
-Nhân viên quét QR bằng Camera iPhone hoặc nút Quét QR tại quầy trong KHub, hoặc nhập 4 số đang hiện khi vào và ra ca. QR điền mã và vẫn yêu cầu xác minh. Hai mã đổi đồng thời theo chu kỳ 60 giây của máy chủ, dùng chung cho người có mặt. Tối đa 3 lượt gửi mã mỗi tài khoản mỗi phút. Sau khi mã hợp lệ, mỗi người có tối đa 90 giây để hoàn tất xác minh riêng. Vẫn kiểm tra phiên, ca công bố, vị trí, passkey và khuôn mặt theo cấu hình. Ứng dụng native giữ Wi-Fi. Không ghi công ngoại tuyến. Khi chưa có máy hiển thị hoạt động, web dùng lại quy trình đối chiếu trực tiếp. Giờ công cần duyệt riêng.
+Nhân viên quét QR bằng Camera iPhone hoặc nút Quét QR tại quầy trong KHub, hoặc nhập 4 số đang hiện khi vào và ra ca. Từ migration 0094, quét QR hoặc nhập đủ bốn số sẽ tự gửi, không cần đăng ký hay xác minh passkey. Hai mã đổi đồng thời theo chu kỳ 60 giây của máy chủ, dùng chung cho người có mặt. Tối đa 3 lượt gửi mã mỗi tài khoản mỗi phút. Sau khi mã hợp lệ, mỗi người có tối đa 90 giây để hoàn tất xác minh riêng. Vẫn kiểm tra phiên, ca công bố, vị trí và khuôn mặt theo cấu hình. Wi-Fi và đối chiếu trực tiếp vẫn cần passkey. Ứng dụng native giữ Wi-Fi. Không ghi công ngoại tuyến. Khi chưa có máy hiển thị hoạt động, web dùng lại quy trình đối chiếu trực tiếp. Giờ công cần duyệt riêng.
 
 Không coi mã là bằng chứng tuyệt đối. Người tại quầy có thể chuyển tiếp mã cho người khác. Giữ máy trong khu vực nhân viên, bảo vệ hồ sơ trình duyệt, không cho điều khiển từ xa. Không hạ độ chính xác GPS để xử lý máy tính thiếu định vị. Dùng điện thoại hoặc quy trình công ngoại lệ.
 
@@ -96,7 +96,7 @@ Từ trang chủ nhân viên chọn Chấm công QR rồi Quét mã hoặc Nhậ
 ### Điểm danh theo vai trò
 
 - Nhân viên mở Tác vụ → Điểm danh hoặc `/attendance?tab=qr`, quét QR hay nhập đủ bốn chữ số. Đổi phương thức để quay lại cách cũ.
-- Chủ cơ sở vào Chấm công QR → Cài đặt máy để ghép máy. Mã tại quầy hiển thị khi máy đã ghép đúng cơ sở. Chỉ mở màn hình riêng `/clock-display` khi để máy tại quầy, tránh để lộ phiên quản lý.
+- Chủ cơ sở vào Cài đặt → Chấm công → Máy hiển thị mã tại quầy để ghép máy. Mã tại quầy hiển thị khi máy đã ghép đúng cơ sở. Chỉ mở màn hình riêng `/clock-display` khi để máy tại quầy, tránh để lộ phiên quản lý.
 - Điểm danh nhân viên đọc GET `/attendance-device/roll-call?day=YYYY-MM-DD` theo cơ sở của chủ. Mỗi phân công đang công bố lấy phiên thiết bị gần nhất. Ca tính theo ngày bắt đầu tại Việt Nam, kể cả qua đêm. Thiếu giờ ra không dùng giờ đóng phiên tự động làm giờ ra. Đây không phải dữ liệu công đã duyệt.
 - Admin có MFA xem GET `/admin/clock-summary?day=YYYY-MM-DD` theo chủ, cơ sở và lượt ca. Trạng thái ghép máy là hiện tại. Không trả tên nhân viên, dữ liệu xác thực, mã hoặc vị trí.
 
