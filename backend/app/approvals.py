@@ -211,22 +211,28 @@ def approval_rows(db, user):
     # Match the owner-only authority of mobile/requests/{rid}/decision.
     if user.role == "owner":
         request = m.StaffServiceRequest
-        departure = func.timezone(
+        cover = request.kind == "shift_cover"
+        requested_time = case((cover, "00:00"), else_=request.details["time"].astext)
+        requested_at = func.timezone(
             "Asia/Ho_Chi_Minh",
             cast(
-                request.details["day"].astext + " " + request.details["time"].astext,
+                request.details["day"].astext + " " + requested_time,
                 DateTime(timezone=False),
             ),
         )
         queries.append(
             select(
                 request.id,
-                literal("early"),
+                case((cover, "cover"), (request.kind == "late_arrival", "late"), else_="early"),
                 m.User.name,
-                empty_text,
-                literal("Xin về sớm"),
-                departure,
-                departure,
+                request.details["colleague"].astext,
+                case(
+                    (cover, request.details["shift"].astext),
+                    (request.kind == "late_arrival", "Xin đi muộn"),
+                    else_="Xin về sớm",
+                ),
+                requested_at,
+                requested_at,
                 empty_text,
                 empty_date,
                 empty_date,
@@ -239,7 +245,7 @@ def approval_rows(db, user):
             .where(
                 request.branch_id == user.branch_id,
                 request.user_id != user.id,
-                request.kind == "early_departure",
+                request.kind.in_(["early_departure", "late_arrival", "shift_cover"]),
             )
         )
     return union_all(*queries).subquery()
@@ -247,11 +253,13 @@ def approval_rows(db, user):
 
 @router.get("/approvals")
 def inbox(
-    kind: Literal["all", "early", "leave", "attendance", "swap", "profile", "task"] = "all",
+    kind: Literal["all", "early", "late", "cover", "leave", "attendance", "swap", "profile", "task"] = "all",
     page: int = Query(1, ge=1),
     category: Literal[
         "all",
         "early",
+        "late",
+        "cover",
         "leave_day",
         "leave_shift",
         "maternity",
@@ -346,7 +354,7 @@ def inbox(
             "workflow": progress(
                 db, item["kind"], db.get(MODELS[item["kind"]], item["id"])
             )
-            if item["status"] == "pending" and item["kind"] != "early"
+            if item["status"] == "pending" and item["kind"] in MODELS
             else None,
         }
         for item in items

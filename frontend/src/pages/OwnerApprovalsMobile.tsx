@@ -37,6 +37,8 @@ import { PageNavigation } from "../PageNavigation";
 
 const icons = {
   early: Clock3,
+  late: Clock3,
+  cover: UserRound,
   attendance: Fingerprint,
   leave: CalendarDays,
   swap: ArrowLeftRight,
@@ -244,8 +246,8 @@ export function OwnerApprovalsMobile({
                       {item.recipient_name ? ` ↔ ${item.recipient_name}` : ""}
                     </p>
                     <p>
-                      {date(item.start_at)} · {clock(item.start_at)}
-                      {item.kind !== "early" &&
+                      {date(item.start_at)} · {item.kind === "cover" ? item.label : clock(item.start_at)}
+                      {item.kind !== "early" && item.kind !== "late" && item.kind !== "cover" &&
                         ` → ${date(item.end_at)} ${clock(item.end_at)}`}
                     </p>
                     <p>{item.reason || item.label}</p>

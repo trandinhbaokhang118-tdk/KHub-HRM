@@ -296,3 +296,35 @@ def test_early_departure_inbox(fixture):
             row["status"] for row in alice.get("/api/v1/mobile/requests").json()
             if row["id"] == rid
         ) == status
+
+
+def test_owner_mobile_requests_inbox(fixture):
+    owner, alice, bob = [fixture["clients"][k] for k in ("manager", "alice", "bob")]
+    grant = f"/api/v1/branches/{fixture['branch']}/managements/{fixture['users'][2]}"
+    assert owner.put(grant, json={"active": True, "version": 0}).status_code == 200
+    for i, (kind, details) in enumerate([
+        ("late_arrival", {"time": "09:30"}),
+        ("late_arrival", {"time": "09:45"}),
+        ("early_departure", {"time": "16:00"}),
+        ("shift_cover", {"shift": "Ca sáng", "colleague": "Đồng nghiệp"}),
+    ]):
+        response = post(alice, "/mobile/requests", dict(
+            kind=kind, details={"day": "2030-02-01", **details},
+            reason="Đơn kiểm tra từ điện thoại", client_key=f"mobile-inbox-{i}",
+        ))
+        assert response.status_code == 201, response.text
+    url = "/api/v1/approvals"
+    inbox = owner.get(url).json()
+    assert inbox["total"] == 4
+    assert inbox["category_counts"] == {"early": 1, "late": 2, "cover": 1}
+    assert bob.get(url).json()["total"] == 0
+    assert owner.get(url + "?category=late").json()["total"] == 2
+    (row,) = owner.get(url + "?category=cover").json()["items"]
+    assert row["label"] == "Ca sáng" and row["recipient_name"] == "Đồng nghiệp"
+    assert row["workflow"] is None
+    decision = dict(action="approve", version=row["version"], reason="Đã kiểm tra yêu cầu")
+    path = f"/mobile/requests/{row['id']}/decision"
+    assert post(bob, path, decision).status_code == 403
+    assert post(owner, path, decision).status_code == 200
+    assert post(owner, path, decision).status_code == 409
+    assert owner.get(url).json()["total"] == 3

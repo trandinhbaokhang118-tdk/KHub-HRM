@@ -25,7 +25,8 @@ export const approvalCategories = [
     permission: "leave.review",
   },
   { id: "swap", label: "Đổi ca", kind: "swap", permission: "swaps.review" },
-  { id: "cover", label: "Nhờ làm thay", permission: "swaps.review" },
+  { id: "late", label: "Xin đi muộn", kind: "late", permission: "owner" },
+  { id: "cover", label: "Nhờ làm thay", kind: "cover", permission: "owner" },
   { id: "rotate", label: "Xoay ca", permission: "swaps.review" },
   {
     id: "outside",

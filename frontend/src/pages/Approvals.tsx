@@ -9,6 +9,7 @@ import { BranchFilter } from "../BranchFilter";
 import { ApprovalDetails as Details } from "./ApprovalDetails";
 import {
   approvalTitle,
+  isServiceRequest,
   completeApproval,
   intervalText,
 } from "./approval-detail-utils";
@@ -32,6 +33,8 @@ import { clock, date, toISO } from "../time";
 import { useWorkspace } from "../workspace";
 
 const paths: Record<Approval["kind"], string> = {
+  late: "/mobile/requests",
+  cover: "/mobile/requests",
   early: "/mobile/requests",
   leave: "/leave-requests",
   attendance: "/attendance/corrections",
@@ -40,6 +43,8 @@ const paths: Record<Approval["kind"], string> = {
   task: "/staff-tasks",
 };
 const requestSources: Record<Approval["kind"], string> = {
+  late: "Đơn xin đi muộn",
+  cover: "Đơn nhờ làm thay",
   early: "Đơn xin về sớm",
   leave: "Yêu cầu nghỉ phép",
   attendance: "Đề nghị bổ sung công",
@@ -406,7 +411,7 @@ export function ApprovalsPage() {
                         ? "Thời gian nghỉ"
                         : category === "swap"
                           ? "Ca hiện tại · nhân viên được đổi"
-                          : "Thời gian xin"}
+                          : category === "cover" ? "Ngày làm thay" : "Thời gian xin"}
                     </th>
                     {category === "swap" && (
                       <>
@@ -485,7 +490,7 @@ export function ApprovalsPage() {
                         <span className="approval-cell-text" title={item.label}>
                           {item.label}
                         </span>
-                        {category !== "leave_day" && (
+                        {category !== "leave_day" && category !== "cover" && (
                           <small className="approval-date">
                             {date(item.start_at, {
                               day: "2-digit",
@@ -510,7 +515,9 @@ export function ApprovalsPage() {
                           ) : (
                             "Thiếu ca được đổi"
                           )
-                        ) : item.kind === "early" ? (
+                        ) : item.kind === "cover" ? (
+                          date(item.start_at)
+                        ) : item.kind === "early" || item.kind === "late" ? (
                           clock(item.start_at)
                         ) : (
                           intervalText(item.start_at, item.end_at)
@@ -790,11 +797,11 @@ export function ApprovalsPage() {
               if (decision.items.some((item) => item.kind !== "swap") && !note)
                 throw new Error("Nhập ghi chú quyết định.");
               if (
-                decision.items.some((item) => item.kind === "early") &&
+                decision.items.some(isServiceRequest) &&
                 (note.length < 10 || note.length > 1000)
               )
                 throw new Error(
-                  "Ghi chú duyệt đơn xin về sớm cần từ 10 đến 1.000 ký tự.",
+                  "Ghi chú quyết định cần từ 10 đến 1.000 ký tự.",
                 );
               setBusy(true);
               const failures: Approval[] = [];
@@ -804,7 +811,7 @@ export function ApprovalsPage() {
                 for (const item of decision.items) {
                   try {
                     const endpoint =
-                      item.kind === "early"
+                      isServiceRequest(item)
                         ? "decision"
                         : item.kind === "task" && decision.action === "reject"
                           ? "return"
@@ -817,7 +824,7 @@ export function ApprovalsPage() {
                         : {
                             version: item.version,
                             reason: note,
-                            ...(item.kind === "early"
+                            ...(isServiceRequest(item)
                               ? { action: decision.action }
                               : {}),
                             ...(item.kind === "attendance" &&

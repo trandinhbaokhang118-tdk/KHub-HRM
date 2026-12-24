@@ -16,13 +16,22 @@ export function ApprovalDetails({ item }: { item: Approval }) {
     >
       <dl>
         {pair("Nhân viên yêu cầu", item.name)}
-        {item.kind === "early" && (
+        {item.kind === "cover" && (
+          <>
+            {pair("Ngày làm thay", date(item.start_at))}
+            {pair("Ca làm", item.label)}
+            {pair("Người được nhờ", item.recipient_name || "Chưa chỉ định")}
+            {pair("Lý do", item.reason)}
+            {pair("Lịch làm việc", "Duyệt yêu cầu này không tự thay đổi lịch đã công bố.")}
+          </>
+        )}
+        {(item.kind === "early" || item.kind === "late") && (
           <>
             {pair(
-              "Thời gian xin về",
+              item.kind === "early" ? "Thời gian xin về" : "Thời gian xin đến muộn",
               `${date(item.start_at, { dateStyle: "short" })} · ${clock(item.start_at)}`,
             )}
-            {pair("Lý do xin về sớm", item.reason)}
+            {pair("Lý do", item.reason)}
           </>
         )}
         {item.kind === "leave" && (
