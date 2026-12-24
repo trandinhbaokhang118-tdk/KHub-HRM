@@ -1,4 +1,4 @@
-import { CalendarField } from "../CalendarField";
+import { CalendarField, CalendarPicker } from "../CalendarField";
 import { KnowledgeSupportButton } from "../KnowledgeAssistant";
 import { OwnerHomeTotals, OwnerBranchSummary } from "./OwnerBranchSummary";
 import { useState } from "react";
@@ -219,17 +219,30 @@ export function Dashboard() {
                   ))}
                 </select>
               </label>
-              <label>
-                <CalendarField
-                  aria-label="Ngày"
-                  type="date"
-                  value={selectedDay}
-                  onChange={(e) => {
-                    setSelectedDay(e.target.value);
-                    setDraftDay(e.target.value);
-                  }}
-                />
-              </label>
+              <CalendarPicker
+                label="Chọn ngày tổng quan"
+                type="date"
+                required
+                value={selectedDay}
+                commit={(day) => {
+                  setSelectedDay(day);
+                  setDraftDay(day);
+                }}
+                trigger={(open, id, expanded) => (
+                  <button
+                    type="button"
+                    className="omh-date"
+                    aria-haspopup="dialog"
+                    aria-controls={id}
+                    aria-expanded={expanded}
+                    onClick={() => open()}
+                  >
+                    <CalendarDays size={16} aria-hidden="true" />
+                    <span className="sr-only">Chọn ngày </span>
+                    {selectedDay.split("-").reverse().join("/")}
+                  </button>
+                )}
+              />
             </div>
             <div className="omh-title">
               <h3>Tổng quan ngày</h3>

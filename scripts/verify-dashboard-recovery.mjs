@@ -10,7 +10,7 @@ try {
       serviceWorkers: "block",
     });
     const manager = scenario === "manager";
-    const branch = { id: "b", name: "KHub", active: true, wifi_configured: true };
+    const branch = { id: "b", name: "KHub Coffee - Chi nhánh trung tâm thành phố", active: true, wifi_configured: true };
     const me = {
       id: "u", name: "Demo", role: manager ? "employee" : "owner",
       can_manage_branch: true, branch,
@@ -55,6 +55,26 @@ try {
     }
     await expect(page.locator(manager ? ".od-hero" : ".owner-mobile-home"))
       .toBeVisible({ timeout: 20000 });
+    if (scenario === "once") {
+      const date = page.locator(".omh-date");
+      const panel = page.getByRole("dialog", { name: "Chọn ngày tổng quan" });
+      for (const width of [320, 360, 375, 390, 414, 430, 700]) {
+        await page.setViewportSize({ width, height: 844 });
+        await expect(date).toHaveAccessibleName(/^Chọn ngày \d{2}\/\d{2}\/\d{4}$/);
+        expect(await date.evaluate((el) => el.scrollWidth <= el.clientWidth &&
+          el.getBoundingClientRect().right <= el.closest(".omh-filters").getBoundingClientRect().right + 1)).toBe(true);
+        await date.click();
+        await expect(panel).toBeVisible();
+        expect(await panel.evaluate((el) => el.getBoundingClientRect().left >= 0 &&
+          el.getBoundingClientRect().right <= innerWidth &&
+          document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        const day = panel.locator(".calendar-field-days button[data-outside=false][aria-pressed=false]").first();
+        const next = await day.getAttribute("aria-label");
+        await day.click();
+        await expect(date).toContainText(next);
+        await expect(panel).toBeHidden();
+      }
+    }
     expect(logins).toBe(1);
     expect(loads).toBe(failures + 1);
     expect(errors).toEqual([]);
