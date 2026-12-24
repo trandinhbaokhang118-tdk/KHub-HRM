@@ -24,11 +24,7 @@ import {
 } from "lucide-react";
 import { api, ApiError, setToken, setActiveBranch } from "../api";
 import { ErrorBox, Field, Form, Modal } from "../components";
-import {
-  readCompanyInvitation,
-  registrationLink,
-  stageCompanyInvitation,
-} from "../registration-link";
+import { registrationLink } from "../registration-link";
 import { attendanceLink } from "../attendance-link";
 import "../auth-clean.css";
 import { localText } from "../locale-labels";
@@ -356,7 +352,6 @@ export function AuthPage({
           ? undefined
           : PRIVACY_VERSION,
       );
-      if (companyDraft?.companyFlow === true) stageCompanyInvitation("");
       setToken(result.access_token);
       setActiveBranch("");
       navigate(
@@ -616,8 +611,8 @@ export function AuthPage({
                 requireMatchingPasswords(f);
                 if (employeeRegistration) {
                   await authenticate("/auth/register", {
-                    invitation: f.get("invitation"),
-                    login: f.get("login"),
+                    invitation: String(f.get("invitation") || "").trim(),
+                    login: String(f.get("login") || "").trim().toLowerCase(),
                     password: f.get("password"),
                   });
                 } else {
@@ -645,7 +640,9 @@ export function AuthPage({
                 }
               }}
             >
-              <Field label={t("Email")}>
+              <Field
+                label={employeeRegistration ? t("Email nhận mã mời") : t("Email")}
+              >
                 <input
                   name="login"
                   type="email"
@@ -680,11 +677,6 @@ export function AuthPage({
                 <Field label={t("Mã mời từ quản lý")}>
                   <input
                     name="invitation"
-                    defaultValue={
-                      companyDraft?.companyFlow === true
-                        ? readCompanyInvitation()
-                        : undefined
-                    }
                     required
                     minLength={32}
                     maxLength={128}

@@ -224,3 +224,72 @@ def test_registration_origin_and_rate_limit(fixture):
             ).status_code
             == 429
         )
+
+
+def test_employee_invitation_binds_email_and_rejects_existing_account(paid_employee_capacity):
+    f = paid_employee_capacity
+    manager = f["clients"]["manager"]
+    eid, _ = invite(f)
+    url = f"/api/v1/employees/{eid}/account-invitation"
+    with SessionLocal.begin() as db:
+        db.get(m.Employee, eid).profile_data = {"email": "Invitee@example.test"}
+    issued = manager.post(url)
+    assert issued.status_code == 201, issued.text
+    token = issued.json()["invitation"]
+    with TestClient(app, headers=ORIGIN) as client:
+        def register(login):
+            return client.post("/api/v1/auth/register", json=body(token, login))
+
+        for wrong in ("wrong@example.test", "alice"):
+            rejected = register(wrong)
+            assert rejected.status_code == 422 and "không khớp" in rejected.text
+        with SessionLocal.begin() as db:
+            emp = db.get(m.Employee, eid)
+            emp.profile_data = {"email": "changed@example.test"}
+        assert "đã thay đổi" in register("changed@example.test").text
+        with SessionLocal.begin() as db:
+            db.get(m.Employee, eid).profile_data = {"email": "invitee@example.test"}
+            other = m.Branch(name="Other")
+            db.add(other)
+            db.flush()
+            db.add(m.User(branch_id=other.id, name="Existing", role="employee",
+                          login="invitee@example.test", password_hash="unused"))
+        for conflict in (register("INVITEE@example.test"), manager.post(url)):
+            assert conflict.status_code == 409 and "công ty khác" in conflict.text
+        with SessionLocal.begin() as db:
+            row = db.scalar(select(m.AccountInvitation).where(
+                m.AccountInvitation.token_hash == hash_token(token)))
+            assert not row.revoked and row.consumed_at is None
+            assert db.get(m.Employee, eid).user_id is None
+
+
+def test_invitation_matching_email_is_case_insensitive(paid_employee_capacity):
+    f = paid_employee_capacity
+    eid, _ = invite(f)
+    with SessionLocal.begin() as db:
+        db.get(m.Employee, eid).profile_data = {"email": "Invitee@example.test"}
+    issued = f["clients"]["manager"].post(f"/api/v1/employees/{eid}/account-invitation")
+    with TestClient(app, headers=ORIGIN) as client:
+        r = client.post("/api/v1/auth/register", json=body(
+            issued.json()["invitation"], "INVITEE@example.test"))
+        assert r.status_code == 201, r.text
+    with SessionLocal() as db:
+        emp = db.get(m.Employee, eid)
+        assert db.get(m.User, emp.user_id).login == "invitee@example.test"
+
+
+def test_existing_account_in_same_company_is_not_a_foreign_company(paid_employee_capacity):
+    f = paid_employee_capacity
+    eid, _ = invite(f)
+    url = f"/api/v1/employees/{eid}/account-invitation"
+    with SessionLocal.begin() as db:
+        emp = db.get(m.Employee, eid)
+        emp.profile_data = {"email": "second@example.test"}
+        branch = db.get(m.Branch, emp.branch_id)
+        other = m.Branch(name="Second branch", organization_id=branch.organization_id)
+        db.add(other)
+        db.flush()
+        db.add(m.User(branch_id=other.id, name="Other", role="employee",
+                      login="second@example.test", password_hash="unused"))
+    response = f["clients"]["manager"].post(url)
+    assert response.status_code == 409 and "chi nhánh khác trong cùng công ty" in response.text

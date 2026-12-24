@@ -1,5 +1,18 @@
 // Account UI dictionary. Keys are the canonical Vietnamese copy; never translate user data.
 export const authEnglish = {
+  "Email nhận mã mời": "Invitation email address",
+  "Email không khớp với lời mời. Hãy nhập đúng email đã nhận mã.":
+    "This email does not match the invitation. Enter the email address that received the code.",
+  "Email hồ sơ đã thay đổi. Hãy yêu cầu quản lý cấp lại mã mời.":
+    "The profile email has changed. Ask your manager for a new invitation.",
+  "Tài khoản này đã gia nhập công ty khác. Mỗi tài khoản nhân viên chỉ được tham gia một công ty.":
+    "This account already belongs to another company. Employee accounts can only join one company.",
+  "Tài khoản đã thuộc chi nhánh khác trong cùng công ty. Hãy liên hệ quản lý để kiểm tra hồ sơ.":
+    "This account belongs to another branch of this company. Please contact your manager.",
+  "Tài khoản đã thuộc công ty này. Vui lòng đăng nhập.":
+    "You already have an account with this company. Please sign in.",
+  "Email này đã có tài khoản KHub. Không thể dùng để đăng ký thêm tài khoản nhân viên.":
+    "This email already has a KHub account and cannot be used to create an employee account.",
   "Email đã được sử dụng. Vui lòng đăng nhập hoặc chọn email khác.":
     "This email is already in use. Sign in or choose another email.",
   "Quay lại": "Back",

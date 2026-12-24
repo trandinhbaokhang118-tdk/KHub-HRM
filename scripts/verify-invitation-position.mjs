@@ -183,6 +183,32 @@ try {
     });
     await expect(guest).toHaveURL(url);
     await expect(guest.getByText("Về tài khoản hiện tại")).toHaveCount(0);
+    const mismatch =
+      "Email không khớp với lời mời. Hãy nhập đúng email đã nhận mã.";
+    const existing =
+      "Tài khoản này đã gia nhập công ty khác. Mỗi tài khoản nhân viên chỉ được tham gia một công ty.";
+    await guest.route("**/api/v1/auth/register", (route) => {
+      const matched =
+        route.request().postDataJSON().login === "invited@example.test";
+      return route.fulfill({
+        status: matched ? 409 : 422,
+        json: { message: matched ? existing : mismatch },
+      });
+    });
+    const email = guest.locator("input[name=login]");
+    await email.fill("wrong@example.test");
+    for (const name of ["password", "confirm"])
+      await guest.locator("input[name=" + name + "]").fill("Sample-Test-2026!");
+    await guest.locator("input[name=invitation]").fill("a".repeat(43));
+    await guest
+      .locator(".privacy-acknowledgement input[type=checkbox]")
+      .check();
+    const submit = guest.locator("form button[type=submit]");
+    await submit.click();
+    await expect(guest.getByText(mismatch, { exact: true })).toBeVisible();
+    await email.fill("Invited@example.test");
+    await submit.click();
+    await expect(guest.getByText(existing, { exact: true })).toBeVisible();
     await guest.close();
     expect(creates).toBe(1);
     expect(errors).toEqual([]);

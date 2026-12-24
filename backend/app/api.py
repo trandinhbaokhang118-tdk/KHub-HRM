@@ -162,6 +162,28 @@ def refresh(request: Request, response: Response, db=Depends(get_db)):
     return tokens(db, user, response, session)
 
 
+def invitation_email(emp):
+    return ((emp.profile_data or {}).get("email") or "").strip().lower()
+
+
+def check_invitation_login(db, login, branch_id):
+    existing = db.scalar(select(m.User).where(func.lower(m.User.login) == login))
+    if not existing:
+        return
+    if existing.role == "employee" and existing.branch_id != branch_id:
+        organization = db.get(m.Branch, branch_id).organization_id
+        if organization and db.get(m.Branch, existing.branch_id).organization_id == organization:
+            raise HTTPException(
+                409, "Tài khoản đã thuộc chi nhánh khác trong cùng công ty. Hãy liên hệ quản lý để kiểm tra hồ sơ."
+            )
+        raise HTTPException(
+            409, "Tài khoản này đã gia nhập công ty khác. Mỗi tài khoản nhân viên chỉ được tham gia một công ty."
+        )
+    if existing.role == "employee":
+        raise HTTPException(409, "Tài khoản đã thuộc công ty này. Vui lòng đăng nhập.")
+    raise HTTPException(409, "Email này đã có tài khoản KHub. Không thể dùng để đăng ký thêm tài khoản nhân viên.")
+
+
 @router.post("/employees/{eid}/account-invitation", status_code=201)
 def account_invitation(eid: str, user=Depends(manager), db=Depends(get_db)):
     svc.lock_branch(db, user)
@@ -170,6 +192,9 @@ def account_invitation(eid: str, user=Depends(manager), db=Depends(get_db)):
         raise HTTPException(
             409, "Chỉ mời nhân viên đang hoạt động và chưa có tài khoản."
         )
+    recipient = invitation_email(emp)
+    if recipient:
+        check_invitation_login(db, recipient, emp.branch_id)
     for old in db.scalars(
         select(m.AccountInvitation).where(
             m.AccountInvitation.employee_id == emp.id,
@@ -179,6 +204,7 @@ def account_invitation(eid: str, user=Depends(manager), db=Depends(get_db)):
         old.revoked = True
     raw = secrets.token_urlsafe(32)
     invite = m.AccountInvitation(
+        recipient=recipient or None,
         branch_id=user.branch_id,
         employee_id=emp.id,
         issued_by=user.id,
@@ -269,7 +295,11 @@ def account_register(
     )
     if not invite:
         raise HTTPException(422, invalid)
-    # Same branch-first lock order as management mutations. One claim can win.
+    # Match Google and owner registration: serialize by email before branch locks.
+    from .owner_email_verification import lock_email
+
+    login = data.login.lower()
+    lock_email(db, login)
     db.scalar(select(m.Branch).where(m.Branch.id == invite.branch_id).with_for_update())
     db.refresh(invite, with_for_update=True)
     emp = db.get(m.Employee, invite.employee_id)
@@ -287,11 +317,12 @@ def account_register(
         or not db.get(m.Branch, invite.branch_id).active
     ):
         raise HTTPException(422, invalid)
-    login = data.login.lower()
-    if db.scalar(select(m.User.id).where(m.User.login == login)):
-        raise HTTPException(
-            409, "Không thể sử dụng tài khoản này. Hãy chọn tên tài khoản khác."
-        )
+    current = invitation_email(emp)
+    if invite.recipient and current != invite.recipient:
+        raise HTTPException(422, "Email hồ sơ đã thay đổi. Hãy yêu cầu quản lý cấp lại mã mời.")
+    if current and login != current:
+        raise HTTPException(422, "Email không khớp với lời mời. Hãy nhập đúng email đã nhận mã.")
+    check_invitation_login(db, login, invite.branch_id)
     user = m.User(
         branch_id=invite.branch_id,
         login=login,

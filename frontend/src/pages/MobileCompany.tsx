@@ -7,7 +7,6 @@ import {
   Home,
   MailOpen,
 } from "lucide-react";
-import { stageCompanyInvitation } from "../registration-link";
 import { useLocale } from "../locale";
 import { useWorkspace } from "../workspace";
 import "./mobile-company.css";
@@ -102,39 +101,25 @@ export function MobileCompany({ step }: { step: string }) {
         )}
       </header>
       {join ? (
-        <form
-          className="kh-company-body kh-company-join"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const invitation = String(
-              new FormData(event.currentTarget).get("invitation"),
-            ).trim();
-            stageCompanyInvitation(invitation);
-            navigate("/register-employee", { state: { companyFlow: true } });
-          }}
-        >
+        <section className="kh-company-body kh-company-join">
           <div className="kh-company-envelope">
-            <MailOpen size={74} strokeWidth={1.5} aria-hidden="true" />
+            <MailOpen size={64} strokeWidth={1.5} aria-hidden="true" />
           </div>
-          <h2>{t("Nhập mã mời mới", "Enter an invitation code")}</h2>
+          <h2>{t("Tài khoản đã có công ty", "Account already linked")}</h2>
+          <p>
+            {t("Bạn đang sử dụng KHub tại ", "You are using KHub at ")}
+            <strong>{me.branch.name}</strong>.
+          </p>
           <p>
             {t(
-              "Mã mời được quản lý hoặc chủ cơ sở gửi về email của bạn.",
-              "Your manager or company owner sends the invitation code to your email.",
+              "Mỗi tài khoản nhân viên chỉ được gia nhập một công ty. Nếu bạn chuyển nơi làm việc, hãy liên hệ quản lý để kiểm tra hồ sơ trước khi nhận lời mời mới.",
+              "An employee account can only join one company. If you are changing workplaces, contact your manager to review your profile before requesting a new invitation.",
             )}
           </p>
-          <input
-            name="invitation"
-            aria-label={t("Mã lời mời", "Invitation code")}
-            placeholder={t("Mã lời mời *", "Invitation code *")}
-            required
-            minLength={32}
-            maxLength={128}
-            pattern={String.raw`[A-Za-z0-9_\-]+`}
-            autoComplete="off"
-          />
-          <button type="submit">{t("Xác nhận", "Confirm")}</button>
-        </form>
+          <button type="button" onClick={() => navigate(root)}>
+            {t("Về tài khoản", "Back to account")}
+          </button>
+        </section>
       ) : create ? (
         <form
           className="kh-company-body"
@@ -286,8 +271,8 @@ export function MobileCompany({ step }: { step: string }) {
               "join",
               t("Gia nhập công ty", "Join a company"),
               t(
-                "Dùng mã lời mời do cơ sở gửi để đăng ký tài khoản nhân viên.",
-                "Use an invitation code from your workplace to register an employee account.",
+                "Tài khoản này đã có công ty. Xem thông tin và hướng dẫn.",
+                "This account is linked to a company. View details and guidance.",
               ),
             ],
           ].map(([value, label, detail]) => (

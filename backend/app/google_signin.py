@@ -74,6 +74,10 @@ def resolve_user(db, claims, *, allow_owner_creation=True):
                 or not emp
                 or not emp.active
                 or emp.user_id
+                or (invite.recipient is not None and (
+                    invite.recipient != email
+                    or ((emp.profile_data or {}).get("email") or "").strip().lower() != email
+                ))
                 or emp.branch_id != invite.branch_id
                 or not issuer
                 or not issuer.active

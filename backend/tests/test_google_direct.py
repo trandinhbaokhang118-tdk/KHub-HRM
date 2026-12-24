@@ -107,3 +107,13 @@ def test_revoked_ambiguous_and_admin_email_blocked(fixture):
         owner.role = "admin"
         db.flush()
         assert resolve_user(db, claims("admin@example.test", "admin-sub")) is None
+
+
+def test_changed_employee_email_cannot_claim_original_invitation(fixture):
+    with SessionLocal.begin() as db:
+        emp, invitation = invite(db, fixture, "original@example.test")
+        invitation.recipient = "original@example.test"
+        emp.profile_data = {"email": "changed@example.test"}
+        db.flush()
+        assert resolve_user(db, claims("original@example.test")) is None
+        assert invitation.consumed_at is None and emp.user_id is None
