@@ -94,10 +94,10 @@ AC07: admin qua gate quản trị được đọc số lượng tổng hợp the
 
 [ADR-034](ADR-034-ADMIN-PROMOTION.md) thay giới hạn đổi vai trò chính qua trang quản trị ở ADR-028 cho các trường hợp nhân viên thành chủ cơ sở mới, nhân viên hoặc chủ thành Admin và khôi phục Admin đã nâng quyền về vai trò cũ. Admin không tự đổi vai trò. Quyền chi nhánh hiện hữu vẫn đi qua phân công nghiệp vụ.
 
-### Lời mời nhân viên từ 24/12/2026
+### Lời mời nhân viên từ 25/12/2026
 
-Mỗi tài khoản nhân viên gắn với một hồ sơ và một chi nhánh. Quyền quản lý được cấp ở nơi khác không tạo hồ sơ nhân viên thứ hai. Chủ cơ sở vẫn quản lý được nhiều chi nhánh.
+Mỗi hồ sơ nhân viên thuộc một chi nhánh. Theo quyết định ngày 25/12, một tài khoản đăng nhập được liên kết thêm hồ sơ ở nơi khác sau khi người nhận xác nhận mã mời. Quyền quản lý được cấp ở nơi khác không tạo hồ sơ nhân viên thứ hai. Chủ cơ sở vẫn quản lý được nhiều chi nhánh.
 
-- Không gửi mã mới cho email đăng nhập đã tồn tại. Phân biệt cùng chi nhánh, chi nhánh cùng tổ chức và công ty khác. Không tự động chuyển công ty.
+- Hồ sơ mới chưa có tài khoản liên kết không cấp quyền. Email đã có tài khoản phải đăng nhập và xác nhận mã qua Gia nhập công ty. Giữ nguyên hồ sơ cũ, chặn liên kết trùng tại cùng chi nhánh. Không tự động chuyển hồ sơ, lịch, lương hay quyền giữa các nơi làm việc.
 - Khi phát hành mã, lưu email nhận tại thời điểm cấp. So khớp email này với hồ sơ hiện hành và email đăng ký, bỏ khoảng trắng ngoài và không phân biệt hoa thường. Thay đổi email yêu cầu cấp mã mới. Mã không bị tiêu thụ khi nhập sai email.
 - Hồ sơ cũ không có email dùng luồng mã thủ công. Luồng nhận mã qua email luôn yêu cầu đúng người nhận. Mã có hiệu lực 10 phút, một lần.

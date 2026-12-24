@@ -501,9 +501,12 @@ export function AuthPage({
               <ShieldCheck size={18} />
               <p>
                 {localText(locale,
-                  "Bạn đang đăng nhập KHub. Hãy gửi đường dẫn này để nhân viên tự đăng ký trên thiết bị của họ.",
-                  "You are signed in to KHub. Share this link so the employee can register on their own device."
+                  "Bạn đang đăng nhập KHub. Nếu mã mời được gửi đến email của tài khoản này, hãy chọn Gia nhập công ty.",
+                  "You are signed in. If the invitation was sent to this account’s email, choose Join a company."
                 )}{" "}
+                <Link to="/employee/account?view=company-join">
+                  {localText(locale, "Gia nhập công ty", "Join a company")}
+                </Link>{" · "}
                 <Link to="/app">{localText(locale, "Về tài khoản hiện tại", "Back to your account")}</Link>
               </p>
             </div>

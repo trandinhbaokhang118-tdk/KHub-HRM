@@ -85,13 +85,20 @@ function InvitationCard({ initial }: { initial: IssuedInvitation }) {
         <EmployeeEmailStatus delivery={item.email_delivery} />
       )}
       {expired ? (
-        <p>Mã đã hết hạn. Tạo mã mới để nhân viên đăng ký.</p>
+        <p>Mã đã hết hạn. Tạo mã mới để nhân viên gia nhập.</p>
       ) : (
         <div className="invitation-share">
           <p>
-            Nhân viên cần nhập mã mời trên trang đăng ký trong vòng 10 phút. Nếu
-            chưa nhận được email, hãy gửi riêng link và mã dự phòng cho nhân
-            viên.
+            Mã mời có hiệu lực 10 phút. Hồ sơ chỉ liên kết sau khi nhân viên
+            xác nhận lời mời.
+          </p>
+          <p>
+            <strong>Đã có tài khoản</strong> · Đăng nhập bằng email nhận mã,
+            chọn Đổi công ty → Thêm công ty → Gia nhập công ty và nhập mã.
+          </p>
+          <p>
+            <strong>Chưa có tài khoản</strong> · Mở trang đăng ký bên dưới và
+            nhập đúng email nhận mã.
           </p>
           <div className="invitation-links">
             <a href={url} target="_blank" rel="noopener noreferrer">

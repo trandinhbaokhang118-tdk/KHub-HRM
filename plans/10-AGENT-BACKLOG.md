@@ -76,3 +76,7 @@ Theo yêu cầu trực tiếp, lát cắt hồ sơ plan51: trang chi tiết dùn
 
 ## Checkbox và chính sách bảo mật —05/12/2026
 Yêu cầu trực tiếp: plan52, trang/checkbox web+mobile+native, gate authentication/email, minimal receipt migration0068. Không gộp marketing/sinh trắc hoặc giả pháp nhân. Đối chiếu pháp luật/nội bộ trong docs/operations/PRIVACY-LEGAL-REVIEW-2026-12-05.md; nghiệmthu thực tại STATUS.
+
+### 25/12/2026 · Liên kết hồ sơ bằng mã mời
+
+Theo yêu cầu mới, giữ tài khoản hiện tại và cho phép thêm nơi làm việc bằng mã mời. Tiêu chí gồm phân biệt hồ sơ chưa liên kết, từ chối mã sai hoặc hết hạn, xác nhận bằng tài khoản nhận mã, vào chi nhánh mới và chuyển về chi nhánh cũ. Không chuyển hay sao chép dữ liệu nhân viên.

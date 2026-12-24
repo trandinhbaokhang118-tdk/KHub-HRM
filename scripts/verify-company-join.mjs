@@ -17,17 +17,37 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   const branch = { id: "b", name: "Cơ sở hiện tại", active: true };
   let registrations = 0;
+  let joined = false;
+  const second = { id: "second", name: "F&B", active: true, role: "employee" };
   await page.route("**/api/**", (route) => {
     const path = new URL(route.request().url()).pathname.replace("/api/v1", "");
     if (path === "/auth/register") registrations++;
+    if (path === "/workplaces/join") {
+      expect(route.request().method()).toBe("POST");
+      const code = route.request().postDataJSON().invitation;
+      if (code === "a".repeat(43))
+        return route.fulfill({
+          status: 422,
+          json: { message: "Mã mời đã hết hạn." },
+        });
+      expect(route.request().postDataJSON()).toEqual({ invitation: "b".repeat(43) });
+      joined = true;
+      return route.fulfill({ status: 201, json: second });
+    }
+    const switched = route.request().headers()["x-branch-id"] === second.id;
+    if (switched) expect(joined).toBe(true);
     const data = {
+      "/workplaces": joined
+        ? [{ ...branch, role: "employee" }, second]
+        : [{ ...branch, role: "employee" }],
       "/auth/refresh": { access_token: "fixture" },
       "/me": {
         id: "u",
         employee_id: "e",
         name: "Nhân viên",
         role: "employee",
-        branch,
+        branch: switched ? second : branch,
+        login: "staff@example.test",
         permissions: [],
         permission_scopes: {},
       },
@@ -44,16 +64,39 @@ try {
   await page.goto(base + "/employee/account?view=company");
   await page.getByText("Gia nhập công ty", { exact: true }).click();
   await page.getByRole("button", { name: "Tiếp tục" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Tài khoản đã có công ty" }),
-  ).toBeVisible();
-  await expect(page.locator(".kh-company-join")).toContainText(branch.name);
-  await expect(page.locator("input[name=invitation]")).toHaveCount(0);
-  await page.getByRole("button", { name: "Về tài khoản" }).click();
-  await expect(page).toHaveURL(base + "/employee/account");
+  const code = page.locator("input[name=invitation]");
+  const join = page.getByRole("button", { name: "Gia nhập chi nhánh" });
+  await code.fill("a".repeat(43));
+  await join.click();
+  await expect(page.getByRole("alert")).toContainText("hết hạn");
+  expect(joined).toBe(false);
+  await code.fill("b".repeat(43));
+  const selected = page.waitForRequest(
+    (r) =>
+      r.url().endsWith("/api/v1/me") &&
+      r.headers()["x-branch-id"] === second.id,
+    { timeout: 15000 },
+  );
+  await join.click();
+  await selected;
+  await expect(page).toHaveURL(base + "/employee");
+  await page.waitForLoadState("networkidle");
+  await page.goto(base + "/employee/account?view=switch-company");
+  await expect(page.getByRole("button", { name: /F&B/ })).toBeDisabled();
+  const original = page.getByRole("button", { name: /Cơ sở hiện tại/ });
+  await expect(original).toBeEnabled();
+  const back = page.waitForRequest(
+    (r) =>
+      r.url().endsWith("/api/v1/me") &&
+      r.headers()["x-branch-id"] === branch.id,
+    { timeout: 15000 },
+  );
+  await original.click();
+  await back;
+  await page.waitForLoadState("networkidle");
   expect(registrations).toBe(0);
   expect(errors).toEqual([]);
-  console.log("Company membership notice and return OK");
+  console.log("Expired code, join and switch back OK");
 } finally {
   await browser.close();
 }

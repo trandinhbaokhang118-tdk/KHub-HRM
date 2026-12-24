@@ -167,6 +167,10 @@
   margin-top: 5px;
   font-size: 12px;
 }
+.employee-directory-table td small.employee-unlinked {
+  color: #92500f;
+  font-weight: 600;
+}
 .employee-directory-table .person-cell {
   min-width: 230px;
 }

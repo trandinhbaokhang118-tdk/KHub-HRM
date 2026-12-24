@@ -110,6 +110,9 @@ try {
     await expect(
       page.locator(".employee-directory-table tbody tr"),
     ).toHaveCount(1);
+    await expect(
+      page.getByText("Chưa liên kết tài khoản", { exact: true }),
+    ).toBeVisible();
     await page
       .getByRole("button", { name: "Thêm mới nhân viên", exact: true })
       .click();
@@ -171,6 +174,9 @@ try {
     });
     await expect(signedIn).toHaveURL(url);
     await expect(signedIn.getByText("Về tài khoản hiện tại")).toBeVisible();
+    await expect(
+      signedIn.getByRole("link", { name: "Gia nhập công ty" }),
+    ).toHaveAttribute("href", "/employee/account?view=company-join");
     await signedIn.close();
     await expect(dialog).toBeVisible();
     const guest = await browser.newPage({ viewport: { width, height: 900 } });

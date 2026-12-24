@@ -411,6 +411,11 @@ export function EmployeeDirectory({
                             {!e.active && "Đã lưu trữ · "}
                             {e.email || "Chưa có email"}
                           </small>
+                          {e.active && e.has_account === false && (
+                            <small className="employee-unlinked">
+                              Chưa liên kết tài khoản
+                            </small>
+                          )}
                         </div>
                       </div>
                     </td>
