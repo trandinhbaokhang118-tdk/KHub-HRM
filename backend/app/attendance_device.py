@@ -115,7 +115,7 @@ class Proof(Schema):
 class WifiProof(Schema):
     ssid: str = Field(min_length=1, max_length=32)
     bssid: str = Field(pattern=r"^(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
-    platform: Literal["android", "ios"]
+    platform: Literal["android", "ios", "ios_shortcut"]
 
 
 def company_wifi(db, user, data):

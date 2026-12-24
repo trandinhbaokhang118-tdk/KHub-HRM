@@ -575,7 +575,8 @@ def test_challenge_bound_to_login_and_retention_erases_payload(fixture, monkeypa
     )
 
 
-def test_company_wifi_required_on_in_and_out(fixture, monkeypatch):
+@pytest.mark.parametrize("platform", ["ios", "ios_shortcut"])
+def test_company_wifi_required_on_in_and_out(fixture, monkeypatch, platform):
     f = fixture
     aid, clock, auth = setup(f, monkeypatch)
     with SessionLocal.begin() as db:
@@ -596,16 +597,19 @@ def test_company_wifi_required_on_in_and_out(fixture, monkeypatch):
     body["wifi"] = {
         "ssid": "Other Network",
         "bssid": "02:AA:BB:CC:DD:EE",
-        "platform": "android",
+        "platform": platform,
     }
     assert post(c, "/attendance-device/proof", body).status_code == 403
     body["wifi"]["ssid"] = "Company Staff"
     body["wifi"]["bssid"] = "02:AA:BB:CC:DD:EF"
     assert post(c, "/attendance-device/proof", body).status_code == 403
     body["wifi"]["bssid"] = "02:aa:bb:cc:dd:ee"
+    outside = {**body, "location": {**body["location"], "latitude": -75.0}}
+    assert post(c, "/attendance-device/proof", outside).status_code == 422
     result = post(c, "/attendance-device/proof", body)
     assert result.status_code == 201, result.text
     record = result.json()
+    assert record["events"][0]["proof"]["wifi_platform"] == platform
     assert record["events"][0]["proof"]["wifi"] == "client_reported_match"
     assert post(c, "/attendance-device/proof", body).status_code == 409
     clock[0] += timedelta(hours=1)
@@ -616,7 +620,7 @@ def test_company_wifi_required_on_in_and_out(fixture, monkeypatch):
     body["wifi"] = {
         "ssid": "Company Staff",
         "bssid": "02:AA:BB:CC:DD:EE",
-        "platform": "ios",
+        "platform": platform,
     }
     assert post(c, "/attendance-device/proof", body).status_code == 201
     with SessionLocal() as db:

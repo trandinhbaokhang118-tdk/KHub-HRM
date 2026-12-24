@@ -27,7 +27,7 @@ export async function readCompanyWifi(): Promise<NativeWifi> {
   return { ...result, bssid: result.bssid.toUpperCase() };
 }
 
-// Shortcut output is editable by the employee. Never submit this as NativeWifi.
+// Editable client signal. Send only as ios_shortcut with fresh GPS and passkey.
 export function parseShortcutPreview(text: string) {
   const [ssid, mac, ...more] = text
     .replace(/\r\n/g, "\n")

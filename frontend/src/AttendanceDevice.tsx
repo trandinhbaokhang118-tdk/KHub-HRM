@@ -246,7 +246,7 @@ export function AttendanceCapture({
   const [selectedShift, setChosenShift] = useState("");
   const shifts = status.data?.shifts ?? [];
   const chosenShift =
-    (gpsOnly || method === "qr") && shifts.length === 1
+    shifts.length === 1
       ? shifts[0].assignment_id
       : shifts.some((shift) => shift.assignment_id === selectedShift)
         ? selectedShift
@@ -256,39 +256,14 @@ export function AttendanceCapture({
     ssid: string;
     bssid: string;
   } | null>(null);
-  const [shortcutPreview, setShortcutPreview] = useState<Awaited<
-    ReturnType<typeof readShortcutPreview>
-  > | null>(null);
+  const iosWifi = Capacitor.getPlatform() === "ios" && method === "legacy";
+  const [shortcutPreview, setShortcutPreview] = useState<{
+    ssid: string;
+    bssid: string;
+    expires: number;
+  } | null>(null);
+  const shownWifi = iosWifi ? shortcutPreview : wifiPreview;
   const [readingShortcut, setReadingShortcut] = useState(false);
-  const [shortcutError, setShortcutError] = useState("");
-  const requestId = useRef(0);
-  useEffect(() => {
-    setShortcutPreview(null);
-    setReadingShortcut(false);
-    setShortcutError("");
-    const requests = requestId;
-    return () => {
-      requests.current++;
-    };
-  }, [homeSheetOpen, method, status.data?.policy_version]);
-  async function runShortcut() {
-    const id = ++requestId.current;
-    setShortcutPreview(null);
-    setShortcutError("");
-    setReadingShortcut(true);
-    try {
-      const result = await readShortcutPreview();
-      if (requestId.current === id) setShortcutPreview(result);
-    } catch (e) {
-      if (requestId.current === id)
-        setShortcutError(
-          e instanceof Error ? e.message : "Chưa mở được KHub WiFi.",
-        );
-    } finally {
-      if (requestId.current === id) setReadingShortcut(false);
-    }
-  }
-  const shownWifi = shortcutPreview ?? wifiPreview;
   const [previewAttempt, retryPreview] = useState(0);
   const [gpsPreview, setGpsPreview] = useState<Awaited<
     ReturnType<typeof location>
@@ -296,36 +271,72 @@ export function AttendanceCapture({
   const [wifiUnavailable, setWifiUnavailable] = useState("");
   const [gpsUnavailable, setGpsUnavailable] = useState(false);
   useEffect(() => {
-    if (!homeSheetOpen || !method) return;
+    setShortcutPreview(null);
+    setReadingShortcut(false);
+    setWifiUnavailable("");
+    if (!method || homeSheetOpen === false || (!homeSheetOpen && !iosWifi))
+      return;
     let live = true;
-    // Read Wi-Fi first because the native bridge can prompt for location permission.
-    void (async () => {
+    let expiry: number | undefined;
+    async function preview() {
       try {
-        const wifi =
-          nativeWifi && method === "legacy" ? await readCompanyWifi() : null;
-        if (live) setWifiPreview(wifi);
-      } catch (error) {
-        if (live) {
-          setWifiPreview(null);
-          setWifiUnavailable(
-            error instanceof Error && error.message
-              ? error.message
-              : "Chưa đọc được Wi-Fi.",
-          );
+        if (iosWifi) {
+          setReadingShortcut(true);
+          const network = await readShortcutPreview();
+          if (!live) return;
+          setShortcutPreview({ ...network, expires: Date.now() + 60000 });
+          expiry = window.setTimeout(() => {
+            setShortcutPreview(null);
+            setWifiUnavailable("Thông tin Wi-Fi đã hết hạn. Hãy kiểm tra lại.");
+          }, 60000);
+        } else {
+          const wifi =
+            nativeWifi && method === "legacy" ? await readCompanyWifi() : null;
+          if (live) setWifiPreview(wifi);
         }
+      } catch (error) {
+        if (!live) return;
+        setWifiPreview(null);
+        setWifiUnavailable(
+          error instanceof Error && error.message
+            ? error.message
+            : "Chưa đọc được Wi-Fi.",
+        );
+      } finally {
+        if (live) setReadingShortcut(false);
       }
-      if (!live) return;
+      if (!live || !homeSheetOpen) return;
       try {
         const gps = await location();
         if (live) setGpsPreview(gps);
       } catch {
         if (live) setGpsUnavailable(true);
       }
-    })();
+    }
+    // Cancel duplicate effect mounts before opening the external Shortcuts app.
+    const timer = window.setTimeout(() => void preview(), 0);
     return () => {
       live = false;
+      window.clearTimeout(timer);
+      window.clearTimeout(expiry);
     };
-  }, [homeSheetOpen, previewAttempt, nativeWifi, method]);
+  }, [
+    homeSheetOpen,
+    previewAttempt,
+    nativeWifi,
+    method,
+    iosWifi,
+    status.data?.policy_version,
+  ]);
+  function shortcutProof() {
+    if (!shortcutPreview || Date.now() >= shortcutPreview.expires)
+      throw new Error("Hãy kiểm tra lại Wi-Fi trước khi chấm công.");
+    return {
+      ssid: shortcutPreview.ssid,
+      bssid: shortcutPreview.bssid,
+      platform: "ios_shortcut" as const,
+    };
+  }
   const [receiptShare, setReceiptShare] = useState("");
   const [receipt, setReceipt] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false),
@@ -423,8 +434,8 @@ export function AttendanceCapture({
   const expectedWifi = status.data?.wifi_name;
   const wrongWifi = !!(
     expectedWifi &&
-    wifiPreview &&
-    wifiPreview.ssid !== expectedWifi
+    shownWifi &&
+    shownWifi.ssid !== expectedWifi
   );
   const resetPreview = () => {
     setShiftPickerOpen(false);
@@ -518,7 +529,9 @@ export function AttendanceCapture({
     const gps = await location();
     const wifi =
       !onSite && status.data?.wifi_required
-        ? await readCompanyWifi()
+        ? iosWifi
+          ? shortcutProof()
+          : await readCompanyWifi()
         : undefined;
     const saved = await api<Session>("/attendance-device/proof", "POST", {
       challenge_id: cid,
@@ -590,7 +603,10 @@ export function AttendanceCapture({
       if (displayMode) setDisplayCode("");
       if (displayMode && displayCode.length !== 4)
         throw new Error("Nhập đủ 4 số hoặc quét QR tại quầy.");
-      if (!onSite && status.data?.wifi_required) await readCompanyWifi();
+      if (!onSite && status.data?.wifi_required) {
+        if (iosWifi) shortcutProof();
+        else await readCompanyWifi();
+      }
       const data = await api<Options>("/attendance-device/challenge", "POST", {
         action,
         on_site: onSite && !displayMode,
@@ -804,76 +820,68 @@ export function AttendanceCapture({
                   </div>
                 </dl>
               </div>
-              {!onSite &&
-                Capacitor.getPlatform() === "ios" &&
-                wifiUnavailable && (
-                  <div className="hrm-sheet-notice khub-shortcut">
-                    <button
-                      type="button"
-                      disabled={busy || readingShortcut}
-                      onClick={() => void runShortcut()}
-                    >
-                      <Wifi size={17} />
-                      {readingShortcut
-                        ? "Đang chờ Phím tắt…"
+              {iosWifi && (
+                <div className="hrm-sheet-notice khub-shortcut">
+                  <p role="status">
+                    {readingShortcut
+                      ? "Đang lấy tên mạng và BSSID từ KHub WiFi…"
+                      : !status.data?.devices.length
+                        ? "Đăng ký passkey chấm công trước khi vào hoặc ra ca."
                         : shortcutPreview
-                          ? "Đọc lại từ KHub WiFi"
-                          : "Lấy Wi-Fi từ iPhone"}
-                    </button>
-                    <p role="status">
-                      {shortcutError ||
-                        (shortcutPreview
-                          ? (expectedWifi
-                              ? expectedWifi === shortcutPreview.ssid
-                                ? "Tên mạng trùng với cơ sở. "
-                                : "Tên mạng khác cơ sở. "
-                              : "") +
-                            "Dữ liệu từ Phím tắt chỉ để đối chiếu. Chấm công bằng QR hoặc mã 4 số."
-                          : "Cần phím tắt KHub WiFi. Dữ liệu chỉ hiển thị trên máy.")}
-                    </p>
-                  </div>
-                )}
-              {!shortcutPreview &&
-                (wifiUnavailable ||
-                  gpsUnavailable ||
-                  wrongWifi ||
-                  (!onSite && status.data?.wifi_configured === false)) && (
-                  <div className="hrm-sheet-notice" role="status">
-                    {!onSite && status.data?.wifi_configured === false ? (
-                      <p>
-                        Cơ sở chưa thiết lập Wi-Fi chấm công. Bạn có thể nhờ
-                        quản lý kiểm tra.
-                      </p>
-                    ) : wrongWifi ? (
-                      <p>
-                        Bạn đang dùng mạng khác. Hãy kết nối Wi-Fi{" "}
-                        {expectedWifi} rồi kiểm tra lại.
-                      </p>
-                    ) : wifiUnavailable ? (
-                      <p>
-                        {Capacitor.getPlatform() === "ios"
-                          ? wifiUnavailable
-                          : "Hãy mở app KHub trên điện thoại, kết nối Wi-Fi cơ sở và cấp quyền vị trí chính xác."}
-                      </p>
-                    ) : null}
-                    {gpsUnavailable && (
-                      <p>Bạn có thể bật quyền vị trí chính xác rồi thử lại.</p>
-                    )}
+                          ? "KHub sẽ đối chiếu tên mạng, BSSID và vị trí khi bạn xác nhận."
+                          : "Cần phím tắt KHub WiFi trên iPhone."}
+                  </p>
+                  {shortcutPreview && (
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => {
-                        requestId.current++;
-                        setReadingShortcut(false);
-                        setShortcutError("");
                         resetPreview();
-                        retryPreview((attempt) => attempt + 1);
+                        retryPreview((n) => n + 1);
                       }}
                     >
-                      Kiểm tra lại
+                      Đọc lại Wi-Fi
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
+              )}
+              {(wifiUnavailable ||
+                gpsUnavailable ||
+                wrongWifi ||
+                (!onSite && status.data?.wifi_configured === false)) && (
+                <div className="hrm-sheet-notice" role="status">
+                  {!onSite && status.data?.wifi_configured === false ? (
+                    <p>
+                      Cơ sở chưa thiết lập Wi-Fi chấm công. Bạn có thể nhờ quản
+                      lý kiểm tra.
+                    </p>
+                  ) : wrongWifi ? (
+                    <p>
+                      Bạn đang dùng mạng khác. Hãy kết nối Wi-Fi {expectedWifi}{" "}
+                      rồi kiểm tra lại.
+                    </p>
+                  ) : wifiUnavailable ? (
+                    <p>
+                      {Capacitor.getPlatform() === "ios"
+                        ? wifiUnavailable
+                        : "Hãy mở app KHub trên điện thoại, kết nối Wi-Fi cơ sở và cấp quyền vị trí chính xác."}
+                    </p>
+                  ) : null}
+                  {gpsUnavailable && (
+                    <p>Bạn có thể bật quyền vị trí chính xác rồi thử lại.</p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      resetPreview();
+                      retryPreview((attempt) => attempt + 1);
+                    }}
+                  >
+                    Kiểm tra lại
+                  </button>
+                </div>
+              )}
               {gpsOnly ? (
                 <>
                   <p>{status.data?.policy?.notice}</p>
@@ -905,54 +913,43 @@ export function AttendanceCapture({
                     : "Chưa thể chấm công. Bạn thử lại nhé."}
                 </p>
               )}
-              {shortcutPreview && !onSite ? (
+              {!displayMode && (
                 <div className="hrm-sheet-submit">
                   <Button
-                    disabled={!status.data?.display_active}
-                    onClick={() => {
-                      resetPreview();
-                      setMethod("qr");
-                    }}
+                    disabled={
+                      busy ||
+                      !supported ||
+                      (iosWifi && !shortcutPreview) ||
+                      wrongWifi ||
+                      (!onSite && status.data?.wifi_configured === false) ||
+                      !status.data?.policy?.active ||
+                      (askPresence && !consent) ||
+                      (!gpsOnly && !status.data?.devices.length) ||
+                      (!status.data?.open_session && !chosenShift) ||
+                      (!!status.data?.policy?.require_face && !consent)
+                    }
+                    onClick={() =>
+                      start(
+                        status.data?.open_session ? "out" : "in",
+                        status.data?.open_session ? undefined : chosenShift,
+                      )
+                    }
                   >
-                    {status.data?.display_active
-                      ? "Tiếp tục bằng QR hoặc mã số"
-                      : "QR cơ sở chưa bật"}
+                    {busy
+                      ? "Đang xác minh…"
+                      : gpsOnly
+                        ? status.data?.open_session
+                          ? "Ra ca"
+                          : "Vào ca"
+                        : onSite
+                          ? "Tạo mã đối chiếu"
+                          : iosWifi
+                            ? checkingOut
+                              ? "Ra ca"
+                              : "Vào ca"
+                            : "Đồng ý"}
                   </Button>
                 </div>
-              ) : (
-                !displayMode && (
-                  <div className="hrm-sheet-submit">
-                    <Button
-                      disabled={
-                        busy ||
-                        !supported ||
-                        wrongWifi ||
-                        (!onSite && status.data?.wifi_configured === false) ||
-                        !status.data?.policy?.active ||
-                        (askPresence && !consent) ||
-                        (!gpsOnly && !status.data?.devices.length) ||
-                        (!status.data?.open_session && !chosenShift) ||
-                        (!!status.data?.policy?.require_face && !consent)
-                      }
-                      onClick={() =>
-                        start(
-                          status.data?.open_session ? "out" : "in",
-                          status.data?.open_session ? undefined : chosenShift,
-                        )
-                      }
-                    >
-                      {busy
-                        ? "Đang xác minh…"
-                        : gpsOnly
-                          ? status.data?.open_session
-                            ? "Ra ca"
-                            : "Vào ca"
-                          : onSite
-                            ? "Tạo mã đối chiếu"
-                            : "Đồng ý"}
-                    </Button>
-                  </div>
-                )
               )}
             </>
           )}
@@ -1021,6 +1018,28 @@ export function AttendanceCapture({
                     Trên trình duyệt, hãy tạo mã và đưa trực tiếp cho chủ cơ sở.
                     Sau khi được xác nhận, bạn cần xác minh passkey và vị trí.
                   </p>
+                ) : iosWifi ? (
+                  <div className="hrm-sheet-notice">
+                    <p role="status">
+                      {wifiUnavailable ||
+                        (readingShortcut
+                          ? "Đang đọc KHub WiFi…"
+                          : shortcutPreview
+                            ? shortcutPreview.ssid +
+                              " · " +
+                              shortcutPreview.bssid
+                            : "Đang chờ Wi-Fi…")}
+                    </p>
+                    {!readingShortcut && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => retryPreview((n) => n + 1)}
+                      >
+                        Kiểm tra lại
+                      </button>
+                    )}
+                  </div>
                 ) : (
                   status.data.wifi_required && (
                     <p>
@@ -1170,6 +1189,7 @@ export function AttendanceCapture({
                         disabled={
                           busy ||
                           !supported ||
+                          (iosWifi && (!shortcutPreview || wrongWifi)) ||
                           (!!status.data.policy?.require_face && !consent)
                         }
                         hidden={!method}
@@ -1208,6 +1228,7 @@ export function AttendanceCapture({
                             busy ||
                             !supported ||
                             (askPresence && !consent) ||
+                            (iosWifi && (!shortcutPreview || wrongWifi)) ||
                             !status.data.policy?.active ||
                             (!!status.data.policy.require_face && !consent)
                           }
