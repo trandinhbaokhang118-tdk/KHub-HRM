@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -356,6 +356,22 @@ function WifiForm({
     }
   }
 
+  const attempted = useRef(false);
+  useEffect(() => {
+    if (
+      !native ||
+      !active ||
+      !query.data ||
+      attempted.current ||
+      working ||
+      dirty
+    )
+      return;
+    attempted.current = true;
+    if (!query.data.wifi_ssid && !query.data.wifi_bssid)
+      void refreshWifi("capture");
+  });
+
   async function refreshWifi(action: "capture" | "reload") {
     if (working) return;
     setRefreshing(action);
@@ -372,7 +388,10 @@ function WifiForm({
         action === "reload"
           ? await api<WifiSetup>(`/branches/${branchId}/attendance-setup`)
           : null;
-      const network = native && active ? await readCompanyWifi() : null;
+      const network =
+        action === "capture" && native && active
+          ? await readCompanyWifi()
+          : null;
       if (fresh) {
         client.setQueryData(["attendance-wifi", branchId], fresh);
         setReloadVersion((value) => value + 1);
@@ -398,7 +417,7 @@ function WifiForm({
         <Info size={23} />
         <p>
           {native
-            ? "Kết nối WiFi tại cơ sở, bấm Tải lại cấu hình để điền thông tin mạng, rồi kiểm tra và lưu."
+            ? "KHub tự đọc WiFi khi cấu hình trống. Kiểm tra đúng chi nhánh và điểm phát trước khi lưu."
             : windowsWeb
               ? "Kết nối WiFi tại cơ sở, rồi dùng Windows để điền tên WiFi và BSSID vào biểu mẫu."
               : "Nhập SSID và BSSID từ trang quản trị router. Trên web, Tải lại cấu hình điền lại thông tin đã lưu của chi nhánh."}
@@ -430,6 +449,15 @@ function WifiForm({
               : "Hướng dẫn nhập WiFi thủ công"}
       </Button>
       {!!refreshError && <ErrorBox error={refreshError} />}
+      {native && !!refreshError && (
+        <div className="wifi-information">
+          <Info size={20} />
+          <p>
+            Nếu ứng dụng thiếu quyền đọc WiFi, hãy mở Cài đặt WiFi trên máy
+            Windows cùng điểm phát và chọn Lấy thông tin WiFi từ Windows.
+          </p>
+        </div>
+      )}
       <WifiFields
         captured={captured}
         key={`${branchId}:${query.data.version}:${reloadVersion}`}

@@ -9,6 +9,7 @@ type Props = {
   radius: number;
   select: (lat: string, lng: string) => void;
   locked: boolean;
+  focusPoint?: number;
 };
 export default function BranchMap({
   latitude,
@@ -16,7 +17,9 @@ export default function BranchMap({
   radius,
   select,
   locked,
+  focusPoint,
 }: Props) {
+  const previousFocus = useRef(focusPoint);
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const pin = useRef<L.Marker | null>(null);
@@ -93,7 +96,9 @@ export default function BranchMap({
     const resize = !m.hasLayer(c) || c.getRadius() !== radius;
     c.setLatLng(point).setRadius(radius).addTo(m);
     p.setLatLng(point).addTo(m);
-    if (resize)
+    const refocus = previousFocus.current !== focusPoint;
+    previousFocus.current = focusPoint;
+    if (resize || refocus)
       m.fitBounds(c.getBounds(), {
         padding: [18, 18],
         maxZoom: 19,
@@ -101,7 +106,7 @@ export default function BranchMap({
       });
     else m.panTo(point, { animate: false });
     setCenter(true);
-  }, [latitude, longitude, radius, epoch]);
+  }, [latitude, longitude, radius, epoch, focusPoint]);
   return (
     <div className="geo-map-box">
       <div

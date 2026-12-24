@@ -3,7 +3,7 @@ import { ClockEntry } from "./ClockEntry";
 import { DisplaySettings } from "./ClockDisplay";
 import { Capacitor } from "@capacitor/core";
 import { CalendarField } from "./CalendarField";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   QrCode,
   ArrowLeft,
@@ -713,8 +713,9 @@ export function AttendanceCapture({
                     </p>
                   ) : wifiUnavailable ? (
                     <p>
-                      Hãy mở app KHub trên điện thoại, kết nối Wi-Fi cơ sở và
-                      cấp quyền vị trí chính xác.
+                      {Capacitor.getPlatform() === "ios"
+                        ? "Bật Vị trí chính xác và kết nối Wi-Fi cơ sở. Nếu iOS không cấp quyền đọc Wi-Fi cho bản cài thử, hãy dùng QR hoặc báo chủ cơ sở."
+                        : "Hãy mở app KHub trên điện thoại, kết nối Wi-Fi cơ sở và cấp quyền vị trí chính xác."}
                     </p>
                   ) : null}
                   {gpsUnavailable && (
@@ -1630,6 +1631,12 @@ function BranchPolicyForm({
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [warning, setWarning] = useState(false);
+  const [focusPoint, setFocusPoint] = useState(0);
+  const initialLocate = useRef(!latitude && !longitude ? locate : null);
+  useEffect(() => {
+    initialLocate.current?.();
+    initialLocate.current = null;
+  }, []);
   function locate() {
     if (locating || saving) return;
     setWarning(false);
@@ -1663,6 +1670,7 @@ function BranchPolicyForm({
             fail("Vị trí chưa chính xác hoặc đã cũ. Hãy thử lại tại cơ sở.");
             return;
           }
+          setFocusPoint((value) => value + 1);
           setLatitude(lat.toFixed(7));
           setLongitude(lng.toFixed(7));
           setLocating(false);
@@ -1765,6 +1773,7 @@ function BranchPolicyForm({
       </Field>
       <Suspense fallback={<p>Đang tải bản đồ…</p>}>
         <BranchMap
+          focusPoint={focusPoint}
           locked={locating || saving}
           latitude={latitude}
           longitude={longitude}
@@ -2180,7 +2189,7 @@ export function AttendanceDeviceSettings() {
             <Field label="Lý do chính sách">
               <textarea name="reason" required minLength={10} maxLength={500} />
             </Field>
-            <Field label="Mật khẩu xác nhận chính sách">
+            <Field label="Mật khẩu đăng nhập KHub của chủ cơ sở">
               <input
                 name="password"
                 type="password"
@@ -2188,6 +2197,16 @@ export function AttendanceDeviceSettings() {
                 autoComplete="current-password"
               />
             </Field>
+            <small>
+              Dùng mật khẩu KHub của tài khoản đang đăng nhập.{" "}
+              <a
+                href="/forgot-password"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Quên mật khẩu?
+              </a>
+            </small>
           </BranchPolicyForm>
         )}
       </Modal>
