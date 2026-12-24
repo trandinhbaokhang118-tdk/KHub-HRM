@@ -33,6 +33,13 @@ class SwapFeed(AnalyticsFeed):
 feed = SwapFeed()
 
 
+@event.listens_for(m.BranchManagement, "after_update")
+@event.listens_for(m.BranchManagement, "after_insert")
+def notify_management(mapper, connection, item):
+    payload = f"access:{item.branch_id}:{item.user_id}"
+    connection.execute(select(func.pg_notify(feed.channel, payload)))
+
+
 @event.listens_for(m.BranchAccessEvent, "after_insert")
 def notify_access(mapper, connection, item):
     # Both admin and owner writes append an audit event in the same transaction.

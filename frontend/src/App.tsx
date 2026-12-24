@@ -696,6 +696,18 @@ function SidebarGroup({
   );
 }
 
+function EmployeeWorkspace({ me, onLogout }: { me: Me; onLogout: () => void }) {
+  const managed = useRef(me.can_manage_branch);
+  const lostManagement = managed.current && !me.can_manage_branch;
+  const { pathname } = useLocation();
+  useEffect(() => {
+    managed.current = me.can_manage_branch;
+  }, [me.can_manage_branch]);
+  if (lostManagement && pathname !== "/employee")
+    return <Navigate to="/employee" replace />;
+  return <Shell key={me.can_manage_branch ? "manager" : "employee"} me={me} onLogout={onLogout} />;
+}
+
 function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
   useEffect(() => {
     let saved = "white";
@@ -2419,7 +2431,7 @@ export default function App() {
               <Shell key={me.data.branch.id} me={me.data} onLogout={logout} />
             </KnowledgeAssistant>
           ) : (
-            <Shell key={me.data.id + me.data.branch.id} me={me.data} onLogout={logout} />
+            <EmployeeWorkspace key={me.data.id + me.data.branch.id} me={me.data} onLogout={logout} />
           )
         ) : (
           <Loading variant="profile" label="Đang tải hồ sơ tài khoản…" />

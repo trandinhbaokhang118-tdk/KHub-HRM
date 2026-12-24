@@ -273,3 +273,33 @@ def test_admin_account_update_race_and_audit(fixture):
         row = db.scalar(select(m.Audit).where(m.Audit.resource_id == uid))
         row.action = "tampered"
         db.flush()
+
+
+@pytest.mark.parametrize("disable_role", [False, True])
+def test_admin_removes_management_preserving_employee_session(fixture, disable_role):
+    from backend.tests.conftest import PASSWORD
+
+    bid = fixture["branch"]
+    path = f"/api/v1/admin/branches/{bid}"
+    admin, _ = admin_client(bid)
+    employee = fixture["clients"]["alice"]
+    role = dict(name="Team editor", permissions=["employees.write"], version=0, reason="Editor test")
+    rid = admin.put(path + "/roles/new", json=role).json()["id"]
+    grant = dict(user_id=fixture["users"][1], role_id=rid, version=0, active=True, reason="Editor test")
+    assert admin.put(path + "/grants", json=grant).status_code == 200
+    assert employee.get("/api/v1/me").status_code == 401
+    login = employee.post("/api/v1/auth/login", json={"login": "alice", "password": PASSWORD})
+    employee.headers["Authorization"] = "Bearer " + login.json()["access_token"]
+    assert employee.get("/api/v1/me").json()["can_manage_branch"]
+    assert employee.get("/api/v1/employees").status_code == 200
+    if disable_role:
+        response = admin.put(path + "/roles/" + rid, json={**role, "version": 1, "active": False})
+    else:
+        response = admin.put(path + "/grants", json={**grant, "version": 1, "active": False})
+    assert response.status_code == 200
+    me = employee.get("/api/v1/me").json()
+    assert me["role"] == "employee" and not me["can_manage_branch"]
+    assert me["branch"]["id"] == bid and not me["permissions"]
+    assert employee.get("/api/v1/employees").status_code == 403
+    assert employee.get("/api/v1/me/schedule").status_code == 200
+    assert employee.post("/api/v1/auth/refresh").status_code == 200

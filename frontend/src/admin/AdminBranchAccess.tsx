@@ -143,8 +143,7 @@ export function AdminBranchAccess({
         <div>
           <h2>Phân quyền nghiệp vụ</h2>
           <p>
-            Chỉ cấp quyền tại cơ sở đang chọn, giữ nguyên chức vụ hồ sơ. Người nhận cần đăng nhập lại sau khi
-            quyền thay đổi.
+            Quyền chỉ áp dụng tại cơ sở đang chọn. Nhân viên cần đăng nhập lại khi được cấp thêm quyền. Khi thu hồi, giao diện tự cập nhật.
           </p>
         </div>
       </header>

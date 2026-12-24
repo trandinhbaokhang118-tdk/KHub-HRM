@@ -412,6 +412,7 @@ def write_role(
     if not branch.active:
         raise HTTPException(409, "Cơ sở đã ngừng hoạt động.")
     permissions = expand_permissions(data.permissions)
+    expands_access = False
     if rid == "new":
         svc.expected(0, data.version)
         row = m.BranchAccessRole(
@@ -440,21 +441,25 @@ def write_role(
             raise HTTPException(
                 409, "Thu hồi phân công bộ phận trước khi thêm quyền toàn cơ sở."
             )
+        expands_access = data.active and (
+            not row.active or not set(permissions).issubset(row.permissions)
+        )
         row.name, row.permissions, row.active = data.name, permissions, data.active
         row.version += 1
     access_event(db, user, row, "role", data.reason, role_dict(row))
-    db.execute(
-        update(m.AuthSession)
-        .where(
-            m.AuthSession.user_id.in_(
-                select(m.BranchAccessGrant.user_id).where(
-                    m.BranchAccessGrant.role_id == row.id,
-                    m.BranchAccessGrant.active.is_(True),
+    if expands_access:
+        db.execute(
+            update(m.AuthSession)
+            .where(
+                m.AuthSession.user_id.in_(
+                    select(m.BranchAccessGrant.user_id).where(
+                        m.BranchAccessGrant.role_id == row.id,
+                        m.BranchAccessGrant.active.is_(True),
+                    )
                 )
             )
+            .values(revoked=True)
         )
-        .values(revoked=True)
-    )
     return role_dict(row)
 
 
@@ -527,11 +532,12 @@ def write_grant(
         grant.version += 1
         grant.granted_by = user.id
         grant.updated_at = m.now()
-    db.execute(
-        update(m.AuthSession)
-        .where(m.AuthSession.user_id == data.user_id)
-        .values(revoked=True)
-    )
+    if data.active:
+        db.execute(
+            update(m.AuthSession)
+            .where(m.AuthSession.user_id == data.user_id)
+            .values(revoked=True)
+        )
     access_event(
         db,
         user,
