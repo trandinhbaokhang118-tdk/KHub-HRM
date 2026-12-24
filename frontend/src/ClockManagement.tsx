@@ -76,10 +76,7 @@ export function OwnerClock() {
         </>
       ) : enabled && until && Date.parse(until) > Date.now() ? (
         <div className="rc-screen">
-          <a href="/clock-display" target="_blank" rel="noopener noreferrer">
-            Mở màn hình tại quầy ↗
-          </a>
-          <ClockDisplay key={me.branch.id} branchId={me.branch.id} />
+          <ClockDisplay key={me.branch.id + until} branchId={me.branch.id} />
         </div>
       ) : (
         <article className="rc-inactive">

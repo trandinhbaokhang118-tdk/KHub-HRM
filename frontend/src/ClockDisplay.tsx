@@ -7,8 +7,9 @@ import {
   ScanLine,
   KeyRound,
   ExternalLink,
+  Monitor,
 } from "lucide-react";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 import { Button, Field, ErrorBox, Modal } from "./components";
 import { useWorkspace } from "./workspace";
 import "./clock-display.css";
@@ -22,11 +23,89 @@ type Screen = {
   remaining_ms: number;
 };
 
-// No account refresh or employee data on this screen.
+const issues = {
+  profile: {
+    title: "Đăng nhập để xem mã tại quầy",
+    detail:
+      "Mở Điểm danh nhân viên bằng tài khoản chủ cơ sở. Chỉ máy đã kích hoạt tại quầy mới hiển thị mã sau khi đăng xuất.",
+  },
+  access: {
+    title: "Không thể xem mã của cơ sở này",
+    detail: "Kiểm tra tài khoản chủ cơ sở và chi nhánh đang chọn.",
+  },
+  policy: {
+    title: "Mã tại quầy chưa hoạt động",
+    detail:
+      "Kiểm tra phương thức chấm công và thời hạn kích hoạt máy tại quầy.",
+  },
+  network: {
+    title: "Chưa tải được mã tại quầy",
+    detail: "Kiểm tra kết nối mạng. KHub sẽ tự thử lại sau 10 giây.",
+  },
+};
+
+async function readDisplay(
+  signal: AbortSignal,
+  branchId?: string,
+  embedded = false,
+) {
+  // A paired kiosk works without an account. A branch link must never show another branch.
+  if (!embedded) {
+    const response = await fetch("/api/v1/attendance-device/display", {
+      credentials: "same-origin",
+      cache: "no-store",
+      signal,
+    });
+    if (response.ok) {
+      const screen: Screen = await response.json();
+      if (!branchId || branchId === screen.branch_id) return screen;
+    } else if (response.status !== 403 && response.status !== 409) {
+      throw new Error();
+    }
+    if (!branchId) return response.status === 409 ? "policy" : "profile";
+  }
+  try {
+    const screen = await api<Screen>(
+      "/attendance-device/owner-display",
+      "GET",
+      undefined,
+      true,
+      undefined,
+      branchId,
+    );
+    return screen.branch_id === branchId ? screen : "access";
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (error.status === 401) return "profile";
+      if (error.status === 403) return "access";
+      if (error.status === 409) return "policy";
+    }
+    throw error;
+  }
+}
+
+function DisplayLink({ branchId }: { branchId: string }) {
+  return (
+    <a
+      className="cd-open"
+      href={`/clock-display#branch=${encodeURIComponent(branchId)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <ExternalLink size={17} aria-hidden="true" /> Mở màn hình tại quầy
+    </a>
+  );
+}
+
 export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
+  const selectedBranch =
+    branchId ||
+    new URLSearchParams(window.location.hash.slice(1)).get("branch") ||
+    undefined;
   const [screen, setScreen] = useState<Screen | null>(null);
   const [remaining, setRemaining] = useState(0);
-  const [message, setMessage] = useState("");
+  const [issue, setIssue] = useState<keyof typeof issues | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true,
       deadline = 0,
@@ -34,40 +113,30 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
     let controller: AbortController | undefined;
     async function update() {
       if (!active || document.hidden || busy) return;
+      if (deadline === Infinity) return;
       const now = performance.now();
       if (deadline > now) {
         setRemaining(Math.ceil((deadline - now) / 1000));
         return;
       }
       setScreen(null);
+      setIssue(null);
       busy = true;
       controller = new AbortController();
       const timer = setTimeout(() => controller?.abort(), 15000);
       try {
-        const response = await fetch("/api/v1/attendance-device/display", {
-          credentials: "same-origin",
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (response.status === 403 || response.status === 409) {
-          if (!active) return;
-          setMessage(
-            response.status === 403
-              ? "Trình duyệt này chưa được kích hoạt hoặc đã bị thu hồi."
-              : "Cơ sở chưa bật chấm công bằng QR.",
-          );
-          deadline = performance.now() + 10000;
-          return;
-        }
-        if (!response.ok) throw new Error();
-        const data: Screen = await response.json();
-        if (branchId && branchId !== data.branch_id) {
-          if (!active) return;
-          setMessage("Trình duyệt này đang hiển thị mã cho cơ sở khác.");
-          deadline = performance.now() + 10000;
-          return;
-        }
+        const data = await readDisplay(
+          controller.signal,
+          selectedBranch,
+          !!branchId,
+        );
         if (!active || document.hidden) return;
+        if (typeof data === "string") {
+          setIssue(data);
+          // Only retry a pairing failure on explicit request or return to this tab.
+          deadline = Infinity;
+          return;
+        }
         deadline = now + data.remaining_ms;
         if (deadline > performance.now()) {
           setScreen(data);
@@ -75,9 +144,7 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
         }
       } catch {
         if (active) {
-          setMessage(
-            "Không lấy được mã. Kiểm tra kết nối và quyền kích hoạt máy này.",
-          );
+          setIssue("network");
           deadline = performance.now() + 10000;
         }
       } finally {
@@ -99,7 +166,7 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
       controller?.abort();
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [branchId]);
+  }, [branchId, selectedBranch, attempt]);
   const now = screen ? new Date(screen.expires_at_ms - remaining * 1000) : null;
   const zone = "Asia/Ho_Chi_Minh";
   return (
@@ -110,6 +177,7 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
       </header>
       {screen && now ? (
         <section>
+          {branchId && <DisplayLink branchId={branchId} />}
           <div className="cd-head">
             <div>
               <div className="cd-live">
@@ -189,14 +257,36 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
           </footer>
         </section>
       ) : (
-        <section className="cd-empty">
-          <h1>{message || "Đang tải mã tại quầy…"}</h1>
-          {branchId && message && (
-            <a href="/settings?section=attendance#os-device-settings">
-              Mở Cài đặt chấm công
-            </a>
+        <section className="cd-empty" role="status">
+          {issue ? (
+            <>
+              <Monitor size={28} aria-hidden="true" />
+              <h1>{issues[issue].title}</h1>
+              <p>{issues[issue].detail}</p>
+              <div className="cd-actions">
+                {issue === "profile" && (
+                  <a href="/attendance-qr">Điểm danh nhân viên</a>
+                )}
+                {branchId && issue === "policy" && (
+                  <a href="/settings?section=attendance#os-device-settings">
+                    Mở Cài đặt chấm công
+                  </a>
+                )}
+                <Button
+                  variant={
+                    issue === "profile" || (branchId && issue === "policy")
+                      ? "secondary"
+                      : "primary"
+                  }
+                  onClick={() => setAttempt((value) => value + 1)}
+                >
+                  <RefreshCw size={16} aria-hidden="true" /> Kiểm tra lại
+                </Button>
+              </div>
+            </>
+          ) : (
+            <p>Đang tải mã tại quầy…</p>
           )}
-          <Button onClick={() => window.location.reload()}>Tải lại</Button>
         </section>
       )}
     </div>
@@ -245,17 +335,16 @@ export function DisplaySettings({
       <h3>Máy hiển thị mã tại quầy</h3>
       <p>
         {active
-          ? "Đang bật đến " + new Date(until!).toLocaleDateString("vi-VN")
+          ? "Cơ sở đã kích hoạt đến " +
+            new Date(until!).toLocaleDateString("vi-VN")
           : "Chưa kích hoạt"}{" "}
-        · Mỗi cơ sở dùng một trình duyệt cố định.
+        · Chủ cơ sở có thể xem mã trên mọi trình duyệt đã đăng nhập.
       </p>
       <p>
-        Kích hoạt trên máy tại quầy, lưu đường dẫn bên dưới rồi đăng xuất. Nhân
-        viên quét QR hoặc nhập mã đổi mỗi phút và xác minh trên thiết bị riêng.
+        Chỉ cần kích hoạt một máy cố định để hiển thị mã khi đã đăng xuất. Không
+        thay máy khi đổi trình duyệt cá nhân.
       </p>
-      <a href="/clock-display" target="_blank" rel="noopener noreferrer">
-        <ExternalLink size={17} /> Mở màn hình tại quầy
-      </a>
+      {active && <DisplayLink branchId={me.branch.id} />}
       <div>
         <Button
           variant="secondary"

@@ -724,6 +724,41 @@ def test_on_site_witness_bound_to_person_action_and_time(fixture, monkeypatch):
         assert len(events) == 2 and all(e.proof["presence"] == "owner_witnessed" for e in events)
 
 
+def test_owner_display_profiles_without_kiosk_cookie(fixture, monkeypatch):
+    from fastapi.testclient import TestClient
+    from backend.app.main import app
+
+    f = fixture
+    configure(f)
+    kiosk = f["clients"]["manager"]
+    path = "/attendance-device/display"
+    display = "/api/v1" + path
+    preview = "/api/v1/attendance-device/owner-display"
+    assert kiosk.get(preview).status_code == 409
+    assert post(kiosk, path, {"enable": True, "password": PASSWORD}).status_code == 200
+    with TestClient(app) as other:
+        assert other.get(preview).status_code == 401
+        login = other.post("/api/v1/auth/login", json={"login": "manager", "password": PASSWORD})
+        other.headers["Authorization"] = "Bearer " + login.json()["access_token"]
+        assert other.get(display).status_code == 403
+        now = m.now()
+        monkeypatch.setattr(m, "now", lambda: now)
+        for offset in [0, 65]:
+            monkeypatch.setattr(m, "now", lambda seconds=offset: now + timedelta(seconds=seconds))
+            screen = other.get(preview)
+            assert screen.status_code == 200
+            assert screen.json() == kiosk.get(display).json()
+            assert screen.json()["branch_id"] == f["branch"]
+            assert "khub_clock_display" not in screen.headers.get("set-cookie", "")
+        assert other.get(display).status_code == 403
+        assert other.get(preview, headers={"X-Branch-ID": "wrong-branch"}).status_code == 403
+        assert f["clients"]["alice"].get(preview).status_code == 403
+        version = kiosk.get("/api/v1/attendance-device/policy").json()["display_until"]
+        assert post(kiosk, path, {"enable": False, "version": version, "password": PASSWORD}).status_code == 200
+        assert other.get(preview).status_code == 409
+        assert kiosk.get(display).status_code == 403
+
+
 def test_clock_display_pair_rotate_checkout_and_revoke(fixture, monkeypatch):
     f = fixture
     aid, clock, auth = setup(f, monkeypatch)

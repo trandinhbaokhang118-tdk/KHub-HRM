@@ -72,8 +72,7 @@
   background: #13a778;
   box-shadow: 0 0 0 4px #ddf6ed;
 }
-.cd-head h1,
-.cd-empty h1 {
+.cd-head h1 {
   font-size: clamp(20px, 3vw, 32px);
   margin: 6px 0 0;
   letter-spacing: -0.025em;
@@ -211,11 +210,74 @@
   color: var(--cd-muted);
   margin-top: 22px;
 }
-.cd-empty {
+.clock-display > .cd-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 640px;
+  padding: clamp(20px, 4vw, 36px);
+  border: 1px solid var(--cd-line);
+  border-radius: 16px;
+  background: white;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.cd-empty > svg {
+  color: var(--cd-blue);
+}
+.cd-empty h1 {
+  font-size: clamp(19px, 2vw, 22px);
+  font-weight: 650;
+  line-height: 1.35;
+  margin: 0;
+}
+.clock-display .cd-empty p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--cd-muted);
   text-align: center;
 }
-.cd-empty button {
-  margin-top: 16px;
+.cd-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+.cd-actions :is(a, .button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.cd-actions a {
+  background: var(--cd-blue);
+  color: white;
+}
+.cd-actions a:hover {
+  background: #075693;
+  color: white;
+}
+.cd-actions .button.secondary {
+  background: white;
+  border: 1px solid #bcd3eb;
+  color: #075693;
+}
+.cd-actions .button.secondary:hover {
+  background: #edf6ff;
+}
+@media (max-width: 560px) {
+  .cd-actions {
+    width: 100%;
+    flex-direction: column;
+  }
 }
 .cq-page {
   display: grid;
@@ -673,7 +735,7 @@
 .rc-tabs button,
 .rc-date button,
 .rc-date input,
-.rc-screen > a {
+.rc-screen .cd-open {
   background: white;
   border: 1px solid var(--cd-line);
   padding: 9px 14px;
@@ -687,10 +749,12 @@
   color: white;
   border-color: transparent;
 }
-.rc-screen > a {
-  display: block;
+.rc-screen .cd-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: fit-content;
-  margin-left: auto;
+  margin: 0 0 16px auto;
 }
 .rc-screen .clock-display {
   min-height: 0;
@@ -798,8 +862,7 @@
 .rc-inactive p {
   max-width: 54ch;
 }
-.rc-inactive a,
-.rc-screen .cd-empty a {
+.rc-inactive a {
   color: var(--cd-blue);
   font-weight: 600;
 }

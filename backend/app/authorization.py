@@ -254,7 +254,11 @@ def route_policy(method, path):
         return Policy(metadata=True)
     if p.startswith("/attendance-device/"):
         if (
-            p in {"/attendance-device/display", "/attendance-device/roll-call"}
+            p in {
+                "/attendance-device/display",
+                "/attendance-device/owner-display",
+                "/attendance-device/roll-call",
+            }
             or p.startswith("/attendance-device/witness")
             or p == "/attendance-device/policy"
             and write

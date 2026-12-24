@@ -371,6 +371,22 @@ def show_display(request: Request, db=Depends(get_db)):
         branch.clock_display_hash, hashlib.sha256(token.encode()).hexdigest()
     ):
         raise HTTPException(403, "Máy chưa được kích hoạt hoặc đã bị thu hồi.")
+    return display_payload(db, branch, now)
+
+
+@router.get("/owner-display")
+def owner_display(user=Depends(owner), db=Depends(get_db)):
+    """Authenticated preview only. Never issue or replace a kiosk cookie."""
+    require_live_session(db, user)
+    branch = db.get(m.Branch, user.branch_id)
+    now = m.now()
+    if not display_active(branch, now):
+        raise HTTPException(409, "Mã tại quầy chưa được kích hoạt hoặc đã hết hạn.")
+    return display_payload(db, branch, now)
+
+
+def display_payload(db, branch, now):
+    bid = branch.id
     row = policy(db, bid)
     if not row or not row.config["active"]:
         raise HTTPException(409, "Chấm công thiết bị đang tắt.")
