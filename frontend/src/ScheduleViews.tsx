@@ -103,6 +103,21 @@ export function ScheduleViews({
       api<{ id: string; name: string; active: boolean }[]>("/branches"),
     enabled: me.role === "owner",
   });
+  const openShifts = useQuery({
+    queryKey: ["open-shifts", me.branch.id],
+    queryFn: () => api<{ shift_id: string; employee_id: string }[]>("/attendance-device/open-shifts"),
+    enabled: me.role === "owner" && !!period,
+    refetchInterval: 5000,
+    refetchOnWindowFocus: "always",
+  });
+  const activePairs = new Set(
+    (me.role === "owner" && !openShifts.isError ? openShifts.data ?? [] : [])
+      .map((row) => row.shift_id + ":" + row.employee_id),
+  );
+  const inShift = (shift: Shift, employeeId: string) =>
+    activePairs.has(shift.id + ":" + employeeId);
+  const activeLabel = (shift: Shift, employeeId: string) =>
+    inShift(shift, employeeId) && <b className="sw-working">Đang trong ca</b>;
   const [view, setView] = useState<View>("shift");
   const [notice, setNotice] = useState("");
   const [copyOpen, setCopyOpen] = useState(false);
@@ -202,6 +217,7 @@ export function ScheduleViews({
         <small>
           {employeeNames.get(assignment.employee_id) ?? "Nhân viên"}
         </small>
+        {activeLabel(shift, assignment.employee_id)}
       </button>
     );
   }
@@ -251,6 +267,7 @@ export function ScheduleViews({
         onClick={() => setDetail({ shift: s, employee: e })}
       >
         <strong>{s.label}</strong>
+        {activeLabel(s, e.id)}
         {position && <small>{position.label}</small>}
         <span>
           {clock(s.start_at)} – {clock(s.end_at)}
@@ -307,6 +324,9 @@ export function ScheduleViews({
       className={`schedule-workspace sw-view-${view}`}
       aria-label="Các chế độ lịch làm việc"
     >
+      {me.role === "owner" && openShifts.isError && (
+        <p role="status">Chưa cập nhật được trạng thái vào ca. Đang thử lại…</p>
+      )}
       {copyOpen && (
         <ScheduleCopyDialog
           branchId={me.branch.id}
@@ -829,17 +849,18 @@ export function ScheduleViews({
                             <button
                               key={s.id}
                               className="sw-time-block"
+                              data-active={inShift(s,e.id)}
                               style={{
                                 left: `${((from - selectedDay) / dayMs) * 100}%`,
                                 width: `${(duration / dayMs) * 100}%`,
                                 top: 8 + index * 42,
                               }}
-                              title={`${e.name} · ${s.label} · ${date(s.start_at)} ${clock(s.start_at)} – ${date(s.end_at)} ${clock(s.end_at)}`}
+                              title={`${inShift(s,e.id) ? "Đang trong ca · " : ""}${e.name} · ${s.label} · ${date(s.start_at)} ${clock(s.start_at)} – ${date(s.end_at)} ${clock(s.end_at)}`}
                               onClick={() =>
                                 setDetail({ shift: s, employee: e })
                               }
                             >
-                              {s.label} · {clock(s.start_at)}–{clock(s.end_at)}
+                              {inShift(s,e.id) && "Đang trong ca · "}{s.label} · {clock(s.start_at)}–{clock(s.end_at)}
                             </button>
                           );
                         })}
@@ -1028,6 +1049,7 @@ export function ScheduleViews({
         {detail && (
           <>
             <p>
+              {activeLabel(detail.shift, detail.employee.id)}
               {date(detail.shift.start_at)} {clock(detail.shift.start_at)} →{" "}
               {date(detail.shift.end_at)} {clock(detail.shift.end_at)}
             </p>

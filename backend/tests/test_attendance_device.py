@@ -1022,6 +1022,9 @@ def test_counter_without_passkey(fixture, monkeypatch):
                          "timestamp": clock[0].isoformat()},
         }
 
+    live = "/api/v1/attendance-device/open-shifts"
+    assert staff.get(live).status_code == 403
+    assert owner.get(live).json() == []
     payload = counter()
     url = "/attendance-device/proof"
     bad = {**payload, "location": {**payload["location"], "latitude": 11.0}}
@@ -1030,9 +1033,17 @@ def test_counter_without_passkey(fixture, monkeypatch):
         results = list(pool.map(lambda _: post(staff, url, payload), range(2)))
     assert sorted(r.status_code for r in results) == [201, 409], [r.text for r in results]
     sid = next(r.json()["id"] for r in results if r.status_code == 201)
-    assert staff.get("/api/v1/attendance-device/status").json()["open_session"]["id"] == sid
+    status = staff.get("/api/v1/attendance-device/status").json()
+    assert status["open_session"]["id"] == sid
+    with SessionLocal() as db:
+        assignment = db.get(m.Assignment, aid)
+        assert status["open_shift_id"] == assignment.shift_id
+        expected = {"shift_id": assignment.shift_id, "employee_id": assignment.employee_id}
+    assert owner.get(live).json() == [expected]
     clock[0] += timedelta(hours=1)
     r = post(staff, url, counter(sid))
+    assert owner.get(live).json() == []
+    assert staff.get("/api/v1/attendance-device/status").json()["open_shift_id"] is None
     assert r.status_code == 201 and r.json()["status"] == "pending", r.text
     with SessionLocal() as db:
         events = db.scalars(select(m.AttendanceEvent).where(m.AttendanceEvent.session_id == sid)).all()

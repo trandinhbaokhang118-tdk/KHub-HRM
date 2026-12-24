@@ -894,3 +894,14 @@
     background: #fff;
   }
 }
+
+.shift-calendar-card .shift-calendar-state[data-active="true"] {
+  display: inline-block;
+  background: #dcfce7;
+  color: #07553d;
+  padding: 3px 7px;
+  border-radius: 6px;
+  opacity: 1;
+  font-size: 12px;
+  font-weight: 700;
+}

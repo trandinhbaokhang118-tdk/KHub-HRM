@@ -386,7 +386,7 @@ export function ShiftWeekCalendar({
                                 key={s.assignment_id}
                                 className={`shift-calendar-card shift-tone-${frame.tone}`}
                               >
-                                <span className="shift-calendar-state">
+                                <span className="shift-calendar-state" data-active={activeAssignmentId === s.assignment_id}>
                                   {activeAssignmentId === s.assignment_id
                                     ? "Đang trong ca"
                                     : current
@@ -526,7 +526,7 @@ export function ShiftWeekCalendar({
                                     Chưa có người khác cùng ca.
                                   </p>
                                 )}
-                                {!shared && !continuation && (
+                                {!shared && !continuation && activeAssignmentId !== s.assignment_id && (
                                   <Button
                                     variant="secondary"
                                     disabled={

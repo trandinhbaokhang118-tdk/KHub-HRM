@@ -503,6 +503,12 @@ def status(user=Depends(actor), db=Depends(get_db)):
         if profile
         else None,
         "open_session": session_dto(db, open_session) if open_session else None,
+        "open_shift_id": (
+            db.scalar(select(m.Assignment.shift_id).where(
+                m.Assignment.id == open_session.assignment_id,
+                m.Assignment.employee_id == emp.id,
+            )) if open_session and open_session.branch_id == user.branch_id else None
+        ),
         "shifts": [
             {
                 "assignment_id": a.assignment_id,
@@ -1293,6 +1299,27 @@ def purge_once():
         for item in expired:
             item.nonce = b""
         return len(rows)
+
+
+@router.get("/open-shifts")
+def open_shifts(user=Depends(owner), db=Depends(get_db)):
+    """Match a copied draft by shift and employee, never by time alone."""
+    session, assignment = m.AttendanceSession, m.Assignment
+    query = (
+        select(assignment.shift_id, session.employee_id)
+        .select_from(session)
+        .join(assignment, assignment.id == session.assignment_id)
+        .join(m.Shift, m.Shift.id == assignment.shift_id)
+        .join(m.Period, m.Period.id == m.Shift.period_id)
+        .where(
+            session.branch_id == user.branch_id,
+            m.Period.branch_id == user.branch_id,
+            assignment.employee_id == session.employee_id,
+            session.status == "open",
+            session.end_at.is_(None),
+        )
+    )
+    return [dict(row) for row in db.execute(query).mappings()]
 
 
 @router.get("/roll-call")

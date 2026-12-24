@@ -290,6 +290,7 @@ def route_policy(method, path):
                 "/attendance-device/display",
                 "/attendance-device/owner-display",
                 "/attendance-device/roll-call",
+                "/attendance-device/open-shifts",
             }
             or p.startswith("/attendance-device/witness")
             or p == "/attendance-device/policy"

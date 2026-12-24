@@ -300,7 +300,8 @@ export function MobileEmployeeHome() {
     queryKey: ["attendance-device-status", me.branch.id],
     queryFn: () => api<AttendanceDeviceStatus>("/attendance-device/status"),
     enabled: !!me.employee_id,
-    refetchInterval: 30000,
+    refetchInterval: 10000,
+    refetchOnWindowFocus: "always",
   });
   const schedule = useQuery({
     queryKey: ["employee-home-schedule", me.branch.id],
@@ -337,13 +338,15 @@ export function MobileEmployeeHome() {
     enabled: !!me.employee_id,
     refetchInterval: 30_000,
   });
+  const open = status.data?.open_session;
+  const inShift = (s: OwnShift) =>
+    !!open && (open.assignment_id === s.assignment_id || status.data?.open_shift_id === s.shift.id);
   const shifts = [...(schedule.data || [])]
-    .filter((s) => Date.parse(s.shift.end_at) > now.getTime())
+    .filter((s) => inShift(s) || Date.parse(s.shift.end_at) > now.getTime())
     .sort(
       (a, b) => Date.parse(a.shift.start_at) - Date.parse(b.shift.start_at),
     );
-  const next = shifts[0];
-  const open = status.data?.open_session;
+  const next = shifts.find(inShift) || shifts[0];
   const greetingHour = Number(
     new Intl.DateTimeFormat("en-GB", {
       hour: "numeric",
@@ -421,7 +424,7 @@ export function MobileEmployeeHome() {
                 : status.error
                   ? "Chưa tải được trạng thái · mở để thử lại"
                   : open
-                    ? `Đang trong ca · Vào lúc ${clock(open.start_at)}`
+                    ? `Vào lúc ${clock(open.start_at)}`
                     : "Sẵn sàng bắt đầu ca làm!"}
             </small>
           </span>
@@ -480,7 +483,9 @@ export function MobileEmployeeHome() {
         {!schedule.error && shifts.length > 0 && (
           <section className="phone-home-shifts" aria-label="Ca làm việc">
             <div className="phone-home-shift-list">
-              {shifts.map(({ assignment_id, shift }) => (
+              {shifts.map((item) => {
+                const { assignment_id, shift } = item;
+                return (
                 <Link to="/my-schedule" key={assignment_id}>
                   <strong>
                     {shift.label}: {clock(shift.start_at)} –{" "}
@@ -491,9 +496,12 @@ export function MobileEmployeeHome() {
                     {dayKey(shift.start_at) !== dayKey(shift.end_at) &&
                       ` → ${date(shift.end_at)}`}
                   </small>
-                  <span>Ghi chú: —</span>
+                  {open && inShift(item) && (
+                    <b className="phone-shift-active">Đang trong ca · Vào lúc {clock(open.start_at)}</b>
+                  )}
                 </Link>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}
@@ -619,7 +627,7 @@ export function MobileEmployeeHome() {
           ) : next ? (
             <>
               <Badge tone="green">
-                {open?.assignment_id === next.assignment_id
+                {inShift(next)
                   ? "Đang trong ca"
                   : Date.parse(next.shift.start_at) <= now.getTime()
                     ? "Đang trong giờ ca"
@@ -635,7 +643,7 @@ export function MobileEmployeeHome() {
                 {date(next.shift.start_at)} → {date(next.shift.end_at)}
               </p>
               <p className="hrm-muted">
-                Lịch đã công bố · Trạng thái vào ca xem ở thẻ chấm công.
+                {open && inShift(next) ? `Vào ca lúc ${clock(open.start_at)}` : "Lịch đã công bố"}
               </p>
               {!!next.coworkers?.length && (
                 <div className="hrm-coworkers">

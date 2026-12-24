@@ -275,7 +275,7 @@ export function MySchedulePage() {
     queryKey: ["attendance-device-status", me.branch.id],
     queryFn: () => api<AttendanceDeviceStatus>("/attendance-device/status"),
     enabled: !!me.employee_id && view === "personal",
-    refetchInterval: 15000,
+    refetchInterval: 10000,
     refetchOnWindowFocus: "always",
   });
   const options = useQuery({
@@ -424,7 +424,9 @@ export function MySchedulePage() {
         <ShiftWeekCalendar
           activeAssignmentId={
             view === "personal"
-              ? attendance.data?.open_session?.assignment_id
+              ? query.data?.find((item) => attendance.data?.open_session &&
+                  (item.assignment_id === attendance.data.open_session.assignment_id ||
+                   item.shift.id === attendance.data.open_shift_id))?.assignment_id
               : null
           }
           shifts={(view === "shared" ? shared.data : query.data) || []}

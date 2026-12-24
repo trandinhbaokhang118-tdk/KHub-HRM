@@ -1503,3 +1503,21 @@
     min-height: 44px;
   }
 }
+
+.sw-working {
+  display: block;
+  width: fit-content;
+  margin: 3px auto;
+  border-radius: 6px;
+  background: #dcfce7;
+  color: #07553d;
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 3px 7px;
+  white-space: normal;
+}
+.sw-assignment .sw-working { margin-left: 0; }
+.sw-time-block[data-active="true"] {
+  background: #096548;
+  color: white;
+}

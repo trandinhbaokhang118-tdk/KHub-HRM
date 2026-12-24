@@ -89,6 +89,7 @@ export type AttendanceDeviceStatus = {
     expires_at: string;
   } | null;
   open_session: Session | null;
+  open_shift_id?: string | null;
   shifts: { assignment_id: string; start_at: string; end_at: string }[];
 };
 type Options = {
@@ -613,6 +614,7 @@ export function AttendanceCapture({
         previous && {
           ...previous,
           open_session: saved.end_at ? null : saved,
+          open_shift_id: null,
         },
     );
     if (saved.end_at) stopBackground();
@@ -787,7 +789,7 @@ export function AttendanceCapture({
                   </Link>
                 </p>
               )}
-              <div className="hrm-shift-picker">
+              {!checkingOut && <div className="hrm-shift-picker">
                 <div className="hrm-shift-picker-frame">
                   <button
                     type="button"
@@ -795,13 +797,11 @@ export function AttendanceCapture({
                     aria-labelledby="home-shift-value"
                     aria-expanded={shiftPickerOpen}
                     aria-controls="home-shift-options"
-                    disabled={!!status.data?.open_session || busy}
+                    disabled={busy}
                     onClick={() => setShiftPickerOpen((open) => !open)}
                   >
                     <span id="home-shift-value">
-                      {status.data?.open_session
-                        ? `Ca đang làm · Vào lúc ${clock(status.data.open_session.start_at)}`
-                        : (() => {
+                      {(() => {
                             const shift = status.data?.shifts.find(
                               (item) => item.assignment_id === chosenShift,
                             );
@@ -852,7 +852,7 @@ export function AttendanceCapture({
                     )}
                   </div>
                 </div>
-              </div>
+              </div>}
               <div className="hrm-wifi-preview">
                 {gpsOnly
                   ? rangeNote

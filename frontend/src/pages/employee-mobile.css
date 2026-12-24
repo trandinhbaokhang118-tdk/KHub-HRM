@@ -3456,3 +3456,11 @@ html[data-hrm-appearance="black"] .employee-shell .hrm-bottom-nav {
 .khub-session-history .row-actions { flex-wrap: wrap; }
 .hrm-clock-sheet details > summary { cursor: pointer; padding: 6px 0; }
 .hrm-clock-sheet a.hrm-sheet-notice { color: #145d98; font-weight: 600; }
+
+.phone-home-shift-list .phone-shift-active {
+  color: #076248;
+  background: #dcfce7;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
