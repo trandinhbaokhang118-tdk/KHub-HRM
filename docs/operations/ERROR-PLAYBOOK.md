@@ -3205,3 +3205,6 @@ ERR-074 · .run/edit-google.py đọc UTF-8 bằng cp1252 gây UnicodeDecodeErro
 
 ## ERR-204 Quên mật khẩu cần kéo ngang trên điện thoại
 24/12 · LIVE=1 node .run/fp.mjs chưa tái hiện tràn ngang tĩnh. Cả bốn ô có chữ 14px, có khả năng phóng khi focus trên iOS. Dùng 16px trên điện thoại, giới hạn ô theo chiều rộng form, cho phép ngắt chuỗi dài. scripts/verify-password-email-reset.mjs kiểm tra chiều rộng khi focus, email dài, báo lỗi và hoàn tất. Cần đối chiếu thêm iPhone thật.
+
+## ERR-209 · Tiêu đề Tin nhắn và thanh công cụ chồng giờ, pin trên iPhone
+24/12 · Ảnh từ app iPhone. Đã tái hiện bằng node .run/safe209.mjs. Với inset 59px, tọa độ trên cùng của nút là 5,5px ở Công việc và 10px ở Tin nhắn. header-layout.css ghi đè padding trên, hrm-task-header và chat-room dùng padding cố định. Cộng env(safe-area-inset-top) vào padding và chiều cao thanh có kích thước cố định, đồng bộ trang con Tài khoản và bảng tin nhắn. Sau sửa nút ở 64,5px và 69px kể cả khi cuộn. Giữ kiểm thử CDP trong scripts/verify-owner-message-header.mjs.

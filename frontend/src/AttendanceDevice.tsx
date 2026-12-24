@@ -18,7 +18,7 @@ import {
   Headphones,
   Home,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import {
@@ -233,15 +233,24 @@ export function AttendanceCapture({
     enabled: !!me.employee_id,
   });
   const gpsOnly = !!status.data?.policy?.location_only;
-  const [selectedMethod, setMethod] = useState<"qr" | "legacy" | null>(() =>
-    directQR || window.location.hash.includes("clock=") ? "qr" : null,
+  const route = useLocation();
+  const qrLink =
+    route.pathname === "/attendance" && route.hash.includes("clock=");
+  const [selectedMethod, setMethod] = useState<"qr" | "legacy" | null>(
+    directQR || qrLink ? "qr" : null,
   );
+  useEffect(() => {
+    if (qrLink) setMethod("qr");
+  }, [qrLink]);
   const method = gpsOnly ? "location" : selectedMethod;
   const [selectedShift, setChosenShift] = useState("");
+  const shifts = status.data?.shifts ?? [];
   const chosenShift =
-    gpsOnly && status.data?.shifts.length === 1
-      ? status.data.shifts[0].assignment_id
-      : selectedShift;
+    (gpsOnly || method === "qr") && shifts.length === 1
+      ? shifts[0].assignment_id
+      : shifts.some((shift) => shift.assignment_id === selectedShift)
+        ? selectedShift
+        : "";
   const [shiftPickerOpen, setShiftPickerOpen] = useState(false);
   const [wifiPreview, setWifiPreview] = useState<{
     ssid: string;
@@ -376,14 +385,6 @@ export function AttendanceCapture({
     </button>
   );
 
-  const codeInput = (
-    <ClockEntry
-      branch={me.branch.id}
-      code={displayCode}
-      change={setDisplayCode}
-      busy={busy}
-    />
-  );
   const onSite =
     gpsOnly || displayMode || (!nativeWifi && !!status.data?.on_site_available);
   const expectedWifi = status.data?.wifi_name;
@@ -429,6 +430,37 @@ export function AttendanceCapture({
   const supported =
     window.isSecureContext &&
     (gpsOnly ? !!navigator.geolocation : !!window.PublicKeyCredential);
+  const checkingOut = !!status.data?.open_session;
+  const qrBlock =
+    !status.data?.policy?.active || !status.data.display_active
+      ? "Cơ sở chưa bật mã tại quầy."
+      : !supported
+        ? "Thiết bị chưa hỗ trợ passkey."
+        : !status.data.devices.length
+          ? "Đăng ký passkey chấm công trước khi quét mã."
+          : !checkingOut && !chosenShift
+            ? shifts.length
+              ? "Chọn ca làm việc trước khi chấm công."
+              : "Chưa có ca làm việc phù hợp."
+            : (status.data.policy.require_face || askPresence) && !consent
+              ? "Vui lòng đồng ý xác minh theo chính sách cơ sở."
+              : "";
+  const codeInput = (
+    <ClockEntry
+      branch={me.branch.id}
+      code={displayCode}
+      change={setDisplayCode}
+      busy={busy || !!camera}
+      blocked={qrBlock}
+      checkingOut={checkingOut}
+      submit={() =>
+        void start(
+          checkingOut ? "out" : "in",
+          checkingOut ? undefined : chosenShift,
+        )
+      }
+    />
+  );
   async function refresh() {
     await client.invalidateQueries();
   }
@@ -452,7 +484,9 @@ export function AttendanceCapture({
   async function finish(saved: Session) {
     if (saved.end_at) stopBackground();
     setMessage(
-      "Đã ghi sự kiện thiết bị. Ra ca vẫn cần người độc lập đối chiếu trước khi tính công.",
+      saved.end_at
+        ? "Check-out thành công. Giờ công đang chờ đối chiếu."
+        : "Check-in thành công.",
     );
     setCamera(null);
     setReceipt(saved);
@@ -495,6 +529,7 @@ export function AttendanceCapture({
         throw new Error(
           "Chi nhánh chưa cấu hình đủ WiFi chấm công. Liên hệ chủ cơ sở.",
         );
+      if (displayMode) setDisplayCode("");
       if (displayMode && displayCode.length !== 4)
         throw new Error("Nhập đủ 4 số hoặc quét QR tại quầy.");
       if (!onSite && status.data?.wifi_required) await readCompanyWifi();
@@ -509,7 +544,6 @@ export function AttendanceCapture({
           ? `attendance-policy-v${status.data?.policy_version}`
           : "",
       });
-      if (displayMode) setDisplayCode("");
       if (onSite && !displayMode) {
         if (!data.presence_code) throw new Error("Chưa tạo được mã đối chiếu.");
         setPending(data);
@@ -780,40 +814,39 @@ export function AttendanceCapture({
                     : "Chưa thể chấm công. Bạn thử lại nhé."}
                 </p>
               )}
-              <div className="hrm-sheet-submit">
-                <Button
-                  disabled={
-                    busy ||
-                    !supported ||
-                    (displayMode && displayCode.length !== 4) ||
-                    wrongWifi ||
-                    (!onSite && status.data?.wifi_configured === false) ||
-                    !status.data?.policy?.active ||
-                    (askPresence && !consent) ||
-                    (!gpsOnly && !status.data?.devices.length) ||
-                    (!status.data?.open_session && !chosenShift) ||
-                    (!!status.data?.policy?.require_face && !consent)
-                  }
-                  onClick={() =>
-                    start(
-                      status.data?.open_session ? "out" : "in",
-                      status.data?.open_session ? undefined : chosenShift,
-                    )
-                  }
-                >
-                  {busy
-                    ? "Đang xác minh…"
-                    : gpsOnly
-                      ? status.data?.open_session
-                        ? "Ra ca"
-                        : "Vào ca"
-                      : onSite
-                        ? displayMode
-                          ? "Xác minh chấm công"
-                          : "Tạo mã đối chiếu"
-                        : "Đồng ý"}
-                </Button>
-              </div>
+              {!displayMode && (
+                <div className="hrm-sheet-submit">
+                  <Button
+                    disabled={
+                      busy ||
+                      !supported ||
+                      wrongWifi ||
+                      (!onSite && status.data?.wifi_configured === false) ||
+                      !status.data?.policy?.active ||
+                      (askPresence && !consent) ||
+                      (!gpsOnly && !status.data?.devices.length) ||
+                      (!status.data?.open_session && !chosenShift) ||
+                      (!!status.data?.policy?.require_face && !consent)
+                    }
+                    onClick={() =>
+                      start(
+                        status.data?.open_session ? "out" : "in",
+                        status.data?.open_session ? undefined : chosenShift,
+                      )
+                    }
+                  >
+                    {busy
+                      ? "Đang xác minh…"
+                      : gpsOnly
+                        ? status.data?.open_session
+                          ? "Ra ca"
+                          : "Vào ca"
+                        : onSite
+                          ? "Tạo mã đối chiếu"
+                          : "Đồng ý"}
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -853,7 +886,29 @@ export function AttendanceCapture({
               <>
                 {!method ? choose : back}
                 {gpsOnly || !method ? null : displayMode ? (
-                  codeInput
+                  <>
+                    {!checkingOut && shifts.length > 1 && (
+                      <Field label="Chọn ca làm việc">
+                        <select
+                          value={chosenShift}
+                          disabled={busy}
+                          onChange={(e) => setChosenShift(e.target.value)}
+                        >
+                          <option value="">Chọn ca làm việc</option>
+                          {shifts.map((shift) => (
+                            <option
+                              key={shift.assignment_id}
+                              value={shift.assignment_id}
+                            >
+                              {date(shift.start_at)} · {clock(shift.start_at)} –{" "}
+                              {clock(shift.end_at)}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+                    )}
+                    {codeInput}
+                  </>
                 ) : onSite ? (
                   <p>
                     Trên trình duyệt, hãy tạo mã và đưa trực tiếp cho chủ cơ sở.
@@ -1003,21 +1058,23 @@ export function AttendanceCapture({
                         onChange={(e) => setBreakEnd(e.target.value)}
                       />
                     </Field>
-                    <Button
-                      disabled={
-                        busy ||
-                        !supported ||
-                        (!!status.data.policy?.require_face && !consent)
-                      }
-                      hidden={!method}
-                      onClick={() => start("out")}
-                    >
-                      {gpsOnly
-                        ? "Ra ca"
-                        : onSite && !displayMode
-                          ? "Tạo mã ra ca"
-                          : "Xác minh và ra ca"}
-                    </Button>
+                    {!displayMode && (
+                      <Button
+                        disabled={
+                          busy ||
+                          !supported ||
+                          (!!status.data.policy?.require_face && !consent)
+                        }
+                        hidden={!method}
+                        onClick={() => start("out")}
+                      >
+                        {gpsOnly
+                          ? "Ra ca"
+                          : onSite
+                            ? "Tạo mã ra ca"
+                            : "Xác minh và ra ca"}
+                      </Button>
+                    )}
                     <Button
                       variant="secondary"
                       disabled={busy}
@@ -1038,23 +1095,25 @@ export function AttendanceCapture({
                         {date(shift.start_at)} {clock(shift.start_at)} →{" "}
                         {date(shift.end_at)} {clock(shift.end_at)}
                       </p>
-                      <Button
-                        disabled={
-                          busy ||
-                          !supported ||
-                          (askPresence && !consent) ||
-                          !status.data.policy?.active ||
-                          (!!status.data.policy.require_face && !consent)
-                        }
-                        hidden={!method}
-                        onClick={() => start("in", shift.assignment_id)}
-                      >
-                        {gpsOnly
-                          ? "Vào ca"
-                          : onSite && !displayMode
-                            ? "Tạo mã vào ca"
-                            : "Xác minh và vào ca"}
-                      </Button>
+                      {!displayMode && (
+                        <Button
+                          disabled={
+                            busy ||
+                            !supported ||
+                            (askPresence && !consent) ||
+                            !status.data.policy?.active ||
+                            (!!status.data.policy.require_face && !consent)
+                          }
+                          hidden={!method}
+                          onClick={() => start("in", shift.assignment_id)}
+                        >
+                          {gpsOnly
+                            ? "Vào ca"
+                            : onSite
+                              ? "Tạo mã vào ca"
+                              : "Xác minh và vào ca"}
+                        </Button>
+                      )}
                     </div>
                   ))
                 )}
@@ -1065,7 +1124,7 @@ export function AttendanceCapture({
       )}
       <Modal
         open={!!receipt}
-        title={receipt?.end_at ? "Kết quả chấm công" : "Đã ghi nhận vào ca"}
+        title={receipt?.end_at ? "Kết quả chấm công" : "Check-in thành công"}
         description={null}
         onClose={() => setReceipt(null)}
       >

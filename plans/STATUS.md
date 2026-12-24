@@ -2563,3 +2563,6 @@ Ruff check và format --check đạt, .run/guide-real.ps1 chạy migration và p
 
 ### 24/12 · Khôi phục mật khẩu trên điện thoại
 [ERR-204](../docs/operations/ERROR-PLAYBOOK.md) · node .run/fp-flow.mjs (scripts/verify-password-email-reset.mjs đổi cổng 53427) đạt Edge 320, 390, 1440. node .run/fp.mjs kiểm tra cả hai bước Chrome và WebKit mô phỏng 320–1440, [ảnh](../.run/fp-webkitconfirm.png). API giả lập, không phát email. Tiếp theo đối chiếu VPS.
+
+## ERR-209 · Chừa vùng camera iPhone cho thanh tiêu đề
+[Nguyên nhân và cách sửa](../docs/operations/ERROR-PLAYBOOK.md#err-209--tiêu-đề-tin-nhắn-và-thanh-công-cụ-chồng-giờ-pin-trên-iphone). Edge với API giả lập, BASE_URL=http://127.0.0.1:53789 và EVIDENCE_DIR=.run/safe209-regression chạy node scripts/verify-owner-message-header.mjs đạt [4/4](../.run/safe209-regression/results.json). node .run/safe209.mjs --check đạt [16 lần đo](../.run/safe209.log) trước và sau cuộn, inset 0/20/47/59px, desktop 1280px vẫn cao 62px. git diff --check đạt trên các CSS đã chỉnh. Chưa phát hành, cần đối chiếu iPhone thật sau cập nhật.

@@ -118,11 +118,17 @@ export function ClockEntry({
   code,
   change,
   busy,
+  blocked,
+  checkingOut,
+  submit,
 }: {
   branch: string;
   code: string;
   change: (value: string) => void;
   busy: boolean;
+  blocked: string;
+  checkingOut: boolean;
+  submit: () => void;
 }) {
   const [manual, setManual] = useState(false);
   const [reading, setReading] = useState(false);
@@ -144,11 +150,7 @@ export function ClockEntry({
     setManual(false);
     change(data?.code || "");
     setExpiry(data?.expires || 0);
-    setNotice(
-      data
-        ? "Đã nhận QR. Xác minh ngay để ghi công."
-        : "QR không hợp lệ hoặc đã hết hạn. Hãy quét lại.",
-    );
+    setNotice(data ? "" : "QR không hợp lệ hoặc đã hết hạn. Hãy quét lại.");
     navigate(location.pathname + location.search, { replace: true });
   }, [branch, location, change, navigate]);
   useEffect(() => {
@@ -163,6 +165,18 @@ export function ClockEntry({
     );
     return () => window.clearTimeout(timer);
   }, [expiry, code, change, busy]);
+  // Consume one complete code once, including when React replays effects.
+  const sent = useRef(false);
+  useEffect(() => {
+    if (code.length !== 4) {
+      sent.current = false;
+      return;
+    }
+    if (sent.current || blocked || busy || (expiry && expiry <= Date.now()))
+      return;
+    sent.current = true;
+    submit();
+  }, [code, blocked, busy, expiry, submit]);
   return (
     <div className="clock-entry">
       <div className="ce-tabs">
@@ -229,7 +243,13 @@ export function ClockEntry({
         </button>
       )}
       <small role="status">
-        {notice || "QR và mã 4 số đổi cùng lúc mỗi phút."}
+        {busy
+          ? "Đang xác minh…"
+          : notice ||
+            blocked ||
+            (checkingOut
+              ? "Quét QR hoặc nhập đủ 4 số để ra ca ngay."
+              : "Quét QR hoặc nhập đủ 4 số để vào ca ngay.")}
       </small>
       {reading && (
         <Reader
@@ -242,7 +262,7 @@ export function ClockEntry({
             setReading(false);
             change(data.code);
             setExpiry(data.expires);
-            setNotice("Đã nhận QR. Xác minh ngay để ghi công.");
+            setNotice("");
           }}
         />
       )}

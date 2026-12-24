@@ -1617,7 +1617,7 @@ html[data-hrm-appearance="black"] :is(.ma-profile small, .ma-muted) {
     background: #fff;
     color: #202124;
     margin: -20px -16px 16px;
-    padding: 8px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px;
   }
   .mobile-account-route-header h1 {
     flex: 1;
