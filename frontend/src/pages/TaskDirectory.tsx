@@ -371,12 +371,14 @@ export function TaskDirectory({
                           {t.overdue ? " · Quá giờ" : ""}
                         </small>
                       </td>
-                      <td>{t.name}</td>
-                      <td>
+                      <td data-label="Được giao cho">{t.name}</td>
+                      <td data-label="Hạn hoàn thành">
                         {date(t.due_at)} {clock(t.due_at)}
                       </td>
-                      <td>{priorityName[t.priority || "medium"]}</td>
-                      <td>—</td>
+                      <td data-label="Độ ưu tiên">
+                        {priorityName[t.priority || "medium"]}
+                      </td>
+                      <td data-label="Phạt">—</td>
                     </tr>
                   ))}
                 </tbody>

@@ -3213,3 +3213,7 @@ ERR-017 · homeinstant.mjs thiếu items của /payroll trên trang chủ. Bổ 
 
 ## ERR-209 · Tiêu đề Tin nhắn và thanh công cụ chồng giờ, pin trên iPhone
 24/12 · Ảnh từ app iPhone. Đã tái hiện bằng node .run/safe209.mjs. Với inset 59px, tọa độ trên cùng của nút là 5,5px ở Công việc và 10px ở Tin nhắn. header-layout.css ghi đè padding trên, hrm-task-header và chat-room dùng padding cố định. Cộng env(safe-area-inset-top) vào padding và chiều cao thanh có kích thước cố định, đồng bộ trang con Tài khoản và bảng tin nhắn. Sau sửa nút ở 64,5px và 69px kể cả khi cuộn. Giữ kiểm thử CDP trong scripts/verify-owner-message-header.mjs.
+
+## ERR-211 · Tác vụ chủ thương hiệu kéo ngang trên điện thoại
+24/12 · /tasks dùng TaskDirectory. Trước sửa ở 390px, WebKit và Chromium đo khung bảng dư 444px do min-width 800px, bốn cột dư 620px do mỗi cột tối thiểu 230px. Trang gốc không tràn. Dưới hoặc bằng 700px xếp thông tin từng dòng và nhóm theo chiều dọc, giữ phóng to, giới hạn ô ngày và menu. Giữ test verify-owner-task-width.mjs với chuỗi dài, bộ lọc và bảng trống.
+ERR-017 · Test ban đầu tính cả thead ẩn và chọn .td-title không duy nhất. Kiểm tra nút theo tên, loại riêng thead khỏi phép đo nội dung hiển thị, kiểm tra lại bảng desktop. WebKit và Chromium đạt.

@@ -350,6 +350,82 @@
   }
 }
 @media (max-width: 700px) {
+  .owner-shell .task-directory {
+    touch-action: pan-y pinch-zoom;
+    overflow-wrap: anywhere;
+  }
+  .owner-shell .td-date-range {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .owner-shell .td-date-range .calendar-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .owner-shell .td-date-range input[type="date"] {
+    width: 100%;
+    min-inline-size: 0;
+    padding-inline: 8px 36px;
+  }
+  .owner-shell .td-quick-menu {
+    left: 0;
+    right: auto;
+  }
+  .owner-shell .td-columns {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+  }
+  .owner-shell .td-task-card {
+    grid-template-columns: minmax(0, 1fr);
+    white-space: normal;
+  }
+  .owner-shell .td-table-scroll {
+    min-height: 0;
+    overflow: visible;
+  }
+  .owner-shell .td-table-scroll table {
+    min-width: 0;
+    display: block;
+  }
+  .owner-shell .td-table-scroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .owner-shell .td-table-scroll tbody {
+    display: block;
+  }
+  .owner-shell .td-table-scroll tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 14px;
+  }
+  .owner-shell .td-table-scroll tr + tr {
+    border-top: 1px solid #e5eaf1;
+  }
+  .owner-shell .main-content .td-table-scroll table tbody td {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  .owner-shell .td-title {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .owner-shell .td-table-scroll td[data-label] {
+    display: grid;
+    grid-template-columns: 42% minmax(0, 1fr);
+    gap: 8px;
+    text-align: right;
+  }
+  .owner-shell .td-table-scroll td[data-label]::before {
+    content: attr(data-label);
+    text-align: left;
+    color: #58677b;
+  }
   .task-directory {
     padding-bottom: 140px;
   }
@@ -360,6 +436,27 @@
   .td-pagination .page-navigation > button {
     min-width: 44px;
     min-height: 44px;
+  }
+}
+@media (max-width: 480px) {
+  .owner-shell .td-date-range {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .owner-shell .td-date-range::before,
+  .owner-shell .td-date-range::after {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .owner-shell .td-date-range::before {
+    content: "Hạn từ ngày";
+  }
+  .owner-shell .td-date-range::after {
+    content: "Hạn đến ngày";
+    grid-row: 3;
+  }
+  .owner-shell .td-date-range > span:not(.calendar-field) {
+    display: none;
   }
 }
 .td-cancelled {

@@ -2569,3 +2569,6 @@ ERR-210, ERR-017 · ESLint hai component, npm run typecheck và vitest run src/a
 
 ## ERR-209 · Chừa vùng camera iPhone cho thanh tiêu đề
 [Nguyên nhân và cách sửa](../docs/operations/ERROR-PLAYBOOK.md#err-209--tiêu-đề-tin-nhắn-và-thanh-công-cụ-chồng-giờ-pin-trên-iphone). Edge với API giả lập, BASE_URL=http://127.0.0.1:53789 và EVIDENCE_DIR=.run/safe209-regression chạy node scripts/verify-owner-message-header.mjs đạt [4/4](../.run/safe209-regression/results.json). node .run/safe209.mjs --check đạt [16 lần đo](../.run/safe209.log) trước và sau cuộn, inset 0/20/47/59px, desktop 1280px vẫn cao 62px. git diff --check đạt trên các CSS đã chỉnh. Chưa phát hành, cần đối chiếu iPhone thật sau cập nhật.
+
+## ERR-211 · Cố định chiều ngang Tác vụ chủ thương hiệu
+24/12 · [Sổ lỗi](../docs/operations/ERROR-PLAYBOOK.md#err-211--tác-vụ-chủ-thương-hiệu-kéo-ngang-trên-điện-thoại). BASE_URL=http://127.0.0.1:53791 và PLAYWRIGHT_BROWSERS_PATH=D:/KLTN/.run/webkit-browser, node scripts/verify-owner-task-width.mjs với API mẫu. [Trước](../.run/ot211-before.log) và [sau](../.run/ot211-after.log). WebKit và Chromium đạt 30 lượt tại 320/375/390/430/700px, thêm lọc mở rộng, menu, cuộn dọc, bảng trống và desktop 1440px. ESLint TaskDirectory.tsx và Prettier CSS đạt. Cần kiểm tra thiết bị iPhone thật sau phát hành.
