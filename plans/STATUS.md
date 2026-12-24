@@ -2566,3 +2566,6 @@ Ruff check và format --check đạt, .run/guide-real.ps1 chạy migration và p
 
 ### 24/12 · Tự gửi QR và mã 4 số
 ERR-210, ERR-017 · ESLint hai component, npm run typecheck và vitest run src/attendance-link.test.ts (2 đạt). Edge với WebAuthn ảo, GPS, camera và API mô phỏng. node .run/instantqr.mjs, instantlink.mjs, instantmulti.mjs đạt 390/1366px và homeinstant.mjs đạt 390px. [QR](../.run/instantqr.log) · [Trang chủ](../.run/homeinstant.log) · [Nhiều ca](../.run/instantmulti.log). Chờ phát hành và thử điện thoại thật.
+
+## ERR-209 · Chừa vùng camera iPhone cho thanh tiêu đề
+[Nguyên nhân và cách sửa](../docs/operations/ERROR-PLAYBOOK.md#err-209--tiêu-đề-tin-nhắn-và-thanh-công-cụ-chồng-giờ-pin-trên-iphone). Edge với API giả lập, BASE_URL=http://127.0.0.1:53789 và EVIDENCE_DIR=.run/safe209-regression chạy node scripts/verify-owner-message-header.mjs đạt [4/4](../.run/safe209-regression/results.json). node .run/safe209.mjs --check đạt [16 lần đo](../.run/safe209.log) trước và sau cuộn, inset 0/20/47/59px, desktop 1280px vẫn cao 62px. git diff --check đạt trên các CSS đã chỉnh. Chưa phát hành, cần đối chiếu iPhone thật sau cập nhật.

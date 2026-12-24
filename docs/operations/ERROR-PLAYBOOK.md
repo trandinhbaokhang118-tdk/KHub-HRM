@@ -3210,3 +3210,6 @@ ERR-017 · homeinstant.mjs thiếu items của /payroll trên trang chủ. Bổ 
 
 ## ERR-210 QR trên trang chấm công đang mở không chuyển sang nhận mã
 24/12 · node .run/instantlink.mjs nhận 0 yêu cầu challenge sau khi mở liên kết QR trên cùng trang. Trước đây chỉ đọc hash khi khởi tạo. Theo dõi hash từ React Router để mở phương thức QR. Đã kiểm thử lại 390 và 1366px với thiết bị WebAuthn ảo. Bổ sung kiểm tra số lần gửi, mã sai, chọn ca và chờ máy chủ ghi nhận trước khi hiện thành công.
+
+## ERR-209 · Tiêu đề Tin nhắn và thanh công cụ chồng giờ, pin trên iPhone
+24/12 · Ảnh từ app iPhone. Đã tái hiện bằng node .run/safe209.mjs. Với inset 59px, tọa độ trên cùng của nút là 5,5px ở Công việc và 10px ở Tin nhắn. header-layout.css ghi đè padding trên, hrm-task-header và chat-room dùng padding cố định. Cộng env(safe-area-inset-top) vào padding và chiều cao thanh có kích thước cố định, đồng bộ trang con Tài khoản và bảng tin nhắn. Sau sửa nút ở 64,5px và 69px kể cả khi cuộn. Giữ kiểm thử CDP trong scripts/verify-owner-message-header.mjs.

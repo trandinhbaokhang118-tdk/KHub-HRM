@@ -1790,7 +1790,7 @@ html[data-hrm-appearance="black"] .employee-shell .hrm-bottom-nav {
 @media (max-width: 700px) {
   .hrm-task-header {
     margin: 0 -16px 16px;
-    padding: 10px 12px 10px 16px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px 16px;
   }
   .hrm-task-header h1 {
     font-size: 23px;
