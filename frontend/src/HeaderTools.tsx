@@ -224,11 +224,13 @@ export function HeaderTools() {
               <Link to="/account/security" onClick={() => setPanel(null)}>
                 Mở bảo mật tài khoản
               </Link>
-              <p>
-                <Link to="/project-knowledge" onClick={() => setPanel(null)}>
-                  Hỏi đáp tài liệu KHub
-                </Link>
-              </p>
+              {me.role === "owner" && (
+                <p>
+                  <Link to="/project-knowledge" onClick={() => setPanel(null)}>
+                    Hỏi đáp tài liệu KHub
+                  </Link>
+                </p>
+              )}
               <p className="muted">
                 Chưa kết nối tổng đài hoặc trò chuyện trực tuyến trong bản KHub
                 này.

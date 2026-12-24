@@ -1944,7 +1944,13 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
                       />
                       <Route
                         path="/project-knowledge"
-                        element={<ProjectKnowledge me={me} />}
+                        element={
+                          me.role === "owner" ? (
+                            <ProjectKnowledge me={me} />
+                          ) : (
+                            <Navigate to="/app" replace />
+                          )
+                        }
                       />
                       <Route path="*" element={<AccessError />} />
                     </Routes>
@@ -2382,13 +2388,15 @@ export default function App() {
                 </LogoutControl>
               )}
             />
-          ) : (
+          ) : me.data.role === "owner" ? (
             <KnowledgeAssistant
               me={me.data}
               key={me.data.id + me.data.branch.id}
             >
               <Shell key={me.data.branch.id} me={me.data} onLogout={logout} />
             </KnowledgeAssistant>
+          ) : (
+            <Shell key={me.data.id + me.data.branch.id} me={me.data} onLogout={logout} />
           )
         ) : (
           <Loading variant="profile" label="Đang tải hồ sơ tài khoản…" />
