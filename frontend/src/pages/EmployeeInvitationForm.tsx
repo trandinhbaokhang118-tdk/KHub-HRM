@@ -172,6 +172,7 @@ export function EmployeeInvitationForm({
   onSaved: () => Promise<void>;
 }) {
   const { me } = useWorkspace();
+  const [positionId, setPositionId] = useState("");
   const [trial, setTrial] = useState(false);
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
@@ -196,6 +197,10 @@ export function EmployeeInvitationForm({
       };
     },
   });
+  const positions = refs.data?.positions ?? [];
+  const selectedPosition = positions.some((p) => p.id === positionId)
+    ? positionId
+    : "";
   return (
     <Modal
       open
@@ -230,7 +235,7 @@ export function EmployeeInvitationForm({
         ) : (
           <Form
             label="Gửi lời mời"
-            disabled={!accepted}
+            disabled={!accepted || !selectedPosition}
             footer={
               <>
                 <label className="checkbox">
@@ -364,15 +369,33 @@ export function EmployeeInvitationForm({
               </div>
               <div>
                 <Field label="Chức vụ *">
-                  <select name="position_id" required defaultValue="">
-                    <option value="">Chọn chức vụ</option>
-                    {refs.data?.positions.map((d) => (
+                  <select
+                    name="position_id"
+                    required
+                    disabled={!positions.length}
+                    value={selectedPosition}
+                    onChange={(e) => setPositionId(e.target.value)}
+                  >
+                    <option value="">
+                      {positions.length ? "Chọn chức vụ" : "Chưa có chức vụ đang hoạt động"}
+                    </option>
+                    {positions.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name}
                       </option>
                     ))}
                   </select>
                 </Field>
+                {me.role === "owner" && (
+                  <ReferenceAdd kind="position" onCreated={setPositionId} />
+                )}
+                {!positions.length && (
+                  <small role="status">
+                    {me.role === "owner"
+                      ? "Chọn “Tạo chức vụ” để thêm chức vụ đầu tiên cho chi nhánh."
+                      : "Vui lòng nhờ chủ cơ sở thêm hoặc kích hoạt chức vụ."}
+                  </small>
+                )}
               </div>
               <Field label="Loại nhân viên *">
                 <select name="work_form" required defaultValue="">

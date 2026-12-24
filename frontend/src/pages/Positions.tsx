@@ -276,6 +276,9 @@ export function PositionsPage() {
   async function refresh() {
     await Promise.all([
       client.invalidateQueries({ queryKey: ["catalog"] }),
+      client.invalidateQueries({
+        queryKey: ["employee-record-references", me.branch.id],
+      }),
       client.invalidateQueries({ queryKey: ["access-roles"] }),
       client.invalidateQueries({ queryKey: ["employees"] }),
     ]);

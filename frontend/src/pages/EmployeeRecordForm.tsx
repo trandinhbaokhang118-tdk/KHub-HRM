@@ -13,7 +13,9 @@ import {
 
 export function ReferenceAdd({
   kind,
+  onCreated,
 }: {
+  onCreated?: (id: string) => void;
   kind: "department" | "level" | "position";
 }) {
   const client = useQueryClient();
@@ -46,7 +48,7 @@ export function ReferenceAdd({
               setBusy(true);
               setError(null);
               try {
-                await api(
+                const created = await api<{ id: string }>(
                   kind === "department" ? "/departments" : "/catalog",
                   "POST",
                   kind === "department"
@@ -56,6 +58,9 @@ export function ReferenceAdd({
                 await client.invalidateQueries({
                   queryKey: ["employee-record-references"],
                 });
+                if (kind === "position")
+                  void client.invalidateQueries({ queryKey: ["catalog", kind] });
+                onCreated?.(created.id);
                 setName("");
                 setOpen(false);
               } catch (e) {
