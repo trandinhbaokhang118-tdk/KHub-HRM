@@ -1,5 +1,6 @@
 import { notifySwapChange } from "../useSwapUpdates";
 import { EmployeeBackButton } from "../EmployeeBackButton";
+import type { AttendanceDeviceStatus } from "../AttendanceDevice";
 import { ShiftWeekCalendar } from "../ShiftWeekCalendar";
 import { LeaveRequestForm } from "../LeaveRequestForm";
 import { WorkflowBadge } from "../ApprovalWorkflows";
@@ -270,6 +271,13 @@ export function MySchedulePage() {
     queryFn: () =>
       api<OwnShift[]>("/me/schedule" + (period ? "?pid=" + period.id : "")),
   });
+  const attendance = useQuery({
+    queryKey: ["attendance-device-status", me.branch.id],
+    queryFn: () => api<AttendanceDeviceStatus>("/attendance-device/status"),
+    enabled: !!me.employee_id && view === "personal",
+    refetchInterval: 15000,
+    refetchOnWindowFocus: "always",
+  });
   const options = useQuery({
     queryKey: ["swap-options", period?.id],
     queryFn: () =>
@@ -414,6 +422,11 @@ export function MySchedulePage() {
         />
       ) : (
         <ShiftWeekCalendar
+          activeAssignmentId={
+            view === "personal"
+              ? attendance.data?.open_session?.assignment_id
+              : null
+          }
           shifts={(view === "shared" ? shared.data : query.data) || []}
           startAt={period?.start_at}
           title={

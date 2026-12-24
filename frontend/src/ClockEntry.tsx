@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { QrCode, Keyboard, CheckCircle2 } from "lucide-react";
+import { QrCode, Keyboard } from "lucide-react";
 import { Button, Modal } from "./components";
 import { clockLink } from "./attendance-link";
 
@@ -227,10 +227,7 @@ export function ClockEntry({
           />
         </label>
       ) : code ? (
-        <div className="ce-received">
-          <CheckCircle2 size={19} />
-          Đã nhận mã {code}
-        </div>
+        <div className="ce-received">{blocked || "Đang xác minh…"}</div>
       ) : (
         <button
           className="ce-scan"
@@ -243,13 +240,15 @@ export function ClockEntry({
         </button>
       )}
       <small role="status">
-        {busy
-          ? "Đang xác minh…"
-          : notice ||
-            blocked ||
-            (checkingOut
-              ? "Quét QR hoặc nhập đủ 4 số để ra ca ngay."
-              : "Quét QR hoặc nhập đủ 4 số để vào ca ngay.")}
+        {code && !manual
+          ? "Chưa ghi nhận chấm công."
+          : busy
+            ? "Đang xác minh…"
+            : notice ||
+              blocked ||
+              (checkingOut
+                ? "Quét QR hoặc nhập đủ 4 số để ra ca ngay."
+                : "Quét QR hoặc nhập đủ 4 số để vào ca ngay.")}
       </small>
       {reading && (
         <Reader

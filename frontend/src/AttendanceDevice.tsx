@@ -478,7 +478,24 @@ export function AttendanceCapture({
             : (status.data.policy.require_face || askPresence) && !consent
               ? "Vui lòng đồng ý xác minh theo chính sách cơ sở."
               : "";
-  const codeInput = (
+  const needsPasskey =
+    supported && status.data?.display_active && !status.data.devices.length;
+  const codeInput = needsPasskey ? (
+    <div className="clock-entry">
+      <strong>Đăng ký thiết bị trước khi chấm công</strong>
+      <p>
+        Đăng ký passkey một lần trên điện thoại này, sau đó quét QR hoặc nhập mã
+        4 số.
+      </p>
+      <Button
+        type="button"
+        disabled={busy}
+        onClick={() => setAction({ type: "register" })}
+      >
+        Đăng ký passkey ngay
+      </Button>
+    </div>
+  ) : (
     <ClockEntry
       branch={me.branch.id}
       code={displayCode}
@@ -515,6 +532,14 @@ export function AttendanceCapture({
     await finish(saved);
   }
   async function finish(saved: Session) {
+    client.setQueryData<AttendanceDeviceStatus>(
+      ["attendance-device-status", me.branch.id],
+      (previous) =>
+        previous && {
+          ...previous,
+          open_session: saved.end_at ? null : saved,
+        },
+    );
     if (saved.end_at) stopBackground();
     setMessage(
       saved.end_at
@@ -1518,7 +1543,13 @@ export function AttendanceCapture({
           >
             {action.type === "register" && (
               <Field label="Tên passkey">
-                <input name="label" required minLength={2} maxLength={80} />
+                <input
+                  name="label"
+                  defaultValue="Thiết bị cá nhân"
+                  required
+                  minLength={2}
+                  maxLength={80}
+                />
               </Field>
             )}
             {action.type !== "abandon" && (

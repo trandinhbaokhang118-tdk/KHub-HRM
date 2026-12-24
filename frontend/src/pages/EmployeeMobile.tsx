@@ -407,7 +407,7 @@ export function MobileEmployeeHome() {
                 : status.error
                   ? "Chưa tải được trạng thái · mở để thử lại"
                   : open
-                    ? `Đã vào ca lúc ${clock(open.start_at)}`
+                    ? `Đang trong ca · Vào lúc ${clock(open.start_at)}`
                     : "Sẵn sàng bắt đầu ca làm!"}
             </small>
           </span>
@@ -418,7 +418,7 @@ export function MobileEmployeeHome() {
               <CalendarDays />
             </span>
             <strong>Lịch làm việc</strong>
-            <small>Đổi ca / Nhờ làm thay</small>
+            <small>{open ? "Đang trong ca" : "Đổi ca / Nhờ làm thay"}</small>
           </Link>
           <Link to="/employee/request-center">
             <span className="phone-tile-icon requests">
@@ -605,9 +605,11 @@ export function MobileEmployeeHome() {
           ) : next ? (
             <>
               <Badge tone="green">
-                {Date.parse(next.shift.start_at) <= now.getTime()
-                  ? "Đang trong giờ ca"
-                  : "Ca sắp tới"}
+                {open?.assignment_id === next.assignment_id
+                  ? "Đang trong ca"
+                  : Date.parse(next.shift.start_at) <= now.getTime()
+                    ? "Đang trong giờ ca"
+                    : "Ca sắp tới"}
               </Badge>
               <h3>{next.shift.label}</h3>
               <div className="hrm-shift-time">

@@ -17,6 +17,7 @@ import { weekNumber } from "./schedule-week";
 import "./shift-week-calendar.css";
 
 export function ShiftWeekCalendar({
+  activeAssignmentId,
   shifts,
   startAt,
   onSwap,
@@ -30,6 +31,7 @@ export function ShiftWeekCalendar({
   onOpenFilters,
   filtersActive = false,
 }: {
+  activeAssignmentId?: string | null;
   shifts: OwnShift[];
   startAt?: string;
   onSwap: (shift: OwnShift) => void;
@@ -385,11 +387,13 @@ export function ShiftWeekCalendar({
                                 className={`shift-calendar-card shift-tone-${frame.tone}`}
                               >
                                 <span className="shift-calendar-state">
-                                  {current
-                                    ? "Đang trong giờ ca"
-                                    : Date.parse(s.shift.end_at) <= now
-                                      ? "Đã qua giờ ca"
-                                      : "Đã phân công"}
+                                  {activeAssignmentId === s.assignment_id
+                                    ? "Đang trong ca"
+                                    : current
+                                      ? "Đang trong giờ ca"
+                                      : Date.parse(s.shift.end_at) <= now
+                                        ? "Đã qua giờ ca"
+                                        : "Đã phân công"}
                                 </span>
                                 <h3>{s.shift.label}</h3>
                                 <strong>
