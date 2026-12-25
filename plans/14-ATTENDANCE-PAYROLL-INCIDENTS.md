@@ -111,3 +111,7 @@ Chủ chọn tâm và bán kính trên bản đồ. Theo dõi tùy chọn trong 
 ### Chấm công tại quầy từ 24/12/2026
 
 Theo yêu cầu chủ dự án, QR và mã 4 số tự gửi cho cả vào và ra ca. Riêng phương thức này không yêu cầu passkey. Máy chủ kiểm tra mã của máy đã ghép tại cơ sở, phiên đăng nhập, ca, vị trí và camera theo chính sách. Lượt không dùng passkey lưu user_verified=false và không tự duyệt giờ công. Wi-Fi và đối chiếu trực tiếp giữ passkey.
+
+### Bán kính chấm công tạm thời
+
+Một phiên bản chính sách được cấp theo yêu cầu của chủ có thể kèm bán kính gốc và thời hạn có múi giờ. Máy chủ áp dụng bán kính gốc ngay từ thời điểm hết hạn cho cả đọc cấu hình và xác minh lượt chấm công, kể cả khi tác vụ khôi phục bị chậm. Giữ nguyên yêu cầu sai số, tuổi vị trí và xác minh phương thức. Lưu các thiết lập khác không gia hạn bán kính tạm. Thông báo cho người dùng hiển thị cả hai bán kính và giờ kết thúc theo giờ Việt Nam.

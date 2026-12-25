@@ -66,11 +66,35 @@ type Policy = {
   latitude: number;
   longitude: number;
   radius_m: number;
+  base_radius_m?: number;
+  radius_until?: string;
   accuracy_m: number;
   early_minutes: number;
   max_hours: number;
   notice: string;
 };
+function TemporaryRadius({ policy }: { policy?: Policy | null }) {
+  const client = useQueryClient();
+  const until = policy?.radius_until;
+  useEffect(() => {
+    if (!until) return;
+    const refresh = window.setTimeout(() => {
+      for (const key of ["attendance-device-status", "attendance-device-policy"]) {
+        void client.invalidateQueries({ queryKey: [key] });
+      }
+    }, Math.max(1000, Date.parse(until) - Date.now() + 500));
+    return () => window.clearTimeout(refresh);
+  }, [until, client]);
+  if (!policy?.base_radius_m || !until) return null;
+  return (
+    <p role="status">
+      Bán kính tạm thời <strong>{policy.radius_m} m</strong> đến {clock(until)} ngày{" "}
+      {date(until)}. Sau đó áp dụng {policy.base_radius_m} m. Sai số tối đa{" "}
+      {policy.accuracy_m} m.
+    </p>
+  );
+}
+
 export type AttendanceDeviceStatus = {
   wifi_required?: boolean;
   on_site_available?: boolean;
@@ -849,6 +873,7 @@ export function AttendanceCapture({
                 </div>
               </div>}
               <div className="hrm-wifi-preview">
+                <TemporaryRadius policy={status.data?.policy} />
                 {gpsOnly
                   ? rangeNote
                   : displayMode
@@ -1851,6 +1876,7 @@ export function AttendanceDeviceSettings() {
             {policy.data?.config?.active ? "Đang bật" : "Đang tắt"} ·{" "}
             {policy.data?.config?.location_only ? "Chỉ dùng vị trí" : "QR, mã tại quầy, Wi-Fi hoặc đối chiếu trực tiếp"}
           </p>
+          <TemporaryRadius policy={policy.data?.config} />
           <Button onClick={() => setOpen(true)}>Cấu hình chấm công</Button>
           {!policy.data?.config?.location_only &&
             (policy.data?.config?.active || policy.data?.display_until) && (

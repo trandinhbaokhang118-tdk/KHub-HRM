@@ -269,7 +269,27 @@ def assigned(db, user, aid, now, early=None):
     return active
 
 
+def effective_policy(config, now):
+    # Versioned, operator-issued radius overrides must expire even after a
+    # restart or when the scheduled policy restoration is delayed.
+    if "radius_until" not in config:
+        return config
+    base = config.get("base_radius_m")
+    if type(base) is not int or not 20 <= base <= config["radius_m"] <= 2000:
+        raise HTTPException(409, "Cần kiểm tra cấu hình bán kính tạm thời.")
+    try:
+        until = datetime.fromisoformat(config["radius_until"])
+        if until.tzinfo is not None and now < until:
+            return config
+    except (ValueError, TypeError):
+        pass
+    restored = dict(config, radius_m=base)
+    del restored["radius_until"], restored["base_radius_m"]
+    return restored
+
+
 def position(data, config, now):
+    config = effective_policy(config, now)
     age = (now - data.timestamp).total_seconds()
     if not -5 <= age <= 60:
         raise HTTPException(
@@ -404,7 +424,7 @@ def get_policy(user=Depends(actor), db=Depends(get_db)):
     return {
         "display_until": (until.isoformat() if (until := db.get(m.Branch, user.branch_id).clock_display_until) else None),
         "version": row.version if row else 0,
-        "config": row.config if row else None,
+        "config": effective_policy(row.config, m.now()) if row else None,
         "allow_schedule_conversion": settings_values(db, user.branch_id, "attendance")[
             "allow_schedule_conversion"
         ],
@@ -421,10 +441,22 @@ def put_policy(data: PolicyInput, user=Depends(owner), db=Depends(get_db)):
         raise HTTPException(422, "Theo dõi hiện diện cần chế độ chỉ dùng vị trí.")
     if data.accuracy_m >= data.radius_m:
         raise HTTPException(422, "Độ chính xác cho phép phải nhỏ hơn bán kính.")
+    config = data.model_dump(exclude={"version", "reason", "password"})
+    # Saving unrelated settings must never turn a temporary increase permanent.
+    if old and "radius_until" in old.config and data.radius_m == old.config["radius_m"]:
+        current = effective_policy(old.config, m.now())
+        config["radius_m"] = current["radius_m"]
+        if "radius_until" in current:
+            config.update(
+                radius_until=current["radius_until"],
+                base_radius_m=current["base_radius_m"],
+            )
+        if data.accuracy_m >= old.config["base_radius_m"]:
+            raise HTTPException(422, "Sai số phải nhỏ hơn bán kính gốc của cơ sở.")
     row = m.AttendancePolicy(
         branch_id=user.branch_id,
         version=data.version + 1,
-        config=data.model_dump(exclude={"version", "reason", "password"}),
+        config=config,
         actor_id=user.id,
         reason=data.reason,
     )
@@ -456,7 +488,7 @@ def status(user=Depends(actor), db=Depends(get_db)):
     ).all()
     branch = db.get(m.Branch, user.branch_id)
     return {
-        "policy": row.config if row else None,
+        "policy": effective_policy(row.config, now) if row else None,
         "wifi_required": True,
         "on_site_available": True,
         "display_active": bool(row and row.config["active"] and not row.config.get("location_only") and display_active(branch, m.now())),
