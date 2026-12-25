@@ -6,8 +6,19 @@ export const date = (
   new Intl.DateTimeFormat("vi-VN", { timeZone: timezone, ...options }).format(
     new Date(value),
   );
-export const clock = (value: string) =>
-  date(value, { hour: "2-digit", minute: "2-digit", hour12: false });
+export const elapsedClock = (start: string, end: string) => {
+  const seconds = Math.floor((Date.parse(end) - Date.parse(start)) / 1000);
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+};
+export const clock = (value: string, withSeconds = false) =>
+  date(value, {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: withSeconds ? "2-digit" : undefined,
+    hour12: false,
+  });
 export const hours = (minutes: number) =>
   new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 }).format(
     minutes / 60,

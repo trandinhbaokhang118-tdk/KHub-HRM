@@ -348,10 +348,21 @@ def capture_notice(db, user, record, purpose):
     ownership = db.get(m.BranchOwnership, user.branch_id)
     if ownership and ownership.user_id != user.id:
         suffix = " (vào muộn)" if late else " (về sớm)" if early else ""
+        message = f"{user.name} vừa {'check-in' if purpose == 'in' else 'check-out'}{suffix}."
+        if purpose == "out":
+            zone = ZoneInfo("Asia/Ho_Chi_Minh")
+            start = record.start_at.astimezone(zone)
+            end = record.end_at.astimezone(zone)
+            hours, remainder = divmod(int((end - start).total_seconds()), 3600)
+            minutes, seconds = divmod(remainder, 60)
+            message += (
+                f" {start:%d/%m %H:%M:%S} – {end:%d/%m %H:%M:%S}"
+                f" · {hours:02}:{minutes:02}:{seconds:02} (giờ:phút:giây). Công chờ đối chiếu."
+            )
         db.add(
             m.Notification(
                 user_id=ownership.user_id,
-                message=f"{user.name} vừa {'check-in' if purpose == 'in' else 'check-out'}{suffix}.",
+                message=message,
                 event_key=f"attendance:{record.id}:{purpose}",
             )
         )

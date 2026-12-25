@@ -31,7 +31,7 @@ import {
   Modal,
 } from "./components";
 import { useWorkspace } from "./workspace";
-import { date, clock, toISO } from "./time";
+import { date, clock, elapsedClock, toISO } from "./time";
 import { readCompanyWifi, readShortcutPreview } from "./native-wifi";
 import type { FaceSession } from "./AttendanceCamera";
 const BranchMap = lazy(() => import("./BranchMap"));
@@ -624,7 +624,7 @@ export function AttendanceCapture({
     if (saved.end_at) stopBackground();
     setMessage(
       saved.end_at
-        ? "Check-out thành công. Giờ công đang chờ đối chiếu."
+        ? `Check-out thành công. Thời gian từ lúc vào đến lúc ra: ${elapsedClock(saved.start_at, saved.end_at)}. Giờ công đang chờ đối chiếu.`
         : "Check-in thành công.",
     );
     setCamera(null);
@@ -1253,16 +1253,9 @@ export function AttendanceCapture({
                     {me.name}
                   </strong>
                   <span>
-                    Số giờ ghi nhận
+                    Thời gian vào – ra
                     <strong>
-                      {(
-                        (Date.parse(receipt.end_at) -
-                          Date.parse(receipt.start_at)) /
-                        3600000
-                      ).toLocaleString("vi-VN", {
-                        maximumFractionDigits: 1,
-                      })}{" "}
-                      giờ
+                      {elapsedClock(receipt.start_at, receipt.end_at)}
                     </strong>
                   </span>
                 </div>
@@ -1279,7 +1272,7 @@ export function AttendanceCapture({
               <div>
                 <dt>Check-in</dt>
                 <dd>
-                  {clock(receipt.start_at)}
+                  {clock(receipt.start_at, true)}
                   <small className="checkout-distance">
                     {receipt.events.find((e) => e.kind === "in")?.proof
                       .distance_bucket_m !== undefined
@@ -1291,7 +1284,7 @@ export function AttendanceCapture({
               <div>
                 <dt>Check-out</dt>
                 <dd>
-                  {receipt.end_at ? clock(receipt.end_at) : "Đang mở"}
+                  {receipt.end_at ? clock(receipt.end_at, true) : "Đang mở"}
                   <small className="checkout-distance">
                     {receipt.events.find((e) => e.kind === "out")?.proof
                       .distance_bucket_m !== undefined

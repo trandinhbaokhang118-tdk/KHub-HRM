@@ -457,5 +457,11 @@ def test_clock_notification_filters(fixture):
                 start_at=shift.start_at + timedelta(minutes=offset),
                 end_at=shift.end_at + timedelta(minutes=offset),
             )
+            if key == "notify_early" and expected:
+                record.start_at = record.end_at - timedelta(seconds=73)
             settings.capture_notice(db, user, record, purpose)
-            assert any(isinstance(obj, m.Notification) for obj in db.new) is expected
+            notices = [obj for obj in db.new if isinstance(obj, m.Notification)]
+            assert len(notices) == int(expected)
+            if key == "notify_early" and expected:
+                assert "về sớm" in notices[0].message
+                assert "00:01:13" in notices[0].message
