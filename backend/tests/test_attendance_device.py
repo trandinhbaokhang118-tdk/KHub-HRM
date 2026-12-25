@@ -1050,7 +1050,11 @@ def test_counter_without_passkey(fixture, monkeypatch):
     clock[0] += timedelta(hours=1)
     r = post(staff, url, counter(sid))
     assert owner.get(live).json() == []
-    assert staff.get("/api/v1/attendance-device/status").json()["open_shift_id"] is None
+    device = staff.get("/api/v1/attendance-device/status").json()
+    assert device["open_shift_id"] is None
+    assert device["wifi_name"] == "Company Staff"
+    assert device["wifi_bssid"] == "02:AA:BB:CC:DD:EE"
+    assert owner.get("/api/v1/attendance-device/status").status_code == 403
     assert r.status_code == 201 and r.json()["status"] == "pending", r.text
     with SessionLocal() as db:
         events = db.scalars(select(m.AttendanceEvent).where(m.AttendanceEvent.session_id == sid)).all()

@@ -6,7 +6,6 @@ import {
   MapPin,
   Images,
   FolderOpen,
-  Fingerprint,
   Wifi,
   Bell,
   HardDrive,
@@ -25,7 +24,6 @@ type Check =
   | "images"
   | "file"
   | "storage"
-  | "passkey"
   | "wifi"
   | "push";
 type Result =
@@ -41,9 +39,13 @@ type Status = {
     require_face: boolean;
     location_only?: boolean;
     accuracy_m?: number;
+    latitude?: number;
+    longitude?: number;
+    radius_m?: number;
   } | null;
   display_active: boolean;
-  devices: { id: string }[];
+  wifi_name?: string | null;
+  wifi_bssid?: string | null;
 };
 export function DevicePermissions({
   t,
@@ -56,6 +58,11 @@ export function DevicePermissions({
   const [busy, setBusy] = useState<Check | null>(null);
   const [revision, renew] = useState(0);
   const serial = useRef(0);
+  const [position, setPosition] = useState<GeolocationCoordinates | null>(null);
+  const [network, setNetwork] = useState<{
+    ssid: string;
+    bssid: string;
+  } | null>(null);
   const status = useQuery({
     queryKey: ["device-readiness", me.id, me.branch.id],
     queryFn: () => api<Status>("/attendance-device/status"),
@@ -128,15 +135,18 @@ export function DevicePermissions({
         stream.getTracks().forEach((track) => track.stop());
         result = "granted";
       } else if (key === "geolocation") {
+        setPosition(null);
         result = await new Promise<Result>((resolve) =>
           navigator.geolocation.getCurrentPosition(
-            (p) =>
+            (p) => {
+              setPosition(p.coords);
               resolve(
                 p.coords.accuracy >
                   (status.data?.policy?.accuracy_m ?? Infinity)
                   ? "limited"
                   : "granted",
-              ),
+              );
+            },
             (e) => resolve(e.code === 1 ? "denied" : "failed"),
             { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
           ),
@@ -149,13 +159,9 @@ export function DevicePermissions({
         } finally {
           localStorage.removeItem(id);
         }
-      } else if (key === "passkey") {
-        result =
-          (await window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable?.())
-            ? "ready"
-            : "unsupported";
       } else if (key === "wifi") {
-        await readCompanyWifi();
+        setNetwork(null);
+        setNetwork(await readCompanyWifi());
       } else if (key === "push") {
         await registerNativePush(me.id, true);
         result = "granted";
@@ -196,15 +202,6 @@ export function DevicePermissions({
       t(
         "Cần khi vào và ra ca, kể cả nhập mã. Kiểm tra không gửi tọa độ.",
         "Required for both QR and code entry. The test does not send coordinates.",
-      ),
-    ],
-    [
-      "passkey",
-      Fingerprint,
-      t("Passkey trên thiết bị", "Device passkey"),
-      t(
-        "Kiểm tra khả năng xác thực bằng khuôn mặt, vân tay hoặc mã khóa.",
-        "Check support for face, fingerprint or PIN verification.",
       ),
     ],
     [
@@ -271,6 +268,8 @@ export function DevicePermissions({
           aria-label={t("Làm mới trạng thái", "Refresh status")}
           disabled={!!busy}
           onClick={() => {
+            setNetwork(null);
+            setPosition(null);
             renew((n) => n + 1);
             void refetch();
           }}
@@ -303,11 +302,31 @@ export function DevicePermissions({
                       )
                     : t("Đã bật QR và mã 4 số.", "QR and PIN are enabled.")}
         </p>
-        {data && !data.policy?.location_only && (
-          <p>
-            {t("Passkey của tài khoản", "Account passkeys")} ·{" "}
-            {data.devices.length}
-          </p>
+        {data && !status.isError && (
+          <dl className="dp-site">
+            <div>
+              <dt>{t("Wi-Fi cơ sở", "Workplace Wi-Fi")}</dt>
+              <dd>{data.wifi_name || t("Chưa cấu hình", "Not configured")}</dd>
+            </div>
+            <div>
+              <dt>{t("BSSID cơ sở", "Workplace BSSID")}</dt>
+              <dd>{data.wifi_bssid || t("Chưa cấu hình", "Not configured")}</dd>
+            </div>
+            <div>
+              <dt>{t("Vị trí cơ sở", "Workplace location")}</dt>
+              <dd>
+                {data.policy?.latitude != null && data.policy.longitude != null
+                  ? `${data.policy.latitude.toFixed(6)}, ${data.policy.longitude.toFixed(6)}`
+                  : t("Chưa cấu hình", "Not configured")}
+              </dd>
+            </div>
+            {data.policy?.radius_m != null && (
+              <div>
+                <dt>{t("Bán kính", "Radius")}</dt>
+                <dd>{data.policy.radius_m} m</dd>
+              </div>
+            )}
+          </dl>
         )}
       </div>
       <p>
@@ -351,9 +370,7 @@ export function DevicePermissions({
               !appOnly && (
                 <button
                   type="button"
-                  disabled={
-                    !!busy || (state === "unsupported" && key !== "passkey")
-                  }
+                  disabled={!!busy || state === "unsupported"}
                   onClick={() => void check(key)}
                 >
                   {key === "push" ? t("Bật", "Enable") : t("Kiểm tra", "Test")}
@@ -361,6 +378,19 @@ export function DevicePermissions({
               )
             )}
             <p>{hint}</p>
+            {key === "geolocation" && position && (
+              <p role="status">
+                {t("Vị trí thiết bị", "Device location")} ·{" "}
+                {position.latitude.toFixed(6)}, {position.longitude.toFixed(6)}{" "}
+                (±{Math.ceil(position.accuracy)} m)
+              </p>
+            )}
+            {key === "wifi" && network && (
+              <p role="status">
+                {t("Wi-Fi thiết bị", "Device Wi-Fi")} · {network.ssid} · BSSID{" "}
+                {network.bssid}
+              </p>
+            )}
           </div>
         );
       })}

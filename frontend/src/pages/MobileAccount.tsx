@@ -61,6 +61,7 @@ import "./employee-account.css";
 import { DevicePermissions } from "../DevicePermissions";
 type Panel =
   | "permissions"
+  | "verification"
   | "profile"
   | "switch"
   | "appearance"
@@ -210,7 +211,9 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
       ? "branch"
       : accountParams.get("view") === "permissions" && me.role === "employee"
         ? "permissions"
-        : activePanel;
+        : accountParams.get("view") === "verification" && me.role === "employee"
+          ? "verification"
+          : activePanel;
   const branches = useQuery({
     queryKey: ["workplaces", me.id],
     queryFn: () => api<{ id: string; name: string; active: boolean; company: string | null; role: "owner" | "employee" }[]>("/workplaces"),
@@ -323,6 +326,7 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
     community: t("Cộng đồng KHub", "KHub community"),
     language: t("Ngôn ngữ", "Language"),
     permissions: t("Quyền thiết bị", "Device permissions"),
+    verification: t("Xác minh chấm công", "Attendance verification"),
     notifications: t("Cài đặt thông báo", "Notification settings"),
   };
   const open = (value: Panel) => {
@@ -964,7 +968,8 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
           setPanel(null);
           if (
             accountParams.get("view") === "switch-company" ||
-            accountParams.get("view") === "permissions"
+            accountParams.get("view") === "permissions" ||
+            accountParams.get("view") === "verification"
           )
             setAccountParams({}, { replace: true });
         }}
@@ -983,10 +988,10 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
       >
         <div className={`ma-detail ma-detail-${panel}`}>
           {panel === "permissions" && me.role === "employee" && (
-            <>
-              <AttendanceDeviceSetup />
-              <DevicePermissions t={t} />
-            </>
+            <DevicePermissions key={me.branch.id} t={t} />
+          )}
+          {panel === "verification" && me.role === "employee" && (
+            <AttendanceDeviceSetup />
           )}
           {panel === "profile" && (
             <>
@@ -1257,8 +1262,8 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
                     <section className="ma-info-card">
                       <div className="ma-profile-card-heading">
                         <h3>Chấm công</h3>
-                        <Link to="/employee/account?view=permissions">
-                          Thiết lập
+                        <Link to="/employee/account?view=verification">
+                          Xác minh
                         </Link>
                       </div>
                       <dl className="ma-profile-fields">

@@ -83,3 +83,24 @@
   color: white;
   text-align: center;
 }
+
+.dp-checks .dp-site {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  clear: both;
+  font-size: 14px;
+}
+.dp-site > div {
+  display: grid;
+  grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+  gap: 10px;
+}
+.dp-site dt { color: #475970; }
+.dp-site dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.dp-item p[role="status"] { overflow-wrap: anywhere; }

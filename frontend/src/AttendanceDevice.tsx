@@ -79,6 +79,7 @@ export type AttendanceDeviceStatus = {
   display_active?: boolean;
   wifi_configured?: boolean;
   wifi_name?: string | null;
+  wifi_bssid?: string | null;
   policy: Policy | null;
   policy_version: number;
   face_provider_configured: boolean;
@@ -869,17 +870,16 @@ export function AttendanceCapture({
                         </p>
                       )}
                 <dl>
+                  <div>
+                    <dt><Wifi size={16} aria-hidden="true" />Wi-Fi cơ sở</dt>
+                    <dd>{expectedWifi || "Chưa cấu hình"}</dd>
+                  </div>
+                  <div>
+                    <dt><Hash size={16} aria-hidden="true" />BSSID cơ sở</dt>
+                    <dd>{status.data?.wifi_bssid || "Chưa cấu hình"}</dd>
+                  </div>
                   {!onSite && (
                     <>
-                      {expectedWifi && (
-                        <div>
-                          <dt>
-                            <Wifi size={16} aria-hidden="true" />
-                            Wi-Fi cơ sở
-                          </dt>
-                          <dd>{expectedWifi}</dd>
-                        </div>
-                      )}
                       <div>
                         <dt>
                           <Wifi size={16} aria-hidden="true" />
@@ -909,7 +909,7 @@ export function AttendanceCapture({
                   <div>
                     <dt>
                       <MapPin size={16} aria-hidden="true" />
-                      Vị trí
+                      Vị trí thiết bị
                     </dt>
                     <dd>
                       {gpsPreview ? (
@@ -918,7 +918,7 @@ export function AttendanceCapture({
                           rel="noreferrer"
                           href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${gpsPreview.latitude},${gpsPreview.longitude}`)}`}
                         >
-                          Xem trên Google Maps
+                          {gpsPreview.latitude.toFixed(6)}, {gpsPreview.longitude.toFixed(6)} · ±{Math.ceil(gpsPreview.accuracy)} m · Xem trên Google Maps
                         </a>
                       ) : gpsUnavailable ? (
                         "Chưa lấy được vị trí"
@@ -934,12 +934,12 @@ export function AttendanceCapture({
                   (status.data?.policy?.require_face && !status.data.face)) && (
                   <Link
                     className="hrm-sheet-notice"
-                    to="/employee/account?view=permissions"
+                    to="/employee/account?view=verification"
                   >
                     {!displayMode && !status.data?.devices.length
                       ? "Đăng ký passkey"
                       : "Thiết lập xác minh khuôn mặt"}{" "}
-                    trong Quyền thiết bị →
+                    trong Xác minh chấm công →
                   </Link>
                 )}
               {iosWifi && (

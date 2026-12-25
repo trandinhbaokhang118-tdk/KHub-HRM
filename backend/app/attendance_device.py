@@ -483,6 +483,7 @@ def status(user=Depends(actor), db=Depends(get_db)):
         "display_active": bool(row and row.config["active"] and not row.config.get("location_only") and display_active(branch, m.now())),
         "wifi_configured": bool(branch.wifi_ssid and branch.wifi_bssid),
         "wifi_name": branch.wifi_ssid,
+        "wifi_bssid": branch.wifi_bssid,
         "policy_version": row.version if row else 0,
         "face_provider_configured": face.configured(),
         "devices": [
