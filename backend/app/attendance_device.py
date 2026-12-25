@@ -278,9 +278,15 @@ def assigned(db, user, aid, now, early=None):
 
 def position(data, config, now):
     age = (now - data.timestamp).total_seconds()
-    if not -5 <= age <= 60 or data.accuracy > config["accuracy_m"]:
+    if not -5 <= age <= 60:
         raise HTTPException(
-            422, "Vị trí quá cũ hoặc độ chính xác chưa đủ; lấy lại vị trí."
+            422, "Thời gian đo vị trí không hợp lệ. Bật ngày giờ tự động trên thiết bị và thử lại."
+        )
+    if data.accuracy > config["accuracy_m"]:
+        raise HTTPException(
+            422,
+            f"Sai số vị trí ±{math.ceil(data.accuracy)} m, tối đa {config['accuracy_m']} m. "
+            "Hãy bật vị trí chính xác hoặc thử trên điện thoại.",
         )
     distance = presence.distance_m(data, config)
     if config.get("location_only"):
@@ -288,7 +294,10 @@ def position(data, config, now):
             raise HTTPException(422, f"Ngoài phạm vi chấm công. Bạn cách cơ sở khoảng {math.ceil(distance)} m, bán kính cho phép {config['radius_m']} m.")
     elif distance + data.accuracy > config["radius_m"]:
         raise HTTPException(
-            422, "Vị trí chưa nằm chắc trong phạm vi cơ sở; lấy lại hoặc gửi ngoại lệ."
+            422,
+            f"Bạn cách điểm chấm công khoảng {math.ceil(distance)} m, sai số ±{math.ceil(data.accuracy)} m. "
+            f"Cả khoảng sai số phải nằm trong bán kính {config['radius_m']} m. "
+            "Hãy đến gần điểm chấm công hoặc nhờ chủ cơ sở kiểm tra vị trí đã cài đặt.",
         )
     return {
         "distance_bucket_m": math.ceil(distance / 25) * 25,

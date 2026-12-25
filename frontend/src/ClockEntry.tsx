@@ -116,6 +116,7 @@ function Reader({
 export function ClockEntry({
   branch,
   branchName,
+  locating,
   error,
   code,
   change,
@@ -126,6 +127,7 @@ export function ClockEntry({
 }: {
   branch: string;
   branchName: string;
+  locating: string;
   error: string;
   code: string;
   change: (value: string) => void;
@@ -264,7 +266,7 @@ export function ClockEntry({
           {code && !manual
             ? "Chưa ghi nhận chấm công."
             : busy
-              ? "Đang xác minh…"
+              ? locating || "Đang xác minh…"
               : notice ||
                 blocked ||
                 (checkingOut

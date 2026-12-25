@@ -1,5 +1,6 @@
 import { backgroundAvailable, stopBackground } from "./ios-presence";
 import { ClockEntry } from "./ClockEntry";
+import { freshLocation, type Reading } from "./attendance-location";
 import { DisplaySettings } from "./ClockDisplay";
 import { Capacitor } from "@capacitor/core";
 import { CalendarField } from "./CalendarField";
@@ -185,12 +186,7 @@ async function passkey(data: Options, register = false) {
     }),
   );
 }
-function location(): Promise<{
-  latitude: number;
-  longitude: number;
-  accuracy: number;
-  timestamp: string;
-}> {
+function location(timeout = 15000): Promise<Reading> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
       reject(new Error("Trình duyệt chưa hỗ trợ vị trí."));
@@ -204,13 +200,15 @@ function location(): Promise<{
           accuracy: p.coords.accuracy,
           timestamp: new Date(p.timestamp).toISOString(),
         }),
-      () =>
+      (error) =>
         reject(
           new Error(
-            "Chưa lấy được vị trí mới. Bật quyền vị trí/chính xác, thử ngoài vùng che sóng hoặc gửi công ngoại lệ.",
+            error.code === 1
+              ? "Trình duyệt đang chặn vị trí. Cho phép KHub truy cập vị trí rồi thử lại."
+              : "Chưa lấy được vị trí mới. Bật vị trí chính xác hoặc thử trên điện thoại.",
           ),
         ),
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+      { enableHighAccuracy: true, maximumAge: 0, timeout },
     );
   });
 }
@@ -449,6 +447,9 @@ export function AttendanceCapture({
       consent?: string;
     } | null>(null);
   const [displayCode, setDisplayCode] = useState("");
+  const [locating, setLocating] = useState("");
+  const acquisition = useRef<AbortController | null>(null);
+  useEffect(() => () => acquisition.current?.abort(), [me.branch.id, homeSheetOpen]);
   const displayMode = method === "qr";
   const rangeNote = (
     <p>
@@ -576,6 +577,7 @@ export function AttendanceCapture({
     <ClockEntry
       branch={me.branch.id}
       branchName={me.branch.name}
+      locating={locating}
       error={error instanceof Error ? error.message : error ? "Chưa thể chấm công. Hãy thử lại." : ""}
       code={displayCode}
       change={setDisplayCode}
@@ -594,7 +596,24 @@ export function AttendanceCapture({
     await client.invalidateQueries();
   }
   async function complete(cid: string, credential?: Record<string, unknown>) {
-    const gps = await location();
+    let gps: Reading;
+    if (displayMode && status.data?.policy) {
+      const controller = new AbortController();
+      acquisition.current = controller;
+      try {
+        gps = await freshLocation(
+          location,
+          status.data.policy.accuracy_m,
+          setLocating,
+          controller.signal,
+        );
+        setGpsPreview(gps);
+        setGpsUnavailable(false);
+      } finally {
+        acquisition.current = null;
+        setLocating("");
+      }
+    } else gps = await location();
     const wifi =
       !onSite && status.data?.wifi_required
         ? iosWifi

@@ -1034,8 +1034,14 @@ def test_counter_without_passkey(fixture, monkeypatch):
     assert owner.get(live).json() == []
     payload = counter()
     url = "/attendance-device/proof"
-    bad = {**payload, "location": {**payload["location"], "latitude": 11.0}}
-    assert post(staff, url, bad).status_code == 422
+    for invalid, reason in [
+        ({"timestamp": (clock[0] - timedelta(seconds=61)).isoformat()}, "ngày giờ tự động"),
+        ({"timestamp": (clock[0] + timedelta(seconds=6)).isoformat()}, "ngày giờ tự động"),
+        ({"accuracy": 31}, "Sai số vị trí"),
+        ({"latitude": 11.0}, "bán kính"),
+    ]:
+        rejected = post(staff, url, {**payload, "location": {**payload["location"], **invalid}})
+        assert rejected.status_code == 422 and reason in rejected.json()["message"]
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(lambda _: post(staff, url, payload), range(2)))
     assert sorted(r.status_code for r in results) == [201, 409], [r.text for r in results]
