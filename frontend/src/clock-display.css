@@ -575,6 +575,15 @@
   font-weight: 600;
   margin-top: 8px;
 }
+.clock-entry .ce-error {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 14px;
+  line-height: 1.45;
+}
 .clock-entry .ce-number input {
   font-size: 28px;
   letter-spacing: 0.6em;

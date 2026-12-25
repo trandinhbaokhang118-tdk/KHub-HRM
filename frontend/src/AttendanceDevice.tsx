@@ -574,6 +574,8 @@ export function AttendanceCapture({
   const codeInput = (
     <ClockEntry
       branch={me.branch.id}
+      branchName={me.branch.name}
+      error={error instanceof Error ? error.message : error ? "Chưa thể chấm công. Hãy thử lại." : ""}
       code={displayCode}
       change={setDisplayCode}
       busy={busy || !!camera}
@@ -669,7 +671,6 @@ export function AttendanceCapture({
         throw new Error(
           "Chi nhánh chưa cấu hình đủ WiFi chấm công. Liên hệ chủ cơ sở.",
         );
-      if (displayMode) setDisplayCode("");
       if (displayMode && displayCode.length !== 4)
         throw new Error("Nhập đủ 4 số hoặc quét QR tại quầy.");
       if (!onSite && status.data?.wifi_required) {
@@ -687,11 +688,13 @@ export function AttendanceCapture({
           ? `attendance-policy-v${status.data?.policy_version}`
           : "",
       });
+      if (displayMode) setDisplayCode("");
       if (onSite && !displayMode) {
         if (!data.presence_code) throw new Error("Chưa tạo được mã đối chiếu.");
         setPending(data);
       } else await verify(data);
     } catch (e) {
+      if (displayMode) setDisplayCode("");
       setError(e);
     } finally {
       setBusy(false);
@@ -1028,7 +1031,7 @@ export function AttendanceCapture({
                   </label>
                 )
               )}
-              {!!error && (
+              {!displayMode && !!error && (
                 <p className="hrm-sheet-notice" role="status">
                   {error instanceof Error
                     ? error.message

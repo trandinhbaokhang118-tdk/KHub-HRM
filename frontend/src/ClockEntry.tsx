@@ -115,6 +115,8 @@ function Reader({
 
 export function ClockEntry({
   branch,
+  branchName,
+  error,
   code,
   change,
   busy,
@@ -123,6 +125,8 @@ export function ClockEntry({
   submit,
 }: {
   branch: string;
+  branchName: string;
+  error: string;
   code: string;
   change: (value: string) => void;
   busy: boolean;
@@ -131,16 +135,17 @@ export function ClockEntry({
   submit: () => void;
 }) {
   const [manual, setManual] = useState(false);
+  const digits = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (manual && !busy && error) digits.current?.focus();
+  }, [manual, busy, error]);
   const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState("");
   const [expiry, setExpiry] = useState(0);
   const location = useLocation(),
     navigate = useNavigate();
   useEffect(() => {
-    if (
-      location.pathname !== "/employee" ||
-      !location.hash.includes("clock=")
-    )
+    if (location.pathname !== "/employee" || !location.hash.includes("clock="))
       return;
     const data = clockLink(
       window.location.origin + "/attendance" + location.hash,
@@ -179,6 +184,9 @@ export function ClockEntry({
   }, [code, blocked, busy, expiry, submit]);
   return (
     <div className="clock-entry">
+      <b>
+        {checkingOut ? "Ra ca" : "Vào ca"} · {branchName}
+      </b>
       <div className="ce-tabs">
         <button
           type="button"
@@ -214,13 +222,21 @@ export function ClockEntry({
         <label className="ce-number">
           Mã 4 số tại quầy
           <input
+            ref={digits}
             aria-label="Mã 4 số tại quầy"
             inputMode="numeric"
             autoComplete="off"
             placeholder="••••"
             maxLength={4}
-            disabled={busy}
+            readOnly={busy}
             value={code}
+            onPaste={(event) => {
+              const text = event.clipboardData.getData("text").trim();
+              if (!busy && /^\d(?:[\s-]*\d){3}$/.test(text)) {
+                event.preventDefault();
+                change(text.replace(/\D/g, ""));
+              }
+            }}
             onChange={(e) =>
               change(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))
             }
@@ -239,17 +255,23 @@ export function ClockEntry({
           Mở camera quét QR
         </button>
       )}
-      <small role="status">
-        {code && !manual
-          ? "Chưa ghi nhận chấm công."
-          : busy
-            ? "Đang xác minh…"
-            : notice ||
-              blocked ||
-              (checkingOut
-                ? "Quét QR hoặc nhập đủ 4 số để ra ca ngay."
-                : "Quét QR hoặc nhập đủ 4 số để vào ca ngay.")}
-      </small>
+      {error && !busy && !code ? (
+        <p className="ce-error" role="alert">
+          {error}
+        </p>
+      ) : (
+        <small role="status">
+          {code && !manual
+            ? "Chưa ghi nhận chấm công."
+            : busy
+              ? "Đang xác minh…"
+              : notice ||
+                blocked ||
+                (checkingOut
+                  ? "Quét QR hoặc nhập đủ 4 số để ra ca ngay."
+                  : "Quét QR hoặc nhập đủ 4 số để vào ca ngay.")}
+        </small>
+      )}
       {reading && (
         <Reader
           branch={branch}

@@ -110,14 +110,18 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
   useEffect(() => {
     let active = true,
       deadline = 0,
+      wallDeadline = 0,
       busy = false;
     let controller: AbortController | undefined;
     async function update() {
       if (!active || document.hidden || busy) return;
       if (deadline === Infinity) return;
       const now = performance.now();
-      if (deadline > now) {
-        setRemaining(Math.ceil((deadline - now) / 1000));
+      const wallNow = Date.now();
+      // performance.now() can pause while the kiosk computer sleeps.
+      const left = Math.min(deadline - now, wallDeadline - wallNow);
+      if (left > 0) {
+        setRemaining(Math.ceil(left / 1000));
         return;
       }
       setScreen(null);
@@ -139,7 +143,8 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
           return;
         }
         deadline = now + data.remaining_ms;
-        if (deadline > performance.now()) {
+        wallDeadline = wallNow + data.remaining_ms;
+        if (deadline > performance.now() && wallDeadline > Date.now()) {
           setScreen(data);
           setRemaining(Math.ceil((deadline - performance.now()) / 1000));
         }
@@ -147,6 +152,7 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
         if (active) {
           setIssue("network");
           deadline = performance.now() + 10000;
+          wallDeadline = Date.now() + 10000;
         }
       } finally {
         clearTimeout(timer);
@@ -158,7 +164,11 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
       setScreen(null);
       void update();
     }
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) resume();
+    }
     document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pageshow", restore);
     void update();
     const id = window.setInterval(() => void update(), 500);
     return () => {
@@ -166,6 +176,7 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
       clearInterval(id);
       controller?.abort();
       document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("pageshow", restore);
     };
   }, [branchId, selectedBranch, attempt]);
   const now = screen ? new Date(screen.expires_at_ms - remaining * 1000) : null;
@@ -233,10 +244,16 @@ export function ClockDisplay({ branchId }: { branchId?: string } = {}) {
                     <span key={i}>{n}</span>
                   ))}
                 </strong>
-                <p>
-                  Mở <b>Chấm công QR</b> trên thiết bị cá nhân và chọn{" "}
-                  <b>Nhập mã</b>.
-                </p>
+                {remaining <= 8 ? (
+                  <p role="status">
+                    Mã sắp đổi. Chờ {remaining} giây rồi nhập mã mới.
+                  </p>
+                ) : (
+                  <p>
+                    Mở <b>Chấm công QR</b> trên thiết bị cá nhân và chọn{" "}
+                    <b>Nhập mã</b>.
+                  </p>
+                )}
               </div>
             </div>
             <div className="cd-counter">

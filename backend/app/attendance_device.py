@@ -711,10 +711,13 @@ def auth_options(data: ChallengeInput, user=Depends(actor), db=Depends(get_db)):
         now = m.now()
         slot = int(now.timestamp()) // DISPLAY_SECONDS
         limiter.check("attendance-display", f"{user.id}:{slot}", 3, DISPLAY_SECONDS)
-        if not display_active(branch, now) or not secrets.compare_digest(
-            display_code(branch, slot), data.display_code
-        ):
-            raise HTTPException(403, "Mã tại quầy sai hoặc đã hết hạn. Nhập mã đang hiển thị.")
+        if not display_active(branch, now):
+            raise HTTPException(403, "Máy tại quầy đã hết hạn hoặc bị thu hồi. Liên hệ chủ cơ sở.")
+        if not secrets.compare_digest(display_code(branch, slot), data.display_code):
+            raise HTTPException(
+                403,
+                "Mã tại quầy sai hoặc đã hết hạn. Kiểm tra tên cơ sở và nhập 4 số mới nhất trên màn hình tại quầy.",
+            )
         binding = branch.clock_display_hash
     item = challenge(
         db,

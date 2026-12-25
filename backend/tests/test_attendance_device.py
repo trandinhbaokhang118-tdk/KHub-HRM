@@ -1047,7 +1047,20 @@ def test_counter_without_passkey(fixture, monkeypatch):
         assert status["open_shift_id"] == assignment.shift_id
         expected = {"shift_id": assignment.shift_id, "employee_id": assignment.employee_id}
     assert owner.get(live).json() == [expected]
-    clock[0] += timedelta(hours=1)
+    # A checkout may outlive the published shift and the code copied at the kiosk.
+    with SessionLocal() as db:
+        end = db.scalar(select(m.ActiveAssignment.end_at).where(
+            m.ActiveAssignment.assignment_id == aid
+        ))
+    clock[0] = end + timedelta(minutes=10)
+    stale = owner.get("/api/v1" + path).json()["code"]
+    clock[0] += timedelta(minutes=1)
+    fresh = owner.get("/api/v1" + path).json()["code"]
+    if stale == fresh:  # two consecutive four-digit values can coincide
+        stale = f"{(int(fresh) + 1) % 10000:04d}"
+    rejected = post(staff, endpoint, {"action": "out", "session_id": sid, "display_code": stale})
+    assert rejected.status_code == 403
+    assert staff.get("/api/v1/attendance-device/status").json()["open_session"]["id"] == sid
     r = post(staff, url, counter(sid))
     assert owner.get(live).json() == []
     device = staff.get("/api/v1/attendance-device/status").json()
