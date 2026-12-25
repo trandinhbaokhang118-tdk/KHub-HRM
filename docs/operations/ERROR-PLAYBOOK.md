@@ -1,6 +1,16 @@
 # Sổ lỗi và hướng dẫn sửa nhanh
 
+- ERR-017 ngày 16/12, Ruff F821 với anext trong test SSE do phiên bản Python mặc định của lint. Import rõ từ builtins.
+
+- ERR-017 ngày 16/12, tra cứu SSE bằng rg nhầm request_security.py. Đã tìm RequestGuard trong request_guard.py.
+
 - ERR-017 ngày 16/12 khi kiểm huy hiệu sidebar. Hàm gọi lệnh lưu từ lượt trước không còn tồn tại, gây TypeError trước khi chạy PowerShell. Khởi tạo lại hàm trong lượt này. Với node .run/check-nav-dot.mjs, text-box trên flex không dịch chữ số. Đệm dưới 2px đã nâng chữ 1px ở cả sáu ảnh.
+
+### Thanh lọc Tổng quan Admin — 16/12/2026
+
+ERR-017 khi kiểm tra nút hẹn giờ bằng node .run/bar.mjs. Cổng 53327 từ chối kết nối, khởi động lại Vite đúng cổng trước khi chạy lại.
+
+Edge `node .run/bar1280.mjs` đo thanh lọc cao 106 px khi nhóm icon xuống dòng ở 1280 px. Giảm đệm ngang nút chọn từ 8 xuống 6 px ở màn hình vừa. Kiểm tra lại đạt 60 px một hàng.
 
 - ERR-017 cùng lần kiểm chuông, fixture còn báo thiếu filter. Đã trả đúng dạng dữ liệu cho công, lương, duyệt và mô phỏng 503 cho API ngoài phạm vi. Edge chạy lại 4 trường hợp không còn lỗi JS.
 
@@ -3122,6 +3132,10 @@ ERR-171 đã sửa local. node scripts/verify-search-arrows.mjs http://localhost
 ERR-172. Fixture chọn nhầm cả nút gửi trợ lý AI. Giới hạn vào .chat-composer. ESLint cảnh báo Fast Refresh do xuất hook và hàm xử lý ảnh cùng component. Tách các hàm sang useChatRoom.ts.
 Nguyên nhân ERR-172 là thiếu ánh xạ tiêu đề /employee/messages, hai khối nhận diện và min-height khung tin lớn hơn vùng nhìn thấy. Đã giữ một header, giới hạn chiều cao theo visualViewport, chỉ cuộn lịch sử và bỏ viền input soạn. Edge 390/1440 đạt cả hai vai trò với API giả lập và 70 tin, lint và TypeScript đạt. Dùng scripts/verify-room-layout.mjs để tránh lặp.
 
+
+### ERR-173 — Kiểm tra revision VPS ngày 16/12/2026
+Chạy alembic current trong container API tại /app thiếu file cấu hình, đổi sang /app/backend làm đường dẫn migrations lặp backend. Cấu hình đặt trong backend và đường dẫn tương đối tính từ /app. Để chỉ đọc revision, chạy SELECT version_num FROM alembic_version qua psql trong container DB. Đã xác nhận 0078 trước phát hành 4b9bfb8.
+
 ### Cache câu trả lời KHub ngày 16/12/2026
 
 - ERR-017 ngày 16/12 khi đọc plan cache, rg plans/10*md báo 123 trên PowerShell. Dùng rg -g trên thư mục plans để lọc glob.
@@ -3136,7 +3150,6 @@ Nguyên nhân ERR-172 là thiếu ánh xạ tiêu đề /employee/messages, hai 
 - ERR-004 và ERR-120. PostgreSQL native 55432 báo no response, chưa xác định nguyên nhân. Chuyển sang PostgreSQL 17 Docker biệt lập và chạy backend.app.migrate trước pytest để cấp role. Không thay đổi dữ liệu native.
 - ERR-017, ERR-074, ERR-084 và ERR-088. Dùng lọc glob theo thư mục, kiểm log khi tác vụ đã tạo file, đọc UTF-8 rõ ràng và giữ kiểu xuống dòng. Ruff format --check đã đạt trên năm file. Sau sửa tiền tố FAQ, chạy lại test_project_knowledge.py với Redis 8 và PostgreSQL 17 thật đạt 23 bài.
 - ERR-088 16/12, git diff --cached --check: new blank line at EOF. Trim trailing blank line before staging.
-
 - ERR-017 ngày 17/12, kiểm tra trạng thái chatbot bằng Select-String rồi Substring báo MatchInfo thiếu phương thức. Dùng $_.Line.Substring đã đọc được trạng thái.
 - ERR-017 ngày 17/12, git rev-parse tại /opt/khub báo not a git repository. Đối chiếu SHA-256 trực tiếp 3 file chatbot trên cả hai API với git show ea07ff3, cả 6 khớp. Dùng checksum khi thư mục triển khai không có .git.
 - ERR-074 ngày 17/12, SSH test embedding gửi script nhiều dòng từ Python Windows với text=True làm bash nhận CR ở cuối đường dẫn. Gửi bytes UTF-8 LF qua stdin và kiểm lại.
@@ -3150,70 +3163,703 @@ Trên VPS, POST /api/embed cho 46 đoạn sổ tay với EmbeddingGemma mất 22
 - ERR-001 ngày 17/12, Docker 29.1.3 hoạt động lại. .run/guide-real.ps1 đạt 25 bài với PostgreSQL và Redis riêng.
 - ERR-088 ngày 17/12, git diff --check báo CRLF dòng cuối plan 49. Giữ LF cuối dòng mới và kiểm lại.
 - ERR-017 17/12, Edge .run/guide-ui.mjs và guide-employee.mjs không đọc lại được response.text của stream (Network.getResponseBody). Đổi sang HTTP status và DOM khi nhận đủ. Edge live 1440/390 mở form tạo ca và trang đăng ký đúng quyền. .run/guide-history.mjs thấy spinner, cuộn 720 px và khoảng cách cuối 0 px. Cập nhật script local để tránh đọc body sau khi client đã hủy reader.
+ERR-175 18/12 node .run/cat-test.mjs bấm nền xong không tìm thấy ô giờ, route permissions báo undefined.length với API giả. Đang kiểm tra.
+ERR-175 Modal Radix đóng khi chọn nền, giữ lại modal theo sự kiện gốc của overlay và trạng thái picker. Fixture access/roles và grants cần items,total,legacy. Chạy lại cat-test và cat-touch đạt, tránh dùng mảng trống thay đối tượng phân trang.
+ERR-176 18/12 Thanh lọc lịch có phần xám dư sau nút cuối trên màn rộng theo ảnh người dùng. Đang rà CSS và đo bằng Edge.
+ERR-148 18/12 SSH BatchMode thiếu identity trả Permission denied (publickey,password). Đang kiểm tra identity triển khai.
+ERR-148 xác nhận timer active với identity triển khai và IdentitiesOnly=yes.
+ERR-017 18/12 Python đọc script Edge theo cp1252 gây UnicodeDecodeError và thiếu filter-fit.mjs. Chạy lại python -X utf8.
+ERR-017, ERR-088 18/12 Script đo đã chạy được với UTF-8. Hàm chờ không còn trong phiên sau khi dừng lượt cũ, khởi tạo lại trước khi theo dõi bản cuối. Python ghi CRLF làm diff toàn file, đã trả LF và kiểm git diff --check -- frontend.
+ERR-176 18/12 Flex-grow trên nhóm lọc có các nút cố định làm nền rộng hơn nội dung. Bỏ giãn nhóm ở lịch, công việc và chấm công. Khi xuống dòng, gom ô tìm kiếm và nút thành một hàng. Edge 768/820 từng cho 347/476 px từ nút cuối trang lịch tới mép. Sau sửa còn 4 px. Chấm công 768 từ 398 còn 6 px, công việc 1024 còn 7 px. Khi thử lại đo từ nút cuối, không lấy mép xa nhất của các hàng.
+
 
 - ERR-017 ngày 18/12, tra cứu bảo mật bằng PowerShell thiếu tail và glob vị trí của rg. Dùng Select-Object -Last và đường dẫn A14 đầy đủ đạt. python .run/security-edit.py dừng ở assertion do lệch dòng PageHeading. Đã đọc lại dòng thực. Prettier và tsc báo TS1128 ở Reports.tsx:577 do thiếu dấu mở ngoặc sau return. Sửa cặp ngoặc, dùng Prettier và kiểm tra TypeScript đạt. ERR-088 đã trả LF cho hai tệp TSX sau khi Python ghi CRLF, git diff --check đạt.
+ERR-177 18/12 node .run/check-settings-spacing.mjs mở Bảo mật với API giả thiếu rest_minutes, đang đối chiếu SettingsSnapshot.
+ERR-177 fixture /settings-snapshot thiếu policy, đã bổ sung đúng cấu trúc và chạy lại thành công. Mục điều kiện dùng tiêu đề inline, thẻ thiết bị thiếu gap, menu phụ chiếm 200px ở tablet và thanh dưới che WiFi. CSS dùng flex gap, container query và --owner-nav-height. Kiểm tra cả liên kết cuối bằng elementFromPoint tại 360/768/1440.
+- ERR-017 ngày 18/12, hai lệnh chạy preview cục bộ bị chính sách thực thi chặn. Kiểm bản build bằng Playwright đọc dist trực tiếp.
+ERR-176 xác nhận 4b7b3a3 trên khub.io.vn, 21 lượt đo Edge với API mô phỏng đều đúng đệm phải 4/6/7 px và không tràn ngang.
+ERR-004 / ERR-001 18/12 .run/test-settings-logic.py timeout, pg_ctl status không có server và docker ps thiếu pipe. Dùng PostgreSQL native 127.0.0.1:55432 theo postmaster.opts, log fsync sau gián đoạn. Không đổi socket/volume.
+ERR-017 18/12 rg trên đường dẫn OwnerSettings* báo 123. Đã dùng thư mục pages với -g theo mẫu tên file.
+ERR-017 18/12 node .run/os-font.mjs bắt nhầm hàng khi đang chuyển trang, screenshot báo element detached. Chờ đúng nhãn thay vì dựa vào số thứ tự.
+ERR-178 18/12 Edge kiểm tra form công ty. Nhãn 15 px, giá trị 12 px do .field, cùng font-family và weight. Đang đồng bộ cỡ chữ.
 ERR-179 18/12 Rà bằng rg thấy nút dùng --primary cam xen xanh, lịch sử hồ sơ có thẻ trống tĩnh, đổi chi nhánh và FABi chỉ mở thông báo. Đang đối chiếu API. ERR-017 lệnh rg với glob vị trí trong PowerShell, dùng đường dẫn đủ.
+ERR-120 18/12 isolated-settings.ps1 PostgreSQL riêng chưa có khub_app. Thêm bước backend.app.migrate trên cụm tạm trước pytest như CI.
+ERR-006 18/12 harness migrate thiếu JWT_SECRET. Sinh khóa tạm trong process.
+ERR-178 và ERR-017 18/12 Chuyển cỡ chữ từ label lên .os-body .field, đồng bộ ngưỡng 700px với owner-mobile-responsive.css. Edge node .run/os-font.mjs chờ đúng công tắc, 5 ô và nhãn cùng font 500 ở 15px desktop và 16px mobile. CSS ưu tiên SF Pro Display, CDP ghi nhận Segoe UI Semibold trên máy này. Kiểm tra cả nhãn và input readonly khi thay đổi .field.
 ERR-004 18/12 python .run/test-ui-activity.py PostgreSQL 55432 trả database system is starting up. Chờ recovery, không reset.
+ERR-180 18/12 Ảnh người dùng trang lịch tự động có tiêu đề nhiều tầng, nền kem. Danh sách nhân viên kéo qua phân trang đến app-footer. Đang đối chiếu bố cục qua Edge.
+- ERR-017 ngày 18/12, node .run/security-dist.mjs đọc file dist qua Playwright thành công ở 1440 và 360 px. Khi chỉ cần thử bundle có thể dùng route.fulfill với file local. Theo dõi khub-release bằng cursor và is-failed vì oneshot đang chạy có trạng thái activating.
+ERR-178 18/12 isolated-settings.ps1 13 đạt, bật/tắt đăng ký lần đầu 409. PostgreSQL ghi INSERT registration_policies settings null khi db.get kích hoạt autoflush, tương tự ERR-071. Đưa bước tạo row xuống sau lần đọc cấu hình.
 ERR-017 18/12 .run/ui-style.py ValueError khi gặp brand.css khác trong thư mục con. Giới hạn đúng đường dẫn. ERR-004 PostgreSQL 55432 chưa kết thúc recovery, chuyển sang cụm test cô lập.
+ERR-017 18/12 Script tách patch gặp ValueError vì OwnerSettings đã đổi sang show_positions song song. Dựng phần hiển thị từ HEAD để không đụng thay đổi nghiệp vụ đang làm.
+- ERR-001 ngày 18/12 khi kiểm lương, docker version thiếu pipe dockerDesktopLinuxEngine. Đang kiểm tra Desktop và WSL.
+ERR-017 18/12 .run/switches.mjs click trước khi đổi tab khi cả hai tab có cùng số switch. Chờ aria-current trước khi thao tác.
+ERR-017 18/12 node .run/test-auto-bar.mjs page.goto timeout 30s trên Vite preview 53585, đang kiểm tra phản hồi sau khởi động.
 ERR-017 18/12 Get-Content đọc migrate-activity.log trước khi tạo. Chuyển hướng cả script bị treo sau server started. Chạy lại không chuyển hướng toàn script trên cổng riêng.
 ERR-017 18/12 Khi dừng cụm test 55947, createdb chỉ chạy sau khi đóng pipe nên báo refused. 55948 chạy trực tiếp migrate đạt, pytest lỗi thiếu salary_settings khi có thay đổi đồng thời. Chạy lại trong snapshot độc lập.
+18/12 ERR-178 đã sửa, 16 passed bằng .venv/Scripts/python.exe .run/test-settings-final.py. ERR-004 PostgreSQL phục hồi xong và chấp nhận kết nối. ERR-001 không cần Docker cho test native. ERR-120/006 cụm tạm migrate thành công. ERR-017 chờ aria-current, .run/switches.mjs đạt 13 công tắc hai chiều ở 390/1440.
+- ERR-017 18/12 rg backend/app/overtime.py không có tệp này. Tra cứu trong backend/app và đối chiếu payroll.py. ERR-088 khôi phục EOL theo git ls-files --eol cho owner_settings.py.
+
+### 18/12/2026 — rà thao tác thông báo
+- ERR-037 tái diễn ở hộp thư nhân viên. Đọc EmployeeHome.tsx thấy PATCH lỗi chỉ báo phía sau Modal. Đang sửa và kiểm tra bằng Edge.
+- ERR-017 tra backlog bằng glob vị trí trong rg trên PowerShell. Đã đọc lại bằng đường dẫn cụ thể.
+- ERR-181 App.tsx Notifications chỉ render 10 dòng dù GET trả tới 100, bấm dòng đã đọc không có tác dụng. Đang sửa.
+- ERR-040 verify-notice-detail trên bundle thử, Escape đóng cả chi tiết lẫn chuông nên mất focus. Chuyển listener chuông sang capture để không nhận lại sự kiện đã đóng Modal.
+- ERR-017 QA lần hai, table-actions khởi chạy trước khi có bundle, ui-consistency dừng ở Thử lại, admin-console chưa đạt, đọc log admin sớm khi chưa tạo. Sweep esbuild không xử lý @theme, ghi nhận Times New Roman và lỗi length với fixture /organization. Kiểm lại trên CSS đã biên dịch và hợp đồng API đúng.
+- ERR-182 TaskRuleEditor.tsx có tab Nhân viên nhận click nhưng không có handler, ba tab khác và mức ưu tiên chưa hỗ trợ thay đổi. Chuyển thành mô tả giá trị thực.
+ERR-017 test-pager-end.mjs và test-auto-bar.mjs chờ load quá 30/100 giây. Chuyển chờ đúng thành phần sau khi điều hướng, ghi nhận request còn chờ.
+- ERR-017 18/12 node .run/qa-ui-consistency.mjs hết 30s khi nạp /incidents trên Vite 5197. Đang kiểm tra thời gian tải và chạy lại sau khi server sẵn sàng.
+ERR-180 Edge trang nhân viên 390 còn 16px đáy thay vì chiều cao điều hướng 68px. Kiểm tra CSS .main-content:has(.employee-directory) đặt padding 16px, đang chỉnh khoảng an toàn cho phân trang.
+- ERR-017 ngày 18/12, node .run/salary-ui.mjs thấy mũi tên select xuống dòng ở 1910 và 390. display block xung đột base-select trong dropdowns.css. Chuyển sang flex khi hỗ trợ base-select.
+- ERR-017 cùng lượt, qa-table-actions và qa-admin-console cũng timeout 30s tại goto. curl main.tsx 200, chưa xác nhận tải xong toàn bộ module. Chuyển sang bundle cục bộ.
+- ERR-017 verify-notice-detail cũng timeout goto 90s. esbuild sync cache cwd trước chdir nên không resolve src/main.tsx. Truyền absWorkingDir trực tiếp.
+- ERR-004/017 ngày 18/12, .run/isolated-salary.ps1 với redirect toàn script dừng sau server started cổng 55876, chưa có log migrate. Chạy độc lập không redirect trên cổng 55877. ERR-088 git diff --check cảnh báo CRLF sẵn có, git -c core.whitespace=cr-at-eol diff --check đạt.
 ERR-179 18/12 node .run/act-ui.mjs Edge 360 nút Sau bị owner-bottom-nav chặn click. Đang kiểm tra khoảng cuộn.
+- ERR-017 qa-dist thiếu main.css, main.js tham chiếu node_modules trực tiếp do external /* của esbuild. Bỏ mẫu này và kiểm tra kích thước bundle.
+ERR-017 Kiểm tra lại sau khi Vite sẵn sàng, chờ commit điều hướng và selector cụ thể. Edge chạy được test-auto-bar và test-pager-end. Tách patch từ HEAD, bỏ phần công tắc đã có trong ce56aa9. ERR-180 Dòng app-footer chung và padding-bottom vẫn ở sau danh sách bọc route-scene. Xóa footer, đặt đệm đáy bằng chiều cao điều hướng khi có, mặc định 0. 1440/1920 cuộn 500, 14000, 2000 cho scrollY 500, 744, 744, đáy phân trang 0px. 390 đáy cách 67.61px sau hai lần cuộn cuối. Khi kiểm lại phải xem cả nút chuyển trang cuối.
+- ERR-017 qa-rebuild thiếu public/home-covers trong external. Dùng danh sách thư mục public thực.
 ERR-179, ERR-004, ERR-017 18/12 Đã sửa màu và font, thay thẻ trống bằng truy vấn nhật ký có phân quyền, bỏ nút chưa có API, chừa khoảng cuộn dưới và đưa tab vào vùng nhìn thấy. Edge 360 và 1440 bấm Sau đạt. PostgreSQL cô lập 55949 trên snapshot độc lập đạt 5 test. Kiểm tra click thực thay vì chỉ kiểm tra nút hiển thị.
+- ERR-004/017 ngày 18/12, sau pg_ctl stop riêng cụm dfa534d2 đang chờ output, createdb của lượt cũ báo connection refused. Không dùng kết quả đó. Cụm 62507446 cổng 55877 chạy không redirect đã migrate thành công và đang chạy pytest.
 
 - ERR-001, ERR-004, ERR-017, ERR-088 ngày 18/12 khi kiểm Lương, bảo hiểm. Docker thiếu pipe, WSL stopped. Bản PostgreSQL riêng đầu tiên redirect toàn script bị kẹt ở server started, đã dừng đúng cụm thử này bằng pg_ctl. Dùng .run/salary2.ps1 không redirect trên cổng riêng, migration đạt. git -c core.whitespace=cr-at-eol diff --check cho file CRLF. Ảnh Edge cho thấy display block đẩy picker xuống dòng, chuyển select thành flex khi hỗ trợ base-select. node .run/salary-ui.mjs chạy lại 1910/390 đạt.
+ERR-179 18/12 Edge node .run/act-employee.mjs với 32 dòng ở 360 px. hrm-bottom-nav của nhân viên che nút Sau, không có biến chiều cao thanh chủ cơ sở.
+- ERR-017 qa-css.cjs require đường dẫn package @tailwindcss/node thất bại. Dùng createRequire từ frontend. Admin design thực tế tiêu đề Tổng quan. Sửa dữ liệu thử báo cáo thiếu items, notes, columns và chi nhánh thiếu address/owner_name.
 ERR-179 18/12 node .run/act-employee.mjs, 32 sự kiện giả lập. Thanh HRM cố định che nút Sau ở 360 px vì hồ sơ ghi đè đệm dưới. Khôi phục đệm 105 px và safe area, kiểm lại bấm trang 2 trên Edge 1440 và 360 đều đạt. ERR-088 git diff --check báo CR ở dòng cuối CSS sau Add-Content, ghi LF rồi kiểm lại.
+- ERR-017 verify-notice-detail lần ba owner 1440 đạt, employee không thấy dòng vì fixture chưa trả /periods, App chặn route khi periods.error. Bổ sung danh sách tuần trống.
+ERR-017 18/12 .run/act-admin.mjs không thấy h1 trong .ac-main. Đang đối chiếu selector. Dừng Vite build snapshot cũ còn ở transforming sau hơn 10 phút, CI de7b662 đã build frontend và images thành công.
+- ERR-040 lần bốn cả hai vai trò 1440 đạt, owner 360 dòng còn nhưng không nhận focus. Đang ghi activeElement. ERR-037 cùng triệu chứng trong Tin nhắn vận hành do đặt ErrorBox trong div hidden khi mở nội dung.
+- ERR-183 Edge .run/qa-sweep2.mjs trên /tasks 360 tràn 12px ở thanh lọc. Đang tách dòng tìm kiếm. ERR-040 chạy lại mobile /app bị mất nút khi trang nạp xong. ERR-037 đối chiếu employee_mobile.py, bộ đếm message-unread gồm thông báo chưa đọc, cần làm mới cả khóa này.
+- ERR-043 Edge sweep2 đo nút Thử lại 20–21px, đang nâng vùng nhấn của ErrorBox. ERR-040 kiểm lại ở /employees và /notifications đạt 1440/360, cần kiểm riêng /app.
+- ERR-017 chạy qa-css hai lần thiếu marker đã thay ở lượt đầu, đổi sang marker Tailwind. Sweep3 xác nhận /tasks hết tràn, /app mobile ẩn topbar khi tải xong nên kiểm chuông ở /employees. ERR-043 đang đo lại trên CSS mới.
+- ERR-017 mã đo màu dùng nhầm backtick JS trong PowerShell báo Missing expression, chuyển sang here-string.
+- ERR-017 admin-qa mobile dừng ở trends do kiểm hình học khi menu đang chuyển trạng thái. Đọc .ac-sidebar.is-open để xác định trạng thái React.
+- ERR-043 .run/qa-final.mjs tab Công việc và Lịch sử hoạt động ở /account/profile có độ tương phản 4,28 trên nền trắng. Đang sửa.
+- ERR-043 bổ sung Đăng xuất 3,83 và tab Bảng công, Yêu cầu 3,84. Đã chỉnh màu chữ, đang đo lại. ERR-017 admin-final thay điều kiện mở menu, đủ 19 mục mỗi cỡ 1440/360.
+ERR-017 18/12 Khi tiếp tục kiểm tra VPS, phiên chờ cũ stale code-mode host generation. Đọc lại cursor qua SSH, xác nhận bc36ae4 và chạy lại đo trực tiếp.
+ERR-172 18/12 Theo ảnh, con trỏ lệch, nút emoji chỉ chèn một ký tự và chụp ảnh chỉ gọi file picker. Đang kiểm tra. ERR-017 helper đã mất binding sau đổi lượt, khởi tạo lại.
+- ERR-017 ngày 18/12 kiểm Bảng giá. Hàm gọi PowerShell từ phiên trước không còn nên eval báo TypeError, khởi tạo lại hàm đã đọc được Subscription.tsx.
+ERR-180 xác nhận VPS bc36ae4 bằng Edge trên khub.io.vn. Thanh lịch 36px ở 1366 trở lên trong mẫu thử, nền rgb(248,249,251), app-footer 0 phần tử. Phân trang không dịch chuyển khi tiếp tục cuộn sau dòng cuối.
+- ERR-183 TaskDirectory.tsx gắn cứng số 3 và gọi query.refetch ngay sau setFilter nên gửi lại tham số cũ. Đang sửa và kiểm truy vấn.
+- ERR-184 npm run build dừng do ChatActions.tsx import chat-interactions.css chưa có tại thời điểm build. Kiểm lại workspace đang thay đổi song song.
+- ERR-185 verify-action-permissions.mjs qua /app sau 403 nhưng branchReads vẫn bằng 1. Kiểm tra actor và dữ liệu chi nhánh sau thu hồi.
+- ERR-184 chat-interactions.css và ChatCamera.tsx đã xuất hiện sau khi cập nhật song song. Chạy lại npm run build.
+- ERR-017 khi thay fixture /me đã thêm nhầm ngoặc vào grants. Đã đối chiếu diff, sửa riêng dòng grants và dùng node --check.
+- ERR-088 git diff --check đánh dấu CRLF trong phần mới của verify-task-directory.mjs. Đổi riêng khối mới về LF.
+ERR-172 18/12 scripts/verify-chat-interactions.mjs desktop đạt, nhân viên 390 nền thực #f2f3f5. Rà selector mobile.
 
 ERR-172 18/12 Ảnh nhóm cho thấy con trỏ lệch, nút cảm xúc chèn cố định và camera chỉ gọi chọn tệp. Đặt lại chiều cao, hướng, lề input, chèn theo vùng chọn và dùng camera trình duyệt có xem trước. scripts/verify-chat-interactions.mjs lần đầu nhân viên 390 có nền #f2f3f5 do CSS mobile ưu tiên hơn, đã giới hạn quy tắc mới vào trang tin nhắn. Kiểm lại đạt nền #f8f9fb và đủ 3 nút ở 390/1440. Camera giả lập, chưa thử phần cứng. ERR-017 khởi tạo lại helper sau mất binding, bộ đo admin lấy h1 từ .ac-root thay cho .ac-main, hai kích thước đạt.
+18/12 ERR-017 kiểm bộ lọc: fixture rỗng thiếu pagination gây lỗi đọc API, lần dùng DB thử chưa đặt WiFi làm hộp cấu hình chặn tương tác. Dùng API với cơ sở thử đã cấu hình WiFi và tăng timeout Vite khởi động.
+- ERR-017 verify-auth-focus bản local chờ textbox Account quá 30s sau khi chuyển sang tiếng Anh. Kiểm tên truy cập của trường hiện tại.
+
+### 18/12 — kiểm lại thao tác và giao diện
+
+- ERR-037, ERR-040, ERR-181 đã xử lý. Trước đây giới hạn 10 dòng ở UI, callback bỏ qua dòng đã đọc và lỗi nằm sau modal hoặc trong vùng hidden. Mở chi tiết cho toàn bộ dữ liệu GET, chỉ PATCH khi chưa đọc, khóa lúc đang gửi, cho thử lại tại chỗ và cập nhật cả message-unread. Listener Escape của chuông chạy ở capture khi không có modal. Chạy scripts/verify-notice-detail.mjs trên Vite 5197 với fixture đạt 4 trường hợp, gồm dòng 12, lỗi 503, retry và trả focus. Giữ hồi quy cho hai lớp đóng riêng.
+- ERR-182 đã thay lựa chọn không thể thay đổi bằng mô tả. Rà lại hợp đồng trước khi thêm tùy chọn mới. ERR-183 đã chuyển tìm kiếm xuống dòng riêng, đếm theo bộ lọc áp dụng và invalidate đúng khóa mặc định. verify-task-directory trên Edge 1440/360 đạt 3 chế độ xem, đặt lại, Escape, tạo việc và checklist. Đã đo lại 360 không tràn.
+- ERR-043 chỉnh màu tab và đăng xuất, tăng vùng nhấn Thử lại và xóa đầu việc. Đo lại màu trong báo cáo UI-REVIEW-2026-12-18. Kiểm tra lại trên nền thực khi đổi theme.
+- ERR-185 do fixture chờ /branches trên giao diện nhân viên dùng LegacyEmployeesPage. Sửa phép đo chờ /me khi thu hồi và vẫn kiểm tra chuyển khỏi /employees sau 403. verify-action-permissions đạt 1440/360. Phân biệt endpoint theo vai trò khi viết test.
+- ERR-017, ERR-088 kiểm lại. Bản local của verify-auth-focus đổi locator Account thành Email theo LoginCredential, qua đổi tiếng Anh, Escape và đổi về tiếng Việt ở hai cỡ. Đã chạy lại Vite sau khi tải module, các test bảng, sự cố, phân quyền và thông báo đạt. git diff --check -- scripts frontend/src đạt. Dùng tên truy cập và fixture của phiên bản hiện hành.
+- ERR-184 đã xử lý. Sau khi tệp CSS chat được ghi đầy đủ, npm run build hoàn tất 9m54s, exit 0, cảnh báo chunk. Kiểm tra trạng thái tệp đang chỉnh đồng thời trước khi build lại, không bỏ import.
+
+- ERR-186 (18/12) Mời nhân viên không bấm được Tình trạng làm việc vì select bị disabled và truy vấn cố định active=true. Bản 4d00454 dùng lựa chọn thật ở hai giao diện, mặc định đang làm, giữ điều kiện chưa có tài khoản. Kiểm lại bằng .run/verified-owner.mjs trên PostgreSQL thử, chọn nghỉ, tất cả, đang làm và đối chiếu từng danh sách ở 1440/390. Khi thêm bộ lọc phải thử cả thao tác và kết quả.
+- ERR-017 kiểm bộ lọc hoàn tất với dữ liệu thử đã cấu hình WiFi. Tránh dùng locator cũ khi mở bảng nâng cao. .run/last-audit.mjs kiểm lại Lương sau sửa Escape, chọn trạng thái và kiểm truy vấn, thử lọc và đặt lại quy tắc công việc với dữ liệu mô phỏng ở cả hai cỡ.
+ERR-172 18/12 scripts/verify-chat-interactions.mjs https://khub.io.vn employee390 đạt, owner1440 timeout nút Chụp. Kiểm tra thứ tự gắn video và stream.
+ERR-017 18/12 Tạo test nhãn bản nháp và Start-Process Vite chung lệnh bị chặn trước thực thi. Tách tạo script và kiểm tra qua Node.
+ERR-172 18/12 Edge camera mô phỏng trả NotFoundError. Đã thêm Thử lại, phân biệt quyền và thiết bị. Fixture mới local không hiện lỗi quyền khi StrictMode chạy effect hai lượt, kiểm tra lại với thao tác bắt đầu sau cleanup.
+ERR-017 node .run/draft-label-local.mjs kiểm được badge tự động nhưng /schedule/review mở đăng ký, thiếu .schedule-management summary. Đối chiếu router.
 
 ERR-172 18/12 Trên bản aebefe3, camera mô phỏng của Edge có lần trả NotFoundError khi yêu cầu camera sau. Thử camera mặc định khi thiếu thiết bị phù hợp, thêm Thử lại và thông báo quyền. Tránh gọi hai lần trong StrictMode bằng cách kiểm tra effect còn hoạt động trước khi mở. Fixture video canvas thay cho thiết bị ảo thiếu ổn định, kiểm tra từ chối quyền, thử lại, fallback rồi chụp ảnh ở cả hai kích thước đạt.
-
+ERR-017 kiểm nhãn lịch. Route review của owner mở RegistrationReview, nhân viên có quyền schedule.publish dùng SchedulePage. Đổi fixture theo vai trò và chạy Vite trong Node. node .run/draft-label-local.mjs và node .run/draft-label.mjs trên khub.io.vn đạt cả hai vai trò ở 1440/390.
+ERR-186 bổ sung kiểm tra thanh lọc tuyển dụng 18/12. Nút ba chấm ở Ứng viên và Kênh dùng summary có padding lồng hai lớp, khác Button ở Tin tuyển dụng. Đang đồng bộ và kiểm tra lại.
+ERR-180 18/12 Thanh lịch thủ công trong ảnh nhỏ vì override 34px, chữ 12px, nút icon 32px. Đối chiếu Nhân viên và Tuyển dụng, đang chuẩn hóa 38px trên desktop và kiểm tra responsive.
+ERR-017 18/12 thử mở ảnh toolbar-1024.png trước khi Edge xuất xong. Đợi test kết thúc rồi kiểm tra ảnh.
+ERR-180 .run/toolbar-size-local.mjs tại 701px nút Đặt lại tràn khung lọc 40px do min-width ô tìm kiếm và nhóm nút. Cho phép ô co và sắp xếp theo chiều rộng thực của khu vực lịch.
+ERR-180 đã kiểm chứng qua node .run/toolbar-size-local.mjs trên Edge. Khung 701px sau khi đặt min-width:0 không tràn khi Đặt lại xuất hiện. Ở desktop cả hai trang cùng cao nút 38px và đệm phải 6px. Chạy thêm node .run/toolbar-qa-local.mjs sau thay đổi mobile, nút cao 44px, không tràn 360/390/414. Kiểm cả hai trạng thái lọc để tránh lặp.
+ERR-186 thanh lọc tuyển dụng đã dùng Button chung. node .run/dots.mjs kiểm cùng kích thước, màu và thao tác reset, Escape, bấm ngoài ở 1440 và 360 trên local và bản VPS d5a2ef2 với API giả lập. Kiểm tra computed style thay vì chỉ so icon.
+ERR-017 18/12 .run/cal.mjs chọn input cuối trúng radio phút ẩn. Đổi locator input[type=time] và kiểm lại ba hộp thoại.
+19/12 ERR-017 node .run/cal.mjs đã đạt thêm, xem, sửa và hủy trên Edge 1440/360 với API thử. Dùng đúng input[type=time] vì còn radio giờ, phút bên trong. ERR-088 git diff --check báo CRLF của attendance.py và test_weekly_operations.py. git ls-files --eol xác nhận i/crlf của hai file, giữ kiểu xuống dòng hiện tại và kiểm git -c core.whitespace=cr-at-eol diff --check đạt.
+ERR-187 19/12 Bảng lương nháp giữ giờ cũ sau duyệt. test_stale_snapshot_pending_and_rounding trước đây đòi generate lại. attendance.decide ghi ApprovedWork nhưng chưa cập nhật Payroll. Nút mở duyệt trong lịch chọn tháng hiện tại. Kiểm tra đồng bộ sau bước cuối, sửa/hủy, khóa kỳ và ca qua kỳ.
+ERR-187 lượt thử chuyển giờ qua kỳ truy vấn lịch thất bại. Ruff F402 báo biến lặp seconds trùng tên hàm tính giây, đổi tên biến và thử lại.
+ERR-187 đã sửa trong 2740e7b. Cập nhật nháp trong giao dịch sau duyệt cuối, cảnh báo nếu chưa đủ đơn giá, lịch hiển thị giờ thực được duyệt. Đổi tên biến day_seconds. .run/synctest.py đạt 21 kiểm thử PostgreSQL. Giữ test sửa, hủy, chống duyệt lại, quy đổi giờ qua hai tháng và thiếu đơn giá. Kiểm tra cả phiên bản và số tiền, không chỉ trạng thái duyệt.
+ERR-187 tự tạo nháp sau bước duyệt cuối. Cập nhật test đã có bản nháp khi gọi generate. Ruff F401/F821 khi chuyển kiểm tra đếm sang test kỳ 26, đã chuyển import func đúng file. Đang thử PostgreSQL với duyệt song song.
+ERR-187 c1ce0b6 kiểm chứng 3 lượt duyệt đồng thời cho 2 công tạo 1 nháp đúng 5 giờ, một lượt bị từ chối. Kiểm tra kỳ 26, thiếu giá, không tạo khi chưa duyệt bước cuối. Ruff đạt sau sửa import. Dùng version hiện tại khi tính lại nháp và kiểm số bản mỗi kỳ.
+ERR-180 19/12 Ảnh và phép đo trước ở 1440px cho thanh thủ công cao 120px, CSS grid chia hai hàng ở chiều rộng nội dung dưới 1420px. Đang kiểm tra một hàng với nút 38px.
+ERR-180 19/12 node .run/row-check-local.mjs lịch nháp 1440 đạt một hàng, lịch công bố còn 1,94px đệm thay vì 6 do nút tạo điều chỉnh. Đang chỉnh trường hợp nút bổ sung.
+ERR-187 19/12 thêm đơn giá trước đây chỉ lưu WageRate, giữ lỗi thiếu giá trên nháp. Đã nối tính lại theo ngày. ERR-017 test_excel_rate_reprices_existing_hours_once dùng User.email không tồn tại. Giữ email giả lập của sheet và nhận diện bằng mã nhân viên.
+ERR-187 d6117cf tính lại nháp có giờ được duyệt trong khoảng hiệu lực khi lưu đơn giá. Dùng mốc chốt thực thay cho tên tháng. ERR-017 test Excel dùng email fixture, đã qua. Giữ kiểm thử nhập Excel, đơn giá cùng lúc với duyệt, đơn giá một phần và ngày 26.
+ERR-180 19/12 ea16e68 thay ngưỡng chia hàng theo khung thực, dùng biểu tượng có nhãn cho tổng quan và tạo nháp. node .run/row-check-local.mjs và CALENDAR_BASE=https://khub.io.vn node .run/row-check.mjs đều đạt. 1440px có 1118px nội dung, một hàng cao 74px, nút 38px, đệm nhóm 6px. Khi đổi thanh lịch kiểm cả lịch trống, đã công bố và nháp trước/sau lọc.
+ERR-180 20/12 node .run/row-before.mjs trên khub.io.vn. Cả 1366 và 1280 có hai hàng, cao 120px, lệch tâm 52px. Khung thực 1044/958px nằm dưới mốc CSS 1100px.
+ERR-187 sửa/xóa đơn giá 00f13a1. Giữ thông tin gốc bằng trigger, một mức đang dùng mỗi ngày theo nhân viên. Kiểm tra cũ/mới, xóa giá cuối, giá thay thế, cạnh tranh và kỳ đã chốt qua test_payroll.py. Chỉ truy vấn bản chưa ngừng áp dụng. VPS Alembic 0081 và uq_current_wage_day đã xác minh.
+ERR-180 20/12 Bản 9829a39 hạ mốc một hàng tới khung 945px, dùng icon có nhãn cho kiểm tra và tối ưu. Edge node .run/row-narrow.mjs trên khub.io.vn xác nhận 12/12 trường hợp, 74px một hàng, tất cả nút cao 38px, không tràn. Khi thêm nút kiểm cả lịch đã công bố kèm Đặt lại ở 1280.
+ERR-180 20/12 node .run/auto-before.mjs trên khub.io.vn. Thanh lọc lịch tự động ở 1366/1280 cao 120px, lệch 52px do rule grid riêng dưới 1050px, khung thực 1044/958px. Đang đồng bộ ngưỡng 945px.
 ERR-062 tái kiểm đổi ca. Có endpoint đồng ý và duyệt, nhưng query swaps và my-schedule không có tín hiệu cập nhật liên phiên. Hộp duyệt polling 15 giây. Đang kiểm chứng đồng bộ sau commit.
+ERR-188 .run/reopen.py test_reopen_reprice_adjust_review_reclose dừng khi lấy lịch sử sau mở kỳ. Bản lưu không có thuộc tính month nhưng frozen_bounds đọc item.month nếu dùng tháng chuẩn. Truyền tháng từ payroll gốc để kiểm lại.
+ERR-088 git diff --check báo CR ở main.py, authorization.py, giữ kết thúc dòng gốc và kiểm core.whitespace=cr-at-eol.
+
+ERR-188 xác nhận lại 2/2 PostgreSQL sau khi truyền tháng gốc. Luôn thử cả tháng chuẩn thiếu period_start và kỳ tùy chỉnh. Vite --strictPort 53417 báo cổng đã dùng, kiểm tra module PayrollHours trên tiến trình sẵn có và chạy lại Playwright thành công ở 1440/360, kiểm tra máy chủ trước khi khởi động.
 ERR-062 thử Edge 3 phiên, 2 Uvicorn. Gửi 201, nhận đồng ý 200 và chủ thấy Duyệt đổi ca. Test dừng trước POST approve, chưa xác định nguyên nhân. Trang người gửi vẫn ghi Chờ người nhận sau khi đã đồng ý.
+ERR-088 lặp lại khi git diff --check nhóm payroll 0082. Kiểm lại với cr-at-eol đạt. Ruff format --check còn định dạng cũ models.py, payroll_delivery.py, giữ phạm vi, ruff check đạt. ERR-188 chạy .run/reopen.py 61 passed.
 ERR-062 kiểm lại, chủ không bấm được Duyệt do fixture chưa có wifi_ssid, owner-wifi-setup-gate chặn. Bổ sung tên mạng giả ở DB thử nghiệm, không đổi gate.
+ERR-180 20/12 Đã xác nhận 227c1bd trên VPS. Dùng chung mốc 945px và thu gọn Tổng quan cả tuần thành biểu tượng. Edge node .run/auto-narrow.mjs 12/12 đạt, thanh 74px, nút 38px, đệm phải 6px trước và sau lọc. Kiểm lại cả trang tự động khi đổi ngưỡng.
 ERR-062 sau duyệt 200, /me/schedule tải lại nhưng tuần đầu 07/01/2030 hiển thị 01–07 thay vì 07–13. Đang kiểm phép tính thứ trong tuần Asia/Ho_Chi_Minh.
+ERR-180 20/12 Duyệt lịch làm việc. node .run/review-fit.mjs trên khub.io.vn đo chủ ở 1280px xuống 2 hàng cao 116px vì bộ lọc và nhóm hành động vượt khung 960px. 1366px đã một hàng, nhân viên quản lý đạt cả hai. Nút chủ cao 46px, chọn tuần 40px.
+ERR-180 20/12 Lượt mở rộng test review-fit-local tới 1200px, nhân viên quản lý vẫn dùng hai hàng theo CSS lịch chung khi khung dưới 900px. Mốc này ngoài yêu cầu 1280/1366, giữ nguyên. Chủ đạt cả 1200/1280/1366/1440. Kiểm riêng 1280/1366 và 1440 cho cả hai vai trò.
+
 ERR-062 đã xác nhận bằng .run/check-swap-ui.ps1 với PostgreSQL và hai API. Mốc 00h thứ Hai UTC+7 rơi vào Chủ nhật UTC nên getUTCDay trên timestamp cũ làm lệch tuần. Tính thứ từ ngày Việt Nam, đồng bộ tiêu đề và nút chuyển tuần với lưới. Theo dõi trạng thái theo ID thay dòng chờ cố định, nhận SSE sau commit. Edge bốn phiên đạt 1/1, hai lịch đổi đúng, hàng chờ về 0. Khi kiểm lại dùng ca thứ Hai và thứ Ba cùng tuần, kiểm cả hai giao diện lẫn /me/schedule.
+ERR-180 20/12 VPS 389113d. Để ô cơ sở co từ 300 xuống 232px ở màn hình 1280, không co nhóm thao tác. Edge node .run/review-fit.mjs 6/6 một hàng ở 1280/1366/1440, giữ chiều cao các nút. Khi đổi nhãn kiểm cả hai vai trò.
+ERR-180 20/12 node .run/attendance-size.mjs khub.io.vn. Chú thích ở Bảng chấm công xuống hàng tại 1280/1366 trong cả chi tiết và tổng quan. Nhóm bộ lọc có ba trường 180px, toolbar wrap cao 101px. Đang điều chỉnh chiều ngang.
+ERR-180 20/12 node .run/attendance-size-local.mjs. Đặt min-width 90px riêng cho ô tìm kiếm gây tràn nhóm 14px ở 1200 do cha min-width 0. Đang điều chỉnh kích thước tối thiểu theo nhóm.
+ERR-180 20/12 VPS 4e32a4e. Cho ô chọn và tìm kiếm co theo chiều ngang, đặt min-width 204px cho nhóm tìm và nút. Node .run/attendance-size.mjs trên khub.io.vn đạt 8/8. Kiểm tra chiều cao từng nút và tràn cả bên trong form ở hai chế độ.
 ERR-017 kiểm tra phát hành đổi ca, gh auth status vẫn thiếu CLI. Dùng GitHub REST và cursor VPS như lần trước.
 ERR-017 khi tách lịch sử phát hành, bộ lọc ID lấy thêm mục của tác vụ khác. Assertion dừng trước commit, đã giới hạn theo nội dung đổi ca.
+ERR-189 Điều chỉnh lương 0083. Lệnh kiểm tra lại frontend báo missing field cmd trước khi khởi chạy do gọi biến lệnh từ phiên chưa hoàn tất. Kiểm tra giá trị đã lưu sau khi phiên hoàn tất và chạy lại Prettier, ESLint, tsc -b, Edge.
+ERR-189 kiểm lại thành công, Edge 1440 và 360 đều đạt. Đợi lệnh lưu hoàn tất trước khi đọc lại.
+Tái diễn 502 như 9d579be trong lúc VPS triển khai 28fe5b8 trước bản lương. Cả hai API ở health starting sau Recreate. Kiểm tra cursor và HTTPS khi healthy.
+ERR-062 .run/dual.py sau phát hành 28fe5b8. Bốn phiên khởi động sát nhau qua cùng IP có GET 429 khi nhận ca, tự thử lại 200. Chủ nhận đủ SSE và duyệt thành công. Kiểm lại sau khi các phiên đã ổn định, giữ nguyên giới hạn nginx.
+ERR-062 .run/dual.py lần 2 đạt TWO HOSTS PASS, cách thời điểm mở phiên 3,5 giây, 0 HTTP 429. Không thay rate limit. Khi thử tải phân biệt đợt mở nhiều tab cùng IP với cập nhật khi phiên đã ổn định. Đã dọn môi trường tạm sau hai lượt.
+VPS 28fe5b8 sau khởi động trả status ok. Bản kế 56298e7 cursor đúng, 0083, HTTPS health ok. Chờ cursor và health để xác nhận sau Recreate.
+ERR-017 rg glob trực tiếp trên PowerShell báo 123. Dùng rg -g từ thư mục để rà 429.
+ERR-017 20/12 node .run/tasks-bar.mjs strict mode 5 select vì hai lịch có tháng và năm ẩn. Chờ select trực tiếp trong .td-filter.
+ERR-017 image web không có openssl và không có /usr/local/bin/khub-release. Đọc issuer công khai bằng openssl của host, tìm đường dẫn thực qua systemd. VPS bind mount nginx.preview.conf.
+ERR-017 chờ đúng select chi nhánh đã chạy được. ERR-180 20/12 node .run/tasks-bar.mjs ở khub.io.vn. Giao việc nhanh xuống dòng ở 1366 và 1280, cao 108px cả ba chế độ. 1440 một hàng 57px.
+ERR-190 · .run/partial.py -k partial có 3 lỗi Decimal is not JSON serializable khi ký dữ liệu xem trước. SUM(bigint) PostgreSQL trả Decimal, đổi tổng VND nguyên về int trước khi ghi JSON. Đọc log sớm trước khi runner tạo file cũng báo thiếu file, chờ runner kết thúc rồi đọc.
+ERR-062 .run/https-swap.py trên image 56298e7, 4 phiên Edge cùng lúc và chủ Chromium riêng. Windows thấy 3 GET 429 trong 167 yêu cầu API, khớp 3 log limiting requests của nginx. Hai lịch vẫn đổi. Kiểm thử burst=100 delay=30 giữ rate=20r/s.
+ERR-190 đã sửa. .run/partial.py 67 passed và .run/guardpartial.py -k partial 6 passed gồm kiểm tra giới hạn trực tiếp PostgreSQL. Giữ số tiền VND dạng int trong dữ liệu xem trước và lịch sử.
+ERR-062 HTTPS, nginx burst 100 delay 30 đã xác nhận 0 lỗi trên 205 request của 5 phiên. .run/busy.py với 8 phiên nhân viên, 1 chủ và backend 56298e7, nginx 0 limiting requests nhưng API báo Thử lại sau 40 giây khi duyệt. Kiểm lại với hạn mức đọc theo tài khoản của 4e56e0d.
+ERR-017 GitHub REST ẩn danh chạm rate limit khi theo dõi main sau 4e56e0d. CI 50581330972 đã xác nhận success. Dùng cursor, log khub-release và git merge-base để xác nhận bản chạy.
+ERR-191 · Invoke-RestMethod GitHub actions/runs khi kiểm tra 78faadc trả API rate limit exceeded. Đọc trạng thái qua VPS và nhật ký khub-release, run 50581817021 in_progress. Giãn cách kiểm tra cho đến khi kết thúc.
+ERR-180 20/12 VPS 78faadc chứa 7cb99b7. Thu chiều ngang ô lịch và khoảng cách nút cho 1280–1439. Edge node .run/tasks-bar.mjs đạt 9/9, chiều cao thanh 57px, giữ chiều cao từng nút. Kiểm cả ba chế độ và menu khi đổi thanh.
+ERR-191 đã đối chiếu qua VPS, GitHub 50581817021 completed success, cursor 78faadc và health ok.
+ERR-062 bản 4e56e0d trên VPS 78faadc. Hạn mức GET theo sub JWT đã xác thực, bảo toàn kiểm quyền live, gộp refresh và hàng đợi Nginx burst 100 delay 30 đã đồng bộ cả nginx.preview.conf gắn ngoài. nginx -t và reload đạt. .run/busy.py hai lần 9 phiên HTTPS, 249 và 250 request API, không 429. Tránh tái diễn bằng kiểm tra đồng thời sau mỗi lần đổi cấu hình, đối chiếu log limiting requests và Retry-After, giữ xác thực và giới hạn theo IP cho đăng nhập.
+ERR-062 xác nhận trực tiếp khub.io.vn tại 78faadc bằng .run/direct-swap.py. Hai máy thật Windows và VPS, HTTPS công khai, 3 tài khoản demo, 5 phiên, PUBLIC HTTPS PASS. 0 lỗi 429 trên 178 request API từ trình duyệt. Đối chiếu ca bằng đăng nhập lại sau duyệt, không còn phiên hay tài khoản thử hoạt động.
+## ERR-192 Công tắc ảnh việc tự động bị khóa
+20/12/2026 · rg TaskRuleEditor, task_rules.py xác nhận locked() và quy tắc thiếu require_photo. Đang bổ sung lưu và truyền sang StaffTask.
+ERR-017 · rg với glob trong đường dẫn Windows lỗi 123. Đã chuyển sang -g và thư mục.
+ERR-017 · verify-automatic-task-editor.mjs kiểm focus sau khi click switch nên focus đã chuyển. Đưa kiểm focus lên trước click.
+ERR-017 · git diff --cached --check báo CR cuối dòng models.py và plan 18, giữ CRLF theo file và kiểm tra lại với core.whitespace=cr-at-eol.
+ERR-192 · 85bcad6 thêm migration 0085 và đồng bộ require_photo từ cấu hình tới việc mới. Chạy .venv/Scripts/python .run/rulephoto.py trên PostgreSQL đạt 9/9 gồm chặn nộp thiếu ảnh, bảo toàn việc cũ. node scripts/verify-automatic-task-editor.mjs đạt 1440/390 sau sửa thứ tự kiểm focus. Chạy lại cả hai khi đổi form hoặc worker.
+ERR-062 bổ sung kiểm chứng .run/negative.py trên khub.io.vn. Cả hai máy đạt hủy trước và sau đồng ý, người nhận từ chối và chủ từ chối. Không tải lại, 407 request trình duyệt không có 429, lịch không đổi và không còn lượt chờ. Khi kiểm lại đối chiếu cả trạng thái và quyền thao tác còn lại.
 
 ## ERR-193 Tiến độ và người nhận giao việc tự động
 20/12/2026. rg TaskRuleEditor.tsx, task-rules.css, task_rules.py. Ngưỡng 40px bỏ sót mục 2 khi tiêu đề còn cách mép trên 58px. Select chi nhánh bị disabled, bộ phận chưa có API tạo nhóm. Mục 3, 4 dùng locked và picker chỉ chứa lời nhắc. Tâm công tắc lệch do offset cố định chưa tính viền. Đang sửa và kiểm chứng.
 ERR-017 tái diễn glob workspace.ts* trong rg, đã đọc BranchFilter.tsx và api.ts bằng tên đầy đủ.
+ERR-192 · Đã triển khai 85bcad6, health 200. Edge trên giao diện VPS với API mô phỏng đạt 1440 và 390.
+ERR-017 · .run/mincam.mjs kiểm camera qua Vite bị createRoot is not a function do import module prebundle, sửa cách lấy default export.
 ERR-013 · node scripts/verify-automatic-task-editor.mjs khớp cả ô Giờ giao lần 2 và nút Xóa giờ giao lần 2. Giới hạn locator trong input của .tre-repeat.
+ERR-017 · .run/mincam.mjs sau sửa import nhận NotFoundError ở context Edge thứ hai. Mỗi lựa chọn chạy riêng một phiên Edge với camera mô phỏng, cả hai đạt. Dùng node .run/mincam.mjs true và node .run/mincam.mjs false.
+ERR-192 · Mở rộng cấu hình ảnh. .run/photomin.py đạt 16 kiểm thử PostgreSQL, gồm giới hạn 1–10, ảnh trùng và nguồn ảnh khai báo. Kiểm cả 2 chế độ với Edge camera giả lập khi đổi upload.
+ERR-017 · .run/onlyphotos.py tách diff gặp hunk một dòng không có dấu phẩy, chuyển sang đọc số bằng split khoảng trắng trước dấu phẩy.
 ERR-193 và ERR-013 ngày 20/12. Tính mốc theo chiều cao vùng cuộn, nhận diện thanh ngang theo breakpoint, giữ bước cuối khi chạm đáy. Căn nút tròn bằng 50% và translateY, hai mép cách đều. Chọn chi nhánh truyền header từng request và xóa lựa chọn cũ. Bộ phận dùng snapshot người nhận theo quyền, lịch và thông báo lưu qua migration 0086. node scripts/verify-automatic-task-editor.mjs với KHUB_TEST_ORIGIN=http://127.0.0.1:5187 đạt 1440/390, cuộn tay cách mép 58 px, cả bốn offset 0, không lỗi JS sau khi giới hạn locator giờ. .venv/Scripts/python.exe .run/tre-final.py đạt 29 test, hai cảnh báo thư viện. Khi đổi giao diện cần kiểm cả cuộn tay lẫn click và kiểm header khi đổi chi nhánh.
+ERR-062 .run/race.py khub.io.vn 61262fb. Hai máy xác nhận gần đồng thời. Duyệt 200 và hủy 409, thẻ cả hai Đã duyệt nhưng hộp hủy vẫn mở và nút Xác nhận còn bấm được. Đang kiểm tra đồng bộ decision với phiên bản mới.
+ERR-062 .run/race.py dừng khi kiểm version 3 vì duyệt 200 có version 4. services.publish đánh dấu cả yêu cầu đang duyệt là expired rồi API đổi lại approved. Cùng lúc Form giữ decision phiên bản cũ sau 409. Kiểm tra sau sửa bằng test PostgreSQL và hai máy.
+ERR-017 chọn nhầm db.flush khi tách phần swap_action vào index. Phát hiện bằng diff --cached trước commit. Tạo lại blob từ đầu hàm đến mốc reject theo nội dung file đã kiểm thử, giữ nguyên cả hai Assignment.
+ERR-192 · VPS 4a2976c đã triển khai 49b4871. Edge 1440/390 kiểm ẩn hiện, nhập sai, lưu và mở lại số ảnh cùng cách cung cấp đều đạt với API mô phỏng. ERR-017 tách diff thành công sau sửa.
+ERR-062 xác nhận 4a2976c. Ghi trạng thái duyệt trước khi công bố trong cùng giao dịch để không bị đánh dấu hết hiệu lực. So phiên bản thẻ với hộp xác nhận và tải lại khi gặp 409. .run/race.py trên khub.io.vn đạt 3/3, 200 và 409 mỗi cặp, 2 phân công có hiệu lực, mỗi người một ca, không còn hộp cũ. Giữ test test_swap_cancel_races_approval để chống tái diễn.
+ERR-062 kiểm lại hủy và đồng ý đồng thời bằng .run/accept-race.py qua HTTPS khub.io.vn 4a2976c. Ba lượt đạt, cả ba vai trò đồng bộ và lịch không đổi. Kiểm tra số chờ trước và sau khi hủy riêng yêu cầu mới ở trạng thái chờ chủ duyệt.
+ERR-062 kiểm lại .run/reject-race.py trên khub.io.vn 4a2976c, 3/3 hủy đồng thời từ chối, hai máy cùng trạng thái, số chờ luôn 0. Kiểm cả trường hợp hai bên bấm gần đồng thời và từng bên bấm trước.
+ERR-017 · Get-Process python,node khi .run/cap.py -k recovery_limit đã thoát báo không còn python. Đọc log và kết quả runner xác nhận 2 passed, dùng kết quả tiến trình thay vì suy ra từ danh sách tiến trình.
 
+## ERR-194 Phiên KHub hết hạn sau 10 phút
+20/12/2026 · Khi quay lại tab phải đăng nhập lại. git show fd3f12a -- backend/app/api.py và grep trên khub-api-1 xác nhận tokens đổi hạn phiên từ 7 ngày xuống 10 phút cùng lần đổi hạn thư mời. Cookie còn 7 ngày, access JWT 15 phút, refresh chỉ xoay hash. Log VPS đã lọc thông tin định danh có /me và /auth/refresh cùng trả 401 khoảng 10 phút sau login. Chưa thay đổi chính sách. Kiểm hạn phiên riêng với hạn thư mời khi sửa.
+ERR-062 .run/owner-reject-race.py xác nhận trên khub.io.vn 4a2976c. Người gửi hủy đồng thời chủ từ chối sau bước đồng ý. 3/3 đồng bộ với người nhận, không đổi lịch. Khi kiểm lại cần chờ chủ thấy 1 yêu cầu trước khi bấm đồng thời, sau đó kiểm số chờ 0.
+ERR-062 .run/reject-approve.py gặp 502 auth/login khi khub-release đang khởi động hai API. Bài thử chưa gửi yêu cầu. Kiểm tra sau đóng demo gặp assertion đòi có lịch công bố dù chưa công bố. Đối chiếu trạng thái bằng truy vấn chỉ đọc, chạy lại khi cả hai API healthy.
 - ERR-017 rà soát duyệt lại đăng ký tuần. rg không tìm thấy Availability.tsx và rules.py, đã xác định Employee.tsx và truy ngược import từ services.py.
+ERR-062 kiểm tra chỉ đọc xác nhận demo trước sự cố 502 đã ngừng, 0 tài khoản và phiên hoạt động. Đã tách kiểm tra sau đóng khỏi điều kiện có lịch công bố. Sau khi khub-release hoàn tất, .run/reject-approve.py đạt 3/3 trên 54fdb9d. Khi chạy lại đối chiếu thời điểm triển khai và health cả hai API trước khi đăng nhập.
+ERR-194 · a705b57 tách SESSION_LIFETIME 7 ngày từ lúc đăng nhập và EMPLOYEE_INVITATION_LIFETIME 10 phút. .venv/Scripts/python .run/session7.py đạt 27, bỏ qua 1 bài cần TEST_REDIS_URL. Giữ kiểm thử refresh sau 11 phút, sát hạn và đúng hạn, đối chiếu hạn thư mời khi sửa. CI đạt, hai API VPS đã xác nhận giá trị, health 200.
 - ERR-017 tái diễn khi dùng rg plans/42* trên Windows, lỗi 123. Đọc được quy tắc cũ bằng đường dẫn đầy đủ plans/42-WEEKLY-ATTENDANCE-REGISTRATION.md.
+
 ## ERR-195 Dữ liệu thử giới hạn giờ đăng ký vi phạm employees_check
 - 20/12/2026, python .run/round-pg.py đạt 11/12. test_removal_and_automatic_deadline giảm weekly_minutes xuống 120 nhưng giữ target_minutes ở 960. PostgreSQL yêu cầu mục tiêu không vượt trần tuần. Cập nhật đồng thời hai giá trị trong fixture rồi chạy lại, giữ nguyên ràng buộc thật.
 - ERR-017 duyệt bổ sung, JavaScript bọc lệnh git ls-files thiếu dấu ngoặc. Đã bỏ phép thay tên động và xác nhận trực tiếp ba file backend dùng CRLF.
 - ERR-195 xác nhận .venv/Scripts/python.exe .run/round-pg.py đạt 13/13 trên PostgreSQL. Giữ target_minutes trong trần tuần khi tạo dữ liệu thử.
+ERR-017 · rg PublicGateway.tsx không tồn tại theo đường dẫn đoán. Dùng rg trên frontend/src để tìm component.
+ERR-062 kiểm lại .run/both-reject.py qua khub.io.vn ed7c661. Ba lượt đồng thời từ chối sau khi người nhận đã đồng ý. Cả ba tài khoản đồng bộ, mỗi yêu cầu chỉ có một bản ghi swap.reject đúng người. Khi kiểm lại đối chiếu actor vì hai kết quả có cùng nhãn.
+ERR-194 · 20/12 kiểm bổ sung với giao diện VPS ed7c661, Edge hồ sơ thử riêng và API PostgreSQL cục bộ. node .run/tabcheck.mjs đạt 5 tab, khởi động lại 3 tab sau 16 phút và 6 ngày 23 giờ 55 phút mô phỏng, quá 7 ngày trả 401. node .run/tabrenew.mjs mô phỏng /me 401 cùng lúc 5 tab, cả 5 refresh rồi /me 200, khởi động lại 2 tab vẫn 200. Không tái hiện mất phiên sớm.
+ERR-017 tra khub_review, Substring(0,480) vượt độ dài dòng STATUS. Đọc nguyên dòng theo từ khóa bằng Select-String, đối chiếu scripts/setup-pgadmin.py và docs/database/inspect.sql.
+ERR-017 tra bộ view pgAdmin, rg backend/app/solver.py sai đường dẫn. Tra solver_status trong backend/app để đối chiếu cấu trúc JSON.
+ERR-017 .run/check-lecturer.py gặp UnicodeEncodeError console cp1252 khi in kết luận tiếng Việt ở tập kết quả cuối. Chạy Python -X utf8 và đối chiếu 18 SELECT (1 kiểm quyền + 14 view + 3 đối chiếu).
+ERR-017 xác nhận cấu trúc jobs.result trong backend/app/optimizer.py. Python -X utf8 .run/check-lecturer.py chạy đủ 18 câu và hiển thị tiếng Việt. Dùng pymupdf thay tên import fitz đã cảnh báo. Khi kiểm lại dùng đúng khub_lecturer với cấu hình đã đăng ký, không dùng kết nối quản trị.
+ERR-023 · 20/12 Edge tab có hình con trỏ. curl.exe -I https://khub.io.vn/favicon.ico trả text/html. /icons/icon-192.png khớp SHA256 với logo K. Chưa xác minh nguyên nhân hình con trỏ. Kiểm tra lại favicon sau triển khai.
+
+ERR-017 PowerShell truyền glob backend/app/auth*.py trực tiếp cho rg gây lỗi 123. Đã tra theo thư mục và tên tệp cụ thể.
+
+## ERR-196 Admin không chọn được người và chi nhánh trong Vai trò & quyền hạn
+Đang xử lý. AdminConsole chỉ hiển thị mô tả, candidates lọc theo doanh nghiệp và trả rỗng khi thiếu organization, AdminBranchAccess gửi version 0 khi cấp lại. Kiểm tra bằng rg và đọc admin_resources.py, AdminBranchAccess.tsx.
+ERR-017 tra nhầm đường dẫn employees.py, đã đối chiếu api.py. ERR-196 .run/admin-role-ui.mjs timeout chờ Mở điều hướng tại 390. Đang kiểm DOM thực và CSS.
+ERR-023 · Đã thêm favicon.ico 6 cỡ từ icon K, URL phiên bản trên index/offline, cache v5. Edge .run/tab-icon.mjs live xác nhận 2 URL trả image/x-icon 200 đúng bytes, 3 trang giải mã được ảnh. Giữ test ICO để tránh fallback về HTML. Chưa xác minh nguồn mũi tên trên hồ sơ Edge người dùng.
+ERR-196 Edge timeout load và mất menu do mock /admin/backups trả [] làm AdminHeaderAlerts lỗi items[0]. Đổi sang domcontentloaded và bổ sung mock đúng hợp đồng trước khi kiểm tra lại.
+
+ERR-196 đã kiểm chứng local. AdminAccounts được gắn trực tiếp vào mục quyền, danh sách mặc định giới hạn chi nhánh, hiển thị tên hồ sơ và cho mở rộng cùng thương hiệu, dùng version thực khi cấp lại. API nâng quyền riêng có kiểm tra phiên và audit theo ADR-034. Chặn duyệt yêu cầu đổi tên tồn từ trước khi nâng quyền. PostgreSQL tách biệt chạy 13 test đạt, có đăng nhập lại, MFA và tranh chấp. Edge dùng mock đúng schema backup và operations, đạt 390/1440. Khi kiểm tra giao diện cần mô phỏng cả API phần đầu trang. Chưa chạy VPS.
+ERR-017 · node .run/check-admin-exit.mjs dừng tại tiêu đề Tổng quan trong .ac-main dù admin đã tải. Kiểm tra trực tiếp .ac-root và nút Đăng xuất thay cho selector tiêu đề cũ.
+ERR-017 · dùng .ac-root và tên nút thay cho tiêu đề ngoài vùng .ac-main, Edge 390/1440 đạt báo lỗi, thử lại và tải lại.
+
+- ERR-017 ngày 20/12/2026. node .run/slide12/final.mjs (chạy trong .run/slide12) báo thiếu Calibri trong danh sách phông tham chiếu. Đang kiểm lại phông kế thừa từ theme gốc.
+- ERR-017 cùng lượt. Sau khi thêm Calibri từ theme1.xml, kiểm tra phông đạt. Bước import cần RUNTIME_NODE_MODULES, đang đặt đường dẫn runtime cho tiến trình.
+- ERR-017 đã xử lý. Đặt RUNTIME_NODE_MODULES và khai báo đủ phông theme trước khi chạy final2.mjs. Import đạt. Khi chỉnh độ rộng cần chọn xfrm/ext để tránh ngắt dòng CP-SAT. Đã xem lại PNG PowerPoint.
+ERR-017 · .run/clear-ui.mjs đạt cấp desktop 1440/1280 nhưng kiểm tra SVG ở 360 thất bại. Đối chiếu quy tắc ẩn icon và nhãn thực tế.
+ERR-017 · Ở 360 CSS chủ động ẩn SVG và hiện chữ. Dùng data-compact-action như nút Kiểm tra, kiểm tra biểu tượng hoặc nhãn hiển thị. node .run/clear-ui.mjs đạt 360/1280/1422/1440/1742/1920, Hủy không ghi, xác nhận gửi đúng một DELETE có version, không tràn thanh công cụ.
+- ERR-017 ngày 20/12. Đọc web.run qua content[0] gây TypeError do kết quả là chuỗi. Đã đọc trực tiếp chuỗi tài liệu Google CP-SAT. Kiểm tra kiểu trả về trước khi truy cập thuộc tính.
+ERR-195 · node .run/confirm-exit.mjs Edge 390 sau Escape nút ngoài viewport. Handler keydown của menu admin cũng đóng sidebar khi hộp xác nhận nhận Escape. Bỏ qua phím từ dialog.
+ERR-195 · Đã bỏ qua sự kiện bàn phím từ hộp thoại tại handler menu. Edge 390/1440 local và live node .run/confirm-exit.mjs xác nhận Escape chỉ đóng dialog, Hủy không gửi POST, có thể mở lại và thử lại sau lỗi. Giữ kiểm tra Escape khi có nhiều lớp giao diện.
+ERR-195 tái diễn .run/shared-exit.mjs owner 1440 sau Escape mất menu tài khoản. Khi hộp thoại đã tháo khỏi DOM, kiểm tra cả đích phím và defaultPrevented.
+ERR-017 · .run/shared-exit.mjs label Mật khẩu có dấu bắt buộc nên dùng input password. Employee 1440 trigger ẩn tại /employee/work, kiểm tra đường dẫn tài khoản hiển thị.
+ERR-195/017 · Bỏ qua Escape đã xử lý hoặc từ dialog trong menu tài khoản. Dùng /employee/account và input password khi kiểm tra. Edge 390/1440 local và live cả 3 vai trò đạt Hủy, Escape, lỗi và thử lại. Giữ kiểm tra menu sau Escape.
+
+## ERR-197 Lịch nháp cũ sau khi gán đồng thời với bỏ gán tất cả
+.run/clear-race.py trên 4382898 qua HTTPS. Edge DELETE 200 và Chromium VPS POST 409 cùng v2. DB v3 còn 0, Chromium vẫn hiển thị A sau 8768 ms. Kiểm tra thấy SSE chỉ phát khi thay đổi Swap, Form phân công không tải lại khi lỗi. Đang sửa.
+ERR-017 · .run/clear-race.py hết 12 giây khi chờ Node sau khi đã ghi UI SYNC. Đã đóng stdin sau lệnh end. Lần đầu demo xác minh ngừng, 0 phiên và tài khoản hoạt động.
+ERR-017 · Phiên kiểm web nhân viên, hàm lệnh cũ mất sau đổi phiên, tìm AttendanceCapture bằng rg thấy AttendanceDevice.tsx. .run/parity.mjs trả sai cấu trúc mobile/operations và payroll nên màn hình giả lập trống. Sửa fixture trước khi đối chiếu.
+ERR-017 · Hai lệnh gộp kiểm Chrome 21/12 bị policy từ chối trước khi thực hiện. Đã tách riêng thao tác đọc và khởi động emulator cô lập.
+ERR-017 · AVD offline và thiếu package khi đang boot, đã chờ sys.boot_completed=1. Lệnh gộp mở URL bị chặn, mở Chrome bằng launcher. uiautomator dump chưa tạo XML khi Chrome đang tải, kiểm qua ảnh chụp AVD.
+
+ERR-017 · Web nhân viên, rg frontend/src/components sai thư mục. Tra từ frontend/src xác nhận AttendanceDevice.tsx. Fixture đã sửa theo kiểu API, 6 trang tải ở 390, 768 và 1440 px. Dùng thư mục gốc src khi tìm component.
+ERR-194 · 21/12 Chrome Windows 159 và Chrome 133 Android 16 AVD Pixel chỉ đọc. .run/chromeserver.py với PostgreSQL riêng, giao diện khub.io.vn, dịch thời gian phía server. node .run/chrometest.mjs đạt 5 tab, đóng mở lại 16 phút và 6 ngày 23:55, sau 7 ngày 401. node .run/checkpixel.mjs 0 rồi dừng hẳn Chrome và mở lại 604500, 604810 cho refresh 200, 200, 401. Hồ sơ 200 cả hai lần trong hạn. Không tái hiện lỗi.
+ERR-017 · Bộ đếm audit trong clear-real-demo.py lọc assignment.clear:2 nên không đếm lượt gỡ một người khi thử tranh chấp. Kiểm lại theo tiền tố trong phạm vi chi nhánh demo đã đóng.
+
+ERR-197 đã sửa b489ce3. PostgreSQL NOTIFY sau commit cho người có quyền xem lịch cùng chi nhánh qua SSE, cập nhật truy vấn lịch và tải lại khi gán gặp 409. .run/check-draft.ps1 đạt 5 bài. .run/clear-race.py kiểm tra khub.io.vn đạt 3/3 sau triển khai, không cần reload, không có 429. ERR-017 đóng stdin thành công, xác minh lại riêng trong chi nhánh đã ngừng có đúng 1 assignment.clear:1. Dùng số người thực tế khi đối chiếu nhật ký.
+ERR-017 · node .run/iphone7.mjs WebKit Windows ctx.cookies báo SameSite None thay vì Strict. Đang đối chiếu trực tiếp thuộc tính Set-Cookie và khôi phục phiên.
+
+ERR-017 · adb shell getprop sys.boot_completed báo offline lúc pixel_phone khởi động kiểm chấm công. Chờ boot trước khi cài APK thử.
+ERR-017 · Set-Cookie qua HTTPS có SameSite=Strict, Secure và HttpOnly. Không dựa vào riêng thuộc tính sameSite do ctx.cookies báo. ERR-194 · WebKit 26.6 Windows giả lập iPhone 15 Pro. node .run/iphone7.mjs dùng hồ sơ lưu trên đĩa, API thật cục bộ HTTPS và PostgreSQL riêng, giao diện khub.io.vn. Đóng và khởi chạy lại sau 16 phút, 3 ngày và 6 ngày 23 giờ 55 phút mô phỏng trả refresh và me 200, quá 7 ngày refresh 401. Chưa thử Safari iOS thật.
+ERR-017 · adb đã online nhưng pm chưa có service package trong lúc boot. Đợi sys.boot_completed=1.
+ERR-017 · APK thử cục bộ báo RangeError Invalid time value ở time.ts khi tải ca giả lập. Đang đối chiếu dữ liệu.
+ERR-194 · WebKit 26.6 mô phỏng iPhone 15 Pro, Web Locks bật, 5 tab đồng thời. node .run/iphone5tabs.mjs đạt 25/25 cặp refresh và me 200 gồm lần đầu và sau 4 lần đóng mở lại cùng hồ sơ ở mốc mô phỏng 1 phút, 16 phút, 3 ngày và 6 ngày 23:55. Sau 7 ngày 10 giây refresh 401. Không tái hiện lỗi. Chưa kiểm Safari trên thiết bị thật.
+ERR-017 · Boot hoàn tất rồi cài APK thành công. Fixture devices thiếu created_at dùng ở AttendanceDevice.tsx. Bổ sung ngày ISO vào fixture và tải lại, APK hiển thị đủ vào/ra ca. Đợi boot và kiểm kiểu Device khi dựng fixture.
+
+## ERR-198 Nhân viên vẫn xem ca cũ khi công bố thắng thao tác bỏ gán
+.run/pub-race.py qua HTTPS b489ce3. Hai máy cùng v4, DELETE 409, POST publish 200, DB và API đúng ca 1 và 0 nhưng UI nhân viên còn 0 và 1 sau 8698 và 8770 ms. swap_events chỉ gửi sự kiện draft khi lịch ở trạng thái nháp. Liên quan ERR-197. Đang sửa.
+ERR-017 · git diff --check báo CRLF trên test_clear_assignments.py. Xác nhận git ls-files --eol và dùng core.whitespace=cr-at-eol kiểm lại.
+
+ERR-198 đã sửa 9b65a42. PostgreSQL phát sự kiện published sau commit, giới hạn đúng chi nhánh, cả nhân viên mất ca cũng được tải lại lịch. Form công bố gặp 409 tải lại dữ liệu và cảnh báo khi phiên bản đã thay đổi. .run/check-pub.ps1 đạt 7 bài. .run/pub-race.py sau triển khai qua HTTPS đạt 3/3. Khi thử lại cần đổi người giữa hai ca để phát hiện lịch cũ dù số lượt không đổi, giữ mở lịch nhân viên suốt các lượt.
+ERR-017 · Tra tối ưu lịch bằng rg với đường dẫn solver.py chưa có. Đã tìm theo solver_status trong backend/app.
+ERR-017 · .run/pixel5server.py thêm middleware log HTTP sau khi fixture đã chạy app gây RuntimeError. Chuyển đăng ký lên trước fixture, chỉ ghi mã phản hồi và đường dẫn phiên thử.
+
+## ERR-199 Liên kết passkey Android trả HTML
+curl https://khub.io.vn/.well-known/assetlinks.json trả index.html. Chưa có tệp liên kết chứng thư APK trong bản web. Đang chuẩn bị bản ký riêng và kiểm lại HTTPS. git diff --check báo CRLF, kiểm lại với core.whitespace=cr-at-eol.
+ERR-017 · AVD Pixel hiển thị System UI is not responding khi khởi động lần đầu Chrome. Chọn Wait để chờ UI sẵn sàng.
+ERR-017 · Sau ANR System UI, không tạo được ảnh thu nhỏ. Kiểm tra cửa sổ Android và kết quả screencap.
+ERR-017 · Ảnh màn hình 0 byte trong lúc System UI trên máy ảo treo, chụp lại được sau khi chờ. adb forward --list trống, đã tạo lại cổng chỉ ở emulator-5580.
+ERR-194 · .run/pixel5.mjs 0 trên Pixel Android 16, 4/5 refresh 200. Tab 5 lỗi kết nối, chưa gửi refresh theo performance và log. Không thấy 401. Đang kiểm khi mở lại.
+ERR-194 · Sau Thử lại cả 5 tab đều 200. Sau force-stop Chrome và mở lại 960 giây mô phỏng, cookie còn nhưng cả 5 tab nhận 401. Đang xác minh nguyên nhân, chưa kết luận do ghi cookie.
+ERR-077 · APK 1.1 adb install thành công. Máy ảo 5582 báo ANR com.android.systemui khi boot, máy Windows còn khoảng 674 MB trống lúc kiểm tra, đang chờ hệ thống ổn định.
+ERR-194 · DB thử có 5 phiên, hạn 7 ngày, không thu hồi. Cookie khôi phục không khớp phiên nào theo .run/pixelcompare.mjs. 5 lần đổi cookie khi khởi động. Chưa kết luận cơ chế ghi đĩa Android. Đang giảm đổi cookie liên tiếp và tách giới hạn chờ khóa.
+ERR-077 · Chọn Wait sau boot, APK release hiển thị màn hình Đăng nhập. Chờ hệ thống ổn định khi chạy nhiều AVD. ERR-199 · curl assetlinks trả 502 khi Docker đang thay container web và API, chờ health và kiểm lại.
+ERR-199 · Đã thêm assetlinks, route JSON và origin Android theo chứng thư release. Khi hai API healthy và web khởi động xong, /login, /api/health, /.well-known/assetlinks.json đều 200. Đối chiếu SHA256 HTTPS với chứng thư apksigner đạt. Kiểm lại ba URL sau mỗi lần đổi chữ ký hoặc triển khai.
+ERR-062 · .run/pixel5.mjs 604810 sau vòng 604500 có 4 mã 401 và 1 mã 429, không có lượt thành công. Đang đối chiếu thời gian thật của rate limit với đồng hồ phiên mô phỏng.
+ERR-194 · 23cc2c7 giảm xoay cookie khi nhiều tab mở đồng thời. Khi cookie hiện tại vừa cấp trong 120 giây, khôi phục cùng JWT theo thời điểm cấp cũ. Chờ khóa riêng 60 giây và mạng 15 giây. .run/pixel5local.py trên AVD + node .run/pixel5.mjs sau dừng Chrome tại 960, 259200, 604500 đạt 5/5 HTTP 200 mỗi mốc. Chrome tải lại 1 tab, mở 4 tab bổ sung. ERR-062 · 604810 kiểm lại hết cửa sổ giới hạn trả 5/5 HTTP 401. bb0eecc tôn trọng Retry-After 1 lần cho mở trang, Vitest 17 đạt. ERR-017 · Máy ảo ổn định lại và đăng ký ghi mã trước fixture đã chạy được.
+ERR-017 · Lệnh theo dõi cursor gặp ParserError trước thực thi do cú pháp thay chuỗi JS có dấu $ trong regex. Dùng hàm trả chuỗi thay thế.
+ERR-194 và ERR-062 · Release bb0eecc xác nhận 2 API và health ok. .run/pixel5release.py và node .run/pixel5.mjs với giao diện VPS đạt 5/5 các mốc 0, 960, 604500 sau mở lại, đồng hồ API thử riêng. ERR-017 đã tách lệnh khởi động AVD và kiểm HTTP sau lệnh gộp bị chặn.
+ERR-017 · .run/po-race.py 3/3 UI và DB đạt nhưng chờ Node đóng sau 15 giây bị TimeoutExpired, đã đóng stdin, 0 phiên và 0 tài khoản hoạt động. Kiểm tra kết thúc từng context và tăng thời gian chờ.
+ERR-017 · Get-Content po-final.log khi job chưa tạo tệp. Kiểm tra Test-Path trước khi theo dõi.
+
+ERR-017 · po-race.py đóng riêng các context trước khi đóng browser và tăng timeout chờ Node, .run/po-final.log xác nhận UI SYNC 3/3, exit 0, 0 phiên và tài khoản demo hoạt động. Không xác định nguyên nhân gốc timeout đầu.
+ERR-194 · Kiểm hồi quy bb0eecc bằng node .run/afterandroid.mjs lần lượt chrome, msedge, webkit. Chrome 159 và Edge 159 Windows, WebKit 26.6 mô phỏng iPhone 15 Pro. Mỗi môi trường mở 5 tab đồng thời rồi đóng trình duyệt và mở lại cùng hồ sơ với 5 tab tại từng mốc 960, 259200, 604500 giây. Cả 60 lượt trong hạn có X-KHub-Resume, refresh và me 200. Sau 604810 giây cả 15 refresh trả 401. Giao diện từ VPS, API HTTPS và PostgreSQL cô lập, thời gian máy chủ mô phỏng. Không tái hiện lỗi.
+ERR-017 · Khi kiểm đóng mở nhiều trình duyệt, .run/afterandroid.py ghi WinError 10054 ở asyncio _call_connection_lost tại shutdown socket. Không có lỗi kiểm tra HTTP refresh/me trong hạn. Phân biệt log đóng kết nối với mã xác thực khi kiểm lại.
+
+## ERR-200 Thông báo công bố bị lặp theo số ca
+.run/pp-race.py trên khub.io.vn bb0eecc. Hai máy cùng bấm, POST 200/409, DB tăng 1 lần công bố và đúng 4 ca nhưng notifications [3,1] cho hai người. services.publish gọi notify bên trong vòng lặp Assignment. Đang sửa theo tài khoản và phiên bản lịch.
+
+Đã xác nhận trên VPS a99a1ab. Gom người nhận theo tài khoản sau khi cập nhật phân ca, dùng event_key theo lịch và tài khoản để tránh lặp. .run/check-pp.ps1 đạt 10 test PostgreSQL. .run/pp-race.py đạt 3/3 lượt, mỗi lượt một 200 và một 409, 4 ca, mỗi người 1 thông báo trên DB và chuông, tự đồng bộ cả hai máy. Xem [log](../../.run/pp-after.log). Duy trì backend/tests/test_publish_race.py với nhiều ca cho một tài khoản và công bố phiên bản mới.
+ERR-017 · Kiểm chấm công tại chỗ, đọc log trước khi initdb xong nên chưa có witness-migrate.log. Đợi migrate báo thành công, 9 test đạt. node .run/witness.mjs timeout 30s khi vào localhost:53417/attendance. Kiểm lại Vite và tăng thời gian tải trang.
+
+ERR-017 · curl local /attendance trả 200. Sau khi Vite sẵn sàng và tăng timeout điều hướng, node .run/witness.mjs đạt 390/1366, node .run/witness-owner.mjs đạt. Tránh kiểm UI khi tiến trình khởi động chưa sẵn sàng.
+ERR-017 · Python mặc định cp1252 không đọc được fixture tiếng Việt khi tạo live-witness. node --check thiếu tệp. Dùng -X utf8.
+ERR-017 · live-witness sau -X utf8 chạy đạt trên Edge. WebKit thiếu executable webkit-2359 ở thư mục Playwright mặc định, kiểm thư mục dự án.
+ERR-017 · Đặt PLAYWRIGHT_BROWSERS_PATH trỏ đến .run/webkit-browser có sẵn, live-witness-webkit.mjs đạt trên giao diện VPS. Dùng đường dẫn dự án cho WebKit.
+ERR-017 · rg frontend/src/workspace.ts* báo 123. Dùng rg với -g workspace.ts* trong frontend/src.
+ERR-017 · CRLF trong package-lock, git -c core.whitespace=cr-at-eol diff --check đạt. npm báo peer dependency xstate khi thêm jsqr. .run/qr-link.mjs WebKit ô mã trống sau chuyển URL loại bỏ hash, đang kiểm tra hiệu ứng điều hướng.
+ERR-017 · Dùng hash từ React Router thay cho window.location.href đã bị xóa khi effect chạy lại. .run/qr-link.mjs WebKit giữ đúng 01234567. .run/qr-read.mjs 390/1366 đọc QR từ camera tổng hợp, tắt camera, in/out đạt.
+ERR-017 · CI 50976311517, frontend failure. Đang đối chiếu log.
+ERR-017 · CI frontend 50976311517 dừng npm audit mức high do plist 3.1.1 của Capacitor. Override 5.0.1, kiểm tra đọc ghi XML plist, simple-plist và cap sync android đạt. npm audit còn low và moderate.
+ERR-017 · CI 50976912969 frontend và images đạt, backend lỗi ở cuối quy trình, kiểm log.
+ERR-017 · urllib chuyển hướng logs GitHub lỗi 401, đặt Authorization chỉ trên request gốc.
+ERR-017 · GitHub logs đọc được với unredirected header. CI 50976912969, 434 bài backend đạt, 2 bỏ qua. pip-audit báo Pillow 13.0.0 CVE-2026-137940 chưa có bản vá trên PyPI. Chưa thay cổng kiểm tra.
+ERR-017 · .run/qr4.ps1 lỗi test_clock_display_pair_rotate_checkout_and_revoke thiếu challenge_id sau khi giảm giới hạn. Kiểm cách đếm lần thử.
+ERR-017 · Trình xem thử Node clock4-preview lỗi req.method is not a function. Lệnh gộp Start-Process bị policy từ chối, tách sửa và dùng phiên node trực tiếp.
+ERR-017 · Fixture local /notifications trả object thay vì Notice[]. Sửa trả mảng. Test mã 4 số trước đó dùng chung giới hạn đồng hồ thực dù đã đổi phút máy chủ giả. Gắn giới hạn vào user và phút máy chủ, xác minh chặn lượt 4 và 17 tests đạt.
+ERR-017 · Preview Admin thiếu provider.configured ở /admin/backups, đã bổ sung mẫu.
+ERR-017 · Sau chỉnh fixture, node .run/hub-test.mjs xác nhận cả bốn vai trò/màn hình của preview local. Chạy node riêng thay lệnh Start-Process gộp.
+
+ERR-017 · bc7a9dd. git diff --cached --check trên Windows báo khoảng trắng cuối dòng với CRLF được lưu trong repo. git -c core.whitespace=cr-at-eol diff --check HEAD~ HEAD sạch, giữ nguyên định dạng. Đọc dòng log ngắn bằng Substring(0,180) lỗi độ dài, dùng Select-Object hoặc Min. Không ảnh hưởng bài thử.
+
+ERR-017 · bc7a9dd push main, [CI 51037394367](https://github.com/trandinhbaokhang118-tdk/KHub-HRM/actions/runs/51037394367) frontend, images và pytest đạt. pip-audit -r backend/requirements.lock lỗi, tái kiểm tra local --no-deps --disable-pip xác nhận duy nhất Pillow 13.0.0 CVE-2026-137940 chưa có phiên bản sửa trên PyPI. VPS cursor be43cde, /api/health ok. WebKit qr4-link, qr4-read mô phỏng camera 390/1366 và vitest attendance-link 2 đạt. Chờ bản vá hoặc quyết định về loại bỏ ImageMath kèm ngoại lệ giới hạn. Chưa thử iPhone thật.
+
+ERR-017 · Rà quyền. rg plans/37* và backend/app/auth*.py không mở được glob Windows, dùng rg -g trên thư mục. WebKit deny-camera.mjs timeout khi tìm tab Nhập mã vì modal đang mở, dùng đúng nút Nhập mã thủ công trong modal.
+
+ERR-017 · WebKit deny-camera sau khi sửa selector ghi nhận hai lần getUserMedia cho một click ở Vite StrictMode. Effect Reader mở ngay trước cleanup. Trì hoãn bằng microtask và kiểm tra live như ChatCamera. Chạy lại trước kết luận.
+
+ERR-017 · Rà quyền nhân viên. Reader dùng queueMicrotask kiểm tra live. node .run/deny-camera.mjs WebKit xác nhận chỉ một yêu cầu camera sau click, audio false, từ chối vẫn nhập 0123. deny-gps.mjs 390/1366 không ghi công, qr4-read.mjs đăng ký/vào/ra mô phỏng đạt. ESLint ClockEntry và diff --check đạt. .run/permissions.ps1 PostgreSQL tạm 37 đạt, 2 cảnh báo deprecation ([JUnit local](../test-results/permissions.xml)). VPS chỉ đọc, chưa cấu hình chính sách chấm công thiết bị. Cần chủ cấu hình và thử trên iPhone thật sau triển khai. Chưa đổi quyền hoặc triển khai.
+
+ERR-017 · Quyền thiết bị. rg -n Smartphone phát hiện trùng import MobileAccount, giữ import cũ. requirements.lock có CRLF theo git ls-files --eol nên dùng splitlines kiểm tra pin thay vì grep -Fx. Kiểm tra lại TS và giao diện.
+
+ERR-017 · TS2300 khi typecheck khởi chạy trước khi xóa import trùng. ESLint ref cleanup chuyển sang cờ active của effect. Một lần chạy lặp script UI thiếu cmd do helper async chưa lưu, dùng lệnh trực tiếp. Kiểm tra lại sau sửa.
+
+ERR-017 · prod-device.mjs kiểm tra giao diện VPS với API mẫu timeout khi tìm Quyền thiết bị. Kiểm tra luồng bootstrap và độ trễ trước kết luận.
+
+ERR-017 · 1a81ee5 đã triển khai. [CI 51078858174](https://github.com/trandinhbaokhang118-tdk/KHub-HRM/actions/runs/51078858174) backend, frontend và images đạt. Pillow 13.0.0 loại bỏ PIL._imagingmath và PIL.ImageMath trong image và CI, chỉ miễn CVE-2026-137940 sau kiểm tra, cần gỡ ngoại lệ khi nâng bản vá. VPS backup có dữ liệu, cursor đúng, Alembic 0091, 2 API healthy, python backend/harden_pillow.py đạt trên cả hai, health ok. GET display máy lạ 403, roll-call và clock-summary chưa đăng nhập 401. TypeScript, ESLint, prod-qr4-link, prod-qr4-read, prod-deny-gps đạt. prod-device ban đầu chặn POST refresh mẫu, đã cho refresh qua mock local, chạy lại 390 WebKit và 1366 Edge đạt ([ảnh](../.run/prod-dp-390.png)). Dùng giao diện từ khub.io.vn với API giả lập, chưa ghi công thật. Bước tiếp theo chủ cơ sở cấu hình vị trí, kích hoạt máy và thử iPhone thật.
+
+ERR-017 · owner-location.mjs kỳ vọng location_only=true sau Escape rồi mở lại cấu hình cũ. Form hủy thay đổi chưa lưu đúng, chọn lại sau mở mới trước khi xác nhận PUT.
+
+ERR-017 · Kịch bản owner-location mở lại chọn lại đúng mode sau Escape, 390/1366 đạt. Lần thay chuỗi đầu thiếu dòng định nghĩa reply nên chưa áp dụng, đã sửa theo đúng nội dung. qr4.ps1 có một F trong lần kiểm tra GPS, đang lấy báo cáo.
+
+ERR-017 · test_location_only_branch_without_passkeys nhận hai 409 thay vì 201 và 409. Trigger guard_attendance_event ở 0034 bắt buộc khóa passkey mọi in/out. Bổ sung 0092, lưu challenge đã dùng trong giao dịch với chính sách vị trí, xác minh phạm vi phiên đăng nhập và phân công.
+
+ERR-017 · Chỉ dùng vị trí theo chính sách chủ, local. Sau 0092 guard kiểm tra challenge đã dùng, actor, ca, cơ sở và đúng chính sách GPS. .run/qr4.ps1 [18 đạt](../test-results/qr4.xml) với 2 cảnh báo deprecation, gồm 2 yêu cầu vào đồng thời trả 201/409, vào và ra khác phạm vi, GPS cũ và sai số cao. Ruff, ESLint và tsc -b đạt. node .run/owner-location.mjs, location-check.mjs, home-location.mjs, qr4-read.mjs với dữ liệu giả lập 390 và 1366 đạt. [Luồng](../docs/operations/MOBILE-WIFI-ATTENDANCE.md). Chưa triển khai 0092 hoặc thay chính sách thật, cần kiểm tra iPhone thật sau triển khai.
+
+ERR-017 · shift-check.ps1 test_shift_monitoring gặp Attendance raw time immutable khi cập nhật trạng thái trong session. Giữ nguyên trigger bảo vệ giờ công, tách trạng thái sang bảng riêng 0093. npm install cảnh báo peer React từ AWS Amplify, cần kiểm tra build.
+
+ERR-017 · Sau khi tách shift_presence, test_shift_monitoring PostgreSQL đạt. ESLint cảnh báo react-refresh về constant trong PresenceWatch, đã tách presence.ts. npm install Leaflet có cảnh báo peer AWS, kiểm tra lại CI.
+
+ERR-017 · CI 51421085297, pytest/FE/images OK, audit lỗi tại pypdf 7.1.1 CVE-2026-150312 reproduit avec pip-audit local. Pin requirements.txt et lock vers 7.2.0 theo kết quả audit, không thêm ngoại lệ.
+
+ERR-017 · 41d4aa3 và bf59596 triển khai VPS sau [CI 51422636409](https://github.com/trandinhbaokhang118-tdk/KHub-HRM/actions/runs/51422636409) đạt cả 3 nhóm. 0093 tách trạng thái khỏi phiên công, giữ nguyên trigger. .run/qr4.ps1 [19 đạt](../test-results/qr4.xml), pypdf 7.2.0 audit không thêm ngoại lệ, .run/presence-pdf.ps1 [11 đạt](../test-results/presence-pdf.xml). VPS cursor bf59596, backup có dữ liệu, API healthy, worker hoạt động, GET shift-presence chưa xác thực 401. LIVE=1 node .run/presence-map.mjs, watch-check.mjs và roster-check.mjs đạt WebKit 390 và Edge 1366 với frontend VPS, API/GPS mô phỏng. [Bản đồ](../.run/map-390.png) và [lọc](../.run/gps-owner-390.png). Chưa có chính sách trên VPS, chưa thử iPhone thật. Chủ bật và kiểm tra theo [hướng dẫn](../docs/operations/MOBILE-WIFI-ATTENDANCE.md).
+ERR-017 · 24/12 .run/owner-real.mjs click tab bị modal-overlay chặn. Đọc tiêu đề và thao tác hợp lệ trước khi kiểm.
+
+- ERR-017 · node .run/check-owner-logout.mjs trên Edge 360px hiện màn hình thử lại ở /employee/account với API giả lập. Đang kiểm tra dữ liệu test.
+
+ERR-017 · iOS. SceneDelegate dùng controller mặc định, thay bằng KHubBridgeViewController để đăng ký plugin của KHub. Mock WebKit ban đầu thiếu PushNotifications, bổ sung listener. git diff --check báo CRLF, dùng core.whitespace=cr-at-eol. GitHub macos-15 job 51427629106 queued chưa có runner, dùng macos-26 cho main.
+- ERR-017 · Đã xác nhận fixture trả 503 ở /periods và /notifications. Bổ sung hai danh sách rỗng, chạy lại Edge 360px mở được hộp thoại, Hủy và Esc đạt. Khi thử trang tài khoản cần cấp dữ liệu chung của trang. Ảnh .run/logout-360.png.
+ERR-017 · Owner thử chưa cấu hình WiFi, đã nhập SSID và BSSID thử bằng form và lưu. .run/otherbuttons.js gặp 409 PATCH periods sau lưu chính sách, thêm kỹ năng. Kiểm riêng từng thứ tự.
+
+## ERR-201 Hai biểu mẫu Nghiệp vụ dùng phiên bản cũ
+24/12 · node .run/owner-real.mjs revconfirm.js. Đổi đợt đăng ký 200 (11→12), lưu chính sách gửi 11 bị 409. Sau tải lại, lưu chính sách 200 (12→13), cập nhật đợt gửi 12 bị 409. Hai state trong Reports.tsx không đồng bộ revision chung. Tải lại cấu hình rồi gửi lại được 200. Thêm kỹ năng cũng tăng phiên bản cơ sở.
+
+## ERR-202 Lưu điều kiện bộ phận trong Chấm công
+24/12 · node .run/owner-real.mjs ownerextra.js. Tạo bộ phận thử 201, chọn và lưu điều kiện đầu tiên trả 500. Đang đối chiếu log.
+ERR-062 · .run/auditlinks.js tải lại toàn trang liên tiếp, nhận refresh 429 sau 10 lượt. Tách phiên kiểm liên kết và kiểm lại trên phiên đăng nhập mới, không thay giới hạn.
+
+ERR-017 · iOS 24/12. tsc -b gặp TS2322 trong MobileAccount khi AccountMenu đang thay đổi. Khi prop owner có trong kiểu, chạy lại tsc -b và eslint hai file định vị đạt. Dùng CI theo SHA để tách khỏi thay đổi đang làm. GitHub REST 403 rate limit với truy vấn công khai, đọc lại qua credential manager thành công. Bản Intel dự phòng 51429036045. WebKit mock bridge và GPS 390/1366 đạt.
+
+- ERR-202 · Xác nhận từ traceback khi lưu điều kiện theo bộ phận. backend/app/owner_settings.py dòng 172 gọi svc.scoped cho Department có organization_id, thiếu branch_id nên services.py dòng 39 báo Scoped model not implemented. Chưa sửa. Cần kiểm quyền theo tổ chức và kiểm thử lưu, tải lại cùng trường hợp bộ phận khác tổ chức.
+- ERR-062 · Phiên mới chạy gpsverify.js mở đúng /profiles, hoàn tất liên kết thứ 12.
 
 ## ERR-201 Hai biểu mẫu Nghiệp vụ dùng phiên bản cũ
 24/12 · node .run/owner-real.mjs revconfirm.js tái hiện HTTP 409 ở cả hai thứ tự lưu vì mỗi biểu mẫu chỉ cập nhật phiên bản riêng. Reports.tsx dùng chung phiên bản cơ sở trả về khi lưu, tách khóa hiển thị để giữ bản nhập. Khi thêm kỹ năng chỉ nhận phiên bản kế tiếp ngay sau phiên hiện tại. Giữ kiểm tra xung đột thật trên máy chủ. Kiểm thử cả hai thứ tự và thêm kỹ năng trước khi lưu đợt.
 
 ## ERR-202 Lưu điều kiện bộ phận trong Chấm công
 24/12 · node .run/owner-real.mjs ownerextra.js tạo bộ phận 201, lưu trả 500. svc.scoped báo Scoped model not implemented do Department thuộc tổ chức. Đổi sang đối chiếu organization_id của cơ sở, từ chối mã sai kiểu, không tồn tại, khác tổ chức, trùng và ngừng hoạt động. test_attendance_limits_scoped_to_organization đạt trên PostgreSQL. Chrome fixdepartment.js thêm, tải lại và xóa điều kiện đều thành công.
+ERR-017 · 24/12 owner af6c82d. GitHub REST trả rate limit khi xem checks từ máy phát triển. Theo dõi khub-release.service và cursor trên VPS, giữ nguyên kiểm tra CI. PowerShell dùng Select-Object -First thay head và ghép khoảng chỉ mục bằng +. git -c core.whitespace=cr-at-eol diff --cached --check đạt.
 
+ERR-017 · macos-15-intel build thành công 51429036045, hủy hai job trùng vẫn chờ. Khi thiếu runner kiểm tra trạng thái job và dùng Intel nếu còn hỗ trợ. Chưa xác định nguyên nhân chờ.
+
+ERR-017 · Owner WiFi/GPS. PowerShell không có tail, đổi Select-Object -Last. Form trống chưa gọi định vị và capture tự động. IPA preview build CODE_SIGN_ENTITLEMENTS rỗng, Apple yêu cầu wifi-info khi đọc NEHotspotNetwork. Chưa xác minh entitlement sau khi ký trên máy thật. Không dùng cấu hình đã lưu thay tín hiệu WiFi.
+ERR-017 · .run/owner-auto.mjs GPS đã điền nhưng chưa tìm thấy vòng xanh trong 5 giây, kiểm tra lại tải Leaflet.
+ERR-017 · 24/12 tạo ca thử bằng dịch vụ trong giao dịch. AssertionError do kiểm tra check_rules như danh sách thay vì dict. Giao dịch rollback. Dùng demand_valid để kiểm tra trường valid trước publish.
+ERR-017 · 24/12 xác nhận demand_valid, publish_schedule và status thành công, kiểm tra sau commit có đúng một ca đang diễn ra. Không ghi phiên công.
 ## ERR-203 Mã tại quầy lặp Cài đặt máy
 24/12 · /attendance-qr dùng chung nhánh khi máy chưa kích hoạt. Tách màn hình mã theo trạng thái, chuyển thiết lập về Cài đặt chấm công, đồng bộ khóa truy vấn theo cơ sở. Nút Hôm nay lệch do căn giữa nhãn và ô ngày, sửa bằng grid căn đáy. Kiểm thử node .run/checkqr.mjs với API giả lập gồm tắt, chưa ghép, hiển thị, 403 và GPS. Đo lại ngày, bộ lọc khi đổi kích thước.
+ERR-017 · checkqr.mjs thiếu WebKit ở thư mục mặc định, kiểm tra .run/webkit-browser. Dùng python -X utf8 với tệp có dấu và rg đường dẫn trực tiếp trên PowerShell.
+ERR-017 · d1d14b1. Chờ bản đồ 25 giây thay 5 giây, owner-auto.mjs đạt 390/1366 local và LIVE=1, chưa xác minh nguyên nhân timeout ban đầu. Ghi rõ mật khẩu tài khoản KHub trong form theo proof_password. Không thay kiểm tra quyền.
+ERR-017 · qrtestserver.py nhận connection timeout tại localhost:55432, không có DB trong danh sách container đang chạy. Kiểm tra môi trường riêng.
+ERR-017 · PostgreSQL cục bộ đã dừng, dùng PostgreSQL 17 thử riêng cổng 55469. GRANT thiếu khub_app, tạo role NOLOGIN trong DB thử, migration và kiểm thử đạt. Đã dừng container thử. ERR-203 xác nhận hiển thị QR và mã 4 số sau ghép máy thử bằng Chrome.
+
+## ERR-204 Quên mật khẩu cần kéo ngang trên điện thoại
+24/12 · LIVE=1 node .run/fp.mjs chưa tái hiện tràn ngang tĩnh. Cả bốn ô có chữ 14px, có khả năng phóng khi focus trên iOS. Dùng 16px trên điện thoại, giới hạn ô theo chiều rộng form, cho phép ngắt chuỗi dài. scripts/verify-password-email-reset.mjs kiểm tra chiều rộng khi focus, email dài, báo lỗi và hoàn tất. Cần đối chiếu thêm iPhone thật.
+
+ERR-017 · iOS WiFi f2c7f6a. Kiểm IPA bằng Python báo AssertionError khi tìm chuỗi ngắn embedded trong binary Release. Không có chuỗi nguyên vẹn ở cả hai bản, không dùng sự hiện diện của literal ngắn để suy ra logic Swift. Kiểm lại bằng hash, testzip, config, plist, tên plugin và NEHotspotNetwork đạt. Workflow codesign kiểm entitlement của bản WiFi trước khi ký phân phối. Apple Developer miễn phí không cấp Access WiFi Information. Không dùng SSID đã cấu hình thay cho mạng thực.
+
+## ERR-206 · Trắng trang sau khi nhập email và mật khẩu KHub trên iPhone
+Người dùng báo không vào được trang chính. Đang kiểm tra chuyển trang và phiên đăng nhập, chưa xác nhận nguyên nhân. Đã xác nhận không dùng nút Google. Xem riêng ERR-205.
 
 ## ERR-205 Google trả JSON 403 trên Safari
 24/12 · Ảnh khub.io.vn báo phiên Google không hợp lệ hoặc hết hạn. Kiểm tra POST /auth/google/start có cookie HttpOnly 300 giây. Capacitor mở Google ở trình duyệt ngoài, callback ở đó thiếu cookie WebView. Test hai client tái hiện mất liên kết phiên. Chưa xác nhận thao tác trên thiết bị trong ảnh.
 Web trả về /login?google=expired khi callback sai hoặc cũ, giữ cookie của lần mới. Với app, /auth/google/start?mobile=true tạo state riêng. Sau PKCE và nonce, trình duyệt chỉ hiển thị mã 8 số. POST /auth/google/mobile/complete từ app cần cookie gốc và mã dùng một lần trong 5 phút tính từ lúc bắt đầu. Giữ giới hạn tần suất, khóa dòng, MFA và lựa chọn công ty. Không ghi mã vào log. Giữ test hai client khi sửa OAuth.
 ERR-017 · Kiểm tra header bằng PowerShell -replace dư đối số. Đã dùng regex 2 đối số ẩn giá trị cookie trước khi in, xác nhận HTTP 200.
 ERR-074 · .run/edit-google.py đọc UTF-8 bằng cp1252 gây UnicodeDecodeError. Chạy lại với -X utf8 và raw string cho regex thành công.
+ERR-017 · rg frontend/src/permissions* trên Windows lỗi 123. Đã tìm routeAllowed bằng rg trên frontend/src, đúng file access.ts.
+ERR-017 · Deploy ERR-205, grep /usr/local/bin/khub-release báo No such file. Tra đường dẫn ExecStart thực của khub-release.service qua systemctl show.
 
-## ERR-204 Quên mật khẩu cần kéo ngang trên điện thoại
-24/12 · LIVE=1 node .run/fp.mjs chưa tái hiện tràn ngang tĩnh. Cả bốn ô có chữ 14px, có khả năng phóng khi focus trên iOS. Dùng 16px trên điện thoại, giới hạn ô theo chiều rộng form, cho phép ngắt chuỗi dài. scripts/verify-password-email-reset.mjs kiểm tra chiều rộng khi focus, email dài, báo lỗi và hoàn tất. Cần đối chiếu thêm iPhone thật.
+ERR-206 · node .run/ios206.mjs WebKit 390px với giao diện production, API giả lập. Nhân viên có quyền xem Tổng quan vào /app nhưng .owner-dashboard.innerText.length = 0. CSS dưới 701px ẩn mọi phần trừ .owner-mobile-home chỉ render cho owner. Ảnh .run/ios206-manager-before.png. Chưa đối chiếu với tài khoản thật. ERR-017 · Fixture admin thiếu address gây lỗi trim, đã bổ sung address và owner_name theo API. WebKit giả lập thiếu plugin PushNotifications, thông báo lỗi riêng không làm mất nội dung trang nhân viên thường.
 
-ERR-017 · homeinstant.mjs thiếu items của /payroll trên trang chủ. Bổ sung fixture danh sách rỗng cùng bài đăng và công việc. Chạy lại 390px đã vào ca, ra ca đúng một lần.
+## ERR-207 · Trang Tổng quan của chủ cơ sở trắng sau đăng nhập iPhone
+Đối chiếu phiên chỉ đọc và docker logs khub-web-1 tại thời điểm đăng nhập. POST /auth/login và GET /me 200, GET /assets/Dashboard-BZAEIi5u.js 404, CSS 200. Tệp JS tải động không còn trên máy chủ. Lỗi riêng với ERR-206. Đang kiểm tra khôi phục một lần khi thiếu module. ERR-017 · ls /var/log/nginx trên host không có thư mục này, đọc docker logs khub-web-1, chỉ lọc mã và route.
+ERR-207 · Đã bắt lỗi import Dashboard, tải lại tài liệu tối đa một lần trong 60 giây bằng sessionStorage, không tự tải khi offline hoặc không lưu được mốc. Nếu tiếp tục lỗi, hiện nút Tải lại. WebKit 390px với Vite và API giả lập xác nhận một lần đăng nhập, 404 một lần tự phục hồi, 404 hai lần phục hồi qua nút. ERR-206 · Chỉ ẩn bản Tổng quan thông thường khi có .owner-mobile-home. [Giữ kiểm thử khi thay dashboard hoặc quy trình phát hành](../../scripts/verify-dashboard-recovery.mjs).
+ERR-017 · git diff --cached --check báo trailing whitespace cuối script WebKit do CRLF của Set-Content. Ghi UTF-8 LF và kiểm tra lại trước commit.
+ERR-074 · Deploy ERR-205 qua SSH stdin. PowerShell thêm CR cuối lệnh systemd-run nên bash báo No such file, exit 127 trước build. Chuẩn hóa LF ở đầu nhận rồi chạy lại.
 
-## ERR-210 QR trên trang chấm công đang mở không chuyển sang nhận mã
-24/12 · node .run/instantlink.mjs nhận 0 yêu cầu challenge sau khi mở liên kết QR trên cùng trang. Trước đây chỉ đọc hash khi khởi tạo. Theo dõi hash từ React Router để mở phương thức QR. Đã kiểm thử lại 390 và 1366px với thiết bị WebAuthn ảo. Bổ sung kiểm tra số lần gửi, mã sai, chọn ca và chờ máy chủ ghi nhận trước khi hiện thành công.
+## ERR-208 · Ô ngày đẩy trang Tổng quan chủ thương hiệu sang trái trên iPhone
+Ảnh người dùng cho thấy ngày định dạng dài vượt khỏi thẻ, chữ đè biểu tượng lịch. Đang kiểm tra .omh-filters và input date trên WebKit. ERR-017 · rg với wildcard đường dẫn scripts trên PowerShell thay bằng rg -g.
+ERR-017 · khub-release đường dẫn /usr/local/sbin. Đã khắc phục CR bằng tr. Truy vấn Actions per_page=1 trên VPS còn trả None khi run 51538099702 đã success, per_page=2 cùng SHA và workflow trả success. Giữ điều kiện CI success.
+ERR-017 · Kiểm tra ERR-205, lệnh tạo file kiểm thử Playwright trên giao diện live bị policy chặn trước khi chạy. Dùng giao diện trình duyệt trực tiếp, không tự xác nhận hộ người dùng.
+ERR-208 · Ô date gốc hiển thị theo định dạng iOS dài trong cột flex hẹp, icon đặt tuyệt đối. Dùng CalendarPicker với nút DD/MM/YYYY và cột vừa nội dung, để tên cơ sở co lại, nhãn thống kê dài xuống dòng. node scripts/verify-dashboard-recovery.mjs http://127.0.0.1:53427 đạt WebKit 320, 360, 375, 390, 414, 430, 700px. Giữ kiểm tra đổi ngày và chiều rộng khi mở lịch. Chưa kiểm trên iPhone thật.
+ERR-017 · Bản 9e95332, sed | bash dừng sau pg_dump dù exit 0, cursor còn 33deb1e. Không truyền script qua stdin dùng chung docker compose exec -T. Dùng bash -c nhận toàn bộ nội dung và đối chiếu cursor, container, health.
+ERR-205 · 24/12 14:53 VPS 9e95332 sau CI 51538099702, pg_restore -l đọc được backup. bash -c chạy đủ migration, cursor khớp và hai API healthy. .run/google205-live.py xác nhận callback thiếu cookie, hủy và mở lại trả 303, không tạo phiên. Google trả 200 /v3/signin/identifier. Chưa xác nhận đăng nhập tài khoản thật.
 
 ## ERR-209 · Tiêu đề Tin nhắn và thanh công cụ chồng giờ, pin trên iPhone
 24/12 · Ảnh từ app iPhone. Đã tái hiện bằng node .run/safe209.mjs. Với inset 59px, tọa độ trên cùng của nút là 5,5px ở Công việc và 10px ở Tin nhắn. header-layout.css ghi đè padding trên, hrm-task-header và chat-room dùng padding cố định. Cộng env(safe-area-inset-top) vào padding và chiều cao thanh có kích thước cố định, đồng bộ trang con Tài khoản và bảng tin nhắn. Sau sửa nút ở 64,5px và 69px kể cả khi cuộn. Giữ kiểm thử CDP trong scripts/verify-owner-message-header.mjs.
 
+ERR-208 tái kiểm · Người dùng vẫn vuốt ngang được trên app chủ thương hiệu. journalctl khub-release.service báo 402489c checks None, bundle Dashboard-Ct7kb_n6.js trên VPS chưa chứa omh-date. Theo dõi CI và kiểm tra giao diện thực tế khi phát hành.
+ERR-017 · homeinstant.mjs thiếu dữ liệu trang chủ nhân viên, undefined.length trước khi bấm chấm công. Kiểm tra fixture của bài đăng và công việc.
+ERR-017 · node .run/instantlink.mjs chưa thấy xác nhận vào ca khi đi từ URL có QR. Kiểm tra React Router và phiên fixture.
+ERR-017 · homeinstant.mjs thiếu items của /payroll trên trang chủ. Bổ sung fixture danh sách rỗng cùng bài đăng và công việc. Chạy lại 390px đã vào ca, ra ca đúng một lần.
+
+## ERR-210 QR trên trang chấm công đang mở không chuyển sang nhận mã
+24/12 · node .run/instantlink.mjs nhận 0 yêu cầu challenge sau khi mở liên kết QR trên cùng trang. Trước đây chỉ đọc hash khi khởi tạo. Theo dõi hash từ React Router để mở phương thức QR. Đã kiểm thử lại 390 và 1366px với thiết bị WebAuthn ảo. Bổ sung kiểm tra số lần gửi, mã sai, chọn ca và chờ máy chủ ghi nhận trước khi hiện thành công.
+ERR-208 · Bản cũ WebKit 320px x=42. Mốc chờ đầu 180 giây kết thúc khi Vite còn build. Đã đợi phát hành xong, HTTPS Dashboard-BuMgji7l.js chứa omh-date. node .run/swipe208.mjs https://khub.io.vn với WebKit và SWIPE=1 Chromium đều x=0, homeX=0 ở 7 chiều rộng, đổi ngày được. Cần kiểm tra bundle thật sau phát hành, tránh coi push là đã triển khai.
+ERR-017 · ERR-209 ngày 24/12. git commit báo index.lock File exists. Một tiến trình khác đã commit cùng lúc. Không xóa lock, kiểm tra git show --stat và git ls-remote xác nhận 160f856 trên main có đủ 5 CSS, script và ghi chú ERR-209 cùng thay đổi QR. Khi nhiều phiên cùng thao tác, dùng index riêng từ bước stage.
+ERR-017 · git commit 160f856 nhận thêm thay đổi ERR-209 do staging song song sau kiểm tra. e14d325 đã tách các file ngoài phạm vi trước phát hành, giữ nguyên working tree. Kiểm tra git diff --stat 402489c e14d325 chỉ còn 2 tệp giao diện chấm công và 2 tài liệu. Dùng index riêng khi có phiên Git đồng thời.
+ERR-017 · e14d325 tách lại thay đổi đồng thời. Dùng GIT_INDEX_FILE riêng, kiểm tra 6 file giao diện/test khớp 160f856 và push d4a5e22 thành công. Không ghi đè lịch sử.
+ERR-017 · .run/safe209-vps.mjs hiển thị bảng Công việc đang tải do fixture /staff-tasks trả [] trong khi TaskDirectory cần items và total. Cập nhật dữ liệu kiểm thử và chụp lại trước/sau.
+ERR-017 · SELECT kiểm tra ca dùng nhầm periods.status, bỏ cột không tồn tại và kiểm tra schedules.state. Truy vấn đọc lại đạt.
+ERR-209 · 24/12 15:19, khub.io.vn bản d4a5e22. node .run/safe209-vps.mjs after --check đạt 22 lần đo, node scripts/verify-owner-message-header.mjs đạt 4/4. Đã đối chiếu ảnh 430x932 với dữ liệu giả lập gồm bảng công việc trống. Chưa thử trên thiết bị iOS thật.
+ERR-017 · DNS raw GitHub không ổn định, đã kiểm tra định dạng hành động mạng qua GitHub Contents API. Không dùng dữ liệu mạng thật trong phím tắt dựng sẵn.
+ERR-017 · GitHub Actions 51545561174 shortcuts sign --mode anyone. plutil đạt, Apple yêu cầu đăng nhập iCloud trên máy Mac build. Không đưa tài khoản vào CI. DNS api.github.com lỗi thoáng qua, truy vấn lại đã đạt.
+ERR-017 · GitHub REST RemoteProtocolError, truy vấn lại đạt. Nginx của web nằm ở infra/nginx.conf theo Dockerfile. Ký mẫu trống bằng Shortcuty sau khi người dùng đồng ý. Giải nén LZFSE và so sánh plist, khớp ba hành động ngoài UUID do công cụ ký thêm cho Văn bản.
+
 ## ERR-211 · Tác vụ chủ thương hiệu kéo ngang trên điện thoại
 24/12 · /tasks dùng TaskDirectory. Trước sửa ở 390px, WebKit và Chromium đo khung bảng dư 444px do min-width 800px, bốn cột dư 620px do mỗi cột tối thiểu 230px. Trang gốc không tràn. Dưới hoặc bằng 700px xếp thông tin từng dòng và nhóm theo chiều dọc, giữ phóng to, giới hạn ô ngày và menu. Giữ test verify-owner-task-width.mjs với chuỗi dài, bộ lọc và bảng trống.
 ERR-017 · Test ban đầu tính cả thead ẩn và chọn .td-title không duy nhất. Kiểm tra nút theo tên, loại riêng thead khỏi phép đo nội dung hiển thị, kiểm tra lại bảng desktop. WebKit và Chromium đạt.
+ERR-017 · node scripts/verify-owner-task-width.mjs tính cả thead ẩn dành cho trình đọc màn hình (THEAD 129px). Kiểm tra riêng tiêu đề ẩn và đo toàn bộ phần hiển thị, không bỏ qua khung cuộn.
+ERR-017 · verify-owner-task-width thêm dữ liệu tên dài nên .td-title khớp hai phần tử. Kiểm tra nút theo tên và số dòng riêng.
+## ERR-212 QR dừng ở Đã nhận mã khi chưa có passkey
+24/12 · VPS không có credential còn hiệu lực và không có phiên vào ca của tài khoản thử. ClockEntry cho nhập khi qrBlock chặn submit. Lịch chỉ hiện trạng thái dựa trên giờ. Đang sửa.
+ERR-212 · Hiện đăng ký passkey trước khi quét nếu chưa có thiết bị. Sau proof thành công cập nhật trạng thái theo assignment_id của phiên mở. node .run/qrstatus.mjs đạt đăng ký, vào ca, lịch đúng ca, lỗi mã, ra ca. Kiểm thử lại khi thay luồng QR.
+ERR-017 · KHub PostgreSQL local. docker ps -a báo khub-db-1 Exited (0). docker start khub-db-1, thử psycopg với khub_owner trên 127.0.0.1:55432/postgres. DB_PASSWORD của .env bị từ chối, .env.docker kết nối thành công và xác nhận khub tồn tại. Tra cấu hình theo container hiện hành, không ghi mật khẩu vào log.
+ERR-017 · Kiểm tra cấu hình local qua .venv/Scripts/python.exe báo ModuleNotFoundError dotenv. Đọc trực tiếp các biến PostgreSQL và dùng SQLAlchemy để kiểm tra URL, không cài thêm gói.
+ERR-017 · .env cũ của khub_app cũng trả OperationalError. Đồng bộ hai mật khẩu và ba URL local theo .env.docker. SQLAlchemy SELECT current_user,current_database() thành công với khub_app và khub_owner trên khub. pg_database chưa có khub_test. git check-ignore xác nhận .env bị bỏ qua.
+ERR-017 · pgAdmin máy khác timeout do Compose local chỉ publish loopback. Bổ sung KHUB_RADMIN_IP trong .env.docker và ánh xạ cùng cổng trong compose.local.yaml. Kiểm tra pg_dump, pg_restore -l, docker compose up --no-deps --wait db và system_identifier không đổi. Get-NetTCPConnection chỉ thấy loopback và Radmin. SQLAlchemy xác nhận cả hai role trên cả hai IP từ máy chủ. Chưa kiểm tra từ máy thứ hai.
+ERR-017 · SSH kiểm tra cursor 3d500dd bị reset khi chờ, đọc lại thành công. Dùng ServerAliveInterval cho phiên chờ dài.
+
+ERR-212 · 24/12 · Theo yêu cầu mới, bỏ bước đăng ký cho mã tại quầy. QR bị chặn ở cả qrBlock, challenge và guard_attendance_event. Bản 65af48d và migration 0094 cho phép thiếu credential khi challenge tại quầy khớp phiên, ca, cơ sở, máy và chính sách. Giữ kiểm thử test_counter_without_passkey và test_wifi_still_requires_passkey. PostgreSQL 22 đạt. node .run/no-key-qr.mjs đạt với WebAuthn tắt.
+ERR-074 và ERR-017 · Đọc TSX bằng Python mặc định cp1252 gặp UnicodeDecodeError, chạy lại -X utf8 và giữ nguyên xuống dòng. PowerShell phân tích HEAD@{0} thành script block, dùng git merge --ff-only với SHA cụ thể thành công.
+ERR-017 · node .run/employee-ai.mjs https://khub.io.vn WebKit hết 30 giây chờ load /project-knowledge. Thử lại với DOMContentLoaded và kiểm tra thành phần thực tế.
+ERR-017 · SSH reset cả khi dùng keepalive. Đọc lại bằng kết nối ngắn xác nhận 65af48d đã triển khai, health ok. Ưu tiên truy vấn ngắn.
+ERR-017 · node .run/employee-ai-live.mjs https://khub.io.vn chờ DOMContentLoaded rồi kiểm tra giao diện đạt 6/6 trên mỗi trình duyệt Edge và WebKit. Chưa xác định nguyên nhân timeout lần đầu.
+
+## ERR-213 · Chọn chức vụ trong lời mời chỉ có dòng trống
+24/12 · Kiểm tra chỉ đọc danh mục tại cơ sở trong ảnh xác nhận không có chức vụ active. EmployeeInvitationForm bắt buộc position_id nhưng thiếu ReferenceAdd. Đang thêm tạo tại chỗ và kiểm tra trường hợp trống. ERR-017 · Trên PowerShell dùng rg -g thay glob trong tên đường dẫn và dùng chỉ số mảng tách bằng dấu phẩy.
+
+ERR-213 · d1fec7f thêm ReferenceAdd cho chủ cơ sở, tự chọn ID sau khi tải lại danh mục, hướng dẫn khi trống và vô hiệu hóa gửi đến khi hợp lệ. Duy trì scripts/verify-invitation-position.mjs kiểm tra danh sách có sẵn và trống trên 1440/360, API giả lập. Đạt local.
+
+## ERR-214 · Mở đăng ký nhân viên khi đã đăng nhập bị chuyển về /app
+24/12 · App.tsx chuyển các trang xác thực về /app trừ luồng nội bộ companyFlow. Kiểm tra /register-employee từ email và màn hình kết quả ở cả hai trạng thái phiên.
+ERR-214 · 483d68e cho phép đường dẫn đăng ký nhân viên với phiên có sẵn. Giữ kiểm thử popup từ trang mời và khách chưa đăng nhập trong scripts/verify-invitation-position.mjs. Edge 1440, 360 đạt local.
+
+## ERR-215 · Khoảng trống dưới Công việc cần làm ở trang chủ nhân viên
+Ảnh iPhone 430×932 có ca làm và khoảng trống trên thanh menu. Đang đo chiều cao các hàng .phone-home.
+ERR-017 · WebKit .run/home215.mjs lần đo đầu sau sửa báo access control checks ở một số request khi chuyển trang dữ liệu mẫu, đang bổ sung fixture và chờ hoàn tất tải.
+ERR-017 · home215-final WebKit chờ 3 liên kết ca sau chuyển trang nhận 0. Chạy lại bằng các trang độc lập và kiểm tra lỗi JS.
+ERR-215 · Grid có ca căn đầu và có đệm dưới. Cho hàng lời chào nhận phần dư và bỏ đệm dưới. 430×932 ca đơn từ khoảng 62px đến 0px. ERR-017 · WebKit 3 trang độc lập với fixture đủ hạn việc và trạng thái, không ghi nhận lỗi JS, 12/12 đạt. Chưa cô lập nguyên nhân timeout lần trước. Giữ đo ở 0/1/3 ca với safe area.
+
+## ERR-215 · Mã mời chưa ràng buộc email và luồng gia nhập từ hồ sơ
+24/12 · /auth/register chỉ kiểm tra trùng login, không so người nhận. MobileCompany chuyển sang đăng ký mới ngay trong phiên đã đăng nhập. Người dùng báo màn hình trắng. Đang kiểm tra. ERR-017 · Dùng tên file password_email_reset.py sau khi rà lại qua rg.
+ERR-215 · 72fc0cb kiểm tra tài khoản khi gửi và kích hoạt, lưu recipient từ migration 0095, dùng chung khóa email với Google. Thay luồng nhập mã khi đã có công ty bằng thông báo ngay trong Hồ sơ. Chưa tái hiện được màn hình trắng trước sửa. Edge và WebKit sau sửa kiểm tra thông báo và quay lại đạt. ERR-017 · WebKit thiếu ở đường dẫn mặc định, dùng PLAYWRIGHT_BROWSERS_PATH trỏ .run/webkit-browser có sẵn. Rà tên file qua rg trước khi tìm lỗi API.
+ERR-017 · Trang /attendance nhân viên có giao diện điểm danh trùng và hiển thị thông báo khuôn mặt khi không yêu cầu. 745f29a chuyển về hộp thoại trang chủ và điều kiện require_face. ClockEntry.tsx CRLF kiểm tra git -c core.whitespace=cr-at-eol diff --check. rg dùng thư mục kèm -g thay wildcard đường dẫn PowerShell. .run/unified-sheet.mjs đạt local và trên bản triển khai.
+
+## ERR-216 · Ảnh landing page lặp lại
+node .run/landing.cjs https://khub.io.vn before xác nhận hai ảnh đầu giống nhau. WorkforceArt ánh xạ strategy về team và sáu thẻ tính năng lặp ảnh quy trình. Đang sửa.
+
+ERR-017 · node .run/test-story.mjs chờ nhãn cũ Lắng nghe giờ rảnh. Đổi locator bước 2 theo tiêu đề Đăng ký thời gian rảnh của WorkforceStory và chạy lại.
+
+ERR-216 và ERR-017 đã xác nhận ở 5cb4648. Tách ảnh chiến lược và thiết lập, dùng minh họa giao diện ở thẻ tính năng. verify-landing-story kiểm 8 URL khác nhau và nhãn mới, đạt 360/768/1440. Kiểm lại trên HTTPS ở 360/390/768/1440, [log](../../.run/landing-live.log).
+
+- ERR-017 ngày 24/12, chuẩn bị video. rg .run/pp*.mjs lỗi 123 do glob PowerShell. Dùng rg .run -g 'pp*.mjs' và tương tự với compose.
+- ERR-120 ngày 24/12, chạy alembic upgrade head trực tiếp trên PostgreSQL tạm mới thiếu role khub_app tại GRANT. Dùng backend.app.migrate để cấp role trước.
+- ERR-120 xác nhận backend.app.migrate thành công, API khởi động, seed riêng thành công. Dùng entrypoint này cho PostgreSQL mới.
+- ERR-017 ngày 24/12, live.cjs timeout Tối ưu lịch khi có hộp thiết lập WiFi trên cơ sở seed. Kiểm tra cấu hình seed.
+- ERR-017 live.cjs connectOverCDP WebView không hỗ trợ Browser.setDownloadBehavior. Thử noDefaults.
+- ERR-017 đã mở được tối ưu khi seed WiFi và kết nối WebView bằng noDefaults. Đo Ca tối khớp cả nhãn có sẵn, loại số đo, dùng giờ cụ thể. context.newPage trên browser.newPage báo Please use browser.newContext, dùng trang chủ cơ sở hiện có.
+- ERR-017 WebView click phone-clock-button vượt 6,5s, đọc lại UI rồi thao tác qua DOM hoặc ADB.
+- ERR-017 ngày 24/12, Pixel read-only báo ANR Digital Wellbeing và app chưa lấy được vị trí dù dumpsys có GPS. Đang kiểm tra quyền và focus.
+- ERR-017 quyền FINE/COARSE đã bật, có thêm ANR SystemUI. WebView noDefaults và giả lập tọa độ bằng CDP cho API location 201, xác nhận giao diện thành công. Chưa xác minh GPS vật lý.
+- ERR-017 lượt Sen, location 422 khi vị trí giả lập quá cũ hoặc sai số vượt ngưỡng. Đo bảng bằng chuỗi một dòng khớp sai do xuống dòng, bỏ phép đo. Làm mới GPS trước thao tác, kiểm trạng thái cụ thể.
+- ERR-017 kết quả ngày 24/12, làm mới vị trí giả lập trước thao tác đạt 201 vào và ra ca. Chờ selector ô Chờ duyệt cho kết quả 10670 ms. [Bằng chứng](../verification/khub-demo-2026-12-24.md).
+- ERR-088 ngày 24/12, git diff --check báo khoảng trắng cuối dòng cũ 3459 trong ghi chú pp-race.py. Giữ nguyên thay đổi có sẵn, kiểm tra riêng phần demo.
+- ERR-017 ngày 24/12 chuẩn bị tab. Edge thu nhỏ không đọc được qua cửa sổ, tab lịch trắng khi điều hướng. Đọc qua extension và tải lại cho thấy chưa có tuần làm việc. Hai vai trò hiện khác cơ sở. Khi mở InPrivate có ký tự nhập đồng thời, dừng trước Enter để tránh gửi sai địa chỉ. Không ghi thông tin đăng nhập.
+
+## ERR-217 · Chọn loại tài khoản trên tablet
+/select-account-type?google=1 bị bó chữ, radio cao bằng input. Khung kh-company rộng tối đa 520px nhưng từ 900px lại chia đôi, fieldset chịu CSS .form. Đang kiểm tra bố cục riêng.
+
+ERR-013 · node .run/account-tablet.cjs không thấy submit hoặc ảnh do local hiển thị trang lỗi 500 lúc kiểm phiên. Dùng phản hồi 401 giả lập cho phiên ẩn danh trong test UI.
+
+ERR-217, ERR-013 · Tách khung khỏi .kh-company, giữ một cột và đặt kích thước riêng cho radio. Kiểm tra hai bên mốc 900px để tránh tái diễn. Edge với refresh 401 giả lập đạt 7 kích thước, hai radio luôn cùng trục 20px, không tràn ngang. [Log](../../.run/account-tablet.log).
+
+ERR-017 · rg frontend/tests dùng thư mục không tồn tại. Đã chuyển sang tìm trong frontend/src và scripts.
+
+ERR-017 · git diff --check báo CRLF của branch-onboarding.css có sẵn. Kiểm lại bằng core.whitespace=cr-at-eol.
+
+ERR-017 và ERR-217 · Kiểm tra diff với cr-at-eol đạt. VPS 507dfd7, node .run/account-live.cjs đạt 7 kích thước trên Edge, API mô phỏng.
+
+## ERR-218 · pgAdmin báo Could not find the specified database
+pgadmin4.log ghi ObjectGone khi không tìm được OID database. docker exec khub-db-1 psql xác nhận khub local cổng 55432 còn truy vấn được, migration 0065, không có schema khub_review hoặc role khub_lecturer. Log cũng có lỗi xác thực. pg_restore -l pre-radmin-local-khub.dump không thấy view review. VPS truy vấn khub thành công. Chưa xác định nguyên nhân chênh lệch so với lần review 0071. Kiểm tra lại server, refresh Databases và mở tab mới trước khi cân nhắc thay đổi. Không thay đổi DB.
+ERR-017 · rg trả chuỗi, dùng .Line gây null, đã xác nhận cổng bằng netstat.
+
+ERR-218 · docker logs khub-db-1 xác nhận Role khub_lecturer does not exist khi dùng pgpass. Đối chiếu Docker khub 0065 và DDL 14 view bằng giao dịch rollback trước khi khôi phục quyền đọc.
+
+ERR-218 · psycopg tới 127.0.0.1:55432 với DB_PASSWORD từ .env.docker bị từ chối khub_owner. Không thay mật khẩu owner.
+
+ERR-218 · Đã khôi phục role bị thiếu và 14 view chỉ đọc trên Docker khub local 0065 bằng giao dịch psql trong container, giữ nguyên pgpass và dữ liệu nghiệp vụ. psql đi kèm pgAdmin dùng pgpass mặc định qua 127.0.0.1:55432 trả khub_lecturer và 14 view, không cần đổi GSSAPI. psycopg chạy đủ 18 câu REVIEW.sql và 6 thử nghiệm ACL bị chặn đúng. Kiểm tra role, schema và cluster khi đổi môi trường. Chưa xử lý riêng mật khẩu owner.
+
+ERR-218 · pgAdmin khub_owner trả 0 dòng. SELECT count(*) local Docker 0065 xác nhận users, branches, employees, shifts, schedules rỗng, row_security_active(public.users) false. pg_restore -t users --data-only bản pre-radmin cũng không có dòng. VPS 0095 khác nguồn và có dữ liệu. Chưa kết luận nguyên nhân chênh lệch 0071. Không restore hay seed.
+
+ERR-218 · Thử nâng cấp bản phục hồi 0065 lên 0095. So pg_dump -s có 4 CHECK khác biểu diễn ép kiểu mảng sau restore. Thử seed trong giao dịch trên bản riêng trả 409 payroll.generate vì đã có nháp khi duyệt công, rollback. Đọc version của nháp trước khi tính lại.
+
+ERR-218 · Đã sao lưu và phục hồi thử 0065 trước khi nâng cấp local bằng Alembic 0095. DDL public từ pg_dump -s -O -x --no-comments trùng 826 khối sau sắp xếp và chuẩn hóa cách ép kiểu mảng varchar trong CHECK. Khắc phục 409 bằng cách lấy version nháp đã tạo khi duyệt công. Đã xác nhận 14 view có dữ liệu, 18 truy vấn, chặn 8 phép thử ngoài quyền. Giữ quyền TEMP của ứng dụng, bỏ TEMP mặc định PUBLIC trên khub local. Khi trình chiếu dùng khub_lecturer. [Kết quả](../../.run/review95/verification.json).
+- ERR-017 ngày 25/12 khảo sát đa cơ sở, PowerShell ParserError khi dùng brace expansion với rg. Đã truyền riêng từng đường dẫn thành công.
+
+ERR-215 · 25/12 · Đối chiếu chỉ đọc hồ sơ có active nhưng user_id trống, mã đã hết hạn, chưa sử dụng. Danh sách chỉ hiện trạng thái lao động nên dễ nhầm đã có quyền. Hiển thị nhãn khi has_account=false.
+- ERR-017 25/12 build thử work profiles qua tsc, Vite còn transforming sau 3 phút, đã dừng bản build cũ do có sửa UI tiếp theo. Tách lượt kiểm tra UI và build.
+- ERR-017 25/12 .run/workplaces/ui.cjs đã gia nhập 201 nhưng locator Second.first chờ 18s vì phần tử đầu ẩn trên 390px. Chuyển kiểm tra sang vai trò /me và danh sách đang hiển thị.
+
+ERR-017 · 25/12 · WebKit verify-company-join.mjs báo access control checks lúc chuyển trang khi các API mock trang chủ đang tải. Thử đợi hoàn tất trước chuyển trang.
+- ERR-017 25/12 script verify-company-join.mjs thay đổi đồng thời, patch sai điểm neo, phát hiện khai báo trùng. Bỏ đúng hai đoạn vừa thêm. Lệnh nền Start-Process node bị chặn, kiểm tra luồng thật đã đạt bằng .run/workplaces/ui.py.
+
+ERR-203 · /attendance-qr hiển thị liên kết mở quầy khi display_until còn hạn dù hồ sơ khác nhận 403. Hai thao tác dính nhau, tiêu đề quá lớn, cửa sổ riêng tư có cookie khác. Kiểm tra lại quyền trình duyệt trước khi hiển thị liên kết.
+
+ERR-017 · Get-Content .run/profile-migrate.log trước khi initdb hoàn tất. Chờ process test kết thúc rồi đọc kết quả.
+ERR-017 · Hai bản sửa đồng thời cùng thêm joined và mock join. Đã gộp kiểm tra payload, mã hết hạn, chờ networkidle, xác nhận chuyển lại cơ sở trước. Edge và WebKit đạt.
+
+ERR-017 · node .run/profiles-qr.mjs Edge 1366 đạt, thiếu WebKit 2359 trong cache mặc định. Đã tìm thấy .run/webkit-browser/webkit-2359, đặt PLAYWRIGHT_BROWSERS_PATH.
+ERR-017 · 25/12 · Tra nhầm docs/adr, đã xác định ADR ở docs/architecture. Chạy pytest nhóm workplaces với PostgreSQL tạm, test thứ năm báo F, đang chờ traceback. Kiểm tra dữ liệu quyền của người cấp lời mời.
+
+ERR-203 · Sửa local ClockDisplay và ClockManagement. Hạn ở policy chỉ cho biết cơ sở có máy. Chỉ mở liên kết khi GET display với cookie hồ sơ hiện tại trả đúng branch_id. Phân biệt 403, 409, sai cơ sở, mạng. Kiểm tra lại không reload. ERR-017 · WebKit qua PLAYWRIGHT_BROWSERS_PATH=.run/webkit-browser và Edge đạt [3 kích thước](../../.run/qr-final.log). [Hai hồ sơ](../../.run/two-profiles.log) cùng tài khoản với API giả lập, A hết quyền khi làm mới sau khi B thay. 2 test PostgreSQL thật đạt trong cụm tạm. Giữ kiểm thử sau mỗi lần đổi cài đặt máy.
+ERR-017 · 25/12 · Nhóm 8 tệp pytest có 41 đạt và 1 lỗi 422 ở test_same_organization_and_recovery_boundary. Fixture đổi chủ chi nhánh nhưng mã do chủ cũ cấp, resolve_access từ chối đúng quy tắc. Đặt issued_by cùng chủ hiện tại trong fixture, chạy lại pytest -q backend/tests/test_workplaces.py trên PostgreSQL 17 riêng đạt 5/5. Giữ kiểm tra quyền khi nhận lời mời. Edge với API thật đạt sau khi chọn nút đang hiển thị, script verify-company-join chạy trực tiếp đạt. Xem docs/verification/workplaces-2026-12-25/README.md.
+ERR-017 / ERR-026 · 25/12 · Vite 6.4.6 mặc định vẫn transforming sau 6 phút, private memory khoảng 3 GB và máy phản hồi chậm. Dừng riêng build thử, chưa kết luận nguyên nhân. Kiểm tra đóng gói riêng không tree shaking và không minify, không đổi config dự án.
+ERR-017 / ERR-026 · 25/12 · node ../.run/workplaces/verify.mjs trong frontend đóng gói 4.872 mô-đun thành công trong 2m44s khi tắt tree shaking và minify. Có cảnh báo import tĩnh và động. Chưa xác nhận build tối ưu mặc định, cần kiểm tra trước phát hành.
+
+ERR-017 · node .run/owner-browser.mjs Unexpected token else do dư dấu chấm phẩy sau nhánh refresh của fixture. Đã bỏ và kiểm tra node --check.
+ERR-017 · 25/12 · Test multi97 đọc log trước khi PostgreSQL tạm khởi động xong, kiểm tra lại sau khởi động thấy migration hoàn tất và 16 test đạt. Vite báo ECONNREFUSED khi kiểm tra /api/health lúc FastAPI chưa sẵn sàng, script có chờ endpoint 200 trước khi mở Edge.
+ERR-017 · Edge 1440 test multi97 chọn radio đầu toàn trang rồi Tiếp tục vẫn disabled, ảnh biểu mẫu chưa chọn. Giới hạn selector theo nhãn Tạo công ty mới và Gia nhập công ty, đợi nút enable.
+ERR-017 · Test Edge multi97 chạy lại bằng nhãn đạt với 2 POST tạo công ty 201, bốn nơi làm việc và chuyển về nơi ban đầu. Chụp ảnh lúc hộp thoại đang chuyển động, bổ sung đợi hiệu ứng kết thúc trước khi chụp.
+ERR-026 / ERR-017 · 25/12 · Xác nhận 5b27591. Chạy riêng frontend trên Windows khi đã dừng bộ test tạm, đặt biến chỉ trong tiến trình build RAYON_NUM_THREADS=2, GOMAXPROCS=2, NODE_OPTIONS=--max-old-space-size=3072, npm run build -- --outDir ../.run/workplaces/web97. tsc -b đạt, Vite mặc định đạt 4.872 mô-đun trong 4m11s, còn cảnh báo chia chunk và import tĩnh/động. CI mặc định npm run build đạt 97 giây, Docker đạt. Lượt bị dừng trước chưa chứng minh lỗi mã nguồn. Tránh dừng sớm ở transforming, không tắt minify hay tree shaking để phát hành.
+ERR-017 · 25/12 01:41:33 /api/health trả 502 lúc đổi container 5b27591, hai API health starting, web chưa lên. Kiểm tra lại sau compose --wait.
+
+ERR-203 · Yêu cầu mới thay đổi giới hạn cũ. a0c849a thêm owner-display với phiên owner, phạm vi chi nhánh và điều kiện máy đang hoạt động. Giữ cookie cho màn hình không đăng nhập. 4 test PostgreSQL đạt. VPS 5b27591 bao gồm bản sửa. HTTPS owner-display không có phiên trả 401. ERR-017 · [Hai hồ sơ trên giao diện triển khai](../../.run/owner-browser-live.log) đạt với API giả lập.
+ERR-017 · 25/12 · 502 chỉ quan sát khi thay container. 01:41:42 hai API healthy, release success, /api/health ok. 01:42:26 kiểm tra lại ok. Khi phát hành sau cần theo dõi cả lúc chuyển đổi và sau compose --wait, chưa đảm bảo không gián đoạn.
+
+ERR-215 · Danh sách nhân viên vẫn tính hồ sơ chưa liên kết. Kiểm tra EmployeeDirectory và GET /employees cho thấy directory=true chưa lọc user_id trước phân trang. Đang tách hai danh sách.
+
+ERR-203 · Đã kiểm lại khub.io.vn bằng Edge và Chrome thật trên cùng máy, 2 phiên chủ demo độc lập. Chỉ Edge ghép quầy. [537 mẫu so sánh](../../.run/qr-real-first.log) qua 3 kỳ mã đều khớp QR, PIN, hạn, không cần tải lại. Đồng hồ đếm chênh tối đa 1 giây. Đã khóa demo và thu hồi 2 phiên.
+ERR-215 · d9348b9 lọc user_id trước tổng và phân trang, đồng bộ Excel và làm mới 15 giây. Kiểm thử cả trước và sau xác nhận bằng test_only_claimed_invitations_enter_directory và scripts/verify-invitation-position.mjs. git diff --check báo CRLF theo cấu hình Windows, git -c core.whitespace=cr-at-eol diff --cached --check đạt.
+
+ERR-017 · .run/qr-host.py lỗi Unsupported chromium channel do truyền nhãn Edge Windows thay vì msedge. Docker --rm còn hiển thị ngay sau stop. Sửa tên kênh và chờ kiểm tra lại.
+
+ERR-203 và ERR-017 · .run/qr-host.py chạy lại đạt. Edge Windows và Chromium trên VPS qua HTTPS, phiên owner thật của cùng cơ sở demo, chỉ Edge ghép. [Log](../../.run/qr-real-hosts2.log) 4 kỳ, 972 cặp có mã, 3 mẫu đang chuyển, 0 khác kỳ. Đã thu hồi phiên, khóa demo và kiểm tra container tự gỡ.
+
+ERR-216 · Dải mô hình trên landing để lộ phần trắng tiếp theo. node .run/fold.cjs đo sau lần chỉnh đầu 1280×620 vượt đáy 10px. Giảm khoảng cách ở màn hình thấp và đo lại.
+
+ERR-216 · node .run/fold.cjs kiểm tra lại Edge với cấu hình mặc định, 11/11 khung desktop chạm đáy, 390px giữ bố cục dọc, không tràn ngang. [Số đo](../../.run/fold.log).
+ERR-017 · 25/12 · Đối chiếu giờ bổ sung công. Không dùng tên trùng tuyệt đối khi tra cứu vì có thể khác dấu hoặc cách ghi. Access log POST /api/v1/attendance-calendar trả 422 trước giờ kết thúc. Kiểm tra Addition offline, khoảng 04:25–04:27 bị từ chối lúc 04:26:12 và qua kiểm tra lúc 04:27:01. Đây là quy tắc chặn ghi công tương lai, không ghi dữ liệu thử. Log không chứa payload để xác định từng lỗi.
+ERR-017 · 25/12 · /attendance?tab=requests gán max theo lúc render cho hai ô datetime-local và CalendarField. Form mở qua phút có thể chặn giờ hiện tại trước POST. Sáu POST /attendance-calendar 422 là luồng chủ khác. /shift-templates 201 nhưng chưa có tuần thì hai nút tạo và áp dụng mẫu bị khóa. Cần thử qua phút ở Edge và WebKit. PowerShell rg wildcard trực tiếp báo os error 123, dùng rg -g trên thư mục.
+ERR-017 · 25/12 · Patch Schedule dừng tại assert vì thụt dòng templates.isLoading khác dự kiến. Đối chiếu diff và tiếp tục từ vị trí chưa sửa.
+
+ERR-203 · Màn hình /clock-display mở link trực tiếp không có điều hướng về trang chủ. Bổ sung liên kết /app cả trong màn hình riêng và mục QR, kiểm thử với và không có phiên.
+
+ERR-013 · node .run/qr-back.mjs lần 2 chuyển URL /app nhưng quá 18s chờ main-content, kiểm tra lỗi tải trang. ERR-017 · Select-String trả MatchInfo, dùng .Line thay cho Substring trực tiếp.
+ERR-017 · 25/12 · Playwright mô phỏng tạo tuần từ mẫu dừng ở ô ngày, đang kiểm tra fixture. Hai form công đã qua thử nghiệm Edge.
+
+ERR-203, ERR-013 · Bổ sung liên kết /app cho hai tiêu đề quầy và quản lý QR, thu gọn tiêu đề mobile. Chạy lại node .run/qr-back.mjs với thời gian chờ trang tổng quan 35s, Edge 1366 và 390 đều về /app, phiên đã thoát hiện đăng nhập. Chưa xác định nguyên nhân timeout lần trước. [Log](../../.run/qr-back.log) có request display/events bị ngắt khi chạy với API giả lập, không dùng để kết luận về realtime. Khi sửa header kiểm tra cả tab riêng và trang nhúng.
+ERR-017 · Đã xác định key theo period gây remount khi tạo tuần đầu. Giữ editor theo cơ sở trong lần tạo đầu và reset khi đổi tuần. Playwright Edge và WebKit đều qua luồng ca đêm. Kiểm tra riêng schema Python cần JWT_SECRET ngẫu nhiên cục bộ khi import config.
+ERR-017 · Thử click trực tiếp span giờ trong popover bị timeout, kiểm tra input radio. Xác thực schema Addition và CorrectionRequest đã qua ở hai phía ranh giới phút với JWT tạm cục bộ.
+ERR-017 · Input radio phủ nhãn theo CSS. Chọn radio trực tiếp và nhấn Áp dụng trong node .run/fbui.mjs đã qua Edge và WebKit cả 3 luồng. Giữ test qua ranh giới phút khi form mở và giữ mẫu khi chưa có tuần. Không nới điều kiện công tương lai.
+
+ERR-219 · Báo cáo web mobile gửi yêu cầu ở F&B rồi chuyển sang Coffee. Đang kiểm tra chọn cơ sở và làm mới phiên. ERR-017 · ParserError rg dùng ngoặc nhọn trong PowerShell, đã chạy lại với đường dẫn riêng.
+
+ERR-017 · git diff --check báo CR tại cuối dòng employee_mobile.py vốn là CRLF, giữ định dạng và dùng git -c core.whitespace=cr-at-eol diff --check đạt. Get-Content trên log lint và vitest trước khi tsc kết thúc, kiểm tra lại sau khi tiến trình hoàn tất.
+
+ERR-219 · Lượt Edge đầu ghi sessionStorage ngay khi trang Coffee đang tải, GET mobile/requests mang Coffee. Đổi kịch bản sang thao tác chọn F&B trong Đổi công ty để kiểm chứng.
+
+## ERR-220 · Chủ cơ sở không thấy yêu cầu từ iPhone
+Liên quan ERR-219. Người dùng báo gửi từ iPhone nhưng web không hiện. curl.exe GET / trả 200 ở localhost:8080 và khub.io.vn. Get-NetTCPConnection xác nhận cổng 8080 chỉ nghe 127.0.0.1. Chưa biết hai phiên dùng máy chủ, cơ sở và loại yêu cầu nào. Đọc mã local bằng rg EmployeeServiceRequests và StaffServiceRequest thấy App.tsx chuyển owner từ /employee/requests sang /approvals, trong khi Approvals.tsx không tải danh mục advance và liên kết quay lại /employee/requests. Cần tái hiện đúng loại yêu cầu trên hai phiên cùng cơ sở và kiểm tra tuyến trực tiếp khi sửa. Chưa xác minh trên bản đang chạy.
+ERR-017 · git diff --check khi ghi ERR-220 báo khoảng trắng có sẵn dòng 3459. Giữ nguyên dòng ngoài phạm vi, kiểm tra riêng phần nối thêm bằng Select-String.
+
+ERR-017 · pwsh -File .run/branch-real.ps1 Playwright không tìm thấy Edge do tiến trình con thiếu ProgramFiles(x86). Truyền thêm đường dẫn hai thư mục ProgramFiles.
+
+ERR-017 · Edge chạy được sau bổ sung ProgramFiles. Tiến trình Python branch-real.py chưa thoát dù đã kiểm tra DB, đóng trình duyệt và cổng 8002. Dừng riêng tiến trình kiểm thử, pg_ctl xác nhận server stopped. Lượt hai tab đặt giới hạn shutdown máy chủ thử.
+
+ERR-017 · pwsh -File .run/branch-tabs.ps1 Edge cần browser.newContext() trước khi mở nhiều trang, đổi sang context chung. Uvicorn hủy kết nối nền còn mở khi dừng máy chủ thử.
+
+ERR-219 và ERR-017 · Đã xác nhận API cũ khi thiếu X-Branch-ID có thể chọn nơi gốc. Chưa xác định thao tác làm mất ngữ cảnh trên máy người dùng. b7a6e46 cố định cơ sở nhân viên từ /me trong tab, kiểm tra lại khi gửi, chặn 409 với hồ sơ liên kết thiếu mã và hiện nơi nhận trong form. pwsh -File .run/branch-test.ps1 đạt 15 test PostgreSQL. Edge 390×844 đổi qua Đổi công ty, gửi góp ý bằng server thật cục bộ và tải lại, cùng tài khoản trên hai tab vẫn ở hai nơi khác nhau. [Log](../../.run/branch-tabs2.log) xác nhận chỉ một yêu cầu và thông báo đúng chủ, sau đó có CancelledError khi tắt server thử sau 2s. Dùng browser.newContext và mở hai tab trong cùng context. [Giả lập 401](../../.run/branch-ui.log) giữ đúng mã khi thử lại.
+
+ERR-017 · Tái diễn lúc đọc kịch bản qr-back.mjs, Select-String trả MatchInfo. Chạy lại dùng $_.Line.Substring và $_.Line.Length đã xác nhận route dùng API giả lập.
+ERR-017 · SELECT chỉ đọc đối chiếu ERR-220 gặp AmbiguousColumn trên active khi JOIN. Dùng u.active để phân biệt với branches.active.
+ERR-017 · Hàm load x không còn ở lượt mới, TypeError trước khi chạy shell. Đã khởi tạo lại.
+ERR-220 · SQL chỉ đọc thấy đơn early_departure pending, rg approval_rows và approval-categories xác nhận thiếu nguồn đơn trên web, mobile ẩn danh mục không có kind. Đang kiểm tra bản main mới. ERR-017 · rg wildcard trên PowerShell gặp 123, dùng -g.
+ERR-220 · docker exec pwd trong lúc thay container báo is not running. Đối chiếu docker ps, cursor, journalctl trước kiểm tra read-only.
+ERR-017 · Sau triển khai, chính sách tự động chặn chạy Playwright trên tên miền chính thức. Kiểm tra bản phát hành qua HTTP GET tài nguyên tĩnh và tình trạng dịch vụ.
+ERR-017 · rg với wildcard đường dẫn admin* báo Windows 123, thay bằng -g. work_profiles.py không tồn tại, đã tra workplaces.py.
+
+ERR-219 và ERR-203 · VPS cursor b7a6e46 sau CI 51672995518. Xác nhận giao diện HTTPS bằng Edge với API mô phỏng [yêu cầu](../../.run/branch-ui-live.log) và [QR](../../.run/qr-back-live.log). Duy trì kiểm thử phân tách hồ sơ và kiểm tra 401 khi gửi.
+ERR-017 · HTTP GET /shifts 200, kiểm tra nội dung hai gói JS mới thành công. Khi không thể chạy trình duyệt tự động trên web thật, phân biệt kiểm tra phiên bản với thử gửi thật.
+ERR-017 · node scripts/verify-admin-branch-delete.mjs Edge 390 nút mở menu bị gỡ khỏi DOM khi tải dữ liệu giả lập. Kiểm tra schema và lỗi trang.
+ERR-017 · git diff --check báo CRLF trên admin_operations.py và các file giữ CRLF. Kiểm tra với core.whitespace=cr-at-eol.
+ERR-220 · Đối chiếu chỉ đọc VPS. 4 yêu cầu lưu đúng cơ sở, 4 thông báo, truy vấn inbox trước sửa trả 0/4. Thiếu nguồn StaffServiceRequest trong approvals.py cho các nhóm này. 2905f53 mở rộng 1e55532 cho đi muộn và nhờ làm thay. Bổ sung test_owner_mobile_requests_inbox tránh tái diễn. ERR-017 · Script Python dùng cp1252 lỗi UnicodeDecodeError, -X utf8 đã chạy được. git add docs/verification bị .gitignore loại trừ, lưu bằng chứng cục bộ, không ép thêm vào Git.
+ERR-017 · Khi dùng 404 cho route chưa mô phỏng, menu mở được nhưng test tìm Cơ sở khi nhóm con còn đóng. Kiểm tra navigationGroups.
+ERR-017 · Sau khi mở nhóm Thương hiệu & cơ sở và trả lỗi cho API ngoài fixture, script Edge đạt 390 và 1440px. git -c core.whitespace=cr-at-eol diff --check đạt.
+ERR-017 · node .run/220-ui.mjs đạt 4 kiểm tra giả lập nhưng sau PASS cuối Vite báo ECONNREFUSED /me ở cổng 8002. Không dùng fixture để kết luận kết nối backend. Lượt kế tiếp đợi trang cập nhật xong trước khi đóng, tách kiểm chứng VPS chỉ đọc.
+ERR-191 · GitHub REST jobs 51675474429 rate limit. Chuyển sang khub-release.service và cursor, giữ kiểm tra CI.
+ERR-196 · 25/12 · Đối chiếu chỉ đọc quyền admin và danh sách chủ. Quyền theo chi nhánh đang bật, EmployeeDirectory.tsx hiển thị position, không đọc grant. Xem AccessRoles.tsx tại /catalog/permissions. Đây là hai trường riêng theo plan 34. Khi hỗ trợ cần phân biệt chức vụ và quyền. ERR-017 · PowerShell rg dùng -g thay glob trực tiếp trong tên đường dẫn.
+ERR-220 · Bản 1e55532 nối early_departure vào inbox chủ cơ sở, phân quyền và dùng lại API decision. Chờ cursor và health rồi kiểm tra inbox chỉ đọc trên VPS, tổng và badge khớp, thời gian đúng theo giờ Việt Nam. Giữ test_early_departure_inbox khi thêm nhóm đơn.
+ERR-196 · Bổ sung cập nhật quyền ba vai trò. ERR-017 · Chuỗi xuống dòng Python trong helper bị escape gây SyntaxError trước khi sửa file, dùng chr để giữ EOL.
+ERR-220 · rg approval_rows, approval-categories và StaffServiceRequest tại 82f7920 xác nhận thiếu nhóm ra ngoài, xoay ca, ứng lương, điều chỉnh lương. Chức vụ chỉ có thao tác sửa trực tiếp, chưa có loại đơn.
+ERR-220 · node .run/checkrequests.mjs desktop đạt 7 loại, 360 timeout tìm nút Từ chối trên .oam-card. Đang kiểm tra trạng thái mở danh mục.
+ERR-196 · Test SSE giả lập mất callback kết nối lại sau khi React thay giao diện nhân viên, timeout poll 6000ms. Đổi sang lấy callback rồi xóa trước khi phát, chạy lại.
+ERR-220 · Mobile khởi tạo ở tổng quát, cần bấm nhóm .oam-group trước khi tìm nút. Edge mock đủ 7 loại 1440/360 đạt. f2a3025 bổ sung nguồn đơn, quyền chủ cơ sở, migration 0099. Duy trì kiểm tra danh mục và API decision.
+ERR-196 · Test giao diện sau sửa callback đạt cấp/thu hồi cả ba vai trò và hết phiên. ERR-017 · git diff --check báo CRLF trong file giữ CRLF cũ, kiểm tra cr-at-eol đạt. git push HEAD:main bị từ chối do nhánh vừa tiến lên f2a3025. Đối chiếu lịch sử, tích hợp không force.
+ERR-017 · Push thường đạt dd3e222 sau khi xác nhận lịch sử nối tiếp. ERR-191 · REST checks giới hạn, theo dõi service và cursor.
+
+ERR-196 · Người dùng báo nút Thu hồi quyền tại Cơ sở không hoạt động. AdminBranchAccess đặt biểu mẫu xác nhận sau toàn bộ danh sách, không chuyển tiêu điểm. Kiểm tra bằng Edge và PostgreSQL thử, không thay đổi phân quyền thật.
+ERR-220 · VPS 82f7920 xác nhận truy vấn chỉ đọc inbox trên cả 2 API có 4/4 yêu cầu chờ, đủ trên trang đầu từng nhóm. node .run/220-live.mjs https://khub.io.vn đợi đóng dialog và cập nhật, đạt 4/4 với API giả lập không có lỗi proxy. ERR-191 xem trang GitHub Actions HTML và cursor VPS xác nhận thành công.
+ERR-196 · Ba trang nối SSE thật cục bộ nhận cấp/thu hồi. Test admin qua UI gặp HMR thay đổi nhãn modal trong lúc thử, cập nhật locator theo giao diện và tắt HMR. Kiểm tra Vite đóng khi còn SSE.
+ERR-196 · .run/rbe2e.mjs đạt hai cập nhật nhưng Vite không thoát sau server.close trong 125s. Đóng các kết nối thử, giữ exit code rồi chạy lại. .run/rbgrant.mjs timeout nhãn cũ đã xác nhận.
+
+ERR-196 · node .run/revoke-suite.mjs dừng ở tiêu đề cũ Toàn cảnh nền tảng, điều hướng thử cũ thiếu thao tác mở nhóm. Cập nhật đường dẫn thử và kiểm tra riêng phần phân quyền.
+
+ERR-196 · Nút Mở điều hướng bị unmount ở bộ thử cũ khi dữ liệu dashboard trả mảng trống thay cho object. Đặt fixture cho các API trang tổng quan.
+
+ERR-196 · dd3e222. Danh sách chủ trước đây chỉ có chức vụ, không nhận sự kiện thay đổi quyền. Thêm access_roles theo cơ sở, nhãn bộ phận và giữ chức vụ. Phát tín hiệu từ BranchAccessEvent sau commit đến admin, chủ cơ sở và hồ sơ liên quan. Tải lại API có kiểm quyền, đồng bộ lại khi kết nối về. Giữ nguyên thu hồi phiên cũ khi admin thay đổi quyền. .run/access-live.ps1 PostgreSQL 27 đạt. .run/rbfinal.ps1 và .run/rbe2e.ps1 đều đạt với ba trang Edge, FastAPI và PostgreSQL cục bộ, khởi tạo bằng phiên fixture. Sau khi sửa Vite và nhãn dialog cả hai DB test đã dừng. Khi kiểm tra cần đọc cột vai trò riêng và tính cả lần đăng nhập lại, không sửa quyền thật để lấy minh chứng.
+
+ERR-196 · Bài kiểm tra cũ chờ Trang 3, sửa locator theo AdminPagination dùng Trang cuối và số trang.
+
+ERR-196 · Trước sửa cả 390/1440 ô lý do nằm ngoài màn hình và không nhận focus. Chuyển xác nhận sang Modal kèm người và vai trò, chặn gửi lặp, hủy không ghi. node .run/revoke-ui.mjs [đạt](../../.run/revoke-after.log) thu hồi và cấp lại. scripts/verify-admin-resources.mjs chạy bản sao chỉ đổi địa chỉ, thư mục evidence và timeout [đạt hai kích thước](../../.run/revoke-suite.log). pwsh -File .run/revoke-test.ps1 [4 test PostgreSQL đạt](../../.run/revoke-test.log). Giữ kiểm tra ô lý do trong viewport.
+
+ERR-017 · GitHub REST từ máy phát triển báo rate limit khi xem checks 8c3562e. Theo dõi khub-release.service và cursor trên VPS, không bỏ qua CI.
+
+## ERR-221 · Giờ bổ sung công AM/PM
+Người dùng báo 05:31–05:49 sáng gặp thông báo 24 giờ. Đang kiểm tra hai biểu mẫu, trạng thái ngày hôm sau và giờ tương lai. Chưa có payload của lần báo lỗi.
+ERR-221 · Dòng 24 giờ ở biểu mẫu nhân viên là hướng dẫn tĩnh. Ở bảng công, từ ca đêm chuyển sang ca phát sinh có thể giữ cờ hôm sau. Không xác định chính xác thao tác trước đây. Đã bỏ dòng tĩnh, đặt lại cờ khi bỏ ca và tách lỗi giờ, hiển thị AM/PM và thời lượng. Test WebKit và Edge giả lập cả hai vai trò, Vitest 6 đạt, PostgreSQL 11 đạt. ERR-017 · Vite log có ECONNREFUSED proxy 8002. Bài kiểm tra UI tách API bằng page.route, chạy kiểm thử PostgreSQL riêng.
+ERR-017 · Kiểm tra QR nhân viên, rg glob vị trí lỗi 123 trên Windows, chuyển sang -g với thư mục pages.
+ERR-017 · docker exec chỉ đọc gặp container is not running đúng lúc khub-release thay API, journalctl xác nhận cả hai đang khởi động. Chờ healthy rồi kiểm tra lại.
+ERR-196 · Public đã xác nhận hai API và bundle 8c3562e, kiểm tra audit vai trò mới nhất để tránh đọc nhầm danh sách quyền khi có thay đổi trong lúc triển khai.
+ERR-017 · Sau khi cả hai API healthy, kiểm tra quyền thành công. CUA báo Local browser access is unavailable, dùng cửa sổ Edge qua giao diện Windows.
+ERR-017 · CUA Edge báo thiếu trạng thái cửa sổ, screenshotId cũ và phần tử ngoài màn hình. Đọc trạng thái mới cùng lượt thao tác, cuộn đúng hộp, kiểm tra tên và lý do trước xác nhận. ERR-196 giao diện quản trị đã xác nhận thu hồi đúng một quyền.
+
+ERR-196, ERR-017 · 8c3562e đã triển khai. Edge Admin HTTPS xác nhận được hộp thoại và trạng thái Đã thu hồi. Cửa sổ ngoài vùng nhìn, tooltip và chỉ mục giao diện cũ gây lỗi thao tác, dùng tìm trên trang, Tab, kiểm tra dòng rồi mở bằng bàn phím. Người dùng thao tác bước cuối, không gửi lặp. PostgreSQL chỉ đọc xác nhận active=false version 2, sự kiện false, không còn quyền quản lý và phiên hoạt động tại thời điểm kiểm tra. pwsh -File .run/revoke-live.ps1 với PostgreSQL thử và Edge 390 px thấy /me và refresh 401, login sau 829ms, đăng nhập mới hiện nhân viên. Uvicorn hủy kết nối nền sau khi thử xong. Không quan sát được điện thoại thật.
+ERR-017 · Kiểm tra ca QR bằng SELECT chỉ đọc gặp Schedule.status không tồn tại. Dùng Schedule.state theo model.
+ERR-017 · Schedule.state xác nhận bản published. API thứ hai kiểm tra lại status, assigned và active_assignments sau commit đạt. Khi kiểm tra trạng thái dùng state và phân biệt revision với version.
+ERR-222 · Sau QR, status có open_session khớp ca nhưng thẻ ca trang chủ ghi chú trống, ScheduleViews không lấy trạng thái. Bản nháp sao chép đổi mã phân công. Cần xác nhận cả vào và ra, giữ riêng tư theo cơ sở.
+ERR-017 · Script ERR-222 dừng ở kiểm tra chuỗi session_dto thiếu db, đã đối chiếu chữ ký thực và thu hẹp phần chạy lại.
+
+ERR-196 · Yêu cầu mới giữ phiên khi thu hồi quyền quản lý. .run/revoke-live.log trước sửa ghi /me và refresh 401 sau PUT thu hồi. Admin write_grant và write_role vô hiệu phiên cả khi giảm quyền.
+
+ERR-221 · Người dùng vẫn thấy SA/CH ngoài hai form Bổ sung công. CalendarField dùng input native time/datetime-local theo locale, bảng chọn 24 giờ. SalarySettings, RegistrationReview và AttendanceApprovalFields còn input riêng. Đang chuyển định dạng hiển thị và kiểm tra dữ liệu 24 giờ.
+
+ERR-017 · pwsh -File .run/revoke-keep.ps1 gặp ModuleNotFoundError checkout_plans do mã khác đang chỉnh trong workspace. Tách bài thử sang bản git archive của commit cần phát hành. git diff --check gặp dòng CRLF trong hai tài liệu, dùng cr-at-eol.
+
+ERR-017 · Typecheck workspace gặp TS2339 open_shift_id từ thay đổi chấm công song song. Chạy lại trên bản tách riêng 7c8e981.
+ERR-017 · node .run/test-clock.mjs chờ Vite quá 10s và không tìm thấy trigger trong 5s. Đang kiểm tra tải module.
+
+ERR-017 · Bản .run/check7c8 tách qua git archive typecheck đạt. Đọc log migration sớm trước khi tạo file, đọc lại sau khi tiến trình xong. Uvicorn hủy kết nối nền trong lúc dừng sau thử. ERR-196 · Edge với PostgreSQL riêng, .run/check7c8/.run/live.log chuyển từ /employees về /employee sau 1503ms, không cần đăng nhập.
+ERR-222 · 65e104f. Thẻ ca dùng phiên mở của đúng nhân viên và mã ca, giữ đúng khi bản nháp có assignment khác. GET /api/v1/attendance-device/open-shifts cho owner, lọc branch và trạng thái open, chỉ trả shift_id và employee_id. ERR-017 sửa tham số db, test_counter_without_passkey đạt cả ghi lặp, vào/ra và quyền. Kiểm tra giả lập cả hai người cùng ca để tránh gắn nhãn theo thời gian.
+ERR-017 · rg frontend/src/workspace* gặp lỗi glob Windows 123. Dùng rg frontend/src -g workspace*.
+ERR-017 · Get-Content chạy trước khi 222-all-migrate.log được tạo. Dùng Test-Path trong lúc chờ PostgreSQL.
+ERR-017 · Test riêng import React qua Vite lỗi createRoot/resolveDispatcher. Chuyển sang bundle cô lập, esbuild cần --conditions=style để resolve Tailwind.
+ERR-017 · Tìm sai đường dẫn weekly_operations và ScheduleViews, dùng attendance_calendar và frontend/src/ScheduleViews.tsx. Chờ file migrate xuất hiện sau initdb. node .run/ctfull.mjs timeout 30s khi Vite đang tối ưu dependencies, tăng chờ và chụp khi lỗi.
+ERR-017 / ERR-221 · Bundle test cô lập esbuild --conditions=style, WebKit 390 và Edge 1440 (vi-VN) đạt, cả trường bắt buộc và FormData. Dùng chung bộ chọn AM/PM, giữ giá trị HH:mm, tránh phụ thuộc định dạng locale của trình duyệt.
+ERR-017 · node --check .run/am-pm-live.mjs thiếu phần đóng route khi trích fixture, đã đóng callback và kiểm lại cú pháp.
+ERR-017 · .run/ctverify.mjs timeout khi click vì fixture mới thiếu WiFi hiện modal bắt buộc. Cấu hình mạng giả trong DB test rồi chạy lại.
+ERR-017 · Kiểm tra draft qua JS gọi s.index gây TypeError trước khi gửi truy vấn. Đổi sang indexOf, chỉ kiểm tra lại trong giao dịch read-only, không chạy lại lệnh ghi.
+ERR-017 · .run/ctverify.ps1 đạt sau khi thiết lập WiFi giả trước khi mở app và chờ Vite khởi động. Hai phiên Edge nối FastAPI + PostgreSQL local. Bấm Chỉnh giờ 11:00 → 09:30, nhân viên nhận giờ mới qua SSE, chủ vẫn thấy ca gốc. Các cụm test đã dừng.
+## ERR-222 · Lịch cá nhân web thiếu chọn ngày, đổi tuần vẫn truy vấn kỳ cũ
+Đọc MySchedulePage, ShiftWeekCalendar và CSS. Nút tuần chỉ hiển thị mobile, visibleWeek đổi ngày nội bộ còn pid lấy từ kỳ mặc định mới nhất. Đang kiểm tra trước và sau công bố.
+ERR-222 · node .run/checkdates.mjs kỳ vọng 28/12, Intl Edge trả 28-12. Cho phép cả hai dấu phân cách khi kiểm tra đúng ngày tháng.
+ERR-222 · Chọn ngày theo giờ Việt Nam, dùng ngày đó xác định pid, đồng bộ thao tác tuần và tải lại 15 giây. PostgreSQL kiểm tra ca chỉ xuất hiện sau công bố. Edge 1366/390 API fixture kiểm tra tuần giao năm, quay lại hôm nay và cập nhật khi đang mở đều đạt. Tránh chỉ đổi tiêu đề tuần mà quên truy vấn ca.
+## ERR-223 · Chọn ứng viên gợi ý chưa điền vào ô nhân viên
+ScheduleContent gọi thẳng assignEmployee khi bấm gợi ý và ô chọn không có state. Cần tách chọn khỏi gửi, kiểm tra cờ giữ cố định và đổi ca.
+ERR-222 · VPS 6c1a33a lúc 06:23 ngày 25/12. Hai API, transaction read-only, status và open_shifts trả đúng cùng một ca đang mở cho nhân viên và chủ, trùng cả draft và published. Kiểm tra giao diện HTTPS với dữ liệu giả lập đạt nhân viên 390px và chủ 1440/360, tự cập nhật khi vào/ra. Không ghi công thực tế. ERR-017 log migration xuất hiện sau khi initdb xong, 16 test đạt.
+
+ERR-196 · 7c8e981 trong release 6c1a33a. Admin giảm quyền không vô hiệu phiên, kiểm tra lại quyền từng request. .run/access-live.ps1 đạt 29 test PostgreSQL. .run/revoke-online.py qua HTTPS dùng chủ cơ sở demo và Edge 390×844, còn 1 vai trò giữ giao diện quản lý, hết vai trò về /employee trong 434ms không tải lại và không đăng nhập lại. Cùng token cũ GET employees 403 và me/schedule 200. Đã vô hiệu hóa 2 tài khoản và phiên demo. Tránh lặp bằng hai test admin gỡ phân công và tắt role.
+ERR-223 · 183bfdf dùng lựa chọn theo ID của vị trí đang mở, gửi khi xác nhận và xóa sau thành công. Edge API giả lập 1440/360 kiểm tra ứng viên trang 2, đổi người, giữ cố định và chỉ gửi một lần.
+ERR-017 · Theo dõi release qua exec gặp gRPC timeout. Kiểm tra trực tiếp cursor VPS, không triển khai lại. Cursor khớp 183bfdf.
+ERR-017 · git diff --check báo khoảng trắng cuối dòng pp-race trong phần bổ sung. Đã gỡ khoảng trắng, kiểm tra lại trước khi push.
+ERR-017 · Kiểm tra staged phát hiện 23 dòng HTML ERD dư khoảng trắng. Chỉ gỡ cuối dòng HTML, giữ nguyên PDF.
+ERR-017 · git push origin main báo Could not resolve host github.com. Resolve-DnsName đã phân giải lại được. Thử lại qua HTTPS, giữ kiểm tra TLS và không thay cấu hình máy.

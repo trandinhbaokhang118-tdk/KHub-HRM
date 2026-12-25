@@ -1,6 +1,10 @@
 # Local Docker state uses its own credentials, separate from native PostgreSQL.
 # docker compose --env-file .env.docker -f compose.yaml -f compose.local.yaml up -d
 services:
+  db:
+    ports: !override
+      - "127.0.0.1:55432:5432"
+      - "${KHUB_RADMIN_IP:-127.0.0.1}:55432:5432"
   migrate:
     env_file: !override [.env.docker]
   api:
