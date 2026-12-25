@@ -2,6 +2,8 @@ import { notifySwapChange } from "../useSwapUpdates";
 import { EmployeeBackButton } from "../EmployeeBackButton";
 import type { AttendanceDeviceStatus } from "../AttendanceDevice";
 import { addDay, monday } from "./weekly-dates";
+import { DayRequestDialog } from "../ShiftRequests";
+import { useDayRequests } from "../useDayRequests";
 import { ShiftWeekCalendar } from "../ShiftWeekCalendar";
 import { LeaveRequestForm } from "../LeaveRequestForm";
 import { WorkflowBadge } from "../ApprovalWorkflows";
@@ -303,6 +305,10 @@ export function MySchedulePage() {
     enabled: !!period && view === "shared",
   });
   const calendar = view === "shared" ? shared : query;
+  const canRequest = view === "personal" && me.role === "employee" && !!me.employee_id;
+  const requests = useDayRequests(weekStart, canRequest);
+  const [requestDay, setRequestDay] = useState("");
+  const [receipt, setReceipt] = useState("");
   return (
     <>
       <PageHeading
@@ -449,12 +455,28 @@ export function MySchedulePage() {
           Hôm nay
         </button>
       </nav>
+      {canRequest && requests.error && <ErrorBox error={requests.error} retry={() => requests.refetch()} />}
+      {canRequest && receipt && <p role="status">{receipt}</p>}
+      {canRequest && requestDay && (
+        <DayRequestDialog
+          day={requestDay}
+          pid={periods?.find((p) => dayKey(p.start_at) === monday(requestDay))?.id}
+          close={() => setRequestDay("")}
+          submitted={() => {
+            setReceipt("Đã gửi yêu cầu ngày " + requestDay.split("-").reverse().join("/") + " cho chủ cơ sở.");
+            setRequestDay("");
+            void requests.refetch();
+          }}
+        />
+      )}
       {calendar.isLoading ? (
         <Loading variant="cards" label="Đang tải lịch…" />
       ) : calendar.error ? (
         <ErrorBox error={calendar.error} retry={() => calendar.refetch()} />
       ) : (
         <ShiftWeekCalendar
+          requests={requests.data}
+          requestDay={canRequest ? (day) => { setReceipt(""); setRequestDay(day); } : undefined}
           activeAssignmentId={
             view === "personal"
               ? query.data?.find((item) => attendance.data?.open_session &&

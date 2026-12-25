@@ -703,6 +703,24 @@ class Requirement(Identity, Base):
     __table_args__ = (CheckConstraint("headcount between 1 and 50"),)
 
 
+class ShiftRequest(Identity, Base):
+    __tablename__ = "shift_requests"
+    branch_id: Mapped[str] = mapped_column(ForeignKey("branches.id"))
+    employee_id: Mapped[str] = mapped_column(ForeignKey("employees.id"))
+    requirement_id: Mapped[str | None] = mapped_column(String(36))
+    label: Mapped[str] = mapped_column(String(170))
+    start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    end_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (
+        Index("ix_shift_request_branch_time", "branch_id", "start_at"),
+        CheckConstraint("end_at > start_at"),
+        CheckConstraint("status IN ('pending','approved','rejected')"),
+    )
+
+
 class Registration(Base):
     __tablename__ = "registrations"
     employee_id: Mapped[str] = mapped_column(

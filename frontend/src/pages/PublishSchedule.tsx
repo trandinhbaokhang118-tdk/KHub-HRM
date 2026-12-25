@@ -134,7 +134,7 @@ export function ReviewPublication({ periodId }: { periodId: string }) {
     <PublishSchedule
       current={current}
       missing={missing}
-      disabled={!shifts.data}
+      disabled={!shifts.data || schedules.isFetching || shifts.isFetching}
     />
   );
 }

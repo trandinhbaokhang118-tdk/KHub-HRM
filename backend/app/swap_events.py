@@ -17,6 +17,8 @@ class SwapFeed(AnalyticsFeed):
 
     def decode(self, payload):
         parts = payload.split(":")
+        if len(parts) == 3 and parts[0] == "shift-request" and all(parts):
+            return "shift-request", {("access-owner", parts[1]), ("access-user", parts[2])}
         if len(parts) == 3 and parts[0] == "checkout" and all(parts):
             return "checkout", {("access-owner", parts[1]), ("access-user", parts[2])}
         if len(parts) == 3 and parts[0] == "access" and parts[1]:
@@ -33,6 +35,17 @@ class SwapFeed(AnalyticsFeed):
 
 
 feed = SwapFeed()
+
+
+@event.listens_for(m.ShiftRequest, "after_insert")
+@event.listens_for(m.ShiftRequest, "after_update")
+def notify_shift_request(mapper, connection, item):
+    user_id = connection.scalar(
+        select(m.Employee.user_id).where(m.Employee.id == item.employee_id)
+    )
+    if user_id:
+        payload = f"shift-request:{item.branch_id}:{user_id}"
+        connection.execute(select(func.pg_notify(feed.channel, payload)))
 
 
 @event.listens_for(m.AttendanceSession, "after_insert")

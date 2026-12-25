@@ -1,3 +1,5 @@
+import { DayRequestButton } from "./ShiftRequests";
+import type { ComponentProps } from "react";
 import { CalendarEventMark } from "./CalendarEventMark";
 import { calendarEvent } from "./calendar-events";
 import {
@@ -21,6 +23,8 @@ export function ShiftWeekCalendar({
   shifts,
   selectedDay,
   onSelectDay,
+  requestDay,
+  requests = [],
   onSwap,
   onPerson,
   sharedPerson,
@@ -36,6 +40,8 @@ export function ShiftWeekCalendar({
   shifts: OwnShift[];
   selectedDay: string;
   onSelectDay: (day: string) => void;
+  requestDay?: (day: string) => void;
+  requests?: ComponentProps<typeof DayRequestButton>["rows"];
   onSwap: (shift: OwnShift) => void;
   onPerson: (
     shift: OwnShift,
@@ -290,6 +296,7 @@ export function ShiftWeekCalendar({
         >
           {(shared ? [days[selectedOffset]] : days).map((day) => {
             const iso = new Date(day).toISOString();
+            const canRequest = !shared && requestDay && day + 86400000 > now;
             const today = dayKey(iso) === dayKey(new Date(now).toISOString());
             const entries = calendarShifts
               .filter(
@@ -312,6 +319,12 @@ export function ShiftWeekCalendar({
               <section
                 className={`shift-calendar-day ${day === startAtMidnight ? "is-selected-date" : ""} ${today ? "is-today" : ""}`}
                 key={day}
+                data-requestable={canRequest || undefined}
+                onClick={canRequest ? (event) => {
+                  if (!(event.target as Element).closest("button, a, input, select, [role=button]")) {
+                    requestDay(dayKey(iso));
+                  }
+                } : undefined}
                 aria-label={date(iso, {
                   weekday: "long",
                   day: "2-digit",
@@ -349,6 +362,9 @@ export function ShiftWeekCalendar({
                       <span>Không có lịch</span>
                     )}
                   </div>
+                )}
+                {canRequest && (
+                  <DayRequestButton day={dayKey(iso)} rows={requests} onClick={() => requestDay(dayKey(iso))} />
                 )}
                 {[
                   { name: "Sáng", from: 0, to: 12, tone: "morning" },

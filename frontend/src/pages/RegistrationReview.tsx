@@ -3,6 +3,7 @@ import {
   type RegistrationPolicy,
 } from "./RegistrationPolicyForm";
 import "./registration-review.css";
+import { RequestInbox } from "../ShiftRequests";
 import { BranchFilter } from "../BranchFilter";
 import { CalendarField } from "../CalendarField";
 import { useState } from "react";
@@ -144,6 +145,7 @@ export function RegistrationReview() {
   }
   return (
     <div className="registration-review">
+      <RequestInbox key={me.branch.id} />
       {ready && (
         <div className="registration-notice">
           <Info size={19} />

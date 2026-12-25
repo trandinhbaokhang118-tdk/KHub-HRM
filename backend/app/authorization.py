@@ -186,6 +186,10 @@ def route_policy(method, path):
         return Policy(personal=True)
     if p.startswith("/mobile/"):
         return Policy(personal=True)
+    if p == "/me/shift-requests":
+        return Policy(personal=True)
+    if p == "/shift-requests" or p.startswith("/shift-requests/"):
+        return Policy(("__owner_only__",))
     if p.startswith("/owner-settings"):
         return Policy(("__owner_only__",))
     if p.startswith("/employee-records"):

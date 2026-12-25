@@ -155,3 +155,7 @@ Migrations0020–0026 cóởsource; kếtquảlocal/PG/browser/finalbuild ghiSTA
 ## Sao chép lịch sang tuần khác
 
 POST /periods/{pid}/copy-schedule yêu cầu schedule.write và Idempotency-Key. Body có source_period_id, department_id tùy chọn và include_extra mặc định false. Tuần đích đã tạo, cùng cơ sở, sau tuần nguồn và chưa công bố. Ưu tiên lịch nháp nguồn, sau đó đến lịch công bố. Tái sử dụng ca đích cùng loại, tên và mốc giờ tương ứng khi vị trí khớp. Tạo ca còn thiếu có phân công thuộc phạm vi lọc. Giữ phân công đích và bỏ qua phân công trùng. Ghi bản nháp, ca, phân công và audit trong một giao dịch sau khi kiểm quy tắc của tuần đích. Kết quả gồm schedule_id, copied_assignments và created_shifts.
+
+## Yêu cầu ca cá nhân
+
+Migration 0101 thêm shift_requests. GET /me/shift-requests?week=YYYY-MM-DD trả yêu cầu cá nhân trong bảy ngày từ đầu tuần Việt Nam. POST /me/shift-requests nhận start_at, end_at, note và requirement_id tùy chọn. Máy chủ xác định hồ sơ từ phiên đăng nhập. GET /shift-requests trả yêu cầu chờ duyệt mọi tuần trong chi nhánh cho chủ. POST /shift-requests/{rid}/decision nhận decision approved hoặc rejected. Khóa chi nhánh và kiểm tra trạng thái pending, ghi audit và thông báo trong cùng giao dịch. SSE shift-request gửi tín hiệu sau commit, trình duyệt tải lại dữ liệu qua API có kiểm tra quyền.

@@ -72,3 +72,9 @@ So sánh thủ công theo heuristic mô phỏng, greedy deterministic và CP-SAT
 ## Sao chép lịch sang tuần khác
 
 Bản sao dịch ngày và giờ ca theo độ lệch giữa hai tuần, kể cả ca qua đêm. Lọc theo bộ phận của nhân viên từ danh mục hiện có. Chỉ sao chép ca phát sinh khi người quản lý bật tùy chọn. Không chuyển đăng ký rảnh sang tuần đích. Kiểm tra lại rảnh, kỹ năng, giới hạn giờ, nghỉ giữa ca, trùng lịch và sức chứa; thất bại hoàn tác toàn bộ thao tác. Lịch công bố của cả hai tuần giữ nguyên.
+
+## Yêu cầu ca từng ngày từ lịch cá nhân
+
+Nhân viên nhấn ô ngày từ hôm nay, chọn vị trí của ca chưa bắt đầu hoặc đề xuất giờ riêng, có thể qua đêm. Yêu cầu này độc lập với đợt đăng ký hàng tuần. Nhân viên xác nhận rảnh cho đúng khung giờ yêu cầu. Chỉ chủ của chi nhánh được xử lý tại Duyệt lịch làm việc. Không tự công bố hay ghi công.
+
+Duyệt tạo phân công khóa trên bản nháp, bổ sung đúng khoảng rảnh còn thiếu và giữ các khoảng đã đăng ký. Nếu chưa có tuần, tạo tuần đóng đăng ký. Nếu đã công bố, tạo bản điều chỉnh khi cần. Áp dụng lại điều kiện xếp lịch và kiểm tra sức chứa, kỹ năng, giờ nghỉ, tổng giờ, nghỉ phép và trùng ca. Lỗi hoàn tác toàn bộ quyết định. Từ chối không đổi lịch. Hết hạn khi ca bắt đầu.

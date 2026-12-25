@@ -127,6 +127,12 @@ export function useSwapUpdates(me: Me) {
                 void client.invalidateQueries({ queryKey: [key] });
               }
             }
+            if (["shift-request", "all", "ready"].includes(topic)) {
+              for (const key of ["day-requests", "shift-request-inbox"]) {
+                void client.invalidateQueries({ queryKey: [key] });
+              }
+              if (topic === "shift-request") refresh();
+            }
             if (topic === "draft") {
               draft = true;
               schedule();

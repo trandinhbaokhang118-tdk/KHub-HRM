@@ -1,0 +1,84 @@
+.shift-calendar-day[data-requestable] {
+  cursor: pointer;
+}
+.shift-calendar-day .day-request {
+  display: grid;
+  gap: 4px;
+  width: calc(100% - 12px);
+  margin: 6px auto;
+  border: 1px dashed #90b29d;
+  border-radius: 9px;
+  background: #f1f8f4;
+  color: #17593b;
+  min-height: 40px;
+  padding: 8px 4px;
+  align-content: center;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.day-request span,
+.request-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.day-request:hover,
+.day-request:focus-visible {
+  background: #dcefe5;
+}
+.day-request small {
+  font-size: 12px;
+  white-space: normal;
+}
+.request-hours {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.request-hours input,
+.request-hours label {
+  min-width: 0;
+  width: 100%;
+}
+.request-inbox {
+  border: 1px solid #d9e4dd;
+  background: white;
+  border-radius: 14px;
+  padding: 16px;
+  margin: 0 0 16px;
+  color: #20342a;
+}
+.request-inbox h2 {
+  font-size: 17px;
+  margin: 0 0 6px;
+}
+.request-inbox p {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.request-help {
+  color: #506158;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.request-inbox article {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #e5ece7;
+  flex-wrap: wrap;
+}
+.request-actions {
+  flex-wrap: wrap;
+}
+.request-inbox article > div {
+  min-width: 0;
+}
+.request-inbox [role="status"] {
+  color: #17593b;
+}
