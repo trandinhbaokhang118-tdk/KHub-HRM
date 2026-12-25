@@ -1,3 +1,5 @@
+import { missingPositions } from "./missing-positions";
+import { PublishSchedule } from "./PublishSchedule";
 import { CheckoutPlans } from "./CheckoutPlans";
 import { addDay, monday } from "./weekly-dates";
 import { moveEnd, shiftTimes, templateDate } from "./shift-time";
@@ -9,7 +11,6 @@ import {
   Plus,
   Sparkles,
   ArrowRight,
-  Send,
   CheckCheck,
   UserMinus,
   LoaderCircle,
@@ -1099,11 +1100,6 @@ function ScheduleContent({
     } | null>(null),
     [error, setError] = useState<unknown>(null),
     [pending, setPending] = useState(false),
-    [publishing, setPublishing] = useState<{
-      id: string;
-      version: number;
-      inputRevision: number;
-    } | null>(null),
     [optimizing, setOptimizing] = useState(false),
     [validation, setValidation] = useState<Validation | null>(null),
     [rec, setRec] = useState<Recommendation | null>(null),
@@ -1256,23 +1252,7 @@ function ScheduleContent({
       (n, s) => n + s.requirements.reduce((t, r) => t + r.headcount, 0),
       0,
     ) || 0;
-  const missing =
-    displayShifts.reduce(
-      (sum, shift) =>
-        sum +
-        shift.requirements.reduce(
-          (count, req) =>
-            count +
-            Math.max(
-              0,
-              req.headcount -
-                (current?.assignments.filter((a) => a.requirement_id === req.id)
-                  .length || 0),
-            ),
-          0,
-        ),
-      0,
-    ) || 0;
+  const missing = missingPositions(displayShifts, current);
   const days = Array.from({ length: 7 }, (_, i) =>
     new Date(new Date(period.start_at).getTime() + i * 86400000).toISOString(),
   );
@@ -1292,38 +1272,12 @@ function ScheduleContent({
           <Sparkles size={17} /> <span>Tối ưu lịch</span>
         </Button>
       )}
-      {hasPermission(me, "schedule.publish") ? (
-        <Button
-          disabled={
-            pending ||
-            !isDraft ||
-            !current?.assignments.length ||
-            (validatedSnapshot === snapshot && validation?.valid === false)
-          }
-          title={isDraft && !current?.assignments.length
-            ? "Phân công ít nhất một nhân viên để công bố lịch"
-            : undefined}
-          onClick={() =>
-            setPublishing({
-              id: current!.id,
-              version: current!.version,
-              inputRevision: me.branch.revision,
-            })
-          }
-        >
-          <Send size={17} /> Công bố lịch
-        </Button>
-      ) : (
-        routeAllowed(me, "/schedule/review") && (
-          <Link
-            className="button secondary"
-            to="/schedule/review"
-            aria-label="Chuyển sang duyệt lịch"
-          >
-            {mode === "automatic" ? "Duyệt lịch" : "Chuyển sang duyệt lịch"}
-          </Link>
-        )
-      )}
+      <PublishSchedule
+        current={current}
+        missing={missing}
+        disabled={pending || (validatedSnapshot === snapshot && validation?.valid === false)}
+        onPublished={() => setValidation(null)}
+      />
     </>
   );
   const createLabel = current ? "Tạo bản điều chỉnh" : "Tạo bản nháp";
@@ -1885,56 +1839,6 @@ function ScheduleContent({
           </Form>
         </Modal>
       )}
-      <Modal
-        open={!!publishing}
-        onClose={() => setPublishing(null)}
-        title="Công bố lịch cho đội ngũ"
-        description="Nhân viên sẽ nhận thông báo. Bản công bố được giữ nguyên trong lịch sử."
-      >
-        <Form
-          label="Xác nhận công bố"
-          disabled={
-            !publishing ||
-            publishing.id !== current?.id ||
-            publishing.version !== current?.version ||
-            publishing.inputRevision !== me.branch.revision
-          }
-          onSubmit={async () => {
-            try {
-              await api("/schedules/" + publishing!.id + "/publish", "POST", {
-                version: publishing!.version,
-                input_revision: publishing!.inputRevision,
-              });
-            } catch (err) {
-              if (err instanceof ApiError && err.status === 409) await refresh();
-              throw err;
-            }
-            setValidation(null);
-            await refresh();
-            setPublishing(null);
-          }}
-        >
-          <p>
-            {current?.assignments.length} lượt phân công trong{" "}
-            {new Set(current?.assignments.map((a) => a.shift_id)).size} ca.
-            Hệ thống sẽ kiểm tra lại từng phân công.
-          </p>
-          {missing > 0 && (
-            <p role="status" className="validation-box">
-              Còn thiếu {missing} vị trí. Chỉ nhân viên đã được phân ca mới nhận lịch.
-              Bạn có thể bổ sung người bằng bản điều chỉnh khi tuần còn mở xếp lịch.
-            </p>
-          )}
-          {publishing &&
-            (publishing.id !== current?.id ||
-              publishing.version !== current.version ||
-              publishing.inputRevision !== me.branch.revision) && (
-              <p role="alert">
-                Lịch đã thay đổi. Hãy đóng và kiểm tra lại trước khi công bố.
-              </p>
-            )}
-        </Form>
-      </Modal>
       <Modal
         open={optimizing}
         onClose={() => setOptimizing(false)}

@@ -12,6 +12,7 @@ import { Settings, CheckCheck, Info, CalendarPlus, Plus } from "lucide-react";
 import { api } from "../api";
 import { Button, ErrorBox, Form, Loading, Modal } from "../components";
 import { useWorkspace } from "../workspace";
+import { ReviewPublication } from "./PublishSchedule";
 import { ScheduleWeekPicker } from "../ScheduleWeekPicker";
 import { dayKey, clock, date, localInput, toISO } from "../time";
 import { addDay } from "./weekly-dates";
@@ -168,7 +169,7 @@ export function RegistrationReview() {
       <div className="weekly-toolbar">
         <div className="weekly-filter">
           <BranchFilter label="Cơ sở duyệt đăng ký" />
-          {ready && period && (
+          {period && (
             <ScheduleWeekPicker
               period={period}
               periods={periods || []}
@@ -186,6 +187,7 @@ export function RegistrationReview() {
           >
             Lọc
           </Button>
+          {period && <ReviewPublication key={period.id} periodId={period.id} />}
         </div>
         {ready && (
           <div className="weekly-review-actions">
