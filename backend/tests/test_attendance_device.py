@@ -12,10 +12,7 @@ from cryptography.hazmat.primitives import hashes
 from sqlalchemy import select, func, text
 from sqlalchemy.exc import DBAPIError
 from conftest import post, assign_all, PASSWORD
-from backend.app import (
-    models as m,
-    attendance_face_provider as provider,
-)
+from backend.app import models as m
 from backend.app.db import SessionLocal
 
 REASON = "Đã đối chiếu công thực và sự kiện độc lập"
@@ -95,7 +92,7 @@ class Authenticator:
         }
 
 
-def configure(f, face=False, location_only=False, monitor=False):
+def configure(f, location_only=False, monitor=False):
     data = {
         "version": 0,
         "active": True,
@@ -108,7 +105,7 @@ def configure(f, face=False, location_only=False, monitor=False):
         "accuracy_m": 30,
         "early_minutes": 30,
         "max_hours": 24,
-        "require_face": face,
+        "require_face": False,
         "notice": "Thông báo thử nghiệm xử lý vị trí và camera có consent rõ ràng.",
         "password": PASSWORD,
         "reason": REASON,
@@ -137,7 +134,7 @@ def register(f, auth=None):
     return auth
 
 
-def setup(f, monkeypatch, face=False, with_passkey=True):
+def setup(f, monkeypatch, with_passkey=True):
     with SessionLocal.begin() as db:
         branch = db.get(m.Branch, f["branch"])
         branch.wifi_ssid = "Company Staff"
@@ -154,7 +151,7 @@ def setup(f, monkeypatch, face=False, with_passkey=True):
         )
     clock = [start + timedelta(minutes=1)]
     monkeypatch.setattr(m, "now", lambda: clock[0])
-    configure(f, face)
+    configure(f)
     auth = register(f) if with_passkey else None
     return assignment["id"], clock, auth
 
@@ -366,165 +363,50 @@ def test_abandon_preserves_event_without_creating_work_and_policy_stale(
         assert db.scalar(select(func.count()).select_from(m.WorkCorrection)) == 0
 
 
-def test_face_missing_provider_consent_enroll_owner_review_and_erase(
-    fixture, monkeypatch
-):
+def test_retire_only_latest_face_policy(fixture, monkeypatch):
+    import importlib
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    migration = importlib.import_module("backend.migrations.versions.0102_retire_face_attendance")
+    with SessionLocal.begin() as db:
+        owner = db.scalar(select(m.User).where(
+            m.User.branch_id == fixture["branch"], m.User.role == "owner"
+        ))
+        old = m.AttendancePolicy(
+            branch_id=fixture["branch"], version=1, actor_id=owner.id,
+            config={"active": True, "require_face": True, "accuracy_m": 30},
+            reason=REASON,
+        )
+        db.add(old)
+        db.flush()
+        monkeypatch.setattr(migration, "op", Operations(MigrationContext.configure(db.connection())))
+        migration.upgrade()
+        migration.upgrade()
+        db.expire_all()
+        rows = db.scalars(select(m.AttendancePolicy).where(
+            m.AttendancePolicy.branch_id == fixture["branch"]
+        ).order_by(m.AttendancePolicy.version)).all()
+        assert len(rows) == 2 and rows[0].config["require_face"] is True
+        assert rows[1].config == {**rows[0].config, "require_face": False}
+
+
+def test_retired_face_attendance_cannot_be_enabled(fixture, monkeypatch):
     f = fixture
-    aid, clock, auth = setup(f, monkeypatch, face=True)
-    c = f["clients"]["alice"]
-    monkeypatch.setattr(provider, "configured", lambda: False)
-    assert (
-        post(
-            c, "/attendance-device/challenge", {"action": "in", "assignment_id": aid}
-        ).status_code
-        == 409
-    )
-    assert (
-        post(
-            c,
-            "/attendance-device/face/enroll",
-            {"password": PASSWORD, "consent": "wrong"},
-        ).status_code
-        == 422
-    )
-    assert (
-        post(
-            c,
-            "/attendance-device/face/enroll",
-            {"password": PASSWORD, "consent": "attendance-policy-v1"},
-        ).status_code
-        == 503
-    )
-    monkeypatch.setattr(provider, "configured", lambda: True)
-    monkeypatch.setattr(
-        provider,
-        "start",
-        lambda token: {
-            "session_id": "provider-" + token,
-            "region": "test",
-            "credentials": {},
-        },
-    )
-    image = b"provider-reference-test-only"
-    calls = []
+    setup(f, monkeypatch, with_passkey=False)
+    owner = f["clients"]["manager"]
+    staff = f["clients"]["alice"]
+    root = "/api/v1/attendance-device"
+    policy = owner.get(root + "/policy").json()
+    payload = dict(policy["config"], version=policy["version"], require_face=True,
+                   password=PASSWORD, reason=REASON)
+    assert owner.put(root + "/policy", json=payload).status_code == 422
+    assert owner.get(root + "/policy").json()["config"]["require_face"] is False
+    assert "face" not in staff.get(root + "/status").json()
+    assert staff.post(root + "/face/enroll", json={}).status_code == 404
+    assert staff.post(root + "/face/start/example", json={}).status_code == 404
+    assert owner.get(root + "/faces").status_code == 404
 
-    def face_result(sid, reference=None):
-        calls.append(reference)
-        return image
-
-    monkeypatch.setattr(provider, "result", face_result)
-    r = post(
-        c,
-        "/attendance-device/face/enroll",
-        {"password": PASSWORD, "consent": "attendance-policy-v1"},
-    )
-    assert r.status_code == 200, r.text
-    cid = r.json()["challenge_id"]
-    assert post(c, "/attendance-device/face/start/" + cid).status_code == 200
-    r = post(
-        c,
-        "/attendance-device/face/enroll/finish",
-        {"challenge_id": cid, "consent": "attendance-policy-v1"},
-    )
-    assert r.status_code == 201, r.text
-    fid = r.json()["id"]
-    with SessionLocal() as db:
-        assert db.get(m.AttendanceFace, fid).image_encrypted != image.decode()
-    data = {"version": 1, "password": PASSWORD, "reason": REASON}
-    assert post(c, f"/attendance-device/faces/{fid}/approve", data).status_code == 403
-    assert (
-        f["clients"]["bob"]
-        .get(f"/api/v1/attendance-device/faces/{fid}/reference")
-        .status_code
-        == 403
-    )
-    assert (
-        f["clients"]["manager"]
-        .get(f"/api/v1/attendance-device/faces/{fid}/reference")
-        .status_code
-        == 200
-    )
-    assert (
-        post(
-            f["clients"]["manager"], f"/attendance-device/faces/{fid}/approve", data
-        ).status_code
-        == 200
-    )
-    r = post(c, "/attendance-device/challenge", {"action": "in", "assignment_id": aid})
-    assert r.status_code == 422
-    options_in = options(f, aid)
-    assert (
-        post(
-            c, "/attendance-device/face/start/" + options_in["challenge_id"]
-        ).status_code
-        == 200
-    )
-    assert (
-        post(
-            c, "/attendance-device/proof", proof(f, options_in, auth, clock)
-        ).status_code
-        == 201
-    )
-    assert calls[-1] == image
-    assert (
-        post(
-            c, f"/attendance-device/faces/{fid}/revoke", {**data, "version": 2}
-        ).status_code
-        == 200
-    )
-    with SessionLocal() as db:
-        assert db.get(m.AttendanceFace, fid).image_encrypted is None
-
-
-def test_aws_adapter_checks_server_results_and_match(monkeypatch):
-    monkeypatch.setenv("ATTENDANCE_AWS_REGION", "ap-southeast-1")
-    monkeypatch.setenv(
-        "ATTENDANCE_STREAM_ROLE_ARN", "arn:aws:iam::123456789012:role/test"
-    )
-    confidence = [99]
-    matches = [99]
-
-    class Provider:
-        def create_face_liveness_session(self, **kwargs):
-            assert kwargs["Settings"]["AuditImagesLimit"] == 0
-            return {"SessionId": "provider-session"}
-
-        def get_face_liveness_session_results(self, **kwargs):
-            return {
-                "Status": "SUCCEEDED",
-                "Confidence": confidence[0],
-                "ReferenceImage": {"Bytes": b"valid-image"},
-            }
-
-        def compare_faces(self, **kwargs):
-            return {"FaceMatches": [{"Similarity": matches[0]}]}
-
-        def assume_role(self, **kwargs):
-            assert (
-                json.loads(kwargs["Policy"])["Statement"][0]["Action"]
-                == "rekognition:StartFaceLivenessSession"
-            )
-            return {
-                "Credentials": {
-                    "AccessKeyId": "fixture",
-                    "SecretAccessKey": "fixture",
-                    "SessionToken": "fixture",
-                    "Expiration": m.now(),
-                }
-            }
-
-    monkeypatch.setattr(provider, "client", lambda name: Provider())
-    assert provider.start("nonce")["session_id"] == "provider-session"
-    assert provider.result("provider-session", b"reference") == b"valid-image"
-    confidence[0] = 80
-    with pytest.raises(Exception) as exc:
-        provider.result("provider-session", b"reference")
-    assert exc.value.status_code == 422
-    confidence[0] = 99
-    matches[0] = 80
-    with pytest.raises(Exception) as exc:
-        provider.result("provider-session", b"reference")
-    assert exc.value.status_code == 422
 
 
 def test_challenge_bound_to_login_and_retention_erases_payload(fixture, monkeypatch):
@@ -571,7 +453,7 @@ def test_challenge_bound_to_login_and_retention_erases_payload(fixture, monkeypa
         f["clients"]["manager"]
         .get(f"/api/v1/attendance-device/faces/{fid}/reference")
         .status_code
-        == 410
+        == 404
     )
 
 

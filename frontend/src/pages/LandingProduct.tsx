@@ -125,8 +125,8 @@ const questions = [
     "Không. Giờ được phân công và công thực tế được duyệt là hai dữ liệu riêng. Lương cơ bản lấy từ công đã duyệt và đơn giá có hiệu lực, sau đó chủ cơ sở kiểm tra và chốt kỳ.",
   ],
   [
-    "KHub đã có chấm công khuôn mặt và tự chuyển lương chưa?",
-    "Tích hợp camera, vị trí và thiết bị đang được hoàn thiện, chưa nghiệm thu production. Phần thanh toán hiện ghi nhận khoản đã trả để đối soát, không tự chuyển tiền qua ngân hàng.",
+    "KHub có tự chuyển lương cho nhân viên không?",
+    "KHub ghi nhận khoản đã trả để đối soát. Chủ cơ sở thực hiện chuyển tiền qua ngân hàng.",
   ],
   [
     "Có thể quản lý nhiều cơ sở và phân quyền không?",
@@ -361,7 +361,7 @@ export function LandingProduct({
           ))}
         </div>
         <p className="hrm-features-note">
-          Lưu ý: Chấm công bằng camera, vị trí và thiết bị đang được hoàn thiện.
+          KHub hỗ trợ chấm công bằng mã QR hoặc mã 4 số tại quầy kết hợp vị trí.
           Phần lương hỗ trợ ghi nhận khoản đã trả, chưa chuyển tiền qua ngân
           hàng. Các chính sách lương nâng cao đang được bổ sung.
         </p>

@@ -128,8 +128,7 @@ export function PrivacyPolicyContent() {
               </tr>
               <tr>
                 <td>
-                  Wi-Fi, thiết bị, vị trí hoặc khuôn mặt khi tính năng đó được
-                  bật
+                  Wi-Fi, thiết bị và vị trí khi bật chấm công
                 </td>
                 <td>Xác minh chấm công theo chính sách đã thông báo riêng.</td>
                 <td>
@@ -182,7 +181,7 @@ export function PrivacyPolicyContent() {
         <p>
           Dữ liệu có thể được xử lý bởi người được phân quyền trong cơ sở và các
           nhà cung cấp thực sự được cấu hình: máy chủ, email SMTP, Google đăng
-          nhập, SePay thanh toán, dịch vụ AI hoặc dịch vụ xác minh khuôn mặt.
+          nhập, SePay thanh toán và dịch vụ AI.
           Danh sách này mô tả khả năng tích hợp, không khẳng định tất cả dịch vụ
           đều đang bật.
         </p>

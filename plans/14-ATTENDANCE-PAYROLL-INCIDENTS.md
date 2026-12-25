@@ -11,10 +11,10 @@ Ngày 06/10/2026. Phạm vi được người dùng mở rộng trực tiếp, t
 3. Thiết bị đã đăng ký xác thực challenge bằng WebAuthn với userVerification required; verify signature, origin, RP ID, credential ownership, challenge expiry và replay. Reset thiết bị cần xác minh/audit; không chỉ gửi device_id tự đặt. Đồng bộ passkey không được quảng cáo là khóa chặt một phần cứng.
 4. Geolocation mới có accuracy/timestamp, kiểm tra khoảng cách tới tọa độ cơ sở, mức accuracy và giới hạn tuổi dữ liệu. GPS client là tín hiệu, không bằng chứng vị trí không thể giả. HTTPS và quyền người dùng bắt buộc.
 5. QR tại cơ sở nếu dùng phải là challenge động, gắn nonce/hạn và không dùng lại; QR đăng ký lịch là loại khác. Mạng tại quán chỉ là lớp bổ trợ nếu có gateway xác thực phía server; không tin SSID/checkbox do client gửi. IP chung hoặc VPN không chứng minh hiện diện.
-6. Nếu yêu cầu camera nhận diện khuôn mặt: stream/capture chỉ sau thông báo và consent hợp lệ, challenge liveness phía server, đối chiếu template qua adapter thật; photo/selfie upload không tự đánh dấu xác thực. Thiếu adapter hoặc kết quả nghi ngờ chuyển pending_review, không fallback thành verified. Không có provider/model/liveness được chọn và kiểm thử trong bản hiện tại.
+6. Cập nhật ngày 25/12/2026 theo yêu cầu người dùng. Ngừng nhận diện khuôn mặt khi vào và ra ca. Không nhận đăng ký mẫu mới hay cho phép bật lại. Migration 0102 tạo phiên bản chính sách mới cho cơ sở đang yêu cầu khuôn mặt, giữ các điều kiện còn lại. Giữ lịch sử, thu hồi và xử lý dữ liệu cũ theo hạn lưu trữ.
 7. Check-out kiểm tra tương tự; khóa phiên attendance chống hai check-in song song, checkout trước checkin, nonce replay và nhiều session mở. Ca qua đêm/cơ sở khác/ngày liền kề kiểm tra riêng.
 
-Face ID thiết bị qua WebAuthn không gửi ảnh khuôn mặt về server, cũng không bảo đảm authenticator luôn dùng mặt thay PIN/vân tay. Nếu cần chứng minh đúng khuôn mặt của nhân viên trước camera, đó là adapter xác thực khác. Không có cam kết chống gian lận100%; acceptance phải đo replay, giả vị trí, chia sẻ QR/thiết bị, ảnh/video và false reject/false accept với dữ liệu được phép.
+Camera quét QR chỉ đọc mã tại quầy. QR và nhập 4 số cùng yêu cầu mã còn hiệu lực, đúng cơ sở, phiên hoặc ca hợp lệ và vị trí đạt chính sách. Passkey của thiết bị có thể dùng Face ID, vân tay hoặc PIN theo hệ điều hành. KHub không nhận ảnh từ passkey.
 
 Nguồn: [W3C WebAuthn](https://www.w3.org/TR/webauthn-3/), [MDN Geolocation](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation). Các nguồn mô tả khả năng API, không chứng minh hệ thống đã chống gian lận.
 
@@ -22,9 +22,9 @@ Nguồn: [W3C WebAuthn](https://www.w3.org/TR/webauthn-3/), [MDN Geolocation](ht
 
 AttendanceEvent append-only: server_time, employee/branch/shift, type, nonce hash, credential reference, proof verdict, coarse location/accuracy theo retention; không lưu private key hoặc raw proof trong audit. Face template nếu cần phải mã hóa/retention/quyền consent/xóa riêng, không vào Git hoặc AI prompt.
 
-AttendanceSession: open → checked_out → pending_review → approved/rejected. Quên checkout/mạng lỗi/ngoài vị trí/thiếu camera không tự tính giờ. Correction có before/after, lý do, người duyệt/version/audit; employee xem và phản hồi. Owner không sửa raw event hoặc duyệt dữ liệu chấm công của chính mình; cần người duyệt độc lập được cấp quyền rõ trước khi bật trả lương cho owner.
+AttendanceSession: open → checked_out → pending_review → approved/rejected. Quên checkout/mạng lỗi/ngoài vị trí không tự tính giờ. Correction có before/after, lý do, người duyệt/version/audit; employee xem và phản hồi. Owner không sửa raw event hoặc duyệt dữ liệu chấm công của chính mình; cần người duyệt độc lập được cấp quyền rõ trước khi bật trả lương cho owner.
 
-Không chấm công offline bằng timestamp người dùng rồi coi là verified. Không có camera/kỹ năng sinh trắc thì dùng quy trình ngoại lệ được gắn nhãn, không gọi là vượt qua kiểm tra.
+Không chấm công offline bằng timestamp người dùng rồi coi là verified. Khi không xác minh được vị trí, xử lý qua quy trình ngoại lệ.
 
 ## Tính lương ngày và tháng
 

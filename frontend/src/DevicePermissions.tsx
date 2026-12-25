@@ -36,7 +36,6 @@ type Result =
 type Status = {
   policy: {
     active: boolean;
-    require_face: boolean;
     location_only?: boolean;
     accuracy_m?: number;
     latitude?: number;
@@ -191,8 +190,8 @@ export function DevicePermissions({
       Camera,
       t("Camera", "Camera"),
       t(
-        "Quét QR, chụp ảnh và xác minh khuôn mặt khi được yêu cầu. Kiểm tra xong sẽ tắt camera.",
-        "Scan QR, take photos and verify your face if required. The test stops the camera immediately.",
+        "Quét QR và chụp ảnh. Kiểm tra xong sẽ tắt camera.",
+        "Scan QR codes and take photos. The test stops the camera immediately.",
       ),
     ],
     [

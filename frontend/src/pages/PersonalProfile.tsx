@@ -539,8 +539,6 @@ export function PersonalProfilePage({
                           null,
                         ],
                         ["Cho phép chấm công từ xa", null],
-                        ["Chấm công khuôn mặt", null],
-                        ["Khuôn mặt chấm công", null],
                       ]}
                     />
                   </Card>

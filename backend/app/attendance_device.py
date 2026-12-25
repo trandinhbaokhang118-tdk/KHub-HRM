@@ -5,7 +5,6 @@ import hashlib
 import hmac
 import json
 import math
-import os
 import secrets
 
 import qrcode
@@ -29,7 +28,7 @@ from webauthn.helpers.structs import (
     UserVerificationRequirement,
     PublicKeyCredentialDescriptor,
 )
-from . import models as m, services as svc, attendance_face_provider as face
+from . import models as m, services as svc
 from .db import get_db, SessionLocal
 from . import shift_presence as presence
 from .config import ORIGIN, SECRET
@@ -37,7 +36,6 @@ from .rate_limit import limiter
 from .schemas import Schema
 from .security import manages_branch, actor, owner, own_employee, verify_password, require_live_session
 from .authorization import employee_condition, permits_employee
-from .mfa import cipher
 from .attendance import Correction, create as create_correction
 
 router = APIRouter(prefix="/api/v1/attendance-device")
@@ -69,7 +67,7 @@ class PolicyInput(Schema):
     accuracy_m: int = Field(ge=1, le=200)
     early_minutes: int = Field(ge=0, le=180)
     max_hours: int = Field(ge=1, le=24)
-    require_face: bool = False
+    require_face: Literal[False] = False
     notice: str = Field(min_length=20, max_length=2000)
     reason: str = Field(min_length=10, max_length=500)
     password: str = Field(min_length=1, max_length=128)
@@ -140,11 +138,6 @@ class Registration(Schema):
     challenge_id: str
     credential: dict
     label: str = Field(min_length=2, max_length=80)
-
-
-class Finish(Schema):
-    challenge_id: str
-    consent: str = Field(min_length=10, max_length=120)
 
 
 class Review(Schema):
@@ -306,19 +299,6 @@ def position(data, config, now):
     }
 
 
-def face_profile(db, user):
-    return db.scalar(
-        select(m.AttendanceFace)
-        .where(
-            m.AttendanceFace.user_id == user.id,
-            m.AttendanceFace.branch_id == user.branch_id,
-            m.AttendanceFace.status == "approved",
-            m.AttendanceFace.expires_at > m.now(),
-        )
-        .with_for_update()
-    )
-
-
 DISPLAY_SECONDS = 60
 DISPLAY_COOKIE = "khub_clock_display"
 DISPLAY_PATH = "/api/v1/attendance-device/display"
@@ -425,7 +405,6 @@ def get_policy(user=Depends(actor), db=Depends(get_db)):
         "display_until": (until.isoformat() if (until := db.get(m.Branch, user.branch_id).clock_display_until) else None),
         "version": row.version if row else 0,
         "config": row.config if row else None,
-        "face_provider_configured": face.configured(),
         "allow_schedule_conversion": settings_values(db, user.branch_id, "attendance")[
             "allow_schedule_conversion"
         ],
@@ -440,8 +419,6 @@ def put_policy(data: PolicyInput, user=Depends(owner), db=Depends(get_db)):
     svc.expected(old.version if old else 0, data.version)
     if data.monitor_presence and not data.location_only:
         raise HTTPException(422, "Theo dõi hiện diện cần chế độ chỉ dùng vị trí.")
-    if data.location_only and data.require_face:
-        raise HTTPException(422, "Chế độ chỉ dùng vị trí không yêu cầu camera.")
     if data.accuracy_m >= data.radius_m:
         raise HTTPException(422, "Độ chính xác cho phép phải nhỏ hơn bán kính.")
     row = m.AttendancePolicy(
@@ -462,13 +439,6 @@ def status(user=Depends(actor), db=Depends(get_db)):
     emp = employee(db, user)
     now = m.now()
     row = policy(db, user.branch_id)
-    profile = db.scalar(
-        select(m.AttendanceFace).where(
-            m.AttendanceFace.user_id == user.id,
-            m.AttendanceFace.branch_id == user.branch_id,
-            m.AttendanceFace.status.in_(["pending", "approved"]),
-        )
-    )
     open_session = db.scalar(
         select(m.AttendanceSession).where(
             m.AttendanceSession.user_id == user.id, m.AttendanceSession.status == "open"
@@ -494,7 +464,6 @@ def status(user=Depends(actor), db=Depends(get_db)):
         "wifi_name": branch.wifi_ssid,
         "wifi_bssid": branch.wifi_bssid,
         "policy_version": row.version if row else 0,
-        "face_provider_configured": face.configured(),
         "devices": [
             {
                 "id": d.id,
@@ -504,14 +473,6 @@ def status(user=Depends(actor), db=Depends(get_db)):
             }
             for d in credentials(db, user)
         ],
-        "face": {
-            "id": profile.id,
-            "status": profile.status if profile.expires_at > now else "expired",
-            "version": profile.version,
-            "expires_at": profile.expires_at,
-        }
-        if profile
-        else None,
         "open_session": session_dto(db, open_session) if open_session else None,
         "open_shift_id": (
             db.scalar(select(m.Assignment.shift_id).where(
@@ -680,19 +641,6 @@ def auth_options(data: ChallengeInput, user=Depends(actor), db=Depends(get_db)):
     current = credentials(db, user)
     if data.display_code is None and not current:
         raise HTTPException(409, "Đăng ký passkey trước khi chấm công.")
-    if row.config["require_face"] and (
-        not face.configured() or not face_profile(db, user)
-    ):
-        raise HTTPException(
-            409, "Cần provider camera và hồ sơ khuôn mặt đã được chủ cơ sở đối chiếu."
-        )
-    if (
-        row.config["require_face"]
-        and data.consent != f"attendance-policy-v{row.version}"
-    ):
-        raise HTTPException(
-            422, "Cần đồng ý thông báo xử lý camera hiện tại trước khi bắt đầu."
-        )
     open_session = open_for_account(db, user)
     if data.action == "in":
         if open_session:
@@ -752,7 +700,6 @@ def auth_options(data: ChallengeInput, user=Depends(actor), db=Depends(get_db)):
     return {
         "challenge_id": item.id,
         "options": json.loads(options_to_json(options)),
-        "requires_face": row.config["require_face"],
         "presence_code": item.presence_code,
         "expires_at": item.expires_at,
     }
@@ -806,21 +753,6 @@ def witness_presence(cid: str, user=Depends(actor), db=Depends(get_db)):
     return {"confirmed": bool(item.presence_code and item.witness_id)}
 
 
-@router.post("/face/start/{cid}")
-def face_start(cid: str, user=Depends(actor), db=Depends(get_db)):
-    svc.lock_branch(db, user)
-    employee(db, user)
-    item = live_challenge(db, user, cid)
-    if item.purpose not in {"in", "out", "face_enroll"}:
-        raise HTTPException(422, "Sai mục đích camera.")
-    if item.face_session_id:
-        raise HTTPException(409, "Camera đã bắt đầu; hết hạn cần tạo lượt mới.")
-    data = face.start(item.id)
-    item.face_session_id = data["session_id"]
-    require_live_session(db, user)
-    return data
-
-
 @router.post("/proof", status_code=201)
 def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
     svc.lock_branch(db, user)
@@ -856,15 +788,6 @@ def capture(data: Proof, user=Depends(actor), db=Depends(get_db)):
         device, result = verify_device(db, user, item, data.credential)
     elif not item.display_binding:
         raise HTTPException(403, "Cần passkey cho phương thức chấm công này.")
-    if row.config["require_face"]:
-        profile = face_profile(db, user)
-        if not item.face_session_id or not profile:
-            raise HTTPException(
-                409, "Cần hoàn thành camera và hồ sơ khuôn mặt còn hiệu lực."
-            )
-        face.result(
-            item.face_session_id, cipher().decrypt(profile.image_encrypted.encode())
-        )
     require_live_session(db, user)
     now = m.now()
     if item.expires_at <= now:
@@ -933,7 +856,7 @@ def capture_location(data: LocationCapture, user=Depends(actor), db=Depends(get_
     require_live_session(db, user)
     emp = employee(db, user)
     row = policy(db, user.branch_id)
-    if not row or not row.config["active"] or not row.config.get("location_only") or row.config["require_face"]:
+    if not row or not row.config["active"] or not row.config.get("location_only"):
         raise HTTPException(403, "Cơ sở chưa bật chấm công chỉ bằng vị trí.")
     svc.expected(row.version, data.version)
     if data.action == "in":
@@ -1015,7 +938,6 @@ def record_attendance(db, user, emp, row, now, data, evidence, action,
                     else "Mã tại quầy và vị trí" if evidence.get("presence") == "branch_display"
                     else "Phiên thiết bị với passkey/vị trí"
                 )
-                + ("/camera" if row.config["require_face"] else "")
                 + "; cần đối chiếu công thực độc lập.",
             ),
             user,
@@ -1046,9 +968,6 @@ def record_attendance(db, user, emp, row, now, data, evidence, action,
             server_time=now,
             proof={
                 **evidence,
-                "face": "provider_matched"
-                if row.config["require_face"]
-                else "not_required",
                 "policy_id": row.id,
                 "policy_version": row.version,
             },
@@ -1145,119 +1064,9 @@ def abandon(sid: str, data: Abandon, user=Depends(actor), db=Depends(get_db)):
     return session_dto(db, row)
 
 
-@router.post("/face/enroll")
-def enroll(data: Password, user=Depends(actor), db=Depends(get_db)):
-    svc.lock_branch(db, user)
-    employee(db, user)
-    proof_password(user, data.password)
-    row = policy(db, user.branch_id)
-    if not row or data.consent != f"attendance-policy-v{row.version}":
-        raise HTTPException(
-            422, "Cần đồng ý thông báo xử lý khuôn mặt của phiên bản hiện tại."
-        )
-    if not face.configured():
-        raise HTTPException(
-            503, "Camera chưa cấu hình; không đăng ký ảnh selfie thay liveness."
-        )
-    existing = db.scalar(
-        select(m.AttendanceFace).where(
-            m.AttendanceFace.user_id == user.id,
-            m.AttendanceFace.branch_id == user.branch_id,
-            m.AttendanceFace.status.in_(["pending", "approved"]),
-        )
-    )
-    if existing:
-        raise HTTPException(409, "Đã có hồ sơ; thu hồi mẫu cũ trước khi đăng ký lại.")
-    item = challenge(db, user, "face_enroll", policy_id=row.id)
-    return {"challenge_id": item.id}
-
-
-@router.post("/face/enroll/finish", status_code=201)
-def finish(data: Finish, user=Depends(actor), db=Depends(get_db)):
-    svc.lock_branch(db, user)
-    emp = employee(db, user)
-    item = live_challenge(db, user, data.challenge_id, "face_enroll")
-    row = policy(db, user.branch_id)
-    if (
-        not row
-        or row.id != item.policy_id
-        or data.consent != f"attendance-policy-v{row.version}"
-        or not item.face_session_id
-    ):
-        raise HTTPException(
-            409, "Thông báo/camera đã đổi hoặc chưa hoàn tất; bắt đầu lại."
-        )
-    image = face.result(item.face_session_id)
-    require_live_session(db, user)
-    try:
-        retention = int(os.getenv("ATTENDANCE_FACE_RETENTION_DAYS", "90"))
-    except ValueError:
-        raise HTTPException(503, "Thời gian lưu mẫu cấu hình không hợp lệ.") from None
-    if not 1 <= retention <= 365:
-        raise HTTPException(503, "Thời gian lưu mẫu phải từ 1 đến 365 ngày.")
-    profile = m.AttendanceFace(
-        user_id=user.id,
-        employee_id=emp.id,
-        branch_id=user.branch_id,
-        image_encrypted=cipher().encrypt(image).decode(),
-        consent=data.consent,
-        expires_at=m.now() + timedelta(days=retention),
-    )
-    db.add(profile)
-    item.consumed_at = m.now()
-    db.flush()
-    svc.audit(db, user, "attendance.face.enroll", profile.id)
-    return {"id": profile.id, "status": profile.status}
-
-
-@router.get("/faces")
-def faces(page: int = Query(1, ge=1), user=Depends(owner), db=Depends(get_db)):
-    query = select(m.AttendanceFace).where(
-        m.AttendanceFace.branch_id == user.branch_id,
-        m.AttendanceFace.status.in_(["pending", "approved"]),
-    )
-    rows = db.scalars(
-        query.order_by(m.AttendanceFace.created_at.desc())
-        .offset((page - 1) * 30)
-        .limit(30)
-    ).all()
-    return {
-        "items": [
-            {
-                "id": r.id,
-                "employee_id": r.employee_id,
-                "name": db.get(m.Employee, r.employee_id).name,
-                "status": r.status,
-                "version": r.version,
-                "expires_at": r.expires_at,
-            }
-            for r in rows
-        ],
-        "total": db.scalar(select(func.count()).select_from(query.subquery())),
-    }
-
-
-@router.get("/faces/{fid}/reference")
-def face_reference(fid: str, user=Depends(owner), db=Depends(get_db)):
-    row = svc.scoped(db, m.AttendanceFace, fid, user.branch_id)
-    if (
-        row.status not in {"pending", "approved"}
-        or row.expires_at <= m.now()
-        or not row.image_encrypted
-    ):
-        raise HTTPException(410, "Mẫu đã xóa hoặc hết hạn.")
-    svc.audit(db, user, "attendance.face.view", row.id)
-    return {
-        "image_base64": base64.b64encode(
-            cipher().decrypt(row.image_encrypted.encode())
-        ).decode()
-    }
-
-
-@router.post("/faces/{fid}/{action}")
-def face_review(
+@router.post("/faces/{fid}/revoke")
+def revoke_legacy_face(
     fid: str,
-    action: Literal["approve", "revoke"],
     data: Review,
     user=Depends(actor),
     db=Depends(get_db),
@@ -1268,21 +1077,11 @@ def face_review(
     if user.id != row.user_id and user.role != "owner":
         raise HTTPException(404, "Không tìm thấy hồ sơ.")
     svc.expected(row.version, data.version)
-    if action == "approve":
-        if user.role != "owner" or user.id == row.user_id:
-            raise HTTPException(
-                403, "Chủ cơ sở độc lập cần đối chiếu đúng người trước khi kích hoạt."
-            )
-        if row.status != "pending" or row.expires_at <= m.now():
-            raise HTTPException(409, "Mẫu không còn chờ đối chiếu hoặc đã hết hạn.")
-        row.status = "approved"
-        row.reviewer_id = user.id
-    else:
-        row.status = "revoked"
-        row.image_encrypted = None
+    row.status = "revoked"
+    row.image_encrypted = None
     row.reason = data.reason
     row.version += 1
-    svc.audit(db, user, "attendance.face." + action, row.id)
+    svc.audit(db, user, "attendance.face.revoke", row.id)
     return {"status": row.status, "version": row.version}
 
 

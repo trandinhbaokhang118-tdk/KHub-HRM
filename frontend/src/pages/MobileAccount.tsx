@@ -1277,16 +1277,6 @@ export function MobileAccount({ onLogout }: { onLogout: () => void }) {
                               : attendancePlaceholder}
                           </dd>
                         </div>
-                        <div>
-                          <dt>Khuôn mặt chấm công</dt>
-                          <dd>
-                            {attendance.data
-                              ? attendance.data.face
-                                ? "Đã có hồ sơ khuôn mặt"
-                                : "Chưa có hồ sơ khuôn mặt"
-                              : attendancePlaceholder}
-                          </dd>
-                        </div>
                       </dl>
                     </section>
                     <section className="ma-info-card">

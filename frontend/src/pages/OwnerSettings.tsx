@@ -453,7 +453,7 @@ function SectionEditor({
             <>
               {row(
                 "Phương thức xác định vị trí",
-                "QR và mã 4 số tại quầy dùng GPS, không cần passkey. Thay đổi tọa độ/bán kính/khuôn mặt cần xác nhận mật khẩu.",
+                "QR và mã 4 số tại quầy dùng GPS, không cần passkey. Thay đổi tọa độ hoặc bán kính cần xác nhận mật khẩu.",
                 <button
                   type="button"
                   className="os-link"
@@ -623,7 +623,7 @@ function SectionEditor({
                 </Button>
               </div>
               <p className="os-muted">
-                Bán kính, check-in sớm, camera và giới hạn phiên ở phần xác thực
+                Bán kính, check-in sớm và giới hạn phiên ở phần xác thực
                 bên dưới được lưu riêng bằng mật khẩu.
               </p>
             </>
