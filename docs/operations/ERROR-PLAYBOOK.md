@@ -3863,3 +3863,28 @@ ERR-017 · Theo dõi release qua exec gặp gRPC timeout. Kiểm tra trực ti�
 ERR-017 · git diff --check báo khoảng trắng cuối dòng pp-race trong phần bổ sung. Đã gỡ khoảng trắng, kiểm tra lại trước khi push.
 ERR-017 · Kiểm tra staged phát hiện 23 dòng HTML ERD dư khoảng trắng. Chỉ gỡ cuối dòng HTML, giữ nguyên PDF.
 ERR-017 · git push origin main báo Could not resolve host github.com. Resolve-DnsName đã phân giải lại được. Thử lại qua HTTPS, giữ kiểm tra TLS và không thay cấu hình máy.
+ERR-017 · Script Quyền thiết bị dừng trước ghi do Fingerprint khớp cả import và hàng kiểm tra. Giới hạn vào import cạnh FolderOpen.
+ERR-017 · .run/224-ui.mjs qua Quyền thiết bị, GPS và QR rồi không tìm thấy ca cá nhân. Fixture cũ thiếu /periods trong khi Employee.tsx hiện chỉ tải lịch khi tìm thấy tuần tương ứng. Thêm tuần thử theo giờ Việt Nam.
+ERR-017 · Script đã giới hạn đúng import, thêm /periods theo tuần Việt Nam vào fixture. node .run/224-check.mjs đạt các bước Quyền thiết bị, xác minh riêng, QR, lịch và check-out. Giữ fixture tuần đồng bộ với ngày thử.
+ERR-017 · rg dùng glob brace trong PowerShell sai cú pháp, dùng tên tệp tường minh hoặc -g. Bài .run/pubflow.mjs tải lại trang và nhận 401 do fixture gắn phiên một lần. Gắn lại phiên fixture cho các lần điều hướng trong cùng trang chủ rồi chạy lại. Kiểm tra file migrate sau initdb.
+ERR-225 · Chấm công bằng mã trên web. docker logs lọc endpoint /attendance-device/challenge có 403 trong khi display trả 200. Chưa kết luận nguyên nhân, đối chiếu ERR-212.
+ERR-223 · .run/pubtest.mjs xác nhận màn hình duyệt của chủ là RegistrationReview, không có nút công bố khi chưa mở đăng ký. Chia sẻ hộp xác nhận với hai màn hình xếp lịch và kiểm tra lại.
+ERR-222 · Màn hình lịch cá nhân mặc định theo ngày hiện tại, không gọi API tuần của fixture 2030 nên test chờ phản hồi timeout. Cố định ngày hiển thị nhân viên về đúng tuần kiểm thử.
+
+ERR-198 · .run/user-publish.py — kiểm tra công bố timeout 35s, chưa chờ tải và chọn tuần demo. Đang thử lại. rg glob Windows lỗi 123, dùng -g.
+ERR-222, ERR-223 · 25/12 · .run/pubtest.ps1 PASS trên PostgreSQL và Edge. Giữ ngày trình duyệt cùng tuần fixture và kiểm tra riêng trang duyệt của chủ khi chưa mở đăng ký. Cả ba trang đều bật công bố, nhân viên nhận thông báo và hiển thị 1 ca qua realtime. Xem .run/pubtest.log và .run/pubempafter.png.
+
+ERR-198 · Lần 2 timeout input ngày desktop bị ẩn trên mobile. Dùng nút Tuần sau của mobile.
+ERR-004 / ERR-017 · .run/225-test.ps1 redirigé par *> bloqué à server started, 225-migrate.log absent. Relance sans redirection sur port dédié.
+
+ERR-198 · Đạt khi chờ lịch cá nhân tải xong và bấm Tuần sau trước công bố. Trang mặc định tuần hiện tại, dữ liệu QA ở tuần kế tiếp. Giữ bước kiểm tra tuần và lịch trống. .run/user-publish3.log.
+ERR-004 · Sau dừng cụm thử 55925, createdb cũ báo connection refused. Bỏ kết quả cũ, .run/225b-test.ps1 cổng 55926 không redirect đã migrate.
+ERR-225 · node .run/225-kiosk.mjs nhận mã thứ hai ngay lúc mở. Chỉ refresh pageshow khi phục hồi bfcache, fixture đổi mã theo mốc ngủ thay vì số request.
+ERR-225 · 9fd013e · Web có thể giữ mã cũ khi máy ngủ nếu performance.now dừng, lỗi sau nhập nằm dưới khối thông tin thiết bị. So thời gian thực và thời gian đơn điệu, cảnh báo gần đổi mã, xử lý dán, giữ focus và báo lỗi tại ô. Không biết nội dung 403 lịch sử nên chưa xác nhận từng nguyên nhân. ERR-004/017 · .run/225b-test.ps1 không redirect đạt 16 ca. Web .run/225-web.mjs và .run/225-kiosk.mjs đạt.
+
+ERR-223 · Gợi ý hiện đã điền lựa chọn nhưng scrollIntoView chuyển người dùng tới ô nhập, nút xác nhận sau danh sách dài. Kiểm tra lại danh sách dài và gợi ý duy nhất. ERR-017 · rg frontend/tests không có thư mục, test hiện ở scripts/verify-schedule-suggestion.mjs.
+
+ERR-017 · git diff --stat cho thấy write_text Windows đổi LF sang CRLF, ghi lại bytes LF cho ba file vừa sửa.
+
+ERR-223 · Đã bỏ focus/cuộn xuống select, giữ xác nhận ở đáy modal, tự điền nếu chỉ một gợi ý và chưa chọn, bỏ kết quả cũ khi mở lại. node .run/checksuggest.cjs đạt 1440 và 360 với 16 ứng viên, kiểm tra không ghi trước xác nhận, gửi đúng một lần và giữ cờ cố định.
+ERR-017 · git diff --check báo CRLF ở dòng tài liệu mới. Chuẩn hóa LF phần thêm trước khi push.

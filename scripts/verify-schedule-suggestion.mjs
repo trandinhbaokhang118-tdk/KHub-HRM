@@ -8,11 +8,12 @@ const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
   for (const width of [1440, 360]) {
     const page = await browser.newPage({
-      viewport: { width, height: 900 },
+      viewport: { width, height: 720 },
       reducedMotion: "reduce",
       serviceWorkers: "block",
     });
-    let version = 1;
+    let version = 1, single = false;
+    let hold = false, release;
     const branchRevision = 1,
       state = "draft";
     const writes = [],
@@ -105,10 +106,11 @@ try {
           total: 101,
         };
       } else if (p === "/recommendations") {
+        if (hold) await new Promise(resolve => { release = resolve; });
         body = {
           mode: "fallback",
           message: "Gợi ý kiểm thử",
-          candidates: [101, 4].map((i) => ({
+          candidates: (single ? [4] : [101, ...Array.from({length: 15}, (_, i) => i)]).map((i) => ({
             candidate_id: "e" + i,
             name: "Nhân viên " + i,
             allocated_minutes: 0,
@@ -135,6 +137,9 @@ try {
     await dialog
       .getByRole("button", { name: "Chọn Nhân viên 101" })
       .click({ timeout: 8000 });
+    const confirm = dialog.getByRole("button", { name: "Phân công thủ công" });
+    await expect(confirm).toBeInViewport({ ratio: 1 });
+    await expect(confirm).toBeEnabled();
     await expect(field).toHaveValue("e101");
     await expect(field.locator("option:checked")).toHaveText(
       "Nhân viên 101 · E101",
@@ -151,6 +156,21 @@ try {
       requirement_id: "requirement",
     });
     await expect(field).toHaveValue("");
+    single = true;
+    await dialog.getByRole("button", { name: "Gợi ý nhân viên" }).click();
+    await expect(field).toHaveValue("e4");
+    await expect(confirm).toBeInViewport({ ratio: 1 });
+    expect(writes).toHaveLength(1);
+    hold = true;
+    const suggest = dialog.getByRole("button", { name: "Gợi ý nhân viên" });
+    await suggest.click();
+    await expect.poll(() => typeof release).toBe("function");
+    await page.keyboard.press("Escape");
+    await slot.click();
+    release();
+    await expect(suggest).toBeEnabled();
+    await expect(field).toHaveValue("");
+    await expect(dialog.locator(".candidate-choice")).toHaveCount(0);
     expect(employeePages).toContain(2);
     expect(errors).toEqual([]);
     console.log(width, "OK");

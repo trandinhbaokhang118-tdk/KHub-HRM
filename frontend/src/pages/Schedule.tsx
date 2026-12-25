@@ -1092,7 +1092,7 @@ function ScheduleContent({
   const [showSteps, setShowSteps] = useState(false);
   const [clearing, setClearing] = useState<Schedule | null>(null);
   const [checking, setChecking] = useState(false);
-  const employeeSelect = useRef<HTMLSelectElement>(null);
+  const assignmentDialog = useRef(0);
   const [selection, setSelection] = useState<{
       shift: Shift;
       req: Requirement;
@@ -1222,6 +1222,7 @@ function ScheduleContent({
     setRec(null);
   }
   function choose(shift: Shift, req: Requirement) {
+    assignmentDialog.current++;
     setSelection({ shift, req });
     setRec(null);
     setError(null);
@@ -1658,16 +1659,24 @@ function ScheduleContent({
                     disabled={pending}
                     onClick={() =>
                       run(async () => {
-                        setRec(
-                          await api<Recommendation>(
-                            "/recommendations",
-                            "POST",
-                            {
-                              schedule_id: current.id,
-                              requirement_id: selection.req.id,
-                            },
-                          ),
+                        const dialogId = assignmentDialog.current;
+                        const result = await api<Recommendation>(
+                          "/recommendations",
+                          "POST",
+                          {
+                            schedule_id: current.id,
+                            requirement_id: selection.req.id,
+                          },
                         );
+                        if (dialogId !== assignmentDialog.current) return;
+                        setRec(result);
+                        if (result.candidates.length === 1) {
+                          setSelection((active) =>
+                            active?.req.id === selection.req.id && !active.employeeId
+                              ? { ...active, employeeId: result.candidates[0].candidate_id }
+                              : active,
+                          );
+                        }
                       })
                     }
                   >
@@ -1695,8 +1704,6 @@ function ScheduleContent({
                         disabled={pending}
                         onClick={() => {
                           setSelection({ ...selection, employeeId: c.candidate_id });
-                          employeeSelect.current?.focus({ preventScroll: true });
-                          employeeSelect.current?.scrollIntoView({ block: "center" });
                         }}
                       >
                         <Avatar name={c.name} />
@@ -1721,39 +1728,43 @@ function ScheduleContent({
                     )}
                   </>
                 )}
-                <Form
-                  label="Phân công thủ công"
-                  onSubmit={async (f) => {
-                    await assignEmployee(f.get("employee"), f.get("locked") === "on");
-                    await refresh();
-                  }}
-                >
-                  <div className="field">
-                    <select
-                      ref={employeeSelect}
-                      aria-label="Chọn nhân viên"
-                      name="employee"
-                      required
-                      value={selection.employeeId ?? ""}
-                      onChange={(event) =>
-                        setSelection({ ...selection, employeeId: event.target.value })
-                      }
-                    >
-                      <option value="">Chọn nhân viên</option>
-                      {employees.data?.items
-                        .filter((e) => e.active)
-                        .map((e) => (
-                          <option key={e.id} value={e.id}>
-                            {e.name} · {e.code}
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-                  <label className="checkbox">
-                    <input type="checkbox" name="locked" /> Giữ phân công cố
-                    định khi tối ưu
-                  </label>
-                </Form>
+                <div className={rec ? "assignment-confirm" : undefined}>
+                  <Form
+                    disabled={pending || !selection.employeeId || !employees.data?.items.some(
+                      (e) => e.active && e.id === selection.employeeId,
+                    )}
+                    label="Phân công thủ công"
+                    onSubmit={async (f) => {
+                      await assignEmployee(f.get("employee"), f.get("locked") === "on");
+                      await refresh();
+                    }}
+                  >
+                    <div className="field">
+                      <select
+                        aria-label="Chọn nhân viên"
+                        name="employee"
+                        required
+                        value={selection.employeeId ?? ""}
+                        onChange={(event) =>
+                          setSelection({ ...selection, employeeId: event.target.value })
+                        }
+                      >
+                        <option value="">Chọn nhân viên</option>
+                        {employees.data?.items
+                          .filter((e) => e.active)
+                          .map((e) => (
+                            <option key={e.id} value={e.id}>
+                              {e.name} · {e.code}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                    <label className="checkbox">
+                      <input type="checkbox" name="locked" /> Giữ phân công cố
+                      định khi tối ưu
+                    </label>
+                  </Form>
+                </div>
               </>
             )}
             {!!error && <ErrorBox error={error} />}

@@ -1206,7 +1206,19 @@ td strong {
   border-bottom: 1px solid var(--border);
   padding: 15px 0;
 }
+.assignment-confirm {
+  position: sticky;
+  bottom: -1px;
+  z-index: 1;
+  padding: 12px 0;
+  background: white;
+  border-top: 1px solid var(--border);
+}
+.assignment-confirm .form {
+  gap: 10px;
+}
 .candidate-choice {
+  scroll-margin-bottom: 190px;
   width: 100%;
   background: white;
   color: inherit;
