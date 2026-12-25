@@ -517,6 +517,7 @@ export function AttendanceCapture({
     gpsOnly || displayMode || (!nativeWifi && !!status.data?.on_site_available);
   const expectedWifi = status.data?.wifi_name;
   const wrongWifi = !!(
+    !onSite &&
     expectedWifi &&
     shownWifi &&
     shownWifi.ssid !== expectedWifi
@@ -873,16 +874,16 @@ export function AttendanceCapture({
                         </p>
                       )}
                 <dl>
-                  <div>
-                    <dt><Wifi size={16} aria-hidden="true" />Wi-Fi cơ sở</dt>
-                    <dd>{expectedWifi || "Chưa cấu hình"}</dd>
-                  </div>
-                  <div>
-                    <dt><Hash size={16} aria-hidden="true" />BSSID cơ sở</dt>
-                    <dd>{status.data?.wifi_bssid || "Chưa cấu hình"}</dd>
-                  </div>
                   {!onSite && (
                     <>
+                      <div>
+                        <dt><Wifi size={16} aria-hidden="true" />Wi-Fi cơ sở</dt>
+                        <dd>{expectedWifi || "Chưa cấu hình"}</dd>
+                      </div>
+                      <div>
+                        <dt><Hash size={16} aria-hidden="true" />BSSID cơ sở</dt>
+                        <dd>{status.data?.wifi_bssid || "Chưa cấu hình"}</dd>
+                      </div>
                       <div>
                         <dt>
                           <Wifi size={16} aria-hidden="true" />
@@ -970,7 +971,7 @@ export function AttendanceCapture({
                   )}
                 </div>
               )}
-              {(wifiUnavailable ||
+              {((!onSite && wifiUnavailable) ||
                 gpsUnavailable ||
                 wrongWifi ||
                 (!onSite && status.data?.wifi_configured === false)) && (
@@ -985,7 +986,7 @@ export function AttendanceCapture({
                       Bạn đang dùng mạng khác. Hãy kết nối Wi-Fi {expectedWifi}{" "}
                       rồi kiểm tra lại.
                     </p>
-                  ) : wifiUnavailable ? (
+                  ) : !onSite && wifiUnavailable ? (
                     <p>
                       {Capacitor.getPlatform() === "ios"
                         ? wifiUnavailable
