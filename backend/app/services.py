@@ -333,13 +333,20 @@ def schedule_assignments(db, schedule):
     ]
 
 
-def check_rules(db, schedule, branch, full=False, items=None):
+def check_rules(db, schedule, branch, publication=False, items=None):
     period = db.get(Period, schedule.period_id)
-    return validate(
+    result = validate(
         snapshot(db, period, branch, schedule),
         items if items is not None else schedule_assignments(db, schedule),
-        full,
     )
+    # Coverage stays visible, but only a completely unassigned draft is empty.
+    if publication and not result["assigned"]:
+        result["valid"] = False
+        result["violations"].insert(
+            0,
+            {"rule": "empty", "message": "Cần phân công ít nhất một nhân viên vào ca trước khi công bố."},
+        )
+    return result
 
 
 def demand_valid(result):
@@ -365,7 +372,7 @@ def preserve_published(db, branch):
             Period.end_at > now(),
         )
     ).all():
-        demand_valid(check_rules(db, schedule, branch, True))
+        demand_valid(check_rules(db, schedule, branch, publication=True))
 
 
 def draft(db, period, branch, copy=None):
@@ -404,9 +411,7 @@ def draft(db, period, branch, copy=None):
 
 
 def publish(db, schedule, branch, user):
-    from .owner_settings import schedule_window
-
-    schedule_window(db, branch.id, db.get(Period, schedule.period_id).start_at)
+    # Sunday cutoff controls editing, not publication of an existing draft.
     if schedule.state != "draft":
         raise HTTPException(409, "Chỉ công bố được bản nháp.")
     # Serialize publications in different branches for the same identities.
@@ -414,7 +419,7 @@ def publish(db, schedule, branch, user):
     if identities:
         db.scalars(select(User.id).where(User.id.in_(identities.keys()))
                    .order_by(User.id).with_for_update()).all()
-    demand_valid(check_rules(db, schedule, branch, True))
+    demand_valid(check_rules(db, schedule, branch, publication=True))
     schedule.publication_snapshot = snapshot(
         db, db.get(Period, schedule.period_id), branch, schedule
     )

@@ -434,7 +434,7 @@ function SectionEditor({
               {toggle(
                 "close_sunday",
                 "Đóng xếp lịch làm việc sau 20 giờ Chủ nhật",
-                "Chặn tạo nháp, phân công, tối ưu và công bố sau 20:00 Chủ nhật trước tuần được xếp. Không sửa lịch đã công bố.",
+                "Chặn tạo nháp, phân công và tối ưu sau 20:00 Chủ nhật trước tuần được xếp. Vẫn có thể công bố bản nháp đã có phân công hợp lệ.",
               )}
               {toggle(
                 "show_positions",

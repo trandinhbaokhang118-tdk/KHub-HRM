@@ -1292,16 +1292,17 @@ function ScheduleContent({
           <Sparkles size={17} /> <span>Tối ưu lịch</span>
         </Button>
       )}
-      {mode !== "automatic" && hasPermission(me, "schedule.publish") ? (
+      {hasPermission(me, "schedule.publish") ? (
         <Button
           disabled={
             pending ||
             !isDraft ||
-            missing > 0 ||
-            total === 0 ||
-            (mode === "review" &&
-              (!validation?.valid || validatedSnapshot !== snapshot))
+            !current?.assignments.length ||
+            (validatedSnapshot === snapshot && validation?.valid === false)
           }
+          title={isDraft && !current?.assignments.length
+            ? "Phân công ít nhất một nhân viên để công bố lịch"
+            : undefined}
           onClick={() =>
             setPublishing({
               id: current!.id,
@@ -1403,13 +1404,13 @@ function ScheduleContent({
       {!!error && <ErrorBox error={error} retry={() => refresh()} />}
       {validation && validatedSnapshot !== snapshot && (
         <p role="status">
-          Dữ liệu lịch đã thay đổi. Bấm Kiểm tra lại trước khi công bố.
+          Dữ liệu lịch đã thay đổi. Hệ thống sẽ kiểm tra lại khi bạn xác nhận.
         </p>
       )}
       {validation && validatedSnapshot === snapshot && (
         <div
           className={
-            validation.valid
+            validation.valid && !validation.shortage.length
               ? manual
                 ? "sr-only"
                 : "validation-box success"
@@ -1419,10 +1420,12 @@ function ScheduleContent({
         >
           <strong>
             {validation.valid
-              ? "Lịch đáp ứng điều kiện công bố."
+              ? validation.shortage.length
+                ? "Có thể công bố các phân công hiện tại dù còn thiếu người."
+                : "Lịch đáp ứng điều kiện công bố."
               : "Lịch cần được hoàn thiện."}
           </strong>
-          {!validation.valid && (
+          {(!validation.valid || validation.shortage.length > 0) && (
             <details className="schedule-validation-details">
               <summary>
                 {validation.shortage.length
@@ -1431,10 +1434,6 @@ function ScheduleContent({
               </summary>
               <div className="schedule-validation-list">
                 {validation.violations
-                  .filter(
-                    (item) =>
-                      item.rule !== "coverage" || !validation.shortage.length,
-                  )
                   .map((v, i) => (
                     <p key={i}>
                       {v.employee_id && (
@@ -1535,7 +1534,7 @@ function ScheduleContent({
             {scheduleSteps}
             <p>
               OR-Tools tìm phương án hợp lệ. Xem trước và áp dụng vào bản nháp,
-              sau đó chuyển sang duyệt lịch. Giờ hiển thị theo Việt Nam.
+              sau đó công bố ngay hoặc chuyển sang duyệt lịch. Giờ hiển thị theo Việt Nam.
             </p>
           </div>
           {scheduleFeedback}
@@ -1556,8 +1555,8 @@ function ScheduleContent({
           />
           {scheduleSteps}
           <p className="muted">
-            Bấm Kiểm tra để mở công bố cho bản nháp hiện tại. Hệ thống kiểm
-            tra lại khi bạn xác nhận.
+            Có thể công bố ngay khi đã phân công ít nhất một nhân viên.
+            Hệ thống tự kiểm tra các phân công khi bạn xác nhận.
           </p>
           <div className="schedule-toolbar">
             {scheduleWeek}
@@ -1916,10 +1915,16 @@ function ScheduleContent({
           }}
         >
           <p>
-            {current?.assignments.length} vị trí được phân công trong{" "}
-            {shifts.data?.length} ca. Hệ thống sẽ kiểm tra lại toàn bộ điều
-            kiện.
+            {current?.assignments.length} lượt phân công trong{" "}
+            {new Set(current?.assignments.map((a) => a.shift_id)).size} ca.
+            Hệ thống sẽ kiểm tra lại từng phân công.
           </p>
+          {missing > 0 && (
+            <p role="status" className="validation-box">
+              Còn thiếu {missing} vị trí. Chỉ nhân viên đã được phân ca mới nhận lịch.
+              Bạn có thể bổ sung người bằng bản điều chỉnh khi tuần còn mở xếp lịch.
+            </p>
+          )}
           {publishing &&
             (publishing.id !== current?.id ||
               publishing.version !== current.version ||

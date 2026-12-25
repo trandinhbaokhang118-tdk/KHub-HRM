@@ -1732,7 +1732,7 @@ def unassign(
 @router.post("/schedules/{sid}/validate")
 def validate_schedule(sid: str, user=Depends(manager), db=Depends(get_db)):
     schedule = svc.scoped(db, m.Schedule, sid, user.branch_id)
-    return svc.check_rules(db, schedule, db.get(m.Branch, user.branch_id), True)
+    return svc.check_rules(db, schedule, db.get(m.Branch, user.branch_id), publication=True)
 
 
 @router.post("/schedules/{sid}/publish")
@@ -1748,11 +1748,6 @@ def publish_schedule(
     def execute():
         schedule = svc.scoped(db, m.Schedule, sid, user.branch_id)
         draft_only(schedule, data.version)
-        from .owner_settings import schedule_window
-
-        schedule_window(
-            db, user.branch_id, db.get(m.Period, schedule.period_id).start_at
-        )
         svc.expected(branch.revision, data.input_revision)
         svc.publish(db, schedule, branch, user)
         return schedule_response(db, schedule)

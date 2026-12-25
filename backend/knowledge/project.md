@@ -14,11 +14,11 @@ Trong KHub, quy trình tạo và công bố lịch cho nhân viên gồm 5 bư�
 1. Mở Lịch làm việc và chọn tuần cần xếp.
 2. Tạo ca và khai báo vị trí, kỹ năng, số người cần cho từng ca.
 3. Tạo bản nháp, phân công thủ công hoặc chạy Tối ưu lịch, xem kết quả rồi áp dụng vào bản nháp.
-4. Bấm Kiểm tra, xử lý ca thiếu người và các cảnh báo trong bản nháp.
+4. Có thể bấm Kiểm tra để xem ca thiếu người và xử lý lỗi phân công.
 5. Bấm Công bố lịch để nhân viên xem lịch chính thức.
 
 ## Phân công và công bố lịch
-Người quản lý lập lịch nháp, kiểm tra nhu cầu và các cảnh báo trước khi công bố. Nhân viên cần rảnh toàn ca, có kỹ năng phù hợp, không trùng lịch và đủ thời gian nghỉ. Lịch nháp chưa phải lịch chính thức; lịch thiếu người cần được hoàn thiện trước khi công bố. Khi được báo dữ liệu đã thay đổi, hãy tải lại và kiểm tra trước khi thao tác tiếp.
+Người quản lý lập lịch nháp, kiểm tra nhu cầu và các cảnh báo trước khi công bố. Nhân viên cần rảnh toàn ca, có kỹ năng phù hợp, không trùng lịch và đủ thời gian nghỉ. Chỉ cần ít nhất một lượt phân công hợp lệ để công bố bản nháp bất cứ lúc nào, kể cả khi còn thiếu người. Hệ thống kiểm tra lại mọi phân công khi xác nhận. Khi được báo dữ liệu đã thay đổi, hãy tải lại và kiểm tra trước khi thao tác tiếp.
 
 ## Đổi ca
 Nhân viên mở phân công đã công bố và gửi yêu cầu đổi ca. Người nhận cần chấp thuận trước khi người quản lý duyệt. Việc gửi yêu cầu hoặc chấp thuận chưa tự thay đổi lịch. Chỉ thực hiện theo lịch mới khi yêu cầu đã được duyệt và lịch được cập nhật. Nếu không đáp ứng thời gian rảnh, kỹ năng hoặc thời gian nghỉ thì yêu cầu có thể bị từ chối.

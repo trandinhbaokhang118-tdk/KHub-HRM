@@ -30,7 +30,7 @@ Mở ca và chọn nhu cầu cần người. Gợi ý phân công đưa danh sá
 Trong màn hình tối ưu, bấm Tối ưu lịch để tìm phương án. Kiểm tra kết quả xem trước, số vị trí còn thiếu và các phân công đã khóa. Áp dụng vào bản nháp ghi phương án vào bản đang làm việc. Sau khi áp dụng, chuyển sang kiểm tra lịch. Nếu phương án không đủ người, kiểm tra nhu cầu và danh sách đủ điều kiện.
 
 ## Kiểm tra, công bố và xem lịch cá nhân
-Bấm Kiểm tra để xác minh bản nháp. Xử lý thiếu người và các cảnh báo trước khi chọn Công bố lịch và xác nhận. Bản công bố là lịch chính thức để nhân viên xem trong Lịch của tôi hoặc mục công việc. Nếu dữ liệu đã thay đổi khi đang kiểm tra hoặc công bố, tải lại và kiểm tra bản hiện tại.
+Có thể chọn Công bố lịch và xác nhận bất cứ lúc nào khi bản nháp đã có ít nhất một lượt phân công hợp lệ. Bấm Kiểm tra nếu muốn xem trước cảnh báo. Vị trí thiếu người được báo khi xác nhận và không chặn công bố. Bản công bố là lịch chính thức để nhân viên xem trong Lịch của tôi hoặc mục công việc. Nếu dữ liệu đã thay đổi khi đang kiểm tra hoặc công bố, tải lại và kiểm tra bản hiện tại.
 
 ## Đăng ký ca và đổi ca
 Nhân viên chọn ca trong thời gian đợt đăng ký đang mở. Xác nhận đăng ký thể hiện nguyện vọng. Khi đổi ca đã công bố, gửi yêu cầu, chờ người nhận chấp thuận và người quản lý duyệt. Kiểm tra lịch chính thức sau khi duyệt. Hết hạn, ca trùng hoặc nghỉ phép đã duyệt có thể ảnh hưởng việc đăng ký hay đổi ca.

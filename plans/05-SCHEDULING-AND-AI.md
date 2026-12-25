@@ -41,7 +41,7 @@ Thiết kế ưu tiên theo tầng để thiếu người không bị đổi l�
 - Mục tiêu công bằng dùng mức sử dụng `assigned_minutes / target_minutes` hoặc sai lệch so với target từng người. Người part-time có target khác full-time; người không đủ rảnh không bị ép có giờ như người khác.
 - Solver làm việc với số nguyên: scale tỷ lệ/weight có giới hạn, kiểm tra overflow. Target không vượt availability/hạn mức; tránh chia cho 0.
 
-Strict mode phải đáp ứng toàn bộ nhu cầu để công bố. Diagnostic mode chỉ trả draft thiếu người và nguyên nhân. Nếu tối ưu nhiều tầng, tổng timeout dùng chung; khi tầng trước chưa chứng minh optimal, ghi rõ ưu tiên đạt được là best-found, không tuyên bố lexicographic optimal.
+Từ 25/12/2026, tùy chọn đủ người chỉ áp dụng khi tìm phương án. Bản nháp có ít nhất một lượt phân công và mọi phân công đều hợp lệ được công bố bất kỳ lúc nào, kể cả sau hạn khóa xếp lịch Chủ nhật. Nhu cầu còn thiếu hiển thị dưới dạng cảnh báo. Hạn khóa vẫn áp dụng khi tạo hoặc sửa nháp. Nếu tối ưu nhiều tầng, tổng timeout dùng chung; khi tầng trước chưa chứng minh optimal, ghi rõ ưu tiên đạt được là best-found, không tuyên bố lexicographic optimal.
 
 ## Trạng thái solver và giải thích
 

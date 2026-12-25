@@ -40,7 +40,7 @@ try {
     await page.goto('http://localhost:5173/schedule/review');
     await expect(page.getByRole('heading', { name: 'Duyệt lịch làm việc', exact: true })).toBeVisible();
     const publish = page.getByRole('button', { name: 'Công bố lịch', exact: true });
-    await expect(publish).toBeDisabled();
+    await expect(publish).toBeEnabled();
     await page.getByRole('button', { name: 'Kiểm tra', exact: true }).click();
     await expect(page.getByText('Thiếu thời gian nghỉ kiểm thử', { exact: true })).toBeVisible();
     await expect(publish).toBeDisabled();
@@ -58,10 +58,6 @@ try {
     await expect(dialog.getByRole('alert')).toContainText('Lịch đã thay đổi');
     await page.keyboard.press('Escape');
     failPublish = false;
-    await page.getByRole('button', { name: 'Kiểm tra', exact: true }).click();
-    await expect(page.getByText('Dữ liệu lịch đã thay đổi. Bấm Kiểm tra lại trước khi công bố.', { exact: true })).toBeVisible();
-    await expect(publish).toBeDisabled();
-    await page.getByRole('button', { name: 'Kiểm tra', exact: true }).click();
     await expect(publish).toBeEnabled();
     await publish.click();
     await dialog.getByRole('button', { name: 'Xác nhận công bố', exact: true }).click();
@@ -70,7 +66,7 @@ try {
     expect(writes.filter(w => w.path.endsWith('/publish'))[1].body).toEqual({ version: 2, input_revision: 2 });
     await page.locator('main nav[aria-label="Các bước lập lịch"]').getByRole('link', { name: 'Xếp lịch tự động', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Xếp lịch làm việc tự động', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Công bố lịch', exact: true })).toHaveCount(0);
+    await expect(publish).toBeDisabled();
     await page.getByRole('button', { name: 'Tạo bản điều chỉnh', exact: true }).click();
     await page.getByRole('button', { name: 'Tối ưu lịch', exact: true }).click();
     await dialog.getByRole('button', { name: 'Tìm phương án', exact: true }).click();
@@ -98,7 +94,7 @@ try {
     await page.locator('.shift-slots button').click();await expect(dialog.getByRole('button',{name:'Gợi ý nhân viên',exact:true})).toHaveCount(0);await expect(dialog.getByRole('button',{name:'Bỏ gán',exact:true})).toHaveCount(0);await page.keyboard.press('Escape');
     await expect(page.getByRole('button',{name:'Công bố lịch',exact:true})).toHaveCount(0);
     expect(errors).toEqual([]);
-    results.push({ width, threeRoutes: true, reviewReadonly: true, validationGate: true, staleSnapshotGate: true, publishRetry: true, solverStaleBlocked: true, feasiblePreview: true, applyOnlyDraft: true, all101Employees: true, manualActions: true, errors });
+    results.push({ width, threeRoutes: true, reviewReadonly: true, optionalPrecheck: true, staleSnapshotGate: true, publishRetry: true, solverStaleBlocked: true, feasiblePreview: true, applyOnlyDraft: true, all101Employees: true, manualActions: true, errors });
     await page.close();
   }
   await fs.writeFile(new URL('results.json', dir), JSON.stringify({ scope: 'Browser API fixtures; PG invariants tested independently', results }, null, 2));
