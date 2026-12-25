@@ -88,6 +88,11 @@ export function DayRequestDialog({
         })),
       ) || [];
   const selected = options.find((o) => o.id === choice);
+  const evening = choice === "evening";
+  const hasEvening = options.some(({ shift }) =>
+    Date.parse(shift.start_at) === Date.parse(toISO(day + "T17:00")) &&
+    Date.parse(shift.end_at) === Date.parse(toISO(day + "T22:00")),
+  );
   return (
     <Modal
       open
@@ -97,9 +102,9 @@ export function DayRequestDialog({
     >
       <Form
         label="Gửi yêu cầu"
-        disabled={!!choice && !selected}
+        disabled={!!choice && !selected && !evening}
         onSubmit={async (f) => {
-          if (!selected && (!start || !end || start === end))
+          if (!selected && !evening && (!start || !end || start === end))
             throw new Error("Chọn giờ bắt đầu và kết thúc khác nhau.");
           const times = selected
             ? {
@@ -107,6 +112,8 @@ export function DayRequestDialog({
                 end_at: selected.shift.end_at,
                 requirement_id: selected.id,
               }
+            : evening
+            ? { start_at: toISO(day + "T17:00"), end_at: toISO(day + "T22:00") }
             : {
                 start_at: toISO(day + "T" + start),
                 end_at: toISO((end < start ? addDay(day, 1) : day) + "T" + end),
@@ -124,6 +131,11 @@ export function DayRequestDialog({
         <Field label="Ca làm việc">
           <select value={choice} onChange={(e) => choose(e.target.value)}>
             <option value="">Đề xuất khung giờ riêng</option>
+            {!hasEvening && (
+              <option value="evening" disabled={Date.parse(toISO(day + "T17:00")) <= Date.now()}>
+                Ca tối · 17:00 – 22:00 (đề xuất)
+              </option>
+            )}
             {options.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}

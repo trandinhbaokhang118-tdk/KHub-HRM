@@ -203,7 +203,7 @@ once('role', '/access/roles', {'name': 'Tổ trưởng vận hành', 'descriptio
 # Scheduling goes through real assignment validation and atomic publication.
 p = once('week', '/periods', {'start_at': at(week, 0), 'end_at': at(week+timedelta(days=7), 0),
          'deadline': at(week+timedelta(days=6), 23)})
-for i, (label, start, end) in enumerate([('Ca sáng', 480, 720), ('Ca chiều', 780, 1020), ('Ca tối', 1080, 1320)]):
+for i, (label, start, end) in enumerate([('Ca sáng', 480, 720), ('Ca chiều', 780, 1020), ('Ca tối', 1020, 1320)]):
     once('template'+str(i), '/shift-templates', {'name': label, 'start_minute': start, 'end_minute': end,
          'requirements': [{'label': 'Phục vụ', 'headcount': 1}]})
 shifts = []

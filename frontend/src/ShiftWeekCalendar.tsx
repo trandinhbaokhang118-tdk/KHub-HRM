@@ -368,8 +368,14 @@ export function ShiftWeekCalendar({
                 )}
                 {[
                   { name: "Sáng", from: 0, to: 12, tone: "morning" },
-                  { name: "Chiều", from: 12, to: 18, tone: "afternoon" },
-                  { name: "Tối", from: 18, to: 24, tone: "evening" },
+                  { name: "Chiều", from: 12, to: 17, tone: "afternoon" },
+                  {
+                    name: "Tối",
+                    from: 17,
+                    // Keep late and overnight work visible on the same day.
+                    to: entries.some((s) => Date.parse(s.shift.end_at) > day + 22 * 3600000) ? 24 : 22,
+                    tone: "evening",
+                  },
                 ].map((frame) => {
                   const frameStart = day + frame.from * 3600000;
                   const frameEnd = day + frame.to * 3600000;
